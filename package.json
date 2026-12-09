@@ -1,5 +1,5 @@
 {
-  "name": "ai200-study-pack",
+  "name": "ai200-learning-materials",
   "private": true,
   "scripts": {
     "build": "node scripts/build-static.cjs",

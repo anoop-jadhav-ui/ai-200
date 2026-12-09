@@ -1,11 +1,11 @@
-# AI-200 certification preparation pack
+# AI-200 learning materials
 
 **Exam:** AI-200: Developing AI Cloud Solutions on Azure  
 **Credential:** Microsoft Certified: Azure AI Cloud Developer Associate  
 **Research checked:** 9 December 2026  
 **Starting point:** AZ-900/AI-900 knowledge; moving from recognizing services to implementing and troubleshooting them.
 
-This is a topic-based plan, not a calendar. Advance by demonstrating the exit criteria, not by completing a number of days. The pack targets the official AI-200 blueprint available on the research date. Recheck that blueprint before booking: Microsoft can change objectives, SDKs, service capabilities, and exam policies.
+This is a topic-based plan, not a calendar. Advance by demonstrating the exit criteria, not by completing a number of days. These materials follow the official AI-200 blueprint available on the research date. Recheck that blueprint before booking: Microsoft can change objectives, SDKs, service capabilities, and exam policies.
 
 ## Start here
 
@@ -60,9 +60,9 @@ Attempts are saved in your current browser when local storage is available, so y
 
 The exam's question map shows answered, incomplete and flagged items. Review filters find unfinished or flagged questions. After submission, use the answer-review filters and expand/collapse controls; all explanations are initially shown. Domain bars and raw scores guide remediation, not certification predictions.
 
-Multi-select questions use all-or-nothing scoring in this pack; unanswered and incomplete selections earn zero. The suggested readiness targets are study heuristics, not Microsoft scoring rules or a pass guarantee. This interface practices single-answer, multiple-answer, and case-based questions, not all live-exam formats, section-specific navigation restrictions, or proctoring. Answers are embedded locally for offline scoring, not protected against inspecting the page source.
+Multi-select questions use all-or-nothing scoring in these practice exams; unanswered and incomplete selections earn zero. The suggested readiness targets are study heuristics, not Microsoft scoring rules or a pass guarantee. This interface practices single-answer, multiple-answer, and case-based questions, not all live-exam formats, section-specific navigation restrictions, or proctoring. Answers are embedded locally for offline scoring, not protected against inspecting the page source.
 
-The certification page currently states **120 minutes** for the actual assessment. The official study guide states a **passing scaled score of 700**; that does not mean 70% of raw questions. Confirm your appointment's duration and policies rather than relying on this pack.
+The certification page currently states **120 minutes** for the actual assessment. The official study guide states a **passing scaled score of 700**; that does not mean 70% of raw questions. Confirm your appointment's duration and policies rather than relying on these materials.
 
 ## Bookmarks and continue reading
 
@@ -94,7 +94,7 @@ That creates a preview deployment; use `npx vercel --prod` when you intend to pu
 
 **Progress stays local:** attempts are stored in each browser for that site's origin, not in a server account. Existing offline/file-based progress does not automatically transfer to the hosted site. Preview URLs, the production URL, and a custom domain can each have separate progress. Study examples and Azure labs remain instructions; hosting this app does not execute their Python code or provision cloud services. See [Vercel's configuration reference](https://vercel.com/docs/project-configuration/vercel-json) for the deployment settings.
 
-## Editing the study pack
+## Editing the learning materials
 
 Markdown sources, diagram generation, and HTML validation tools are included in this repository; none depend on the original authoring session. With Python and Node.js installed, run the following from the project root, preferably in a Python virtual environment:
 

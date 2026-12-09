@@ -1,12 +1,12 @@
-# Study-pack review: coverage, depth, and assessment
+# Learning materials review: coverage, depth, and assessment
 
 [Start page](README.md) | [Blueprint tracker](01-topic-based-plan.md) | [Worked examples](08-worked-implementation-examples.md) | [Challenge C](09-practice-exam-c.md)
 
 ## Bottom line
 
-The original pack represented **all 27 named objectives** in the checked AI-200 blueprint. The important gaps were not missing domain headings: several topics needed actual implementation examples, and the original papers were too easy to treat as strong readiness evidence.
+The original materials covered **all 27 named objectives** in the checked AI-200 blueprint. The important gaps were not missing domain headings: several topics needed actual implementation examples, and the original papers were too easy to treat as strong readiness evidence.
 
-The pack has now been strengthened with ten worked sections, deeper service-specific explanations, a third 40-question mixed challenge, additional authoritative references, and more honest readiness criteria. It remains a preparation resource, not a guarantee of passing.
+The materials have now been strengthened with ten worked sections, deeper service-specific explanations, a third 40-question mixed challenge, additional authoritative references, and more honest readiness criteria. They remain learning resources, not a guarantee of passing.
 
 ## What the review found and changed
 
@@ -43,11 +43,11 @@ Each paper has 9 container, 12 data, 10 integration and 9 security/observability
 
 A further question-by-question audit confirmed focused scenario coverage for all main in-scope services. Cross-service questions were already present, such as B Q6 (scaling/PostgreSQL), C Q10 (Functions/Service Bus), C Q13 (App Service/Key Vault), and C Q31 (App Configuration/Key Vault). Longer named-service workflows were thinner, particularly for Event Grid handoff, Cosmos-to-Redis change handling, and AKS retrieval with caching.
 
-The [service map and integrated cases](11-service-and-integration-scenarios.md) now give explicit question locations per service and add six cases with 18 questions. They cover release identity/secrets, queue processing/database capacity, change-feed projections, notification-to-message routing, tenant-isolated cached retrieval, and configuration/observability. The three papers remain 120 questions; the separate case supplement brings the full pack to 138.
+The [service map and integrated cases](11-service-and-integration-scenarios.md) now give explicit question locations per service and add six cases with 18 questions. They cover release identity/secrets, queue processing/database capacity, change-feed projections, notification-to-message routing, tenant-isolated cached retrieval, and configuration/observability. The three papers remain 120 questions; the separate case supplement brings the total to 138.
 
 ## HTML experience review
 
-**Review history:** This section records the interface and 14-diagram baseline. The later visual-teaching expansion is documented below; the current pack has 64 unique diagrams.
+**Review history:** This section records the interface and 14-diagram baseline. The later visual-teaching expansion is documented below; the current materials include 64 unique diagrams.
 
 The [Exam Center](12-exam-center.md) is the explicit entry point for all four interactive sets. It is always available in the compact top navigation. A paper opens with prominent Start/Resume controls, not a long reading introduction.
 
@@ -67,7 +67,7 @@ Local checks execute the documented snippets/files and cover pagination/schema f
 
 ## Visual + text teaching review
 
-The expansion adds **50 concept visuals**, bringing the pack to **64 unique offline SVG diagrams**. All **43 leaf teaching sections** in the guide now have a visual explanation, including every P1-P16 lesson. All **13 labs** and **10 worked-example sections** also have relevant visual maps. The plan and readiness guide include study, diagnosis, and readiness visuals.
+The expansion adds **50 concept visuals**, bringing the total to **64 unique offline SVG diagrams**. All **43 leaf teaching sections** in the guide now have a visual explanation, including every P1-P16 lesson. All **13 labs** and **10 worked-example sections** also have relevant visual maps. The plan and readiness guide include study, diagnosis, and readiness visuals.
 
 The visuals use different forms for different ideas: request/response sequences, decision branches, resource and cache-race timelines, paired retrieval paths, queue-versus-topic topology, a trace-parent tree, vector geometry, search-index structures, and capacity/weighted-mean charts. New diagrams fit the reading column rather than requiring sideways scrolling; captions and full-size links remain available. Full prose, code, tables, and references follow the visual overviews.
 
@@ -99,7 +99,7 @@ These are local browser/build checks, not a published Vercel deployment or cross
 
 ## Remaining limits and how to address them
 
-**Your implementation evidence is still required.** Worked Azure examples depend on real service configuration, current SDK versions, identity/network access, and supported capabilities. No Azure service was provisioned or exercised by writing this pack. Local examples do not establish that managed identity, managed scaling, Azure networking, or cloud telemetry works in your subscription.
+**Your implementation evidence is still required.** Worked Azure examples depend on real service configuration, current SDK versions, identity/network access, and supported capabilities. No Azure service was provisioned or exercised by creating these materials. Local examples do not establish that managed identity, managed scaling, Azure networking, or cloud telemetry works in your subscription.
 
 **The examples have deliberate boundaries.** Toy vectors test serialization/ranking/isolation, not semantic quality, recall at production scale, or performance sizing. The SQLite ledger illustrates atomic local effects, not shared idempotency across isolated replicas. Configuration fragments are labeled and are not complete production deployment projects.
 
@@ -109,4 +109,4 @@ These are local browser/build checks, not a published Vercel deployment or cross
 
 ## Practical completion standard
 
-For every objective, be able to explain the contract, implement the smallest relevant example, diagnose a realistic failure, and justify the alternatives. Finish the [readiness gates](06-revision-and-readiness.md), use the [official practice assessment](https://aka.ms/AI200-PA) independently, and remediate remaining weaknesses. Reading the pack alone cannot establish that you will pass.
+For every objective, be able to explain the contract, implement the smallest relevant example, diagnose a realistic failure, and justify the alternatives. Finish the [readiness gates](06-revision-and-readiness.md), use the [official practice assessment](https://aka.ms/AI200-PA) independently, and remediate remaining weaknesses. Reading the materials alone cannot establish that you will pass.

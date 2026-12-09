@@ -8,7 +8,7 @@ There are no dates, weeks, or daily quotas in this plan. Work in dependency orde
 
 ![Visual-first study cycle: inspect the diagram, read the full details, build and diagnose, then explain and apply without notes.](assets/diagrams/study-loop.svg)
 
-For each stage: read the explanations and worked examples in this pack, do the exercise, explain the design without notes, and record a failure you diagnosed. External sources support deeper study and verification of changing product prerequisites; they are not a substitute for an explanation in the guide. Mark a checkbox only when you can demonstrate the objective.
+For each stage: read the explanations and worked examples in these materials, do the exercise, explain the design without notes, and record a failure you diagnosed. External sources support deeper study and verification of changing product prerequisites; they are not a substitute for an explanation in the guide. Mark a checkbox only when you can demonstrate the objective.
 
 Track confidence with a simple notation next to each item: **R** = read, **B** = built, **T** = troubleshot, **E** = explained without notes. A completed topic should have more than R.
 

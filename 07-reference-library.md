@@ -118,4 +118,4 @@ Event Grid's linked delivery article concerns the documented push-delivery subsc
 4. Vector dimensional limits, index availability, extension versions, Redis modules, and supported SKUs are version-sensitive. Verify them before deploying. Understand the underlying decisions instead of memorizing an old limit from a blog.
 5. The certification page states 120 minutes on the research date. Question count, labs, and exact item formats are not promised here. Microsoft's 700 passing score is scaled.
 
-This pack's explanations and practice questions are newly written summaries and exercises. Linked documentation remains the authority for product behavior.
+The explanations and practice questions here are newly written summaries and exercises. Linked documentation remains the authority for product behavior.

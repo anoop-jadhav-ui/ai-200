@@ -223,7 +223,7 @@ def render_page(source_name, label, content, position):
     title_match = re.search(r"^# (.+)$", content, re.M)
     if title_match is None:
         raise ValueError(f"{source_name}: missing page title")
-    title = escape(title_match[1])
+    title = escape(title_match[1].strip())
     nav_items = []
     for (nav_source, nav_label), short_label in zip(SECTIONS, SHORT_LABELS, strict=True):
         if nav_source == "12-exam-center.md" or nav_source in EXAMS:
@@ -281,6 +281,7 @@ def render_page(source_name, label, content, position):
         f'<nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">{escape(label)}</span></nav>'
         if is_exam else f'<p class="eyebrow">{escape(label)}</p>'
     )
+    document_title = title if page_kind == "home" else f"{title} | AI-200 learning materials"
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -288,7 +289,7 @@ def render_page(source_name, label, content, position):
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
-  <title>{title} | AI-200 study pack</title>
+  <title>{document_title}</title>
   <link rel="stylesheet" href="{asset_url("assets/study-pack.css")}">
   <script type="application/json" id="study-library-data">{library_data}</script>
   <script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}

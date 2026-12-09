@@ -330,7 +330,7 @@
         <h2 tabindex="-1" data-exam-focus>${confirming ? "Submit this attempt?" : "Review your attempt"}</h2>
         <div class="exam-summary-counts"><span>${progress.answered} answered</span><span>${progress.unanswered} unanswered</span><span>${progress.incomplete} incomplete</span><span>${attempt.flagged.length} flagged</span></div>
         <p>${confirming ? "Submitting locks this attempt and reveals the results and reasoning. You cannot change its answers afterward." : "Check unanswered, incomplete, and flagged questions. No answers or explanations are revealed here."}</p>
-        <p class="exam-notice">Unanswered questions and incomplete Choose TWO selections earn zero. Multi-select scoring is all-or-nothing for this practice pack.</p>
+        <p class="exam-notice">Unanswered questions and incomplete Choose TWO selections earn zero. Multi-select scoring is all-or-nothing for these practice questions.</p>
         <div class="exam-actions">${confirming
           ? button("review", "Back to review") + button("submit", "Submit and show results", 'class="exam-primary"')
           : button("return", "Return to question") + button("confirm", "Submit exam", 'class="exam-primary"')}</div>
