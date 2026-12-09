@@ -14,7 +14,7 @@ This is a topic-based plan, not a calendar. Advance by demonstrating the exit cr
 **Looking for the interactive exam? Open [Exam Center](12-exam-center.md) in HTML and choose a paper.** Your answers stay unrevealed until you finish and confirm submission.
 
 1. Follow [the topic-based study plan](01-topic-based-plan.md). Use its objective checklist as your progress tracker.
-2. Read the corresponding chapter in [the study guide](02-study-guide.md), then its linked Microsoft documentation and [worked implementation examples W1-W10](08-worked-implementation-examples.md).
+2. Read the corresponding chapter in [the study guide](02-study-guide.md), then its linked Microsoft documentation and [worked implementation examples W1-W14](08-worked-implementation-examples.md).
 3. Complete the matching exercise in [the low-cost lab workbook](03-lab-workbook.md). Capture evidence before marking a topic complete.
 4. Use [paper A](04-practice-exam-a.md) for foundational comprehension and [paper B](05-practice-exam-b.md) for guided scenarios. Remediate, then attempt the harder, mixed-order [challenge paper C](09-practice-exam-c.md) unseen. Work through the [six integrated case studies and service coverage map](11-service-and-integration-scenarios.md) to practice services working together.
 5. Use [the revision and readiness guide](06-revision-and-readiness.md) to close gaps, then take Microsoft's official practice assessment.

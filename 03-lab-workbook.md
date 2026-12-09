@@ -16,7 +16,7 @@ Each lab has an implementation task, expected evidence, a controlled failure, an
 
 **Local-first route:** complete L0; build/run L2 locally; practice L5 on a local Kubernetes cluster; use local pgvector and Redis for L9/L10. Then perform the Azure-specific identity, managed configuration, scaling, and diagnostics exercises deliberately. Local substitutes do not prove Azure RBAC, network, or managed-service behavior.
 
-No automatic provisioning or resource-deletion scripts are included.
+Provisioning commands below are **manual, learner-run steps**, not an automatic setup or deletion script. Check each command's subscription, names, price, permissions, and output before continuing; stop on a nonzero exit code.
 
 ## Worked implementation companion
 
@@ -24,17 +24,17 @@ Use the [worked examples](08-worked-implementation-examples.md) instead of stopp
 
 | Lab | Worked starting point | Evidence to add |
 |---|---|---|
-| L1 | W9; guide 4.2 | Labeled overlay/refresh and separate secret resolution/permissions |
+| L1 | W9, W13; guide 4.2 | Labeled refresh, secret resolution, and crash/restart rotation |
 | L2 | W1 | Build/test/push dependency gate, including failed test |
-| L4 | W2 | Read the scale configuration and observe actual queue processing |
+| L4 | W2, W11 | Deploy the continuous worker; observe real processing and scale-to-zero |
 | L6 | W6 | Durable local idempotency, lock/settlement paths and DLQ selection |
 | L7 | W7, W8 | Actual output binding, CloudEvent publishing and subscription filtering |
-| L8 | W3, W7 | SDK writes/query/RUs and a correctly configured change trigger |
-| L9 | W4 | Driver parameter binding, vector adapter and bounded pool |
+| L8 | W3, W12 | SDK operations, retry-enabled projection, journal recovery and reconciliation |
+| L9 | W4, W14 | Bound queries/pools; exact/ANN recall, latency, plans and sizing |
 | L10 | W5; existing vector exercise below | Concurrency-race explanation, TTL and binary-vector checks |
 | L11 | W10 | Real local propagation plus metric-table KQL |
 
-W5, W6's SQLite helper, and W10's local spans can be explored without Azure. Other examples have explicit prerequisites; do not treat configuration fragments as complete deployable projects.
+W5, W6's SQLite helper, W10's local spans, and W13's rotation simulator can be explored without Azure. W11/W12 include full application files; W14 requires a database. Other fragments remain explicitly labeled.
 
 ## L0 - Build the developer foundation
 
@@ -106,7 +106,7 @@ $env:APPCONFIG_ENDPOINT = 'https://<your-store>.azconfig.io'
 5. Adapt the chapter 4 `SecretClient` and App Configuration examples. Report only secret metadata/version or whether retrieval succeeded; never print the secret value.
 6. Keep the provider alive in a loop that calls `config.refresh()` and prints only `retrieval:k`. Change that key to 5, then change `sentinel` to 2. Wait for the refresh interval and invoke another refresh check.
 7. Create a new secret version with a second synthetic value. Compare a version-pinned read with a versionless read. Explain why an application that cached the old value can remain stale.
-8. Sketch rotation of a real backing credential: update system/credential -> publish the matching vault version -> refresh consumers -> verify -> retire old credential when safe. Do not rotate a shared real credential for practice.
+8. Run W13's complete synthetic rotation exercise. Inject a crash after the backing credential changes, resume with consumer refresh disabled, and verify that retirement is blocked. Resume normally and verify authentication with the new version. Explain the real service's overlap/mismatch/rollback contract before applying this to Azure; do not rotate a shared real credential for practice.
 9. When using this pattern in L3/L4, repeat retrieval using the **host's managed identity** and its own read permissions.
 
 **Controlled failure:** remove only your disposable lab principal's read assignment, or use a separate unprivileged test principal. Observe the authorization failure, account for propagation, and restore only the intended access. Do not alter shared principals.
@@ -177,6 +177,44 @@ az acr repository show-tags --name <registry-name> --repository ai200-api --outp
 5. Add a synthetic Key Vault reference as a separate setting; authorize the app identity and inspect reference-resolution status without displaying secret contents.
 6. Inspect startup/container logs and application settings. Explain which filesystem paths, if any, are persistent under your chosen configuration.
 
+### Complete classic-container command path
+
+This route deliberately selects the **classic** model, not sidecars. Use the existing L1 vault and L2 registry/image. Set your existing study group/region, a globally unique app name, and names of resources created solely for this lab. A B1 plan is billable; review current pricing before running the create step.
+
+```powershell
+$rg = 'YOUR_STUDY_GROUP'
+$location = 'YOUR_SUPPORTED_REGION'
+$acr = 'YOUR_EXISTING_ACR'
+$vault = 'YOUR_EXISTING_VAULT'
+$web = 'YOUR_GLOBALLY_UNIQUE_WEBAPP'
+$plan = 'ai200-web-plan'
+$image = "$acr.azurecr.io/ai200-api:v1"
+az account show --query '{subscription:name,id:id}' --output table
+az acr show --name $acr --query '{id:id,permissionMode:roleAssignmentMode}' --output json
+az appservice plan create --resource-group $rg --name $plan --location $location --is-linux --sku B1
+az webapp create --resource-group $rg --plan $plan --name $web --container-image-name $image --sitecontainers-app false --https-only true
+$principal = az webapp identity assign --resource-group $rg --name $web --query principalId --output tsv
+$acrId = az acr show --name $acr --query id --output tsv
+$vaultId = az keyvault show --name $vault --query id --output tsv
+```
+
+Select **one** correct registry role for the mode you inspected. Set `$pullRole='AcrPull'` for legacy RBAC Registry Permissions, or `$pullRole='Container Registry Repository Reader'` for RBAC+ABAC repository mode. A registry-scoped grant is broad across repositories in this disposable lab; in a shared registry use reviewed repository conditions instead.
+
+```powershell
+az role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal --role $pullRole --scope $acrId --output none
+az role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal --role 'Key Vault Secrets User' --scope $vaultId --output none
+az webapp config set --resource-group $rg --name $web --generic-configurations '{\"acrUseManagedIdentityCreds\":true}' --output none
+az webapp config appsettings set --resource-group $rg --name $web --settings WEBSITES_PORT=8080 APP_VERSION=appservice-v1 "DEMO_SECRET=@Microsoft.KeyVault(SecretUri=https://$vault.vault.azure.net/secrets/ai200-demo)" --output none
+az webapp log config --resource-group $rg --name $web --docker-container-logging filesystem --output none
+az webapp restart --resource-group $rg --name $web
+Invoke-RestMethod "https://$web.azurewebsites.net/health"
+az webapp log tail --resource-group $rg --name $web
+```
+
+Expected JSON: `status=ok`, `version=appservice-v1`. Stop log streaming with Ctrl+C. Initial pull failures before the identity grant takes effect are not application exceptions. If the role update has propagated but pulls still fail, inspect selected identity/mode, then registry network access. The escaped JSON shown is for Windows PowerShell/native CLI argument passing; on a shell with different quoting, use a small JSON file and `--generic-configurations @YOUR_FILE` rather than guessing.
+
+L0's health fixture **does not use** `DEMO_SECRET`; a green `/health` is not proof of vault resolution. Inspect the reference's resolution status in the app's configuration diagnostics. For the controlled routing failure, set `WEBSITES_PORT=8081`, observe startup/routing failure, then restore **8080** and restart. Sidecar apps instead require their own container target-port settings; do not copy this classic-only setting into them.
+
 **Controlled failure:** change only the disposable app's expected target port, observe failed health/routing, and restore it. Do not solve this by opening unrelated ports.
 
 **Evidence:** public HTTPS health response, correct environment-derived version, resolved reference status, and startup log diagnosis.
@@ -201,12 +239,67 @@ az acr repository show-tags --name <registry-name> --repository ai200-api --outp
 
 ### Part B: queue worker scaling
 
-1. Complete L6 first. Follow its official SDK quickstart to build a simple receive/process/settle worker that keeps running and logs only message IDs/outcomes. Add that worker and its dependencies to a separate image.
+1. Complete L6 and W11. Save W11's complete worker, requirements, and Dockerfile in a separate build directory, create its shared database tables/runtime grants, and verify the duplicate-operation experiment locally against your lab services.
 2. Deploy it as a **separate, single-revision, non-HTTP** Container App. Do not reuse the API's multi-revision traffic experiment for the queue scaling exercise.
 3. Grant the application identity the minimum Service Bus receive access. Configure a KEDA Service Bus rule with the namespace/queue and supported identity/authentication.
 4. Set min replicas 0 and a small max, such as 2. Use a modest queue-length threshold and publish a small controlled batch of synthetic messages.
 5. Observe queue depth, active replicas, processing logs, and eventual scale-in. Confirm work was processed, not merely that the scaler created a replica.
 6. Identify the polling/cooldown behavior from the actual rule and explain why scale-in is not instantaneous.
+
+### Complete environment, HTTP revisions, and worker commands
+
+Reuse `$rg`, `$location`, `$acr`, `$acrId`, `$vault`, `$vaultId`, and the reviewed `$pullRole` from L3. Existing PostgreSQL comes from L9: create W11's `study_worker` role using your database's approved authentication setup and execute its table/grant SQL. Use Key Vault's secure portal editor to store **that restricted role's verified-TLS connection string** as `ai200-pg-worker`. No password is passed in these CLI arguments. Allow only the actual lab workload/developer network paths to PostgreSQL, Service Bus, ACR, and Key Vault; a private deployment additionally needs deliberate VNet/DNS configuration, not a blanket public-firewall exception.
+
+```powershell
+$environment = 'ai200-environment'
+$api = 'ai200-api'
+$worker = 'ai200-worker'
+$namespace = 'YOUR_EXISTING_SERVICEBUS_NAMESPACE'
+$workerIdentity = 'ai200-worker-identity'
+az extension show --name containerapp --output table
+# If absent, install the current supported extension before continuing.
+az containerapp env create --resource-group $rg --name $environment --location $location --logs-destination none
+az identity create --resource-group $rg --name $workerIdentity --location $location --output none
+$identityId = az identity show --resource-group $rg --name $workerIdentity --query id --output tsv
+$clientId = az identity show --resource-group $rg --name $workerIdentity --query clientId --output tsv
+$principal = az identity show --resource-group $rg --name $workerIdentity --query principalId --output tsv
+$busId = az servicebus namespace show --resource-group $rg --name $namespace --query id --output tsv
+az role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal --role $pullRole --scope $acrId --output none
+az role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal --role 'Azure Service Bus Data Receiver' --scope $busId --output none
+az role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal --role 'Key Vault Secrets User' --scope $vaultId --output none
+```
+
+For brevity this lab selects the **same UAMI** for image pulling, scaling, and receiving. They are separate authorization paths; success in one does not prove the others. Real applications can select separate identities as in case 2.
+
+```powershell
+az containerapp create --resource-group $rg --name $api --environment $environment --image "$acr.azurecr.io/ai200-api:v1" --user-assigned $identityId --registry-server "$acr.azurecr.io" --registry-identity $identityId --ingress external --target-port 8080 --revisions-mode multiple --revision-suffix v1 --env-vars APP_VERSION=aca-v1 --min-replicas 1 --max-replicas 2 --output none
+az containerapp update --resource-group $rg --name $api --revision-suffix v2 --set-env-vars APP_VERSION=aca-v2 --output none
+az containerapp revision list --resource-group $rg --name $api --query '[].{name:name,active:properties.active}' --output table
+```
+
+Copy the **actual** two healthy revision names into `$v1`/`$v2`. Then run:
+
+```powershell
+az containerapp ingress traffic set --resource-group $rg --name $api --revision-weight "$v1=90" "$v2=10" --output none
+$fqdn = az containerapp show --resource-group $rg --name $api --query properties.configuration.ingress.fqdn --output tsv
+1..20 | ForEach-Object { Invoke-RestMethod "https://$fqdn/health" }
+az containerapp ingress traffic set --resource-group $rg --name $api --revision-weight "$v1=100" --output none
+```
+
+From W11's build directory, create the **worker** image and the separate app:
+
+```powershell
+az acr build --registry $acr --image ai200-worker:v1 .
+$pgSecretUri = "https://$vault.vault.azure.net/secrets/ai200-pg-worker"
+az containerapp create --resource-group $rg --name $worker --environment $environment --image "$acr.azurecr.io/ai200-worker:v1" --user-assigned $identityId --registry-server "$acr.azurecr.io" --registry-identity $identityId --revisions-mode single --min-replicas 0 --max-replicas 2 --cpu 0.25 --memory 0.5Gi --secrets "pg-conninfo=keyvaultref:$pgSecretUri,identityref:$identityId" --env-vars "AZURE_CLIENT_ID=$clientId" "PG_CONNINFO=secretref:pg-conninfo" "SERVICEBUS_NAMESPACE=$namespace.servicebus.windows.net" SERVICEBUS_QUEUE=ingest POOL_MAX=2 --scale-rule-name backlog --scale-rule-type azure-servicebus --scale-rule-metadata "namespace=$namespace" queueName=ingest messageCount=5 --scale-rule-identity $identityId --output none
+az servicebus queue show --resource-group $rg --namespace-name $namespace --name ingest --query countDetails --output json
+az containerapp logs show --resource-group $rg --name $worker --type system --tail 30
+az containerapp replica list --resource-group $rg --name $worker --output table
+```
+
+There is deliberately **no ingress** on the worker. Use W6's sender, or L7's authenticated `/api/ingest`, to enqueue distinct operation IDs, then inspect console logs with `az containerapp logs show --resource-group $rg --name $worker --type console --follow` while a replica exists. Verify W11's SQL counts, queue depth, and eventual scale-in. At two nominal replicas and one process with pool size two each, nominal database pool demand is four, **plus rollout/platform/other workload headroom**. `messageCount=5` is a scaler target, not a receiver batch size or concurrency setting.
+
+No persistent Log Analytics destination is configured here to avoid an unexplained extra resource; streaming logs are still useful while available. For retained monitoring, explicitly configure the environment's log destination and review its cost/retention. Default polling/cooldown can delay observations; a momentary zero backlog does not require immediate zero replicas.
 
 **Controlled failure:** use an incorrect queue name in the disposable scaler rule; inspect **system** logs/scaler errors, correct the rule, and verify recovery. Separately distinguish worker authentication failures in console logs.
 
@@ -331,6 +424,104 @@ kubectl port-forward service/ai200-api 8081:80 -n ai200-lab
 8. Add an input/output binding exercise from I-BINDINGS, such as an HTTP trigger with a supported queue output binding. Configure its target connection/identity setting and verify the output in the target service. Explain why it still has only one trigger.
 9. Inspect retry/TTL and supported dead-letter settings. Distinguish errors that retry from permanently invalid/unauthorized destinations. Compare Function-trigger retries to Event Grid's delivery retries.
 
+### Complete Python v2 project and Flex Consumption publication
+
+Use **Core Tools v4** and a currently supported Python runtime that matches the cloud app. This recipe uses **Python 3.12** where listed as supported; do not publish from an arbitrary newer interpreter. Check `func --version`, `python --version`, and `az functionapp list-flexconsumption-locations --output table`. Create a separate exercise directory, a 3.12 virtual environment, activate it, and run `func init . --worker-runtime python --model V2`. Save W7's HTTP-to-Service Bus `function_app.py` and `host.json`; add these two functions to that same file:
+
+```python
+@app.route(route="health", methods=["GET"])
+def health(req: func.HttpRequest) -> func.HttpResponse:
+    return func.HttpResponse("ok", status_code=200)
+
+
+@app.event_grid_trigger(arg_name="event")
+def observed(event: func.EventGridEvent):
+    logging.info("Observed lab event type=%s", event.event_type)
+```
+
+`requirements.txt` contains `azure-functions`. Its extension bundle supplies the bindings, not arbitrary pip packages. `local.settings.json` is **local-only**, excluded from version control, and contains:
+
+```json
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "ServiceBusConnection__fullyQualifiedNamespace": "YOUR_NAMESPACE.servicebus.windows.net"
+  }
+}
+```
+
+Run Azurite separately using its supported local installation, install requirements in the active virtual environment, and run `func start`. Your signed-in developer needs the local identity-based connection's Service Bus send access. POST `{"operation_id":"local-1","document_id":"doc-1"}` to `http://localhost:7071/api/ingest` with `Content-Type: application/json`. Expect **202** and a queue message; malformed JSON gives **400**. `/api/health` returns `ok`. Default localhost key enforcement differs from the cloud; a local 200 is not user authentication.
+
+For Azure, set globally unique names `$functionName`, `$storage`, and `$topic`; reuse reviewed `$rg`, `$location`, `$namespace`, and `$busId`. Storage and Function regions must support the plan. These steps create resources and require setup identity role-assignment permission.
+
+```powershell
+$hostIdentity = 'ai200-function-identity'
+az storage account create --resource-group $rg --name $storage --location $location --sku Standard_LRS --allow-blob-public-access false --allow-shared-key-access false --output none
+az identity create --resource-group $rg --name $hostIdentity --location $location --output none
+$hostId = az identity show --resource-group $rg --name $hostIdentity --query id --output tsv
+$hostClient = az identity show --resource-group $rg --name $hostIdentity --query clientId --output tsv
+$hostPrincipal = az identity show --resource-group $rg --name $hostIdentity --query principalId --output tsv
+$storageId = az storage account show --resource-group $rg --name $storage --query id --output tsv
+az role assignment create --assignee-object-id $hostPrincipal --assignee-principal-type ServicePrincipal --role 'Storage Blob Data Owner' --scope $storageId --output none
+az functionapp create --resource-group $rg --name $functionName --flexconsumption-location $location --runtime python --runtime-version 3.12 --storage-account $storage --deployment-storage-auth-type UserAssignedIdentity --deployment-storage-auth-value $hostIdentity --output none
+az role assignment create --assignee-object-id $hostPrincipal --assignee-principal-type ServicePrincipal --role 'Azure Service Bus Data Sender' --scope $busId --output none
+az functionapp config appsettings set --resource-group $rg --name $functionName --settings "AzureWebJobsStorage__accountName=$storage" AzureWebJobsStorage__credential=managedidentity "AzureWebJobsStorage__clientId=$hostClient" "ServiceBusConnection__fullyQualifiedNamespace=$namespace.servicebus.windows.net" ServiceBusConnection__credential=managedidentity "ServiceBusConnection__clientId=$hostClient" --output none
+az functionapp config appsettings delete --resource-group $rg --name $functionName --setting-names AzureWebJobsStorage --output none
+```
+
+This follows the identity-based Flex **HTTP/Event Grid** host-storage baseline; extra trigger types can require additional host/storage data roles. Deployment storage, host storage, monitoring, business bindings, and SDK clients are separate connections. Check the created identity attachments. If Application Insights was created, obtain its resource ID from the Function's Application Insights link, grant the UAMI **Monitoring Metrics Publisher** there, and set `APPLICATIONINSIGHTS_AUTHENTICATION_STRING=ClientId=YOUR_HOST_CLIENT_ID;Authorization=AAD` while retaining the configured connection string. Do not enable Entra-only ingestion until that authorization path works.
+
+Publish **from the directory containing function_app.py**:
+
+```powershell
+func azure functionapp publish $functionName
+az functionapp function list --resource-group $rg --name $functionName --query '[].name' --output table
+```
+
+Verify that `health`, `ingest`, and `observed` are indexed. Get a function-scoped key from the portal into a temporary local environment variable; do not print it or put it in a URL/history:
+
+```powershell
+Invoke-RestMethod "https://$functionName.azurewebsites.net/api/health" -Headers @{'x-functions-key'=$env:LAB_FUNCTION_KEY}
+Invoke-WebRequest "https://$functionName.azurewebsites.net/api/ingest" -Method Post -ContentType application/json -Headers @{'x-functions-key'=$env:LAB_FUNCTION_KEY} -Body '{"operation_id":"cloud-1","document_id":"doc-1"}'
+```
+
+Expect `ok` and **202**, then verify a message/business effect separately. Requests with no valid key must fail in Azure. A missing cloud `ServiceBusConnection__fullyQualifiedNamespace` should produce binding/configuration errors, not an unexplained successful enqueue. Restore it and republish/restart as appropriate.
+
+For the Event Grid part, use **Event Grid schema** end-to-end in this project. W8 is the separate **CloudEvents** publisher exercise, not a payload to mix into this topic:
+
+```powershell
+az eventgrid topic create --resource-group $rg --name $topic --location $location --input-schema EventGridSchema --output none
+$topicId = az eventgrid topic show --resource-group $rg --name $topic --query id --output tsv
+$functionId = az functionapp show --resource-group $rg --name $functionName --query id --output tsv
+az eventgrid event-subscription create --name ai200-ready-only --source-resource-id $topicId --endpoint-type azurefunction --endpoint "$functionId/functions/observed" --event-delivery-schema EventGridSchema --included-event-types Study.Ready --subject-begins-with /tenants/a/ --max-delivery-attempts 5 --event-ttl 60 --output none
+```
+
+Grant your **developer publisher** EventGrid Data Sender on `$topicId`. In a separate publisher environment install `azure-eventgrid` and `azure-identity`, set `EVENTGRID_ENDPOINT` from `az eventgrid topic show --query endpoint`, and run this complete publisher:
+
+```python
+import os
+from uuid import uuid4
+from azure.eventgrid import EventGridEvent, EventGridPublisherClient
+from azure.identity import DefaultAzureCredential
+
+with DefaultAzureCredential() as credential, EventGridPublisherClient(
+    os.environ["EVENTGRID_ENDPOINT"], credential
+) as publisher:
+    publisher.send([
+        EventGridEvent(
+            id=str(uuid4()), subject="/tenants/a/documents/1",
+            event_type=kind, data_version="1.0", data={"version": 2}
+        )
+        for kind in ("Study.Ready", "Study.Unrelated")
+    ])
+```
+
+Inspect Function invocation/monitoring logs: only `Study.Ready` should arrive. No dead-letter destination is configured by the above command; failed delivery can therefore **drop** after its boundary. Add a dedicated storage destination with the documented identity permissions before relying on retained dead letters. Topic/subscription retries do not replace a Function's business recovery protocol.
+
+**Cleanup detail:** use the portal/resource list to inspect the exact subscription, topic, Function, UAMI, storage, and monitoring resources you created. Remove only those dedicated lab resources; a Function deletion alone need not remove its storage/log resources. Remove `LAB_FUNCTION_KEY` from the local environment when finished.
+
 **Controlled failure:** introduce a missing required **cloud** app setting on the disposable Function app, observe startup/binding failure, and restore it. Do not assume local settings were published automatically.
 
 **Evidence:** local/cloud API responses, successful custom-event publication, matching versus nonmatching delivery, binding output, and diagnosed configuration failure.
@@ -352,9 +543,30 @@ kubectl port-forward service/ai200-api 8081:80 -n ai200-lab
 5. Run the parameterized `VectorDistance` query with a trusted tenant-a scope and `TOP 3`. Confirm tenant-b is never returned even if it is globally closest.
 6. Compare point-read/query costs and partition-scoped/cross-partition retrieval where meaningful. Explain consistency options and session-token behavior.
 7. Review the indexing policy and the cost of indexing large nonquery fields. Record what you would change and why; do not drop essential indexes simply to reduce writes.
-8. Implement change handling using a **Python Cosmos DB-triggered Function** from the current Functions template. Configure its monitored container and a dedicated lease container with appropriate access; inserts/updates should invoke it.
-9. Update a source item and verify handling. Make the handler idempotent on source ID/version. Explain a crash between a downstream update and checkpointing. Configure the trigger's supported retry policy and terminal-failure recovery; do not assume throwing alone means indefinite replay.
+8. Use **W12's complete Python Cosmos-triggered project**, its PostgreSQL projection table, and Blob journal. L7 supplies the publish/host-storage path; add W12's requirements and all settings/roles, precreate the leases and journal containers, and use a separate Function app from the Event Grid lab.
+9. Execute W12's version replay, stale update, tombstone, exhausted retry, journal recovery, and authoritative-source reconciliation steps. Record actual projection rows and pending blobs before/after failure and recovery, rather than only invocation logs.
 10. Inspect the processor architecture in D-FEED, then contrast the Python pull-model alternative and its checkpoint responsibility. Do not look for a nonexistent Python processor builder API.
+
+### Wire W12's cloud adapters before publishing
+
+Use L7's host-storage/UAMI creation path for this **separate** app, then set `$functionName`, `$hostId`, `$hostClient`, `$hostPrincipal`, and `$storage` to **its actual values**. Set `$cosmos` to your L8 account name and `$vault` to the vault holding `ai200-pg-projector`. As an authorized setup identity, precreate `ai200/chunks`, `ai200/leases` (partition key `/id`), and the journal Blob container; the running Function does not create database schema or containers.
+
+```powershell
+az storage container create --account-name $storage --name pending-batches --auth-mode login --public-access off --output none
+az cosmosdb sql role assignment create --resource-group $rg --account-name $cosmos --principal-id $hostPrincipal --scope /dbs/ai200/colls/chunks --role-definition-id 00000000-0000-0000-0000-000000000001 --output none
+az cosmosdb sql role assignment create --resource-group $rg --account-name $cosmos --principal-id $hostPrincipal --scope /dbs/ai200/colls/leases --role-definition-id 00000000-0000-0000-0000-000000000002 --output none
+$vaultId = az keyvault show --name $vault --query id --output tsv
+az role assignment create --assignee-object-id $hostPrincipal --assignee-principal-type ServicePrincipal --role 'Key Vault Secrets User' --scope $vaultId --output none
+$functionId = az functionapp show --resource-group $rg --name $functionName --query id --output tsv
+az resource update --ids $functionId --set "properties.keyVaultReferenceIdentity=$hostId" --output none
+$cosmosEndpoint = az cosmosdb show --resource-group $rg --name $cosmos --query documentEndpoint --output tsv
+az functionapp config appsettings set --resource-group $rg --name $functionName --settings "CosmosConnection__accountEndpoint=$cosmosEndpoint" CosmosConnection__credential=managedidentity "CosmosConnection__clientId=$hostClient" "COSMOS_ENDPOINT=$cosmosEndpoint" "JOURNAL_ACCOUNT_URL=https://$storage.blob.core.windows.net" "AZURE_CLIENT_ID=$hostClient" "PG_CONNINFO=@Microsoft.KeyVault(SecretUri=https://$vault.vault.azure.net/secrets/ai200-pg-projector)" --output none
+func azure functionapp publish $functionName
+```
+
+Cosmos role IDs above select Built-in Data Reader for source and Built-in Data Contributor for leases; they are **Cosmos data roles**, not Azure management RBAC. Confirm your source-read role includes the trigger's required metadata/query/change-feed operations in the current extension. The preexisting host Storage Blob Data Owner grant from L7 covers this lab's same-account journal; a separate journal account instead needs its own narrowly scoped Blob data role. The **setup developer** creating a Blob container also needs data access; management Contributor alone is insufficient.
+
+Verify the Key Vault reference resolution under the selected UAMI; `AZURE_CLIENT_ID` alone does not choose the **platform's** reference identity, hence the separate resource property above. Confirm all private endpoints/firewall/DNS paths from the Function's hosting network. After the trigger is active, run W12's `reconcile` once using an authorized recovery environment to seed existing source state, then perform the failure/replay exercise. Existing items are not automatically a new-trigger bootstrap guarantee. Recovery uses its own developer/managed principal and needs source read, journal read/delete/write, and PostgreSQL grants; the hosted identity's roles do not transfer to your terminal.
 
 **Controlled failure:** attempt to write/query an incompatible vector dimension in the disposable lab container and inspect the actual service behavior/error. Restore valid data. Do not assume every invalid vector is automatically indexed.
 
@@ -394,10 +606,10 @@ INSERT INTO ai200_chunks (tenant_id, chunk_id, content, embedding) VALUES
 5. Query through Python using `psycopg`, bound parameters, and the pgvector adapter if passing native vector arrays. Use TLS and supported authentication on Azure. Do not concatenate a tenant value into SQL.
 6. Run `EXPLAIN (ANALYZE, BUFFERS)` on the safe SELECT. Create the HNSW index, run `ANALYZE ai200_chunks`, and inspect the plan again.
 7. Expect the planner may still choose a sequential scan for four rows. That is not proof of a broken index. Study tuning using a representative, permitted dataset before claiming performance improvement.
-8. Compare HNSW to IVFFlat. Change one search-effort setting at a time on representative data and measure recall against an exact baseline plus latency.
+8. Run **W14's full deterministic benchmark** in separate scratch databases for HNSW and IVFFlat. Record exact top-10 IDs, measured recall/latency, index build size/time, and actual ANN plans. Do not label a planner-selected exact scan an ANN measurement.
 9. Make a very selective metadata filter. Inspect whether enough ANN candidates survive. Explain partial indexes, partitioning, supported iterative scans, and exact search as possible choices.
 10. Create a bounded application pool and compare reuse with opening a new connection for every query. On Azure, inspect built-in PgBouncer availability for your tier before enabling it.
-11. Record CPU, memory, storage/I/O, and connection evidence. Propose a resource change only if the evidence points to that bottleneck.
+11. Follow W14's Azure configuration/SKU inspection, evidence-based compute/storage change, and repeat-load comparison. Check price and restart/storage-growth implications before executing a change. Study its version-qualified Azure `pg_diskann` comparison separately from ordinary local pgvector.
 
 **Controlled failure:** use a cosine query against only an L2 vector index and inspect the plan; explain why operator-class compatibility matters. Do not force index use globally as a permanent fix.
 

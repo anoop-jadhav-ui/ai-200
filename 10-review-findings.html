@@ -35,6 +35,7 @@
 <li><a href="#what-the-review-found-and-changed">What the review found and changed</a></li>
 <li><a href="#coverage-check">Coverage check</a></li>
 <li><a href="#follow-up-single-service-versus-integrated-scenarios">Follow-up: single-service versus integrated scenarios</a></li>
+<li><a href="#follow-up-audit-answer-cues-and-executable-implementation-depth">Follow-up audit: answer cues and executable implementation depth</a></li>
 <li><a href="#html-experience-review">HTML experience review</a></li>
 <li><a href="#self-contained-pythonapi-foundation">Self-contained Python/API foundation</a></li>
 <li><a href="#visual-text-teaching-review">Visual + text teaching review</a></li>
@@ -54,7 +55,7 @@
 <p><a href="index.html">Start page</a> | <a href="01-topic-based-plan.html">Blueprint tracker</a> | <a href="08-worked-implementation-examples.html">Worked examples</a> | <a href="09-practice-exam-c.html">Challenge C</a></p>
 <h2 id="bottom-line">Bottom line</h2>
 <p>The original materials covered <strong>all 27 named objectives</strong> in the checked AI-200 blueprint. The important gaps were not missing domain headings: several topics needed actual implementation examples, and the original papers were too easy to treat as strong readiness evidence.</p>
-<p>The materials have now been strengthened with ten worked sections, deeper service-specific explanations, a third 40-question mixed challenge, additional authoritative references, and more honest readiness criteria. They remain learning resources, not a guarantee of passing.</p>
+<p>The materials now include <strong>14 worked sections</strong>, deeper service explanations, three 40-question papers, six integrated cases, and explicit deployment/recovery exercises. The latest follow-up repairs the answer-length cues and implementation gaps described below. They remain learning resources, not a guarantee of passing.</p>
 <h2 id="what-the-review-found-and-changed">What the review found and changed</h2>
 <div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
 <thead>
@@ -160,6 +161,81 @@
 <h2 id="follow-up-single-service-versus-integrated-scenarios">Follow-up: single-service versus integrated scenarios</h2>
 <p>A further question-by-question audit confirmed focused scenario coverage for all main in-scope services. Cross-service questions were already present, such as B Q6 (scaling/PostgreSQL), C Q10 (Functions/Service Bus), C Q13 (App Service/Key Vault), and C Q31 (App Configuration/Key Vault). Longer named-service workflows were thinner, particularly for Event Grid handoff, Cosmos-to-Redis change handling, and AKS retrieval with caching.</p>
 <p>The <a href="11-service-and-integration-scenarios.html">service map and integrated cases</a> now give explicit question locations per service and add six cases with 18 questions. They cover release identity/secrets, queue processing/database capacity, change-feed projections, notification-to-message routing, tenant-isolated cached retrieval, and configuration/observability. The three papers remain 120 questions; the separate case supplement brings the total to 138.</p>
+<h2 id="follow-up-audit-answer-cues-and-executable-implementation-depth">Follow-up audit: answer cues and executable implementation depth</h2>
+<p>The later independent audit found no missing headline domain, but four real weaknesses remained after the mobile-only release. The following are <strong>content repairs</strong>, not claims that an Azure deployment has been completed.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Open finding</th>
+<th>Repair now included</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Correct answers were often conspicuously longer</td>
+<td>Rewrote options using related service mechanisms; kept 138 questions and objective mappings; aligned rationales; added ACR YAML, pool code, and query-plan interpretation within C</td>
+<td>A/B/C and all six cases</td>
+</tr>
+<tr>
+<td>Hosting exercises delegated essential construction/configuration</td>
+<td>Complete continuous worker/requirements/Dockerfile; shared PostgreSQL ledger/effect; App Service classic route; ACA HTTP revisions and event-scaled worker; local Function project and Flex/UAMI publish/event-filter recipe</td>
+<td>W11; L3/L4/L7</td>
+</tr>
+<tr>
+<td>Change handling only logged batches; rotation was a sketch</td>
+<td>Retry-enabled Cosmos trigger, durable Blob batch journal, atomic source-version projection, pending-batch recovery and source reconciliation; persistent synthetic rotation with crash/resume and blocked early retirement</td>
+<td>W12/W13; L1/L8</td>
+</tr>
+<tr>
+<td>Four rows could not teach performance tuning; DiskANN/sizing were thin</td>
+<td>Deterministic 12,000-row/30-query exact-versus-ANN benchmark, filtered recall@10, p50/p95, actual plan checks, annotated buffer/filter reasoning, Azure SKU/resource-change exercise, version-qualified pg_diskann comparison</td>
+<td>W14; guide 2.3; L9</td>
+</tr>
+</tbody>
+</table></div>
+<p>The audit's original length-only strategy selected the longest option, or the two longest for Choose TWO. The same strategy now yields:</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bank</th>
+<th style="text-align: right;">Before</th>
+<th style="text-align: right;">After</th>
+<th style="text-align: right;">Shortest-option strategy after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td style="text-align: right;">24/40 (60%)</td>
+<td style="text-align: right;">5/40 (12.5%)</td>
+<td style="text-align: right;">9/40 (22.5%)</td>
+</tr>
+<tr>
+<td>B</td>
+<td style="text-align: right;">34/40 (85%)</td>
+<td style="text-align: right;">12/40 (30%)</td>
+<td style="text-align: right;">10/40 (25%)</td>
+</tr>
+<tr>
+<td>C</td>
+<td style="text-align: right;">30/40 (75%)</td>
+<td style="text-align: right;">10/40 (25%)</td>
+<td style="text-align: right;">4/40 (10%)</td>
+</tr>
+<tr>
+<td>Cases</td>
+<td style="text-align: right;">17/18 (94.4%)</td>
+<td style="text-align: right;">2/18 (11.1%)</td>
+<td style="text-align: right;">1/18 (5.6%)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Measurement strips Markdown emphasis/code markers, counts visible option characters, and breaks equal-length ties by displayed order. Choose TWO uses the stated selection count, not a leaked key. Regression checks cover both extremes and repeated single-answer <strong>length ranks</strong>, so merely turning the longest-answer cue into a shortest/middle-answer cue does not count as repair. These checks are a modest authoring guardrail, <strong>not psychometric calibration</strong> or proof that all wording cues are absent. Foundation/guided questions remain intentionally easier than the mixed challenge.</p>
+<p>Local executable checks cover malformed worker input, atomic claim/effect rollback, duplicate/conflicting operations, stale projection versions, tenant boundaries, tombstones, equal-version conflicts, pending-journal recovery, journal failure, and persistent staged rotation. The worker/projection DML runs against a <strong>SQLite SQL-compatible harness</strong>, not a PostgreSQL emulator; this checks the documented transaction/version invariants but does not validate psycopg concurrency, Azure bindings, or Blob SDK behavior. Complete Python files are also syntax-checked.</p>
+<p>After regeneration, the browser suite again exercised all <strong>138 questions</strong> with submission-only explanations, intentional wrong/incomplete answers, locked submissions, and isolated save/recovery flows. It checked <strong>91 page/viewport combinations</strong>, decoded all <strong>64 diagrams</strong>, and retained the phone typography/200%-text and bookmark/resume behavior without changing real saved progress. Local regression suites pass with <strong>32 Python checks</strong> and <strong>17 Node checks</strong>. These are authoring/app checks, not live exam or cloud-service validation.</p>
+<p><strong>Remaining execution boundary:</strong> no Azure resources were provisioned for these repairs. Docker is installed on the authoring machine but its Linux engine was not running; neither a PostgreSQL/pgvector performance run nor live cloud deployment was performed. The benchmark reports real measurements <strong>when the learner runs it</strong>, not prefilled speedups. Azure command/identity recipes were checked against linked Microsoft documentation, not executed in a subscription. Actual region/SKU availability, SDK versions, role propagation, network paths, costs, and operational restart/rollback behavior still require your lab evidence.</p>
+<p>W12 also makes the hard recovery limit explicit: if a failure prevents even journaling a batch, pending-blob replay alone cannot repair it. Reconcile from the authoritative current source, retaining tombstones; use a different event-log/outbox design if every intermediate historical operation must be preserved.</p>
 <h2 id="html-experience-review">HTML experience review</h2>
 <p><strong>Review history:</strong> This section records the interface and 14-diagram baseline. The later visual-teaching expansion is documented below; the current materials include 64 unique diagrams.</p>
 <p>The <a href="12-exam-center.html">Exam Center</a> is the explicit entry point for all four interactive sets. It is always available in the compact top navigation. A paper opens with prominent Start/Resume controls, not a long reading introduction.</p>
@@ -171,11 +247,11 @@
 <p>The short prerequisite checklist has been replaced with <strong>P1-P16</strong>: each item now has an explanation in the guide, examples or a worked contract, and practical failure/decision guidance. The chapter includes three complete standard-library files for a loopback API, paginated JSON client, and bounded GET retries; expected outputs; explicit negative-case commands; and ten teaching-checkpoint questions with worked solutions. These checkpoint questions are separate from the unchanged 138-question exam bank.</p>
 <p>Local checks execute the documented snippets/files and cover pagination/schema failures, configuration validation, response limits, resource cleanup, safe parameter binding, 400/404/415/503 responses, malformed JSON, bounded retry recovery/exhaustion, and retry-header budgets. No Azure service or external package is needed for this chapter. Python references are optional broader reading, not required gap-filling.</p>
 <h2 id="visual-text-teaching-review">Visual + text teaching review</h2>
-<p>The expansion adds <strong>50 concept visuals</strong>, bringing the total to <strong>64 unique offline SVG diagrams</strong>. All <strong>43 leaf teaching sections</strong> in the guide now have a visual explanation, including every P1-P16 lesson. All <strong>13 labs</strong> and <strong>10 worked-example sections</strong> also have relevant visual maps. The plan and readiness guide include study, diagnosis, and readiness visuals.</p>
+<p>The expansion added <strong>50 concept visuals</strong>, bringing the total to <strong>64 unique offline SVG diagrams</strong>. All <strong>43 leaf teaching sections</strong> in the guide have a visual explanation, including every P1-P16 lesson. All <strong>13 labs</strong> and the current <strong>14 worked-example sections</strong> have visual maps; W11-W14 reuse the relevant established diagrams. The plan and readiness guide include study, diagnosis, and readiness visuals.</p>
 <p>The visuals use different forms for different ideas: request/response sequences, decision branches, resource and cache-race timelines, paired retrieval paths, queue-versus-topic topology, a trace-parent tree, vector geometry, search-index structures, and capacity/weighted-mean charts. New diagrams fit the reading column rather than requiring sideways scrolling; captions and full-size links remain available. Full prose, code, tables, and references follow the visual overviews.</p>
 <p>Phone review also found that the sticky contents panel could cover the diagram or its title after jumping to a section. On narrow screens the contents now scroll with the document instead of covering the lesson; the desktop PDF-style sidebar remains sticky and collapsible.</p>
 <p>The numeric charts distinguish planning arithmetic and synthetic teaching examples from measured performance. The vector plot is an explicitly synthetic 2D mathematical example, not evidence of embedding quality. The async timeline illustrates overlapping I/O waits with a concurrency limit of two, not CPU parallelism or a latency benchmark. The capstone shows one chosen vector store, not three mandatory deployments.</p>
-<p>Preservation checks compared the expanded sources against a pre-expansion snapshot: every original line from all 13 Markdown documents remains in order. The four exam-bank sources are unchanged. Browser review decoded all 64 diagrams, checked 1,000 SVG text bounds and panel containment, and exercised layouts at 390, 900, and 1280 pixels across nine pages. Existing submit-then-reveal exam behavior and all 138 explanations remain intact.</p>
+<p>At the time of that visual expansion, preservation checks compared all 13 Markdown sources with the pre-expansion snapshot and the four exam banks were unchanged. The later answer-cue repair above intentionally rewrites those banks. The earlier browser review decoded all 64 diagrams, checked 1,000 SVG text bounds and panel containment, and exercised layouts at 390, 900, and 1280 pixels across nine pages.</p>
 <h2 id="responsive-layout-and-static-deployment-review">Responsive layout and static deployment review</h2>
 <p>The expanded responsive review covers <strong>all 13 pages</strong> at <strong>320, 390, 768, 900, 1024, 1280, and 1440 pixels</strong>: 91 page/viewport combinations. It also checks the start, question, review, confirmation, and results layouts for each exam set. No page-level horizontal overflow was found. Wide code, tables, and original architecture maps retain local scrolling; compact concept diagrams fit the content column.</p>
 <p>The Vercel configuration uses the Other framework preset and a dependency-free Node build that copies the existing HTML and public assets into <code>dist</code>. It does not depend on the session's Python authoring tools. Build checks verify public-file selection, stale-output cleanup, and explicit failure for missing source inputs. A temporary local HTTP server confirmed that all 13 built pages and their linked local files load, while Markdown, tests, and build configuration are not public. The server was stopped after the check.</p>
@@ -188,7 +264,7 @@
 <p>These are local browser/build checks, not a published Vercel deployment or cross-device synchronization. Progress remains browser/origin-local.</p>
 <h2 id="remaining-limits-and-how-to-address-them">Remaining limits and how to address them</h2>
 <p><strong>Your implementation evidence is still required.</strong> Worked Azure examples depend on real service configuration, current SDK versions, identity/network access, and supported capabilities. No Azure service was provisioned or exercised by creating these materials. Local examples do not establish that managed identity, managed scaling, Azure networking, or cloud telemetry works in your subscription.</p>
-<p><strong>The examples have deliberate boundaries.</strong> Toy vectors test serialization/ranking/isolation, not semantic quality, recall at production scale, or performance sizing. The SQLite ledger illustrates atomic local effects, not shared idempotency across isolated replicas. Configuration fragments are labeled and are not complete production deployment projects.</p>
+<p><strong>The examples have deliberate boundaries.</strong> Small toy vectors teach mechanics; W14's larger synthetic benchmark still does not establish semantic quality or production sizing. W6's SQLite ledger is local-only; W11 explicitly uses a shared PostgreSQL ledger for replicas. W12's latest-state projection/reconciliation is not a historical event log. W13 models overlap-capable synthetic credentials, not every backing service. Full lab command paths are supplied, but they are not production landing zones or proof of a successful Azure deployment.</p>
 <p><strong>Assessment difficulty is not calibrated to the live exam.</strong> These are 138 original study questions across three papers and a case supplement, not real items or a predictive model. C has more demanding reasoning than A/B, but its threshold is still only a study heuristic. Repeat scores after seeing answers are not independent readiness evidence.</p>
 <p><strong>Scope and services evolve.</strong> Recheck the <a href="https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200">official blueprint</a>, current certification information, and linked product prerequisites. The blueprint's generic resource table contains some older training/service references; its skills-measured bullets remain the scope anchor.</p>
 <h2 id="practical-completion-standard">Practical completion standard</h2>

@@ -72,7 +72,7 @@ Try each without copying. Then compare with the guide and official references.
 25. Demonstrate a matching Service Bus property filter after removing a default true rule; explain session ordering and deferred receive.
 26. Explain output-binding error timing and the retry/terminal-failure plan for a Cosmos-triggered Function.
 
-Use [W1-W10](08-worked-implementation-examples.md) to check implementation details, not as scripts to memorize.
+Use [W1-W14](08-worked-implementation-examples.md) to check implementation details, not as scripts to memorize. Demonstrate W11's duplicate-operation transaction, W12's exhausted-failure recovery and tombstone replay, W13's crash/resume rotation, and W14's recall/latency/plan comparison. Cloud syntax review and local simulations do not replace evidence from your actual deployed identity/network/runtime configuration.
 
 ## Mistake classification and repair
 

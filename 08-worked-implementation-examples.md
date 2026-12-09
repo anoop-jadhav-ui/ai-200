@@ -4,7 +4,7 @@
 
 These are required companions to the conceptual guide, not additional exam domains. Each example identifies the relevant objective, prerequisites, expected result, and a modification to attempt without looking at the solution.
 
-**Execution boundary:** W5 and W10 can run locally without Azure. The other examples require deliberately prepared lab services/tools and appropriate permissions; creating these materials has not provisioned or exercised those Azure services. Use only a dedicated study environment and synthetic data. Examples are not production-complete applications.
+**Execution boundary:** W5, W10, and W13 have local-only routes. W11-W12 supply complete application files and recovery paths; W14 needs PostgreSQL with pgvector. Cloud commands are learner-run recipes, not deployments performed while writing these materials. Use a dedicated study environment and synthetic data. These are bounded teaching applications, not production-complete platforms.
 
 Use an exercise folder and virtual environment. Install only the packages for the example being attempted. Replace uppercase placeholders and required environment variables with your lab values; never paste credentials into these Markdown files.
 
@@ -484,7 +484,7 @@ def changed(documents: func.DocumentList) -> None:
 
 Precreate `leases` with its documented partition-key requirements and authorize source read/change-feed plus lease coordination/writes. Configure `CosmosConnection__accountEndpoint` with the account endpoint and appropriate host storage settings. Do not ask a data-plane-only identity to create a container automatically.
 
-This sample **only observes changes**; it is not a durable index updater. Add idempotent downstream processing, a supported retry policy, and a terminal-failure/recovery design before using it as one.
+This first sample **only observes changes**. Continue to W12 for the complete retry-enabled trigger, durable pending-batch journal, version-aware downstream updates, and explicit recovery/reconciliation commands.
 
 | Trigger or operation | Who owns retry behavior? |
 |---|---|
@@ -692,3 +692,652 @@ For request joins, prefer a `leftsemi` join if you only need requests that have 
 **Without notes:** remove extract/inject and predict the parent/trace result; write a weighted mean for two unequal-size aggregates; find unique failed requests without multiplying one request by its dependency count.
 
 **Sources:** S-PROPAGATION, S-OTEL-PY, S-KQL, S-APPMETRICS, S-AZUREMETRICS.
+
+## W11 - A continuous worker with a shared transactional ledger
+
+![Worker settlement follows durable business success; uncertain completion can replay the committed operation.](assets/diagrams/servicebus-settlement.svg)
+
+**Objectives:** C4, C5, D5, D10, I1. **Use with:** L4/L6. **Needs:** an existing `ingest` queue, PostgreSQL, TLS on Azure, and a receiver identity. This replaces a short-lived receive demonstration with a process that keeps running. Each process owns a bounded pool; separate replicas use the **same database**, not separate SQLite files.
+
+Run this setup SQL as a database owner, not as the worker role. Grant an existing restricted runtime role only the shown data access. Use a separate database/schema from real applications.
+
+```sql
+CREATE ROLE study_worker LOGIN;
+CREATE TABLE study_operations (
+    operation_id text PRIMARY KEY,
+    document_id text NOT NULL
+);
+CREATE TABLE study_effects (
+    document_id text PRIMARY KEY,
+    applied_count integer NOT NULL CHECK (applied_count > 0)
+);
+GRANT SELECT, INSERT ON study_operations TO study_worker;
+GRANT SELECT, INSERT, UPDATE ON study_effects TO study_worker;
+```
+
+For this password-authenticated lab, set the role's synthetic password using the PostgreSQL client's **interactive** `\password study_worker`, not a literal in SQL history. Supply database CONNECT and schema USAGE if your database has revoked the defaults. Entra authentication is an alternative with its own PostgreSQL principal setup/token-refresh contract; a managed identity alone does not create that database role.
+
+**Complete file: `worker.py`**
+
+```python
+import json
+import logging
+import os
+import signal
+import threading
+
+import psycopg
+from psycopg_pool import ConnectionPool
+from azure.identity import DefaultAzureCredential
+from azure.servicebus import AutoLockRenewer, ServiceBusClient
+from azure.servicebus.exceptions import MessageLockLostError
+
+
+class InvalidOperation(ValueError):
+    pass
+
+
+def parse_operation(raw):
+    try:
+        value = json.loads(raw)
+    except (ValueError, UnicodeError) as error:
+        raise InvalidOperation("Expected JSON") from error
+    if not isinstance(value, dict) or not all(
+        isinstance(value.get(key), str) and 0 < len(value[key]) <= 128
+        for key in ("operation_id", "document_id")
+    ):
+        raise InvalidOperation("Expected bounded string identifiers")
+    return value["operation_id"], value["document_id"]
+
+
+def apply_operation(connection, operation_id, document_id):
+    with connection.transaction():
+        inserted = connection.execute(
+            """INSERT INTO study_operations VALUES (%s, %s)
+               ON CONFLICT (operation_id) DO NOTHING
+               RETURNING operation_id""",
+            (operation_id, document_id),
+        ).fetchone()
+        if inserted is None:
+            previous = connection.execute(
+                "SELECT document_id FROM study_operations WHERE operation_id=%s",
+                (operation_id,),
+            ).fetchone()
+            if previous[0] != document_id:
+                raise InvalidOperation("Operation ID reused for different content")
+            return False
+        connection.execute(
+            """INSERT INTO study_effects VALUES (%s, 1)
+               ON CONFLICT (document_id) DO UPDATE
+               SET applied_count=study_effects.applied_count + 1""",
+            (document_id,),
+        )
+    return True
+
+
+def run():
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    stopping = threading.Event()
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(signum, lambda *_: stopping.set())
+    with (
+        ConnectionPool(
+            os.environ["PG_CONNINFO"],
+            min_size=0, max_size=int(os.environ.get("POOL_MAX", "2")),
+            timeout=10,
+            kwargs={"connect_timeout": 5,
+                    "options": "-c statement_timeout=15000 -c lock_timeout=5000"},
+        ) as pool,
+        DefaultAzureCredential() as credential,
+        ServiceBusClient(
+            os.environ["SERVICEBUS_NAMESPACE"], credential
+        ) as client,
+        client.get_queue_receiver(
+            os.environ.get("SERVICEBUS_QUEUE", "ingest"),
+            prefetch_count=0, max_wait_time=5,
+        ) as receiver,
+        AutoLockRenewer(max_lock_renewal_duration=180) as renewer,
+    ):
+        while not stopping.is_set():
+            for message in receiver.receive_messages(
+                max_message_count=1, max_wait_time=5
+            ):
+                renewer.register(receiver, message)
+                try:
+                    operation_id, document_id = parse_operation(
+                        b"".join(message.body)
+                    )
+                    with pool.connection() as connection:
+                        applied = apply_operation(
+                            connection, operation_id, document_id
+                        )
+                    receiver.complete_message(message)
+                    logging.info("Completed applied=%s", applied)
+                except InvalidOperation:
+                    logging.warning("Invalid operation; moving to DLQ")
+                    receiver.dead_letter_message(
+                        message, reason="InvalidOperation",
+                        error_description="Invalid identifiers or ID reuse",
+                    )
+                except psycopg.Error as error:
+                    logging.error("Database failure type=%s", type(error).__name__)
+                    receiver.abandon_message(message)
+                except MessageLockLostError:
+                    logging.warning("Lock lost; committed work may replay")
+
+
+if __name__ == "__main__":
+    run()
+```
+
+Save these other two complete files alongside it:
+
+```text
+# requirements.txt
+azure-identity>=1.17,<2
+azure-servicebus>=7.12,<8
+psycopg[binary,pool]>=3.2,<4
+```
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY worker.py .
+USER 10001
+CMD ["python", "-u", "worker.py"]
+```
+
+Install the requirements in your exercise virtual environment. Set `SERVICEBUS_NAMESPACE` to the **fully qualified** namespace, `SERVICEBUS_QUEUE=ingest`, and `PG_CONNINFO` to the restricted user's connection string. On Azure require `sslmode=verify-full` with a trusted CA; do not use `sslmode=disable`. Use your secure local environment mechanism, not a checked-in password. `python .\worker.py` waits for work until Ctrl+C; idle polls are not failures.
+
+**Expected experiment:** send `{"operation_id":"op-1","document_id":"doc-1"}` twice using W6. SQL `SELECT * FROM study_effects` shows count **1**. A new `op-2` for `doc-1` makes count **2**. Reusing `op-1` for `doc-2` goes to the DLQ and does not change either effect. Stop after commit but before successful settlement: replay is still safe. A database outage abandons work; repeated failures can reach the queue's configured maximum delivery count, so inspect its DLQ after recovery.
+
+The transaction includes the ledger and this **database** effect only. It cannot atomically commit an arbitrary external email/index write. That requires an outbox/inbox or a compatible idempotent external operation. Do not copy this guarantee to unrelated side effects. Long work also needs explicit renewal-failure handling and a shutdown grace period sized to its bounds.
+
+**Without notes:** explain why inserting the ledger and committing it *before* the effect would lose work after a crash. Explain why two replicas can safely race on the same unique key.
+
+**Sources:** I-BUS-SDK, D-PSYCOPG, C-SCALE. Complete hosting commands are in L4.
+
+## W12 - Durable change projection, retry exhaustion, and reconciliation
+
+![A checkpoint can lag a committed effect, so journaled batches and version-aware replay serve different purposes.](assets/diagrams/changefeed-replay.svg)
+
+**Objectives:** D4, I3, I4. **Use with:** L8. Here the downstream representation is a **shared PostgreSQL projection table**, not the Redis cache in case 3. The same source-version rule applies; a Redis implementation needs an atomic Lua/transactional comparison rather than separate GET/SET. Source items use `{id, tenantId, version, text, deleted}`. Versions are positive monotonic **application** integers per tenant/document, not `_ts` or arrival order. Never reuse a version for different content.
+
+Retain explicit tombstones (`deleted=true`) in the source and projection. Latest-version change feed does not supply a general physical-delete log. Removing a tombstone prematurely can let a delayed older update resurrect data.
+
+Setup, as the schema owner:
+
+```sql
+CREATE ROLE study_projector LOGIN;
+CREATE TABLE study_projection (
+    tenant_id text NOT NULL,
+    document_id text NOT NULL,
+    version bigint NOT NULL CHECK (version > 0),
+    content text NOT NULL,
+    deleted boolean NOT NULL,
+    PRIMARY KEY (tenant_id, document_id)
+);
+GRANT SELECT, INSERT, UPDATE ON study_projection TO study_projector;
+```
+
+Set its password interactively with `\password study_projector`; grant database CONNECT/schema USAGE where required, and securely create `ai200-pg-projector` in Key Vault for the restricted verified-TLS connection string.
+
+Create a **separate Blob container** `pending-batches` as the setup identity. Give the Function identity Storage Blob Data Contributor at that container, access to the source/leases, and access to the restricted projection connection secret. This journal is not the Cosmos lease container and is not public.
+
+**Complete file: `projection.py`**
+
+```python
+import hashlib
+import json
+import logging
+import os
+
+
+UPSERT = """
+INSERT INTO study_projection
+    (tenant_id, document_id, version, content, deleted)
+VALUES (%s, %s, %s, %s, %s)
+ON CONFLICT (tenant_id, document_id) DO UPDATE
+SET version=excluded.version, content=excluded.content, deleted=excluded.deleted
+WHERE study_projection.version < excluded.version
+"""
+
+
+def fields(document):
+    tenant = document["tenantId"]
+    identifier = document["id"]
+    version = document["version"]
+    deleted = document.get("deleted", False)
+    content = document.get("text", "")
+    if (
+        not isinstance(tenant, str) or not tenant
+        or not isinstance(identifier, str) or not identifier
+        or type(version) is not int or not 0 < version <= 9_223_372_036_854_775_807
+        or type(deleted) is not bool or not isinstance(content, str)
+    ):
+        raise ValueError("Invalid source projection contract")
+    return tenant, identifier, version, "" if deleted else content, deleted
+
+
+def project(connection, documents):
+    with connection.transaction():
+        for document in documents:
+            values = fields(document)
+            connection.execute(UPSERT, values)
+            current = connection.execute(
+                """SELECT version, content, deleted FROM study_projection
+                   WHERE tenant_id=%s AND document_id=%s""",
+                values[:2],
+            ).fetchone()
+            if current[0] == values[2] and tuple(current[1:]) != values[3:]:
+                raise ValueError("Source version reused for different content")
+
+
+def handle_batch(documents, journal, apply):
+    body = json.dumps(documents, sort_keys=True, separators=(",", ":")).encode()
+    name = hashlib.sha256(body).hexdigest() + ".json"
+    journal.save(name, body)
+    apply(documents)
+    journal.remove(name)
+
+
+class BlobJournal:
+    def __init__(self, container):
+        self.container = container
+
+    def save(self, name, body):
+        from azure.core.exceptions import ResourceExistsError
+        try:
+            self.container.upload_blob(name, body, overwrite=False)
+        except ResourceExistsError:
+            existing = self.container.download_blob(name).readall()
+            if existing != body:
+                raise ValueError("Journal content mismatch")
+
+    def remove(self, name):
+        from azure.core.exceptions import ResourceNotFoundError
+        try:
+            self.container.delete_blob(name)
+        except ResourceNotFoundError:
+            logging.info("Replay journal record already removed by another worker")
+
+    def pending(self):
+        for blob in self.container.list_blobs():
+            yield blob.name
+
+    def read(self, name):
+        return json.loads(self.container.download_blob(name).readall())
+
+
+def resources():
+    import psycopg
+    from azure.identity import DefaultAzureCredential
+    from azure.storage.blob import ContainerClient
+    from contextlib import ExitStack
+    stack = ExitStack()
+    try:
+        credential = stack.enter_context(DefaultAzureCredential())
+        container = stack.enter_context(ContainerClient(
+            os.environ["JOURNAL_ACCOUNT_URL"], "pending-batches", credential
+        ))
+        connection = stack.enter_context(psycopg.connect(
+            os.environ["PG_CONNINFO"], connect_timeout=5,
+            options="-c statement_timeout=15000 -c lock_timeout=5000",
+        ))
+        return stack, BlobJournal(container), connection, credential
+    except BaseException:
+        stack.close()
+        raise
+
+
+def recover():
+    stack, journal, connection, _ = resources()
+    with stack:
+        for name in journal.pending():
+            project(connection, journal.read(name))
+            journal.remove(name)
+            logging.info("Recovered one pending batch")
+
+
+def reconcile():
+    from azure.cosmos import CosmosClient
+    stack, journal, connection, credential = resources()
+    with stack, CosmosClient(
+        os.environ["COSMOS_ENDPOINT"], credential=credential
+    ) as client:
+        source = client.get_database_client("ai200").get_container_client("chunks")
+        for page in source.query_items(
+            query="SELECT * FROM c", enable_cross_partition_query=True
+        ).by_page():
+            handle_batch(list(page), journal, lambda rows: project(connection, rows))
+            logging.info("Reconciled one source page")
+
+
+if __name__ == "__main__":
+    import argparse
+    logging.basicConfig(level=logging.INFO)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=["recover", "reconcile"])
+    args = parser.parse_args()
+    {"recover": recover, "reconcile": reconcile}[args.action]()
+```
+
+**Complete file: `function_app.py`** (a separate project from W7):
+
+```python
+import json
+import logging
+import azure.functions as func
+from projection import handle_batch, project, resources
+
+app = func.FunctionApp()
+
+
+@app.retry(strategy="fixed_delay", max_retry_count="3", delay_interval="00:00:02")
+@app.cosmos_db_trigger(
+    arg_name="documents", database_name="ai200", container_name="chunks",
+    connection="CosmosConnection", lease_container_name="leases",
+    create_lease_container_if_not_exists=False,
+)
+def changed(documents: func.DocumentList):
+    rows = [json.loads(document.to_json()) for document in documents]
+    stack, journal, connection, _ = resources()
+    with stack:
+        handle_batch(rows, journal, lambda batch: project(connection, batch))
+    logging.info("Projected batch count=%s", len(rows))
+```
+
+`requirements.txt` contains `azure-functions`, `azure-identity`, `azure-cosmos`, `azure-storage-blob`, and `psycopg[binary]`; use compatible supported releases in your virtual environment. Reuse W7's complete `host.json`. Cloud/local settings are:
+
+| Setting | Value |
+|---|---|
+| `CosmosConnection__accountEndpoint` | Source Cosmos account URL |
+| `CosmosConnection__credential` | `managedidentity` in Azure; omit for documented local developer authentication |
+| `CosmosConnection__clientId` | Selected user-assigned identity's client ID, if used |
+| `COSMOS_ENDPOINT` | Same source account URL for SDK reconciliation |
+| `JOURNAL_ACCOUNT_URL` | `https://YOUR_STORAGE.blob.core.windows.net` |
+| `PG_CONNINFO` | Resolved Key Vault reference to restricted TLS connection string |
+| `AZURE_CLIENT_ID` | Selected user-assigned identity's client ID for SDK credentials |
+
+Set host storage separately using L7's recipe. The Cosmos identity needs source/change-feed read and **lease read/write coordination**, with precreated `leases` partitioned by `/id`; use a narrowly scoped custom Cosmos data role or deliberately reviewed lab grant. Azure management Contributor is not a substitute. SDK journal access and PostgreSQL grants are separate.
+
+**Run the failure/recovery exercise:** insert version 1; update to version 2; replay version 1 with `handle_batch` and confirm version 2 survives. Write version 3 with `deleted=true`; replay version 2 and confirm it stays deleted. In a disposable environment, temporarily deny projection writes, send version 4, and observe bounded retries/failure diagnostics. Pending batch blobs remain when the journal succeeded but projection failed. Restore access and run `python .\projection.py recover` using an authorized recovery identity. Successful replay deletes the pending blob. Repeating recovery does not repeat the effect.
+
+**Important exhaustion boundary:** journal creation itself can fail, or the database connection can fail before the handler saves anything. A Function exception/retry count is **not** an infinite durable business queue; retries can be exhausted and counts are best-effort across instance failures. After repairing such an outage, run `python .\projection.py reconcile` to replay the authoritative current source, including retained tombstones. This full scan costs RUs: schedule it deliberately and monitor completion. It repairs a latest-state projection, not every intermediate historical event. If every historical operation matters, use a durable outbox/event-log contract instead. Alert on invocation errors, pending blob age/count, and failed reconciliation; assign a recovery owner.
+
+**Without notes:** explain each crash boundary: before journaling, after journaling, after commit, and after journal removal but before the trigger checkpoint. Reconcile and trigger delivery may overlap safely because the version check is atomic. Run the recovery command with one operator at a time; a production journal scanner also needs explicit work ownership.
+
+**Sources:** D-FEED, D-PULL, I-FUNC-FEED, I-RETRIES, I-JOURNAL.
+
+## W13 - Recoverable rotation with overlapping synthetic credentials
+
+![Rotation coordinates backing credential, stored version, consumer refresh, verification, and eventual retirement.](assets/diagrams/keyvault-rotation.svg)
+
+**Objective:** S1. **Use with:** L1. This standard-library program models a service that accepts **two overlapping credentials**. It uses synthetic fixed tokens in a local SQLite database, never a real secret or an Azure credential. It persists each transition so a new process can resume after the backing credential changes but before vault publication or consumer refresh.
+
+**Complete file: `rotation.py`**
+
+```python
+import argparse
+import sqlite3
+from contextlib import contextmanager
+
+
+@contextmanager
+def database(path):
+    connection = sqlite3.connect(path)
+    try:
+        with connection:
+            connection.executescript("""
+                CREATE TABLE IF NOT EXISTS backing(token TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS vault(version INTEGER PRIMARY KEY, token TEXT);
+                CREATE TABLE IF NOT EXISTS consumers(name TEXT PRIMARY KEY, version INTEGER);
+                CREATE TABLE IF NOT EXISTS rotation(id INTEGER PRIMARY KEY, stage INTEGER);
+            """)
+        yield connection
+    finally:
+        connection.close()
+
+
+def initialize(connection):
+    with connection:
+        connection.execute("INSERT OR IGNORE INTO backing VALUES ('synthetic-old')")
+        connection.execute("INSERT OR IGNORE INTO vault VALUES (1, 'synthetic-old')")
+        connection.executemany(
+            "INSERT OR IGNORE INTO consumers VALUES (?, 1)", [("api",), ("worker",)]
+        )
+        connection.execute("INSERT OR IGNORE INTO rotation VALUES (1, 0)")
+
+
+def authenticated(connection, consumer):
+    row = connection.execute(
+        """SELECT 1 FROM consumers c JOIN vault v ON c.version=v.version
+           JOIN backing b ON v.token=b.token WHERE c.name=?""",
+        (consumer,),
+    ).fetchone()
+    return row is not None
+
+
+def advance(connection, fail_after=None, refresh=True):
+    stage = connection.execute("SELECT stage FROM rotation WHERE id=1").fetchone()[0]
+    while stage < 4:
+        with connection:
+            if stage == 0:
+                connection.execute(
+                    "INSERT OR IGNORE INTO backing VALUES ('synthetic-new')"
+                )
+            elif stage == 1:
+                connection.execute(
+                    "INSERT OR IGNORE INTO vault VALUES (2, 'synthetic-new')"
+                )
+            elif stage == 2:
+                if not refresh:
+                    raise RuntimeError("Consumer refresh has not completed")
+                connection.execute("UPDATE consumers SET version=2")
+            else:
+                ready = connection.execute(
+                    """SELECT COUNT(*) FROM consumers c
+                       JOIN vault v ON c.version=v.version
+                       JOIN backing b ON v.token=b.token
+                       WHERE c.version=2"""
+                ).fetchone()[0]
+                total = connection.execute("SELECT COUNT(*) FROM consumers").fetchone()[0]
+                if ready != total or total == 0:
+                    raise RuntimeError("New credential is not verified for all consumers")
+                connection.execute("DELETE FROM backing WHERE token='synthetic-old'")
+            stage += 1
+            connection.execute("UPDATE rotation SET stage=? WHERE id=1", (stage,))
+        if fail_after == stage:
+            raise RuntimeError(f"Injected crash after durable stage {stage}")
+    return stage
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path")
+    parser.add_argument("--fail-after", type=int, choices=range(1, 5))
+    parser.add_argument("--no-refresh", action="store_true")
+    args = parser.parse_args()
+    with database(args.path) as connection:
+        if connection.execute("SELECT COUNT(*) FROM rotation").fetchone()[0] == 0:
+            initialize(connection)
+        stage = advance(connection, args.fail_after, not args.no_refresh)
+        print("stage", stage, "api", authenticated(connection, "api"),
+              "worker", authenticated(connection, "worker"))
+```
+
+Run `python .\rotation.py rotation-lab.sqlite --fail-after 1`. The explicit injected failure happens **after** committing the new backing credential; the old consumers remain authorized. Run again with `--no-refresh`: publication succeeds, retirement does not. Run a third time without flags: expected `stage 4 api True worker True`. A fourth run is a no-op. Use another exact database filename to restart the experiment; the program does not re-enable the old credential when resumed.
+
+Map the model to Azure: an authorized rotation Function receives the relevant Key Vault expiry Event Grid notification, creates/updates the **actual backing credential**, publishes its vault version, refreshes the **real** consumers, verifies new authentication, and retires the old credential only after those checks. Persist a rotation job/stage and make each external step safely retryable; SQLite's local transaction is **not** an atomic transaction across Key Vault and the service. Handle duplicate notifications and protect the job with a distributed lease/conditional update.
+
+The documented SQL rotation tutorial has a different order and an acknowledged mismatch window. Do not assume every backing service supports overlap, every notification is immediate, or that vault publication rotates the real password. For a single-password service, plan a maintenance/rollback protocol and test the mismatch failure path. Prefer managed identity where supported instead of inventing password rotation unnecessarily. This simulator tests the coordination invariant, not Key Vault RBAC, an Event Grid delivery, or a real service's credential API.
+
+**Without notes:** stop after each durable stage and resume in a new process. Verify that retirement cannot happen while any consumer is still pinned to version 1. Never print real secret values while collecting evidence.
+
+**Sources:** S-ROTATE, S-KV-REF, I-EVENT.
+
+## W14 - Reproducible vector recall, latency, and plan experiments
+
+![Exact, HNSW, and IVFFlat searches have different build, search-effort, and candidate-filter behavior.](assets/diagrams/index-structures.svg)
+
+**Objectives:** D6-D9. **Use with:** L9. Four vectors teach ranking, not tuning. This experiment builds **12,000 deterministic synthetic 32-dimensional vectors**, a 1%-selective tenant, and 30 held-out query vectors. It measures exact versus ANN top-10 overlap and p50/p95 client-observed SELECT latency on the **same authorized scope**. Synthetic geometry is not evidence of semantic relevance.
+
+Use a **dedicated scratch database** containing no `ai200_bench` objects. Install `psycopg[binary]`, `pgvector`, and `numpy` in an exercise environment. Enable `vector` as a setup identity first. Set `PG_CONNINFO`; require verified TLS for Azure. This file refuses existing benchmark objects instead of dropping anyone's data.
+
+**Complete file: `vector_benchmark.py`**
+
+```python
+import argparse
+import json
+import math
+import os
+import time
+import numpy as np
+import psycopg
+from pgvector.psycopg import register_vector
+
+
+def percentile(values, proportion):
+    return sorted(values)[math.ceil(len(values) * proportion) - 1]
+
+
+def measure(connection, query, tenant):
+    started = time.perf_counter()
+    rows = connection.execute(
+        """SELECT id FROM ai200_bench WHERE tenant_id=%s
+           ORDER BY embedding <=> %s LIMIT 10""",
+        (tenant, query),
+    ).fetchall()
+    return [row[0] for row in rows], (time.perf_counter() - started) * 1000
+
+
+def report(name, latencies, recalls):
+    print(json.dumps({
+        "variant": name, "queries": len(latencies),
+        "p50_ms": round(percentile(latencies, .50), 3),
+        "p95_ms": round(percentile(latencies, .95), 3),
+        "mean_recall_at_10": round(sum(recalls) / len(recalls), 4),
+    }))
+
+
+def run(connection, index):
+    register_vector(connection)
+    generator = np.random.default_rng(200)
+    vectors = generator.normal(size=(12000, 32)).astype(np.float32)
+    vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
+    queries = generator.normal(size=(30, 32)).astype(np.float32)
+    queries /= np.linalg.norm(queries, axis=1, keepdims=True)
+    connection.execute("""
+        CREATE TABLE ai200_bench (
+            id integer PRIMARY KEY, tenant_id text NOT NULL,
+            embedding vector(32) NOT NULL
+        )
+    """)
+    with connection.cursor() as cursor:
+        with cursor.copy("COPY ai200_bench (id, tenant_id, embedding) FROM STDIN") as copy:
+            for number, vector in enumerate(vectors):
+                copy.write_row((number, "rare" if number % 100 == 0 else "common", vector))
+    connection.execute("ANALYZE ai200_bench")
+    baselines = {}
+    for tenant in ("common", "rare"):
+        ids, times = [], []
+        with connection.transaction():
+            connection.execute("SET LOCAL enable_indexscan=off")
+            connection.execute("SET LOCAL enable_bitmapscan=off")
+            measure(connection, queries[0], tenant)
+            for query in queries:
+                result, elapsed = measure(connection, query, tenant)
+                ids.append(set(result))
+                times.append(elapsed)
+            print(json.dumps({"exact_scope": tenant,
+                              "top10_ids": [sorted(result) for result in ids]}))
+        baselines[tenant] = ids
+        report("exact/" + tenant, times, [1.0] * len(times))
+    started = time.perf_counter()
+    if index == "hnsw":
+        connection.execute("""
+            CREATE INDEX ai200_bench_ann ON ai200_bench USING hnsw
+            (embedding vector_cosine_ops) WITH (m=16, ef_construction=64)
+        """)
+        setting, efforts = "hnsw.ef_search", (40, 100, 400)
+    else:
+        connection.execute("""
+            CREATE INDEX ai200_bench_ann ON ai200_bench USING ivfflat
+            (embedding vector_cosine_ops) WITH (lists=100)
+        """)
+        setting, efforts = "ivfflat.probes", (1, 10, 50)
+    print(json.dumps({"index": index,
+                      "build_seconds": round(time.perf_counter() - started, 3)}))
+    connection.execute("ANALYZE ai200_bench")
+    print("index_bytes", connection.execute(
+        "SELECT pg_relation_size('ai200_bench_ann')"
+    ).fetchone()[0])
+    for effort in efforts:
+        for tenant in ("common", "rare"):
+            times, recalls = [], []
+            with connection.transaction():
+                connection.execute(
+                    "SELECT set_config(%s,%s,true)", (setting, str(effort))
+                )
+                plan = connection.execute(
+                    """EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+                       SELECT id FROM ai200_bench WHERE tenant_id=%s
+                       ORDER BY embedding <=> %s LIMIT 10""",
+                    (tenant, queries[0]),
+                ).fetchone()[0]
+                plan_text = json.dumps(plan)
+                print(json.dumps({"variant": f"{index}/{effort}/{tenant}",
+                                  "plan": plan}))
+                if "ai200_bench_ann" not in plan_text:
+                    raise RuntimeError(
+                        "Planner did not use ANN; do not label this an ANN benchmark"
+                    )
+                measure(connection, queries[0], tenant)
+                for position, query in enumerate(queries):
+                    result, elapsed = measure(connection, query, tenant)
+                    truth = baselines[tenant][position]
+                    times.append(elapsed)
+                    recalls.append(len(truth.intersection(result)) / len(truth))
+            report(f"{index}/{effort}/{tenant}", times, recalls)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("index", choices=["hnsw", "ivfflat"])
+    args = parser.parse_args()
+    with psycopg.connect(os.environ["PG_CONNINFO"], autocommit=True) as connection:
+        print("server", connection.execute("SHOW server_version").fetchone()[0])
+        print("vector", connection.execute(
+            "SELECT extversion FROM pg_extension WHERE extname='vector'"
+        ).fetchone()[0])
+        run(connection, args.index)
+```
+
+Run `python .\vector_benchmark.py hnsw`, saving output to your own evidence file. Use a **different empty scratch database** for `ivfflat`, with the same server configuration. The tool deliberately never performs cleanup; inspect and remove only the scratch database/objects you created when finished. Do not run EXPLAIN ANALYZE on a destructive statement.
+
+**Interpret the output, not an invented speedup:** recall is `|ANN IDs intersect exact IDs| / |exact IDs|`. An underfilled top-10 is penalized. Baselines never use ANN because there is no ANN index yet and scans are explicitly local to the transaction. An ANN plan is checked; if PostgreSQL prefers a sequential scan, inspect that cost decision instead of publishing mislabeled ANN timing. `SET LOCAL enable_seqscan=off` may be used for a **separate diagnostic**, never as a hidden benchmark/production default. The script warms each variant with its first query. Cache state still changes with sequence and index building: repeat exact queries after indexing, alternate variant order, run several trials, and report warm/cold conditions and concurrency before claiming a fair speedup. Keep recall and latency evidence separate.
+
+Read these **schematic plan fragments** (no measured durations or claimed speedup):
+
+```text
+Exact: Limit -> Sort (top-N heapsort) -> Seq Scan on ai200_bench
+       Filter: tenant_id = 'rare'
+ANN:   Limit -> Index Scan using ai200_bench_ann
+       Order By: embedding <=> query_vector
+       Filter: tenant_id = 'rare'
+       Rows Removed by Filter: ...
+```
+
+The ANN index supplies distance ordering; the residual filter can discard most candidates. `actual rows < 10` plus surviving exact matches is recall evidence, not proof that the tenant has only those rows. `Buffers: shared hit` versus `read` and I/O timing (when enabled) distinguish cache from storage pressure. A Sort/Seq Scan alone does not prove a defect: small/selective workloads, incompatible operator classes, or cost estimates may justify it. Check estimates versus actual rows, `ANALYZE`, worker launch counts for parallel plans, and the query's trusted tenant scope.
+
+**Controlled extensions:** compare a rare-tenant partial HNSW index with a matching predicate; evaluate partitioning; on pgvector **0.8+** try supported `hnsw.iterative_scan`/`ivfflat.iterative_scan` modes and version-specific scan budgets, then remeasure. Strict and relaxed ordering differ; do not claim strict global exactness from an ANN result. Keep the access filter throughout. For a realistic model, rerun with representative permitted dimensions/data and held-out relevance judgments.
+
+**Azure resource exercise:** first record `az postgres flexible-server show --resource-group $rg --name $pg --output json` and `az postgres flexible-server list-skus --location $location --output table`. Inspect CPU/memory, storage used/IOPS/throughput and active connections over the **same load interval** in Azure Monitor; use `SHOW max_connections`, `SHOW work_mem`, `SHOW shared_buffers`, and `SELECT count(*) FROM pg_stat_activity` as SQL evidence. High CPU with low reads suggests different action from repeated buffer reads at the I/O ceiling. Index size and heap size both matter; float32 values alone are not RAM sizing.
+
+After checking regional SKU availability, storage rules, and price, a learner-approved change uses `az postgres flexible-server update --resource-group $rg --name $pg --sku-name $reviewedSku --tier GeneralPurpose`. Storage growth uses `--storage-size $reviewedGiB`; verify allowed growth increments and that **shrinking may not be supported** before executing. Compute changes can restart/disrupt the service. Record before/after configuration, repeat the same workload, and justify the change with measurements, not merely a lower single-query time. Recalculate pool budget for peak processes and rollout overlap; leave operational headroom.
+
+**Azure-only DiskANN comparison:** allowlist `vector` and `pg_diskann` on a supporting Flexible Server, then `CREATE EXTENSION IF NOT EXISTS pg_diskann` after enabling `vector`. In another scratch dataset create `USING diskann (embedding vector_cosine_ops)` and retain `ORDER BY embedding <=> query LIMIT 10`. Inspect `pg_extension.extversion` first. Compare query-time `diskann.l_value_is` with HNSW/IVFFlat using the same exact baseline and filters; build `max_neighbors`/`l_value_ib` trade quality for build/index resources. Iterative search and product quantization are version/capability-sensitive; product quantization is Preview in the linked documentation. Relaxed-order search may require explicit reranking for ordered results. The local pgvector Docker image does **not** imply `pg_diskann` is installed or supported.
+
+**Sources:** D-PG-TUNE, D-PG-UPSTREAM, D-PG-DISKANN, D-PG-CLI, D-POOL.

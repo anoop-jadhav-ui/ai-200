@@ -51,28 +51,28 @@ An API release is built/tested in ACR and identified by digest. The registry use
 
 Image-pull logs report authorization denied before the process starts. The repository/digest, selected pull identity, and registry network access have been verified. `pull-mi` has only legacy AcrPull. What is the smallest relevant authorization repair?
 
-A. Give `app-mi` Key Vault Secrets User and leave registry permissions unchanged  
-B. Give `pull-mi` only repository catalog-listing permission  
-C. Give `pull-mi` Container Registry Repository Reader at the appropriate scope/conditions for the required repository  
-D. Give the developer another push role and redeploy the unchanged runtime identities
+A. Key Vault Secrets User for app-mi  
+B. Container Registry Repository Catalog Lister for pull-mi  
+C. Container Registry Repository Reader for pull-mi  
+D. AcrPush for the developer without changing pull-mi's repository rights
 
 ### S1.2
 
 The image now pulls and the API starts. A startup SDK `get_secret` call fails with 403. Diagnostics identify `app-mi` as the caller, and the vault endpoint/network path is valid. `app-mi` has management Reader but no secret data role. What should change?
 
-A. Grant `app-mi` appropriate Key Vault secret-read data access, then verify retrieval without logging the value  
-B. Grant `pull-mi` registry writer because the API and registry share a resource group  
-C. Add the vault name to an image label so App Service forwards the pull identity's permissions  
-D. Increase the container startup timeout while leaving secret authorization unchanged
+A. Grant app-mi Key Vault Secrets User at the required scope  
+B. Grant app-mi another management Reader role  
+C. Grant pull-mi Key Vault Secrets User without changing the app's selected SDK identity  
+D. Grant the developer secret-read access without changing app-mi's data grants
 
 ### S1.3
 
 In a separate deployment, the API consumes a secret through an **App Service versionless platform Key Vault reference**, not a direct SDK call. The backing credential and new vault version have been updated correctly, but the platform-resolved value is still old. What is the best next interpretation/action?
 
-A. A versionless URI proves the latest value is fetched on every application request, so replace the image  
-B. Change the image digest and assume it rolls back both the backing credential and vault version  
-C. Treat this as a Cosmos session-token problem because all Azure SDKs share session state  
-D. Inspect the reference's resolution status and documented App Service caching/refresh behavior; use the supported refresh/configuration mechanism and verify the consumer
+A. Rebuild the image to put the new secret value in an immutable layer  
+B. Change the versionless URI to the previous pinned version without checking consumer access  
+C. Shorten the application SDK client's cache lifetime, although no SDK read is involved  
+D. Inspect platform resolution/cache status and use a supported refresh
 
 ## Case 2 - Queue scaling meets transactional processing and database limits
 
@@ -86,28 +86,28 @@ The Function accepts an operation ID and enqueues work. Workers use PeekLock. Qu
 
 The database permits 150 connections. Other workloads and required headroom reserve 30. The peak app process count, **including rollout overlap**, is eight. What is the largest pool `max_size` per process that fits the remaining connection budget?
 
-A. 18, because integer division of the full server limit by eight is sufficient  
-B. 15, because `(150 - 30) / 8 = 15`  
-C. 30, because reserved connections are also the per-worker limit  
-D. 20, because KEDA can queue excess connections at PostgreSQL without consuming them
+A. 18  
+B. 15  
+C. 30  
+D. 20
 
 ### S2.2
 
 A worker commits its PostgreSQL business update and then loses its Service Bus lock before completion is confirmed. The operation is redelivered. Which implementation addresses the cross-service ambiguity?
 
-A. Complete every message before updating PostgreSQL so the queue never redelivers  
-B. Enable send duplicate detection and remove the database's operation-ID constraint  
-C. Store the operation ledger only in each replica's local filesystem and assume replicas share it  
-D. Atomically claim a stable operation ID and apply its business effect in PostgreSQL; recognize already committed operations on replay and settle after durable success
+A. Complete before committing the database update  
+B. Enable send deduplication and remove the operation ledger  
+C. Commit the operation claim separately before attempting the business update  
+D. Commit the operation claim and effect atomically; settle after success
 
 ### S2.3
 
 The queue backlog creates replicas successfully. Worker logs then show receive authorization failures. The configured queue/endpoint/network path is correct, `scale-mi` is authorized for its scaler operation, and `work-mi` has no receive role. Which action fits this failure stage?
 
-A. Increase maximum replicas until one inherits the scaler's identity  
-B. Configure an HTTP canary split because traffic weights grant queue access  
-C. Grant the appropriate Service Bus receive data access to `work-mi` and verify actual receive/settle, not just replica activation  
-D. Increase message TTL and assume that extends authorization to new workers
+A. Give work-mi the namespace management Reader role  
+B. Give scale-mi another data receiver assignment without changing the worker identity  
+C. Give work-mi Service Bus Data Receiver  
+D. Give work-mi Service Bus Data Sender and retain its current receive permissions
 
 ## Case 3 - Change processing maintains a versioned downstream representation
 
@@ -121,28 +121,28 @@ Cosmos source items contain tenant ID, document ID, and a monotonic application 
 
 The team assumes that throwing an exception in the Function proves every failed Redis update will be retried indefinitely. Which review finding is correct?
 
-A. Configure/understand the Cosmos trigger's supported retry and exhausted-failure recovery behavior; use idempotent downstream effects rather than assume unlimited replay  
-B. The lease container automatically becomes a Redis business DLQ, so no recovery process is needed  
-C. Import the .NET change-feed processor builder into Python to make Redis updates transactional  
-D. Complete the Function successfully after every failed Redis write because the source database retains the latest item
+A. Configure supported retries plus replay-safe effects and durable recovery  
+B. Use the lease container as a business DLQ  
+C. Add the .NET processor builder to the Python SDK client  
+D. Catch every Redis write error and return success without recording failed work
 
 ### S3.2
 
 Redis already reflects version 8. A retried downstream request attempts to apply version 7 for the same tenant/document. Which design protects the derived representation?
 
-A. Blindly replace the Redis value because a later arrival must represent a newer source version  
-B. Set a longer TTL so the version-7 overwrite remains available longer  
-C. Use the tenant/document identity and source version with an appropriate atomic version-aware downstream update/check; do not overwrite newer state with an older replay  
-D. Use only a newly generated retry ID and remove the source version from the handler
+A. Replace on arrival  
+B. Extend the old entry's TTL before overwriting it  
+C. Atomically compare the source version and apply only newer state  
+D. Read version, compare, then write in three independent commands
 
 ### S3.3
 
 The design uses the **latest-version** change-feed mode. It physically deletes a source item and expects the ordinary feed handler to remove the Redis representation reliably. What should be corrected?
 
-A. A successful Cosmos delete automatically removes all Redis keys having the same item ID  
-B. Do not assume latest-version mode emits every deletion; design an explicit versioned tombstone/delete path or use a suitable separately supported feed mode with its prerequisites  
-C. Shorten the Functions timeout so Redis detects the source deletion  
-D. Treat the absence of a new change batch as proof that the cached document is still authorized and current
+A. Physically delete and infer all removals from the ordinary update feed  
+B. Emit a versioned tombstone or adopt a suitable supported deletion-aware mode  
+C. Shorten the Function timeout  
+D. Use a retry-generated timestamp as a replacement for the missing source deletion event
 
 ## Case 4 - Notification routing feeds durable independent consumers
 
@@ -156,28 +156,28 @@ Publishers send CloudEvents of type `Study.DocumentReady`. The Event Grid subscr
 
 The publisher has put an object named `filter` in event data, but the subscription is unfiltered and the Function receives unrelated notifications. How should routing be corrected?
 
-A. Increase Function instance count so it rejects unrelated notifications faster  
-B. Change only the Service Bus subscription rules and assume that prevents Event Grid delivery to the Function  
-C. Give every event the same event ID so unrelated notifications are recognized as duplicates  
-D. Configure included event type, tenant subject prefix, and the numeric advanced filter on the Event Grid subscription
+A. Filter inside the Function  
+B. Change only the downstream Service Bus rules  
+C. Put a filter object in each publisher event's data  
+D. Set type, subject prefix, and numeric data.version filters on the subscription
 
 ### S4.2
 
 The indexing subscription should receive only property `pipeline="index"`. The Function sets that application property and sends the expected value. A correlation rule is added, but the subscription retains its original true rule with no actions. Other pipelines still reach indexing. What is the direct correction?
 
-A. Move `pipeline` only into the JSON body because Service Bus rules inspect nested body fields  
-B. Remove/replace the default true rule and retain the intended property-based rule set; keep separate subscriptions for independent audit/indexing streams  
-C. Put audit and indexing on one subscription so each receives every message independently  
-D. Raise the Event Grid delivery-attempt limit to change how Service Bus combines rules
+A. Move pipeline to the JSON body  
+B. Remove the true rule; retain the property rule  
+C. Put both independent streams on the same subscription and add a competing receiver  
+D. Add a second correlation rule while retaining the existing true rule without actions
 
 ### S4.3
 
 The Function's SDK send succeeds, but the upstream delivery acknowledgement is lost. Event Grid can deliver the same event again, producing another Service Bus send. What reliability design is appropriate?
 
-A. Preserve a stable logical event/operation identity across the hop and make downstream business effects replay-safe; broker deduplication can supplement but not replace this design  
-B. Generate a different logical operation ID on each delivery to make every retry unique  
-C. Acknowledge every future Event Grid delivery before attempting the Service Bus send, even when durable acceptance is required  
-D. Assume exactly-once handoff because Event Grid and Service Bus are both managed Azure services
+A. Preserve logical identity and deduplicate downstream business effects  
+B. Generate a fresh operation ID for each delivery  
+C. Rely solely on broker send deduplication  
+D. Return success before sending and reconstruct failed sends from endpoint success logs
 
 ## Case 5 - A tenant-isolated API uses an optional cache and a vector source
 
@@ -191,28 +191,28 @@ The API authenticates tenant context. PostgreSQL is authoritative and can serve 
 
 The PostgreSQL query correctly filters tenant scope. However, the API looks up a cached answer using only normalized question text and returns a hit before consulting PostgreSQL. Tenant-b receives tenant-a's cached content. What repair addresses the actual boundary?
 
-A. Add a tenant predicate only to the SQL that runs on a cache miss  
-B. Shorten cache TTL and accept cross-tenant hits during that interval  
-C. Scope cache keys/lookup authorization using trusted tenant/access context and relevant model/configuration/source compatibility, and evict or segregate unsafe old entries  
-D. Keep the key unchanged but hide the tenant label from the cached response
+A. Add a SQL tenant predicate  
+B. Shorten the cache TTL  
+C. Enforce trusted access scope on cache hits and retire unsafe entries  
+D. Add the client-supplied tenant parameter to keys without validating its authorization
 
 ### S5.2
 
 A rollout changes the embedding model while retaining the same dimension count. PostgreSQL still contains old-model vectors, and Redis's semantic cache contains old-model query vectors/answers. What migration direction preserves retrieval correctness?
 
-A. Version the embedding space and relevant cache/index data; re-embed/migrate under a controlled compatible rollout rather than mix model spaces merely because dimensions match  
-B. Reuse all old vectors because equal dimensions prove equal semantic coordinates  
-C. Change only Redis TTL and assume pgvector converts old embeddings to the new model  
-D. Switch the HNSW operator class without validating the embedding model's metric or rebuilding/migrating data as required
+A. Version model spaces and migrate vectors plus affected cache/index data  
+B. Reuse equal-length vectors  
+C. Shorten Redis TTL without re-embedding the PostgreSQL data or versioning retrieval  
+D. Change only the HNSW metric without checking model compatibility or rebuilding affected data
 
 ### S5.3
 
 Redis temporarily becomes unavailable. The pods' readiness check requires Redis to respond, so all API backends are removed from service even though PostgreSQL and the uncached path are healthy. The requirement remains that caching is optional. Which design change best preserves that requirement?
 
-A. Disable authentication so the cache connection can use any credential  
-B. Replace readiness with a liveness failure so every pod restarts repeatedly  
-C. Return a successful empty retrieval response whenever Redis cannot be reached  
-D. Align readiness with the API's actual required serving capability and use the correct authorized uncached path when Redis fails, with explicit diagnostics and bounded load/timeouts
+A. Mark all pods unready until Redis returns  
+B. Restart pods whenever Redis is unavailable  
+C. Return a successful empty result without consulting the authoritative database  
+D. Keep healthy uncached serving, with diagnostics and bounded fallback load
 
 ## Case 6 - Configuration, secrets, and traces must cross the right boundaries
 
@@ -226,28 +226,28 @@ The API reads nonsecret retrieval settings from App Configuration. A referenced 
 
 The intended study-labeled `retrieval:k=5` is being overridden by unlabeled `retrieval:k=3`. The application loads study selectors first and defaults last, copies the value once, and calls refresh only at startup. What repair matches the intended dynamic setting behavior?
 
-A. Keep the selector order and change only the HTTP response cache-control header  
-B. Load defaults before study overrides, watch/update the correct labeled sentinel, invoke supported refresh checks, and consume refreshed values deliberately  
-C. Move the setting into the image and rebuild whenever a request arrives  
-D. Grant Key Vault secret access and assume it changes App Configuration selector precedence
+A. Change HTTP response cache-control  
+B. Defaults first; study overrides next; labeled refresh and live reads  
+C. Update the default sentinel while watching only the study label  
+D. Refresh the provider but keep using the integer copied once at process startup
 
 ### S6.2
 
 Reading nonsecret App Configuration values works. Resolving its Key Vault reference fails with 403. The selected resolver identity and network path are verified, but it has App Configuration Data Reader and no vault secret-read permission. Which action fits?
 
-A. Add another App Configuration label and keep the resolver's vault access unchanged  
-B. Grant the worker's Service Bus receiver role to the App Configuration key  
-C. Grant appropriate Key Vault data access to the actual resolver identity, and verify secret-resolution configuration without exposing the secret  
-D. Reduce the configuration refresh interval until the provider bypasses Key Vault authorization
+A. Add a label  
+B. Grant App Configuration Data Owner  
+C. Grant vault secret-read access to the resolver  
+D. Grant the worker vault secret access without changing the resolver identity's permissions
 
 ### S6.3
 
 API and worker spans export, but queued work starts unrelated worker traces even though both log the operation ID. Separately, a KQL join emits one request row per matching failed dependency. You need correct cross-hop trace context and only request rows with at least one failure, not dependency columns. Which combined repair fits?
 
-A. Rename the logged operation ID `traceparent` and count all inner-join rows as requests  
-B. Export to the same workspace and assume it creates parentage; increase retries on the query  
-C. Start a new root trace in each worker and use `count()` after an unfiltered cross join  
-D. Inject/extract proper trace context on the Service Bus hop and use a suitably time/resource-filtered `leftsemi` join for matching request rows
+A. Rename a log field traceparent; count all inner-join output rows  
+B. Share an exporter; use an inner join and count the multiplied rows as requests  
+C. Start fresh worker roots; use a cross join  
+D. Propagate actual context; leftsemi-join requests to filtered failures
 
 ## Answers, alternatives, and remediation
 
@@ -259,22 +259,22 @@ Objective IDs resolve in the [topic tracker](01-topic-based-plan.md). Source cod
 | Question | Answer | Objectives | Reasoning and rejected alternatives | Remediation |
 |---|---|---|---|---|
 | 1.1 | C | C1, C3 | ABAC repository mode needs the appropriate repository read grant for the verified pull principal. A changes a later vault stage; B lists but does not pull; D changes developer access rather than runtime access. | Guide 1.1-1.2; L2-L3; C-ACR-AUTH, C-APP |
-| 1.2 | A | C3, S1 | Token/principal and network are already established; the missing secret data authorization is on app-mi. B/C conflate artifact and runtime identities; D does not grant access. | Guide 4.1-4.2; L1/L3; S-VAULT, F-IDENTITY |
-| 1.3 | D | C3, S1 | This is specifically the App Service platform reference path, whose documented cache/refresh behavior differs from direct SDK reads. A assumes per-request resolution, B confuses release with external-state rollback, C invents shared Cosmos state. | Guide 4.2; S-KV-REF, S-ROTATE |
+| 1.2 | A | C3, S1 | Token/principal and network are established; app-mi lacks secret data authorization. Another management Reader role does not grant it; granting pull-mi or the developer access does not change the selected SDK caller. | Guide 4.1-4.2; L1/L3; S-VAULT, F-IDENTITY |
+| 1.3 | D | C3, S1 | This is the App Service platform reference path, with its own resolution/cache controls. Baking secrets into images is unsafe, pinning the old version does not refresh it, and SDK cache settings do not govern this platform path. | Guide 4.2; S-KV-REF, S-ROTATE |
 | 2.1 | B | C5, D10 | The app has 120 connections available; eight pools of 15 consume that budget. A ignores reserves; C/D exceed it. This cap still requires appropriate query/work concurrency and acquisition timeouts. | W2/W4; L4/L9; C-SCALE, D-PSYCOPG |
-| 2.2 | D | I1, D5 | The stable operation claim and effect must be one correctly designed transaction in the authoritative shared store; retries recognize committed work. A risks loss, B handles a different duplicate boundary, C is not shared across isolated replicas. External nontransactional effects need additional design. | W6; L6/L9; I-BUS, D-PSYCOPG |
-| 2.3 | C | C5, I1 | Scaler activation and application receive are separate identity/operation boundaries. A does not transfer identity, B changes HTTP routing, and D changes message lifetime rather than access. | W2/W6; C-SCALE, I-BUS-PY |
+| 2.2 | D | I1, D5 | Claim and effect must commit atomically in the shared store. Early completion can lose work; send deduplication covers a different boundary; committing the claim first can suppress unfinished work after a crash. External nontransactional effects need additional design. | W11; L6/L9; I-BUS, D-PSYCOPG |
+| 2.3 | C | C5, I1 | Scaler activation and application receive are separate identity/operation boundaries. Management Reader and Data Sender do not grant receive; adding another scaler grant does not authorize work-mi. | W2/W11; C-SCALE, I-BUS-PY |
 | 3.1 | A | D4, I3 | Trigger retry policy/exhaustion and recovery must be explicit, with replay-safe effects. B misidentifies leases; C invents a Python processor API/cross-service transaction; D acknowledges an unhandled downstream failure without recovery. | W7; L8; I-FUNC-FEED, I-RETRIES, D-FEED |
-| 3.2 | C | D4, D11 | Version-aware atomic application rejects stale replays for the same tenant/document. A mistakes arrival order for version order; B prolongs stale state; D loses the stable source version and cannot establish ordering. | W5/W7; L8/L10; D-FEED, D-REDIS-PY |
+| 3.2 | C | D4, D11 | Atomically compare version and update the representation. Arrival order is not version order; TTL does not prevent stale replacement; separate read/compare/write commands allow races. W12 implements the equivalent atomic version contract in PostgreSQL, not Redis. | W12; L8/L10; D-FEED, D-REDIS-PY |
 | 3.3 | B | D4, D11 | Latest-version mode is not a universal delete stream. An explicit tombstone/delete workflow must reach the consumer, remove derived data, and retain sufficient version/tombstone state to prevent older retries resurrecting it. A/C/D do not establish that contract. | Guide 2.2-2.4; L8/L10; D-FEED, D-PULL |
-| 4.1 | D | I2, I3 | Subscription routing uses the chosen envelope/data paths and supported filters. A still delivers all events; B changes a downstream hop; C misuses event identity instead of routing and can suppress valid work. | W8; L7; I-FILTER, I-EVENT-PY |
-| 4.2 | B | I1, I2 | The first routing hop does not remove a Service Bus true rule. Retain the intended application-property rules and independent subscriptions. A uses the wrong filtering surface; C makes consumers compete; D changes an upstream delivery bound. | Guide 3.1; W6/W8; I-BUS-FILTER |
-| 4.3 | A | I1, I2, I3 | A lost acknowledgement crosses independent at-least-once boundaries. Preserve identity and protect business effects. B defeats deduplication, C can lose durable work, and D assumes an absent cross-service exactly-once transaction. | W6-W8; L6-L7; I-EVENT, I-BUS |
-| 5.1 | C | D9, D11 | Authorization must hold at the cache hit as well as the database miss. A leaves the hit exposed, B merely shortens an unacceptable leak window, and D conceals rather than prevents it. Cache-key scoping must reflect the actual access model, not merely untrusted request text. | Guide 2.1/2.4; W5; L9-L10; D-REDIS-VECTOR |
+| 4.1 | D | I2, I3 | Subscription routing uses the envelope/data paths and configured filters. Handler checks occur after delivery; downstream rules do not change this hop; a filter-like event object does not configure a subscription. | W8; L7; I-FILTER, I-EVENT-PY |
+| 4.2 | B | I1, I2 | Service Bus rules without actions combine as alternatives, so the true rule still accepts everything. JSON body fields are not this correlation-filter surface; sharing a subscription creates competition; adding another rule does not narrow the existing true rule. | Guide 3.1; W6/W8; I-BUS-FILTER |
+| 4.3 | A | I1, I2, I3 | Preserve stable identity across at-least-once hops and protect business effects. Fresh IDs defeat deduplication, send deduplication alone does not protect consumer effects, and early success can acknowledge work never durably sent. | W6-W8/W11; L6-L7; I-EVENT, I-BUS |
+| 5.1 | C | D9, D11 | Enforce authorization on cache hits, not just SQL misses. Short TTL leaves an unacceptable leak window; client-supplied tenant strings do not establish authorized scope. Retire unsafe old entries rather than continue serving them. | Guide 2.1/2.4; W5; L9-L10; D-REDIS-VECTOR |
 | 5.2 | A | D7, D9, D12 | Model/metric/data/cache compatibility must be migrated deliberately. Equal dimensions are insufficient; TTL does not re-embed data; an operator-class edit is not a model conversion. | Guide 2.1-2.4; L9-L10; D-PGVECTOR, D-REDIS-VECTOR |
-| 5.3 | D | C6, C7, D11 | Optional-cache failure should not alone disqualify an otherwise correct uncached serving path. Keep authorization, surface diagnostics, and bound fallback pressure/timeouts. A weakens security, B creates restarts, and C conceals failure as a false empty success. | L5/L10; Guide 1.4/2.4; C-MANIFEST, D-REDIS-PY |
-| 6.1 | B | C4, S2 | Selector precedence, refresh checks, watched label, and value consumption all matter. HTTP cache headers and image rebuilds do not implement this provider lifecycle; vault permissions do not determine label overlay. | W9; L1/L4; S-CONFIG, S-REFRESH |
-| 6.2 | C | S1, S2 | Store read permission does not imply access to referenced vault secrets. Correct the actual resolver's authorization and configuration. Labels, queue roles and faster refresh do not grant secret access. | W9; L1; S-CONFIG, S-VAULT |
+| 5.3 | D | C6, C7, D11 | Optional-cache failure should not disqualify a healthy authorized uncached path. Retain diagnostics and bounded fallback load. A removes healthy backends, B creates restart churn, and C reports false empty success. | L5/L10; Guide 1.4/2.4; C-MANIFEST, D-REDIS-PY |
+| 6.1 | B | C4, S2 | Selector order, watched label, repeated refresh, and live consumption all matter. HTTP cache headers, an unwatched sentinel, and a copied startup integer do not supply the intended provider lifecycle. | W9; L1/L4; S-CONFIG, S-REFRESH |
+| 6.2 | C | S1, S2 | App Configuration read/write access does not imply vault secret access. Grant the actual resolver the required secret permission; labels and grants to a different worker identity leave this caller unauthorized. | W9; L1; S-CONFIG, S-VAULT |
 | 6.3 | D | I1, S3, S4 | Correct carrier propagation establishes trace context; leftsemi preserves matching left rows without emitting one per dependency. A substitutes a renamed business field and overcounts; B confuses shared export with parentage; C fragments traces and multiplies rows. | W10; L11; S-PROPAGATION, S-KQL |
 
 </details>

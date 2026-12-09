@@ -6,7 +6,7 @@
 
 **How to study:** read a section, close it, explain the decision in your own words, and complete its lab. Examples are learning fragments unless explicitly marked as a complete file. Azure examples require existing resources, installed packages, configured environment variables, network access, and appropriate data-plane permissions. They have not been executed against your subscription.
 
-**Required implementation companion:** work through [W1-W10 in the worked examples](08-worked-implementation-examples.md). They fill the gap between the explanations here and writing SDK calls, task/scaling configuration, Functions bindings, propagation, and metric queries yourself. Reading this document alone is not evidence of exam readiness.
+**Required implementation companion:** work through [W1-W14 in the worked examples](08-worked-implementation-examples.md). They bridge the explanations and implementation: SDKs, task/scaling configuration, bindings, propagation, shared idempotency, durable change recovery, rotation, and measured vector tuning. Reading this document alone is not evidence of exam readiness.
 
 ## 0. Developer foundation
 
@@ -1117,7 +1117,7 @@ Delivery is at least once. Make the handler idempotent and checkpoint only after
 
 **Python caveat:** the processor library is documented for .NET/Java, not Python. For Python, study the pull model with your own continuation/checkpoint management or use the Azure Functions Cosmos DB trigger, which manages processor integration for you. Recognize the processor concepts even when your implementation language uses a different entry point.
 
-For the Functions alternative, separately configure the supported retry policy and plan for exhausted retries/terminal failures. An uncaught handler exception is not proof of indefinite replay. W7 separates trigger-level retry behavior from the processor-library architecture.
+For the Functions alternative, configure the supported retry policy and plan for exhausted retries/terminal failures. An uncaught exception is not proof of indefinite replay. W7 explains trigger ownership; **W12 implements** the bounded retry decorator, durable Blob batch journal, PostgreSQL version-aware projection, pending-batch recovery, and source reconciliation when an outage prevented journaling. Retained versioned tombstones prevent stale replay from resurrecting deleted content.
 
 The default/latest-version feed concerns inserts and updates, not a complete audit trail of every intermediate version or a universal delete stream. All-versions-and-deletes support has separate prerequisites/status. Do not assume every deletion will invalidate a cache through the default mode.
 
@@ -1194,7 +1194,9 @@ Increasing `hnsw.ef_search` or `ivfflat.probes` can improve recall at additional
 
 A metadata `WHERE` clause does not mean every ANN plan will efficiently search only authorized rows first. With selective filters, ANN candidate retrieval can return too few matching rows. Investigate query plans, candidate/search settings, supported iterative scans, partial indexes, partitioning, or exact search for small filtered sets. Never remove the access filter just to obtain k results.
 
-Azure PostgreSQL documentation also describes a separate DiskANN capability. Treat it as an additional supported feature to understand from current docs, not as evidence that all pgvector installations have the same extension/index support.
+**Run the tuning exercise:** W14 contains the complete 12,000-row/30-query generator and exact-versus-HNSW/IVFFlat recall@10 and p50/p95 benchmark. It checks the actual plan, includes a 1%-selective tenant, prints exact result IDs, and supplies annotated scan/filter/buffer interpretation. A lower latency with poor authorized-result recall is not a successful optimization.
+
+**Azure PostgreSQL DiskANN is a separate extension, `pg_diskann`, not a pgvector index alias.** On a supported server, allowlist `vector` and `pg_diskann`, enable both in the target database, then create `USING diskann (embedding vector_cosine_ops)` for a cosine query. Inspect installed versions and the plan. Query search list `diskann.l_value_is` trades search work against recall; build `max_neighbors`/`l_value_ib` change graph/build resources. Iterative ordering and optional product quantization have separate version/capability constraints; current product quantization documentation marks it Preview. Do not copy Azure-only extension syntax into an ordinary local pgvector image or infer one universal dimension limit across types/versions. W14 explains the controlled comparison and reranking boundary.
 
 #### Compute, memory, storage, and connections
 
@@ -1222,7 +1224,9 @@ Estimate raw vector payload as `rows * dimensions * bytes_per_element`. One mill
 
 W4 supplies a real Python parameterized query with vector adaptation and a bounded pool. Know which values are parameters, which names are schema identifiers, when a transaction commits/rolls back, and when a borrowed connection returns to the pool.
 
-**References:** D-PG-PATH, D-PGVECTOR, D-PG-TUNE, D-PG-UPSTREAM, D-POOL.
+W14 supplies the next step: inspect the Azure server/SKUs, correlate plans with memory/I/O/connection metrics over one load interval, review price and restart/storage-growth implications, then change one justified resource and repeat the same workload. More resources do not repair an operator-class mismatch, stale statistics, or an unbounded pool.
+
+**References:** D-PG-PATH, D-PGVECTOR, D-PG-TUNE, D-PG-UPSTREAM, D-PG-DISKANN, D-PG-CLI, D-POOL.
 
 ### 2.4 Azure Managed Redis - D11, D12
 
@@ -1455,6 +1459,8 @@ with SecretClient(
 Do not print `value`. The executing principal needs permission to read secrets and a permitted network path.
 
 Rotation is a workflow, not merely writing a new random value to Key Vault. Coordinate the real backing credential, the vault version, application refresh, overlap/rollback where supported, and verification. A database password stored in Key Vault is useless if it does not match the database's actual password.
+
+W13 implements this coordination as a persistent local simulator: inject crashes between stages, resume in a new process, and verify old credentials cannot be retired until consumers use the new credential successfully. Its two-credential overlap is a capability requirement, not a feature of every service. Real rotation needs authorized service/vault operations, durable job ownership, duplicate-notification handling, consumer verification, and explicit mismatch recovery; it is not one transaction across Azure services.
 
 Identity and token-based authentication can eliminate some secrets, but not every external system supports them.
 

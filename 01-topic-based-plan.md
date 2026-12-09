@@ -44,7 +44,7 @@ Study ACR and App Service first, then Container Apps revisions/KEDA, then Kubern
 
 **Read:** chapter 3. **Do:** L6-L7.
 
-**Implement:** W6's settlement/idempotency flow, W7's actual bindings and retry boundaries, and W8's custom publisher/subscription filter.
+**Implement:** W6/W11's settlement and shared transactional idempotency, W7's bindings, W8's publisher/filter, and L7's complete local-to-Flex deployment recipe.
 
 Learn Service Bus settlement before retry patterns; learn Event Grid subscriptions before custom event publishers; then connect them to Python Functions.
 
@@ -54,7 +54,7 @@ Learn Service Bus settlement before retry patterns; learn Event Grid subscriptio
 
 **Read:** chapter 2. **Do:** L8-L10.
 
-**Implement:** W3's paged-operation RU accounting, W4's bounded driver pool/query, W5's cache race, and W7's change-trigger wiring.
+**Implement:** W3's RU accounting, W4's bounded pool, W5's cache race, W12's durable change projection/recovery, and W14's exact/ANN recall, latency, plan, and resource experiments.
 
 Study embeddings and retrieval first. Work through Cosmos DB partitioning/RUs/vector policies/change feed, PostgreSQL schema/SQL/vector indexes/pooling, and Redis operations/invalidation/vector search. Spend the greatest depth here because this is the largest weighted domain.
 

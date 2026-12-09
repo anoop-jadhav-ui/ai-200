@@ -50,6 +50,10 @@
 <li><a href="#metrics-are-not-all-request-rows">Metrics are not all request rows</a></li>
 </ul>
 </li>
+<li><a href="#w11-a-continuous-worker-with-a-shared-transactional-ledger">W11 - A continuous worker with a shared transactional ledger</a></li>
+<li><a href="#w12-durable-change-projection-retry-exhaustion-and-reconciliation">W12 - Durable change projection, retry exhaustion, and reconciliation</a></li>
+<li><a href="#w13-recoverable-rotation-with-overlapping-synthetic-credentials">W13 - Recoverable rotation with overlapping synthetic credentials</a></li>
+<li><a href="#w14-reproducible-vector-recall-latency-and-plan-experiments">W14 - Reproducible vector recall, latency, and plan experiments</a></li>
 </ul>
 </div>
 </nav>
@@ -61,7 +65,7 @@
 <h1 id="worked-implementation-examples">Worked implementation examples</h1>
 <p><a href="index.html">Start page</a> | <a href="02-study-guide.html">Concept guide</a> | <a href="03-lab-workbook.html">Labs</a> | <a href="09-practice-exam-c.html">Challenge paper</a></p>
 <p>These are required companions to the conceptual guide, not additional exam domains. Each example identifies the relevant objective, prerequisites, expected result, and a modification to attempt without looking at the solution.</p>
-<p><strong>Execution boundary:</strong> W5 and W10 can run locally without Azure. The other examples require deliberately prepared lab services/tools and appropriate permissions; creating these materials has not provisioned or exercised those Azure services. Use only a dedicated study environment and synthetic data. Examples are not production-complete applications.</p>
+<p><strong>Execution boundary:</strong> W5, W10, and W13 have local-only routes. W11-W12 supply complete application files and recovery paths; W14 needs PostgreSQL with pgvector. Cloud commands are learner-run recipes, not deployments performed while writing these materials. Use a dedicated study environment and synthetic data. These are bounded teaching applications, not production-complete platforms.</p>
 <p>Use an exercise folder and virtual environment. Install only the packages for the example being attempted. Replace uppercase placeholders and required environment variables with your lab values; never paste credentials into these Markdown files.</p>
 <h2 id="w1-acr-build-container-test-and-conditional-push">W1 - ACR build, container test, and conditional push</h2>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Build and release decision: publish only after the container test succeeds; deployment remains a separate operation." tabindex="0"><img alt="Build and release decision: publish only after the container test succeeds; deployment remains a separate operation." src="assets/diagrams/acr-gate.svg?v=c3e12076363e"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Build and release decision: publish only after the container test succeeds; deployment remains a separate operation.</span><a href="assets/diagrams/acr-gate.svg?v=c3e12076363e" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
@@ -438,7 +442,7 @@
     <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Observed synthetic change batch; count=</span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">documents</span><span class="p">))</span>
 </code></pre></div></div></div>
 <p>Precreate <code>leases</code> with its documented partition-key requirements and authorize source read/change-feed plus lease coordination/writes. Configure <code>CosmosConnection__accountEndpoint</code> with the account endpoint and appropriate host storage settings. Do not ask a data-plane-only identity to create a container automatically.</p>
-<p>This sample <strong>only observes changes</strong>; it is not a durable index updater. Add idempotent downstream processing, a supported retry policy, and a terminal-failure/recovery design before using it as one.</p>
+<p>This first sample <strong>only observes changes</strong>. Continue to W12 for the complete retry-enabled trigger, durable pending-batch journal, version-aware downstream updates, and explicit recovery/reconciliation commands.</p>
 <div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
 <thead>
 <tr>
@@ -636,6 +640,613 @@
 <p>For request joins, prefer a <code>leftsemi</code> join if you only need requests that have a matching failure and do not need dependency columns. For exact counts in small synthetic exercises use <code>count_distinct(Id)</code>; understand that <code>dcount</code> is approximate. Keep time/resource filters on both inputs.</p>
 <p><strong>Without notes:</strong> remove extract/inject and predict the parent/trace result; write a weighted mean for two unequal-size aggregates; find unique failed requests without multiplying one request by its dependency count.</p>
 <p><strong>Sources:</strong> S-PROPAGATION, S-OTEL-PY, S-KQL, S-APPMETRICS, S-AZUREMETRICS.</p>
+<h2 id="w11-a-continuous-worker-with-a-shared-transactional-ledger">W11 - A continuous worker with a shared transactional ledger</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Worker settlement follows durable business success; uncertain completion can replay the committed operation." tabindex="0"><img alt="Worker settlement follows durable business success; uncertain completion can replay the committed operation." src="assets/diagrams/servicebus-settlement.svg?v=72f674a76529"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Worker settlement follows durable business success; uncertain completion can replay the committed operation.</span><a href="assets/diagrams/servicebus-settlement.svg?v=72f674a76529" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Objectives:</strong> C4, C5, D5, D10, I1. <strong>Use with:</strong> L4/L6. <strong>Needs:</strong> an existing <code>ingest</code> queue, PostgreSQL, TLS on Azure, and a receiver identity. This replaces a short-lived receive demonstration with a process that keeps running. Each process owns a bounded pool; separate replicas use the <strong>same database</strong>, not separate SQLite files.</p>
+<p>Run this setup SQL as a database owner, not as the worker role. Grant an existing restricted runtime role only the shown data access. Use a separate database/schema from real applications.</p>
+<div class="code-block" data-language="sql"><div class="code-toolbar"><span class="code-language">SQL</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy SQL code">Copy</button></div><div class="code-scroll" role="region" aria-label="SQL code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span></div><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">ROLE</span><span class="w"> </span><span class="n">study_worker</span><span class="w"> </span><span class="n">LOGIN</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">study_operations</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">operation_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">document_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">study_effects</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">document_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">applied_count</span><span class="w"> </span><span class="nb">integer</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">applied_count</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="p">);</span>
+<span class="k">GRANT</span><span class="w"> </span><span class="k">SELECT</span><span class="p">,</span><span class="w"> </span><span class="k">INSERT</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">study_operations</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">study_worker</span><span class="p">;</span>
+<span class="k">GRANT</span><span class="w"> </span><span class="k">SELECT</span><span class="p">,</span><span class="w"> </span><span class="k">INSERT</span><span class="p">,</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">study_effects</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">study_worker</span><span class="p">;</span>
+</code></pre></div></div></div>
+<p>For this password-authenticated lab, set the role's synthetic password using the PostgreSQL client's <strong>interactive</strong> <code>\password study_worker</code>, not a literal in SQL history. Supply database CONNECT and schema USAGE if your database has revoked the defaults. Entra authentication is an alternative with its own PostgreSQL principal setup/token-refresh contract; a managed identity alone does not create that database role.</p>
+<p><strong>Complete file: <code>worker.py</code></strong></p>
+<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code">Copy</button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span><span>41</span><span>42</span><span>43</span><span>44</span><span>45</span><span>46</span><span>47</span><span>48</span><span>49</span><span>50</span><span>51</span><span>52</span><span>53</span><span>54</span><span>55</span><span>56</span><span>57</span><span>58</span><span>59</span><span>60</span><span>61</span><span>62</span><span>63</span><span>64</span><span>65</span><span>66</span><span>67</span><span>68</span><span>69</span><span>70</span><span>71</span><span>72</span><span>73</span><span>74</span><span>75</span><span>76</span><span>77</span><span>78</span><span>79</span><span>80</span><span>81</span><span>82</span><span>83</span><span>84</span><span>85</span><span>86</span><span>87</span><span>88</span><span>89</span><span>90</span><span>91</span><span>92</span><span>93</span><span>94</span><span>95</span><span>96</span><span>97</span><span>98</span><span>99</span><span>100</span><span>101</span><span>102</span><span>103</span><span>104</span><span>105</span><span>106</span><span>107</span><span>108</span></div><pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">signal</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">psycopg_pool</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConnectionPool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">azure.identity</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultAzureCredential</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">azure.servicebus</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoLockRenewer</span><span class="p">,</span> <span class="n">ServiceBusClient</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">azure.servicebus.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">MessageLockLostError</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">InvalidOperation</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">):</span>
+    <span class="k">pass</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_operation</span><span class="p">(</span><span class="n">raw</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">UnicodeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">InvalidOperation</span><span class="p">(</span><span class="s2">&quot;Expected JSON&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="n">key</span><span class="p">])</span> <span class="o">&lt;=</span> <span class="mi">128</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;operation_id&quot;</span><span class="p">,</span> <span class="s2">&quot;document_id&quot;</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="n">InvalidOperation</span><span class="p">(</span><span class="s2">&quot;Expected bounded string identifiers&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">value</span><span class="p">[</span><span class="s2">&quot;operation_id&quot;</span><span class="p">],</span> <span class="n">value</span><span class="p">[</span><span class="s2">&quot;document_id&quot;</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_operation</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">operation_id</span><span class="p">,</span> <span class="n">document_id</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">connection</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
+        <span class="n">inserted</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">            </span><span class="sd">&quot;&quot;&quot;INSERT INTO study_operations VALUES (%s, %s)</span>
+<span class="sd">               ON CONFLICT (operation_id) DO NOTHING</span>
+<span class="sd">               RETURNING operation_id&quot;&quot;&quot;</span><span class="p">,</span>
+            <span class="p">(</span><span class="n">operation_id</span><span class="p">,</span> <span class="n">document_id</span><span class="p">),</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">inserted</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">previous</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                <span class="s2">&quot;SELECT document_id FROM study_operations WHERE operation_id=</span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="p">(</span><span class="n">operation_id</span><span class="p">,),</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">previous</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">document_id</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">InvalidOperation</span><span class="p">(</span><span class="s2">&quot;Operation ID reused for different content&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">            </span><span class="sd">&quot;&quot;&quot;INSERT INTO study_effects VALUES (%s, 1)</span>
+<span class="sd">               ON CONFLICT (document_id) DO UPDATE</span>
+<span class="sd">               SET applied_count=study_effects.applied_count + 1&quot;&quot;&quot;</span><span class="p">,</span>
+            <span class="p">(</span><span class="n">document_id</span><span class="p">,),</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="kc">True</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">():</span>
+    <span class="n">logging</span><span class="o">.</span><span class="n">basicConfig</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">&quot;</span><span class="si">%(levelname)s</span><span class="s2"> </span><span class="si">%(message)s</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">stopping</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Event</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">signum</span> <span class="ow">in</span> <span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGINT</span><span class="p">,</span> <span class="n">signal</span><span class="o">.</span><span class="n">SIGTERM</span><span class="p">):</span>
+        <span class="n">signal</span><span class="o">.</span><span class="n">signal</span><span class="p">(</span><span class="n">signum</span><span class="p">,</span> <span class="k">lambda</span> <span class="o">*</span><span class="n">_</span><span class="p">:</span> <span class="n">stopping</span><span class="o">.</span><span class="n">set</span><span class="p">())</span>
+    <span class="k">with</span> <span class="p">(</span>
+        <span class="n">ConnectionPool</span><span class="p">(</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;PG_CONNINFO&quot;</span><span class="p">],</span>
+            <span class="n">min_size</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_size</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;POOL_MAX&quot;</span><span class="p">,</span> <span class="s2">&quot;2&quot;</span><span class="p">)),</span>
+            <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+            <span class="n">kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;connect_timeout&quot;</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span>
+                    <span class="s2">&quot;options&quot;</span><span class="p">:</span> <span class="s2">&quot;-c statement_timeout=15000 -c lock_timeout=5000&quot;</span><span class="p">},</span>
+        <span class="p">)</span> <span class="k">as</span> <span class="n">pool</span><span class="p">,</span>
+        <span class="n">DefaultAzureCredential</span><span class="p">()</span> <span class="k">as</span> <span class="n">credential</span><span class="p">,</span>
+        <span class="n">ServiceBusClient</span><span class="p">(</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;SERVICEBUS_NAMESPACE&quot;</span><span class="p">],</span> <span class="n">credential</span>
+        <span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">,</span>
+        <span class="n">client</span><span class="o">.</span><span class="n">get_queue_receiver</span><span class="p">(</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;SERVICEBUS_QUEUE&quot;</span><span class="p">,</span> <span class="s2">&quot;ingest&quot;</span><span class="p">),</span>
+            <span class="n">prefetch_count</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_wait_time</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+        <span class="p">)</span> <span class="k">as</span> <span class="n">receiver</span><span class="p">,</span>
+        <span class="n">AutoLockRenewer</span><span class="p">(</span><span class="n">max_lock_renewal_duration</span><span class="o">=</span><span class="mi">180</span><span class="p">)</span> <span class="k">as</span> <span class="n">renewer</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="k">while</span> <span class="ow">not</span> <span class="n">stopping</span><span class="o">.</span><span class="n">is_set</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">receiver</span><span class="o">.</span><span class="n">receive_messages</span><span class="p">(</span>
+                <span class="n">max_message_count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_wait_time</span><span class="o">=</span><span class="mi">5</span>
+            <span class="p">):</span>
+                <span class="n">renewer</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">receiver</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">operation_id</span><span class="p">,</span> <span class="n">document_id</span> <span class="o">=</span> <span class="n">parse_operation</span><span class="p">(</span>
+                        <span class="sa">b</span><span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">body</span><span class="p">)</span>
+                    <span class="p">)</span>
+                    <span class="k">with</span> <span class="n">pool</span><span class="o">.</span><span class="n">connection</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+                        <span class="n">applied</span> <span class="o">=</span> <span class="n">apply_operation</span><span class="p">(</span>
+                            <span class="n">connection</span><span class="p">,</span> <span class="n">operation_id</span><span class="p">,</span> <span class="n">document_id</span>
+                        <span class="p">)</span>
+                    <span class="n">receiver</span><span class="o">.</span><span class="n">complete_message</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+                    <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Completed applied=</span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">applied</span><span class="p">)</span>
+                <span class="k">except</span> <span class="n">InvalidOperation</span><span class="p">:</span>
+                    <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Invalid operation; moving to DLQ&quot;</span><span class="p">)</span>
+                    <span class="n">receiver</span><span class="o">.</span><span class="n">dead_letter_message</span><span class="p">(</span>
+                        <span class="n">message</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">&quot;InvalidOperation&quot;</span><span class="p">,</span>
+                        <span class="n">error_description</span><span class="o">=</span><span class="s2">&quot;Invalid identifiers or ID reuse&quot;</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="k">except</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">Error</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+                    <span class="n">logging</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Database failure type=</span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+                    <span class="n">receiver</span><span class="o">.</span><span class="n">abandon_message</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+                <span class="k">except</span> <span class="n">MessageLockLostError</span><span class="p">:</span>
+                    <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Lock lost; committed work may replay&quot;</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">run</span><span class="p">()</span>
+</code></pre></div></div></div>
+<p>Save these other two complete files alongside it:</p>
+<div class="code-block" data-language="text"><div class="code-toolbar"><span class="code-language">Plain text</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Plain text code">Copy</button></div><div class="code-scroll" role="region" aria-label="Plain text code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div><pre><code class="language-text"># requirements.txt
+azure-identity&gt;=1.17,&lt;2
+azure-servicebus&gt;=7.12,&lt;8
+psycopg[binary,pool]&gt;=3.2,&lt;4
+</code></pre></div></div></div>
+<div class="code-block" data-language="dockerfile"><div class="code-toolbar"><span class="code-language">Dockerfile</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Dockerfile code">Copy</button></div><div class="code-scroll" role="region" aria-label="Dockerfile code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div><pre><code class="language-dockerfile"><span class="k">FROM</span><span class="w"> </span><span class="s">python:3.12-slim</span>
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
+<span class="k">COPY</span><span class="w"> </span>requirements.txt<span class="w"> </span>.
+<span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--no-cache-dir<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<span class="k">COPY</span><span class="w"> </span>worker.py<span class="w"> </span>.
+<span class="k">USER</span><span class="w"> </span><span class="s">10001</span>
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;python&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;-u&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;worker.py&quot;</span><span class="p">]</span>
+</code></pre></div></div></div>
+<p>Install the requirements in your exercise virtual environment. Set <code>SERVICEBUS_NAMESPACE</code> to the <strong>fully qualified</strong> namespace, <code>SERVICEBUS_QUEUE=ingest</code>, and <code>PG_CONNINFO</code> to the restricted user's connection string. On Azure require <code>sslmode=verify-full</code> with a trusted CA; do not use <code>sslmode=disable</code>. Use your secure local environment mechanism, not a checked-in password. <code>python .\worker.py</code> waits for work until Ctrl+C; idle polls are not failures.</p>
+<p><strong>Expected experiment:</strong> send <code>{"operation_id":"op-1","document_id":"doc-1"}</code> twice using W6. SQL <code>SELECT * FROM study_effects</code> shows count <strong>1</strong>. A new <code>op-2</code> for <code>doc-1</code> makes count <strong>2</strong>. Reusing <code>op-1</code> for <code>doc-2</code> goes to the DLQ and does not change either effect. Stop after commit but before successful settlement: replay is still safe. A database outage abandons work; repeated failures can reach the queue's configured maximum delivery count, so inspect its DLQ after recovery.</p>
+<p>The transaction includes the ledger and this <strong>database</strong> effect only. It cannot atomically commit an arbitrary external email/index write. That requires an outbox/inbox or a compatible idempotent external operation. Do not copy this guarantee to unrelated side effects. Long work also needs explicit renewal-failure handling and a shutdown grace period sized to its bounds.</p>
+<p><strong>Without notes:</strong> explain why inserting the ledger and committing it <em>before</em> the effect would lose work after a crash. Explain why two replicas can safely race on the same unique key.</p>
+<p><strong>Sources:</strong> I-BUS-SDK, D-PSYCOPG, C-SCALE. Complete hosting commands are in L4.</p>
+<h2 id="w12-durable-change-projection-retry-exhaustion-and-reconciliation">W12 - Durable change projection, retry exhaustion, and reconciliation</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="A checkpoint can lag a committed effect, so journaled batches and version-aware replay serve different purposes." tabindex="0"><img alt="A checkpoint can lag a committed effect, so journaled batches and version-aware replay serve different purposes." src="assets/diagrams/changefeed-replay.svg?v=99798d2b18c2"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>A checkpoint can lag a committed effect, so journaled batches and version-aware replay serve different purposes.</span><a href="assets/diagrams/changefeed-replay.svg?v=99798d2b18c2" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Objectives:</strong> D4, I3, I4. <strong>Use with:</strong> L8. Here the downstream representation is a <strong>shared PostgreSQL projection table</strong>, not the Redis cache in case 3. The same source-version rule applies; a Redis implementation needs an atomic Lua/transactional comparison rather than separate GET/SET. Source items use <code>{id, tenantId, version, text, deleted}</code>. Versions are positive monotonic <strong>application</strong> integers per tenant/document, not <code>_ts</code> or arrival order. Never reuse a version for different content.</p>
+<p>Retain explicit tombstones (<code>deleted=true</code>) in the source and projection. Latest-version change feed does not supply a general physical-delete log. Removing a tombstone prematurely can let a delayed older update resurrect data.</p>
+<p>Setup, as the schema owner:</p>
+<div class="code-block" data-language="sql"><div class="code-toolbar"><span class="code-language">SQL</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy SQL code">Copy</button></div><div class="code-scroll" role="region" aria-label="SQL code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">ROLE</span><span class="w"> </span><span class="n">study_projector</span><span class="w"> </span><span class="n">LOGIN</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">study_projection</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">tenant_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">document_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="k">version</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="k">version</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">content</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">deleted</span><span class="w"> </span><span class="nb">boolean</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">document_id</span><span class="p">)</span>
+<span class="p">);</span>
+<span class="k">GRANT</span><span class="w"> </span><span class="k">SELECT</span><span class="p">,</span><span class="w"> </span><span class="k">INSERT</span><span class="p">,</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">study_projection</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">study_projector</span><span class="p">;</span>
+</code></pre></div></div></div>
+<p>Set its password interactively with <code>\password study_projector</code>; grant database CONNECT/schema USAGE where required, and securely create <code>ai200-pg-projector</code> in Key Vault for the restricted verified-TLS connection string.</p>
+<p>Create a <strong>separate Blob container</strong> <code>pending-batches</code> as the setup identity. Give the Function identity Storage Blob Data Contributor at that container, access to the source/leases, and access to the restricted projection connection secret. This journal is not the Cosmos lease container and is not public.</p>
+<p><strong>Complete file: <code>projection.py</code></strong></p>
+<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code">Copy</button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span><span>41</span><span>42</span><span>43</span><span>44</span><span>45</span><span>46</span><span>47</span><span>48</span><span>49</span><span>50</span><span>51</span><span>52</span><span>53</span><span>54</span><span>55</span><span>56</span><span>57</span><span>58</span><span>59</span><span>60</span><span>61</span><span>62</span><span>63</span><span>64</span><span>65</span><span>66</span><span>67</span><span>68</span><span>69</span><span>70</span><span>71</span><span>72</span><span>73</span><span>74</span><span>75</span><span>76</span><span>77</span><span>78</span><span>79</span><span>80</span><span>81</span><span>82</span><span>83</span><span>84</span><span>85</span><span>86</span><span>87</span><span>88</span><span>89</span><span>90</span><span>91</span><span>92</span><span>93</span><span>94</span><span>95</span><span>96</span><span>97</span><span>98</span><span>99</span><span>100</span><span>101</span><span>102</span><span>103</span><span>104</span><span>105</span><span>106</span><span>107</span><span>108</span><span>109</span><span>110</span><span>111</span><span>112</span><span>113</span><span>114</span><span>115</span><span>116</span><span>117</span><span>118</span><span>119</span><span>120</span><span>121</span><span>122</span><span>123</span><span>124</span><span>125</span><span>126</span><span>127</span><span>128</span><span>129</span><span>130</span><span>131</span><span>132</span><span>133</span></div><pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+
+<span class="n">UPSERT</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">INSERT INTO study_projection</span>
+<span class="s2">    (tenant_id, document_id, version, content, deleted)</span>
+<span class="s2">VALUES (</span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">)</span>
+<span class="s2">ON CONFLICT (tenant_id, document_id) DO UPDATE</span>
+<span class="s2">SET version=excluded.version, content=excluded.content, deleted=excluded.deleted</span>
+<span class="s2">WHERE study_projection.version &lt; excluded.version</span>
+<span class="s2">&quot;&quot;&quot;</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fields</span><span class="p">(</span><span class="n">document</span><span class="p">):</span>
+    <span class="n">tenant</span> <span class="o">=</span> <span class="n">document</span><span class="p">[</span><span class="s2">&quot;tenantId&quot;</span><span class="p">]</span>
+    <span class="n">identifier</span> <span class="o">=</span> <span class="n">document</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span>
+    <span class="n">version</span> <span class="o">=</span> <span class="n">document</span><span class="p">[</span><span class="s2">&quot;version&quot;</span><span class="p">]</span>
+    <span class="n">deleted</span> <span class="o">=</span> <span class="n">document</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;deleted&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="n">document</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;text&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tenant</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">tenant</span>
+        <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">identifier</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">identifier</span>
+        <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">version</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">version</span> <span class="o">&lt;=</span> <span class="mi">9_223_372_036_854_775_807</span>
+        <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">deleted</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">bool</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid source projection contract&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">tenant</span><span class="p">,</span> <span class="n">identifier</span><span class="p">,</span> <span class="n">version</span><span class="p">,</span> <span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="n">deleted</span> <span class="k">else</span> <span class="n">content</span><span class="p">,</span> <span class="n">deleted</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">project</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">documents</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">connection</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">document</span> <span class="ow">in</span> <span class="n">documents</span><span class="p">:</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">fields</span><span class="p">(</span><span class="n">document</span><span class="p">)</span>
+            <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">UPSERT</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+            <span class="n">current</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                </span><span class="sd">&quot;&quot;&quot;SELECT version, content, deleted FROM study_projection</span>
+<span class="sd">                   WHERE tenant_id=%s AND document_id=%s&quot;&quot;&quot;</span><span class="p">,</span>
+                <span class="n">values</span><span class="p">[:</span><span class="mi">2</span><span class="p">],</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">current</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">values</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="ow">and</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">current</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span> <span class="o">!=</span> <span class="n">values</span><span class="p">[</span><span class="mi">3</span><span class="p">:]:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Source version reused for different content&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">handle_batch</span><span class="p">(</span><span class="n">documents</span><span class="p">,</span> <span class="n">journal</span><span class="p">,</span> <span class="n">apply</span><span class="p">):</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">documents</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">separators</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;,&quot;</span><span class="p">,</span> <span class="s2">&quot;:&quot;</span><span class="p">))</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span> <span class="o">+</span> <span class="s2">&quot;.json&quot;</span>
+    <span class="n">journal</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">body</span><span class="p">)</span>
+    <span class="n">apply</span><span class="p">(</span><span class="n">documents</span><span class="p">)</span>
+    <span class="n">journal</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">BlobJournal</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">container</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">container</span> <span class="o">=</span> <span class="n">container</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">body</span><span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">azure.core.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ResourceExistsError</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">container</span><span class="o">.</span><span class="n">upload_blob</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">ResourceExistsError</span><span class="p">:</span>
+            <span class="n">existing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">container</span><span class="o">.</span><span class="n">download_blob</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">readall</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">existing</span> <span class="o">!=</span> <span class="n">body</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Journal content mismatch&quot;</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">azure.core.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ResourceNotFoundError</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">container</span><span class="o">.</span><span class="n">delete_blob</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">ResourceNotFoundError</span><span class="p">:</span>
+            <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Replay journal record already removed by another worker&quot;</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">pending</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">blob</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">container</span><span class="o">.</span><span class="n">list_blobs</span><span class="p">():</span>
+            <span class="k">yield</span> <span class="n">blob</span><span class="o">.</span><span class="n">name</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">container</span><span class="o">.</span><span class="n">download_blob</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">readall</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">resources</span><span class="p">():</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">azure.identity</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultAzureCredential</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">azure.storage.blob</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContainerClient</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExitStack</span>
+    <span class="n">stack</span> <span class="o">=</span> <span class="n">ExitStack</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">credential</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">enter_context</span><span class="p">(</span><span class="n">DefaultAzureCredential</span><span class="p">())</span>
+        <span class="n">container</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">enter_context</span><span class="p">(</span><span class="n">ContainerClient</span><span class="p">(</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;JOURNAL_ACCOUNT_URL&quot;</span><span class="p">],</span> <span class="s2">&quot;pending-batches&quot;</span><span class="p">,</span> <span class="n">credential</span>
+        <span class="p">))</span>
+        <span class="n">connection</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">enter_context</span><span class="p">(</span><span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;PG_CONNINFO&quot;</span><span class="p">],</span> <span class="n">connect_timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+            <span class="n">options</span><span class="o">=</span><span class="s2">&quot;-c statement_timeout=15000 -c lock_timeout=5000&quot;</span><span class="p">,</span>
+        <span class="p">))</span>
+        <span class="k">return</span> <span class="n">stack</span><span class="p">,</span> <span class="n">BlobJournal</span><span class="p">(</span><span class="n">container</span><span class="p">),</span> <span class="n">connection</span><span class="p">,</span> <span class="n">credential</span>
+    <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
+        <span class="n">stack</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+        <span class="k">raise</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">recover</span><span class="p">():</span>
+    <span class="n">stack</span><span class="p">,</span> <span class="n">journal</span><span class="p">,</span> <span class="n">connection</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">resources</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">stack</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">journal</span><span class="o">.</span><span class="n">pending</span><span class="p">():</span>
+            <span class="n">project</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">journal</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+            <span class="n">journal</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Recovered one pending batch&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">reconcile</span><span class="p">():</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">azure.cosmos</span><span class="w"> </span><span class="kn">import</span> <span class="n">CosmosClient</span>
+    <span class="n">stack</span><span class="p">,</span> <span class="n">journal</span><span class="p">,</span> <span class="n">connection</span><span class="p">,</span> <span class="n">credential</span> <span class="o">=</span> <span class="n">resources</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">stack</span><span class="p">,</span> <span class="n">CosmosClient</span><span class="p">(</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;COSMOS_ENDPOINT&quot;</span><span class="p">],</span> <span class="n">credential</span><span class="o">=</span><span class="n">credential</span>
+    <span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get_database_client</span><span class="p">(</span><span class="s2">&quot;ai200&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">get_container_client</span><span class="p">(</span><span class="s2">&quot;chunks&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">page</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">query_items</span><span class="p">(</span>
+            <span class="n">query</span><span class="o">=</span><span class="s2">&quot;SELECT * FROM c&quot;</span><span class="p">,</span> <span class="n">enable_cross_partition_query</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">by_page</span><span class="p">():</span>
+            <span class="n">handle_batch</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">page</span><span class="p">),</span> <span class="n">journal</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">rows</span><span class="p">:</span> <span class="n">project</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">rows</span><span class="p">))</span>
+            <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Reconciled one source page&quot;</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+    <span class="n">logging</span><span class="o">.</span><span class="n">basicConfig</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">)</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">()</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;action&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;recover&quot;</span><span class="p">,</span> <span class="s2">&quot;reconcile&quot;</span><span class="p">])</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+    <span class="p">{</span><span class="s2">&quot;recover&quot;</span><span class="p">:</span> <span class="n">recover</span><span class="p">,</span> <span class="s2">&quot;reconcile&quot;</span><span class="p">:</span> <span class="n">reconcile</span><span class="p">}[</span><span class="n">args</span><span class="o">.</span><span class="n">action</span><span class="p">]()</span>
+</code></pre></div></div></div>
+<p><strong>Complete file: <code>function_app.py</code></strong> (a separate project from W7):</p>
+<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code">Copy</button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span></div><pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">azure.functions</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">func</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">projection</span><span class="w"> </span><span class="kn">import</span> <span class="n">handle_batch</span><span class="p">,</span> <span class="n">project</span><span class="p">,</span> <span class="n">resources</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">func</span><span class="o">.</span><span class="n">FunctionApp</span><span class="p">()</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">retry</span><span class="p">(</span><span class="n">strategy</span><span class="o">=</span><span class="s2">&quot;fixed_delay&quot;</span><span class="p">,</span> <span class="n">max_retry_count</span><span class="o">=</span><span class="s2">&quot;3&quot;</span><span class="p">,</span> <span class="n">delay_interval</span><span class="o">=</span><span class="s2">&quot;00:00:02&quot;</span><span class="p">)</span>
+<span class="nd">@app</span><span class="o">.</span><span class="n">cosmos_db_trigger</span><span class="p">(</span>
+    <span class="n">arg_name</span><span class="o">=</span><span class="s2">&quot;documents&quot;</span><span class="p">,</span> <span class="n">database_name</span><span class="o">=</span><span class="s2">&quot;ai200&quot;</span><span class="p">,</span> <span class="n">container_name</span><span class="o">=</span><span class="s2">&quot;chunks&quot;</span><span class="p">,</span>
+    <span class="n">connection</span><span class="o">=</span><span class="s2">&quot;CosmosConnection&quot;</span><span class="p">,</span> <span class="n">lease_container_name</span><span class="o">=</span><span class="s2">&quot;leases&quot;</span><span class="p">,</span>
+    <span class="n">create_lease_container_if_not_exists</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">changed</span><span class="p">(</span><span class="n">documents</span><span class="p">:</span> <span class="n">func</span><span class="o">.</span><span class="n">DocumentList</span><span class="p">):</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">document</span><span class="o">.</span><span class="n">to_json</span><span class="p">())</span> <span class="k">for</span> <span class="n">document</span> <span class="ow">in</span> <span class="n">documents</span><span class="p">]</span>
+    <span class="n">stack</span><span class="p">,</span> <span class="n">journal</span><span class="p">,</span> <span class="n">connection</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">resources</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">stack</span><span class="p">:</span>
+        <span class="n">handle_batch</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">journal</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">batch</span><span class="p">:</span> <span class="n">project</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">batch</span><span class="p">))</span>
+    <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Projected batch count=</span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span>
+</code></pre></div></div></div>
+<p><code>requirements.txt</code> contains <code>azure-functions</code>, <code>azure-identity</code>, <code>azure-cosmos</code>, <code>azure-storage-blob</code>, and <code>psycopg[binary]</code>; use compatible supported releases in your virtual environment. Reuse W7's complete <code>host.json</code>. Cloud/local settings are:</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CosmosConnection__accountEndpoint</code></td>
+<td>Source Cosmos account URL</td>
+</tr>
+<tr>
+<td><code>CosmosConnection__credential</code></td>
+<td><code>managedidentity</code> in Azure; omit for documented local developer authentication</td>
+</tr>
+<tr>
+<td><code>CosmosConnection__clientId</code></td>
+<td>Selected user-assigned identity's client ID, if used</td>
+</tr>
+<tr>
+<td><code>COSMOS_ENDPOINT</code></td>
+<td>Same source account URL for SDK reconciliation</td>
+</tr>
+<tr>
+<td><code>JOURNAL_ACCOUNT_URL</code></td>
+<td><code>https://YOUR_STORAGE.blob.core.windows.net</code></td>
+</tr>
+<tr>
+<td><code>PG_CONNINFO</code></td>
+<td>Resolved Key Vault reference to restricted TLS connection string</td>
+</tr>
+<tr>
+<td><code>AZURE_CLIENT_ID</code></td>
+<td>Selected user-assigned identity's client ID for SDK credentials</td>
+</tr>
+</tbody>
+</table></div>
+<p>Set host storage separately using L7's recipe. The Cosmos identity needs source/change-feed read and <strong>lease read/write coordination</strong>, with precreated <code>leases</code> partitioned by <code>/id</code>; use a narrowly scoped custom Cosmos data role or deliberately reviewed lab grant. Azure management Contributor is not a substitute. SDK journal access and PostgreSQL grants are separate.</p>
+<p><strong>Run the failure/recovery exercise:</strong> insert version 1; update to version 2; replay version 1 with <code>handle_batch</code> and confirm version 2 survives. Write version 3 with <code>deleted=true</code>; replay version 2 and confirm it stays deleted. In a disposable environment, temporarily deny projection writes, send version 4, and observe bounded retries/failure diagnostics. Pending batch blobs remain when the journal succeeded but projection failed. Restore access and run <code>python .\projection.py recover</code> using an authorized recovery identity. Successful replay deletes the pending blob. Repeating recovery does not repeat the effect.</p>
+<p><strong>Important exhaustion boundary:</strong> journal creation itself can fail, or the database connection can fail before the handler saves anything. A Function exception/retry count is <strong>not</strong> an infinite durable business queue; retries can be exhausted and counts are best-effort across instance failures. After repairing such an outage, run <code>python .\projection.py reconcile</code> to replay the authoritative current source, including retained tombstones. This full scan costs RUs: schedule it deliberately and monitor completion. It repairs a latest-state projection, not every intermediate historical event. If every historical operation matters, use a durable outbox/event-log contract instead. Alert on invocation errors, pending blob age/count, and failed reconciliation; assign a recovery owner.</p>
+<p><strong>Without notes:</strong> explain each crash boundary: before journaling, after journaling, after commit, and after journal removal but before the trigger checkpoint. Reconcile and trigger delivery may overlap safely because the version check is atomic. Run the recovery command with one operator at a time; a production journal scanner also needs explicit work ownership.</p>
+<p><strong>Sources:</strong> D-FEED, D-PULL, I-FUNC-FEED, I-RETRIES, I-JOURNAL.</p>
+<h2 id="w13-recoverable-rotation-with-overlapping-synthetic-credentials">W13 - Recoverable rotation with overlapping synthetic credentials</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Rotation coordinates backing credential, stored version, consumer refresh, verification, and eventual retirement." tabindex="0"><img alt="Rotation coordinates backing credential, stored version, consumer refresh, verification, and eventual retirement." src="assets/diagrams/keyvault-rotation.svg?v=6e24fab94791"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Rotation coordinates backing credential, stored version, consumer refresh, verification, and eventual retirement.</span><a href="assets/diagrams/keyvault-rotation.svg?v=6e24fab94791" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Objective:</strong> S1. <strong>Use with:</strong> L1. This standard-library program models a service that accepts <strong>two overlapping credentials</strong>. It uses synthetic fixed tokens in a local SQLite database, never a real secret or an Azure credential. It persists each transition so a new process can resume after the backing credential changes but before vault publication or consumer refresh.</p>
+<p><strong>Complete file: <code>rotation.py</code></strong></p>
+<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code">Copy</button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span><span>41</span><span>42</span><span>43</span><span>44</span><span>45</span><span>46</span><span>47</span><span>48</span><span>49</span><span>50</span><span>51</span><span>52</span><span>53</span><span>54</span><span>55</span><span>56</span><span>57</span><span>58</span><span>59</span><span>60</span><span>61</span><span>62</span><span>63</span><span>64</span><span>65</span><span>66</span><span>67</span><span>68</span><span>69</span><span>70</span><span>71</span><span>72</span><span>73</span><span>74</span><span>75</span><span>76</span><span>77</span><span>78</span><span>79</span><span>80</span><span>81</span><span>82</span><span>83</span><span>84</span><span>85</span><span>86</span></div><pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">contextmanager</span>
+
+
+<span class="nd">@contextmanager</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">database</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="n">connection</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">connection</span><span class="p">:</span>
+            <span class="n">connection</span><span class="o">.</span><span class="n">executescript</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">                CREATE TABLE IF NOT EXISTS backing(token TEXT PRIMARY KEY);</span>
+<span class="s2">                CREATE TABLE IF NOT EXISTS vault(version INTEGER PRIMARY KEY, token TEXT);</span>
+<span class="s2">                CREATE TABLE IF NOT EXISTS consumers(name TEXT PRIMARY KEY, version INTEGER);</span>
+<span class="s2">                CREATE TABLE IF NOT EXISTS rotation(id INTEGER PRIMARY KEY, stage INTEGER);</span>
+<span class="s2">            &quot;&quot;&quot;</span><span class="p">)</span>
+        <span class="k">yield</span> <span class="n">connection</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">connection</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">connection</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">connection</span><span class="p">:</span>
+        <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;INSERT OR IGNORE INTO backing VALUES (&#39;synthetic-old&#39;)&quot;</span><span class="p">)</span>
+        <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;INSERT OR IGNORE INTO vault VALUES (1, &#39;synthetic-old&#39;)&quot;</span><span class="p">)</span>
+        <span class="n">connection</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span>
+            <span class="s2">&quot;INSERT OR IGNORE INTO consumers VALUES (?, 1)&quot;</span><span class="p">,</span> <span class="p">[(</span><span class="s2">&quot;api&quot;</span><span class="p">,),</span> <span class="p">(</span><span class="s2">&quot;worker&quot;</span><span class="p">,)]</span>
+        <span class="p">)</span>
+        <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;INSERT OR IGNORE INTO rotation VALUES (1, 0)&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">authenticated</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">consumer</span><span class="p">):</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;SELECT 1 FROM consumers c JOIN vault v ON c.version=v.version</span>
+<span class="sd">           JOIN backing b ON v.token=b.token WHERE c.name=?&quot;&quot;&quot;</span><span class="p">,</span>
+        <span class="p">(</span><span class="n">consumer</span><span class="p">,),</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">row</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">fail_after</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">refresh</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="n">stage</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT stage FROM rotation WHERE id=1&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">while</span> <span class="n">stage</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">connection</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">stage</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                    <span class="s2">&quot;INSERT OR IGNORE INTO backing VALUES (&#39;synthetic-new&#39;)&quot;</span>
+                <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">stage</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                    <span class="s2">&quot;INSERT OR IGNORE INTO vault VALUES (2, &#39;synthetic-new&#39;)&quot;</span>
+                <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">stage</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">refresh</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;Consumer refresh has not completed&quot;</span><span class="p">)</span>
+                <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;UPDATE consumers SET version=2&quot;</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">ready</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                    </span><span class="sd">&quot;&quot;&quot;SELECT COUNT(*) FROM consumers c</span>
+<span class="sd">                       JOIN vault v ON c.version=v.version</span>
+<span class="sd">                       JOIN backing b ON v.token=b.token</span>
+<span class="sd">                       WHERE c.version=2&quot;&quot;&quot;</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">total</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT COUNT(*) FROM consumers&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">ready</span> <span class="o">!=</span> <span class="n">total</span> <span class="ow">or</span> <span class="n">total</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;New credential is not verified for all consumers&quot;</span><span class="p">)</span>
+                <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;DELETE FROM backing WHERE token=&#39;synthetic-old&#39;&quot;</span><span class="p">)</span>
+            <span class="n">stage</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;UPDATE rotation SET stage=? WHERE id=1&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">stage</span><span class="p">,))</span>
+        <span class="k">if</span> <span class="n">fail_after</span> <span class="o">==</span> <span class="n">stage</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Injected crash after durable stage </span><span class="si">{</span><span class="n">stage</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">stage</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">()</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;path&quot;</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--fail-after&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--no-refresh&quot;</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">)</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">database</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT COUNT(*) FROM rotation&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">initialize</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+        <span class="n">stage</span> <span class="o">=</span> <span class="n">advance</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">fail_after</span><span class="p">,</span> <span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">no_refresh</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;stage&quot;</span><span class="p">,</span> <span class="n">stage</span><span class="p">,</span> <span class="s2">&quot;api&quot;</span><span class="p">,</span> <span class="n">authenticated</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="s2">&quot;api&quot;</span><span class="p">),</span>
+              <span class="s2">&quot;worker&quot;</span><span class="p">,</span> <span class="n">authenticated</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="s2">&quot;worker&quot;</span><span class="p">))</span>
+</code></pre></div></div></div>
+<p>Run <code>python .\rotation.py rotation-lab.sqlite --fail-after 1</code>. The explicit injected failure happens <strong>after</strong> committing the new backing credential; the old consumers remain authorized. Run again with <code>--no-refresh</code>: publication succeeds, retirement does not. Run a third time without flags: expected <code>stage 4 api True worker True</code>. A fourth run is a no-op. Use another exact database filename to restart the experiment; the program does not re-enable the old credential when resumed.</p>
+<p>Map the model to Azure: an authorized rotation Function receives the relevant Key Vault expiry Event Grid notification, creates/updates the <strong>actual backing credential</strong>, publishes its vault version, refreshes the <strong>real</strong> consumers, verifies new authentication, and retires the old credential only after those checks. Persist a rotation job/stage and make each external step safely retryable; SQLite's local transaction is <strong>not</strong> an atomic transaction across Key Vault and the service. Handle duplicate notifications and protect the job with a distributed lease/conditional update.</p>
+<p>The documented SQL rotation tutorial has a different order and an acknowledged mismatch window. Do not assume every backing service supports overlap, every notification is immediate, or that vault publication rotates the real password. For a single-password service, plan a maintenance/rollback protocol and test the mismatch failure path. Prefer managed identity where supported instead of inventing password rotation unnecessarily. This simulator tests the coordination invariant, not Key Vault RBAC, an Event Grid delivery, or a real service's credential API.</p>
+<p><strong>Without notes:</strong> stop after each durable stage and resume in a new process. Verify that retirement cannot happen while any consumer is still pinned to version 1. Never print real secret values while collecting evidence.</p>
+<p><strong>Sources:</strong> S-ROTATE, S-KV-REF, I-EVENT.</p>
+<h2 id="w14-reproducible-vector-recall-latency-and-plan-experiments">W14 - Reproducible vector recall, latency, and plan experiments</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Exact, HNSW, and IVFFlat searches have different build, search-effort, and candidate-filter behavior." tabindex="0"><img alt="Exact, HNSW, and IVFFlat searches have different build, search-effort, and candidate-filter behavior." src="assets/diagrams/index-structures.svg?v=8fedcce6ecd2"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Exact, HNSW, and IVFFlat searches have different build, search-effort, and candidate-filter behavior.</span><a href="assets/diagrams/index-structures.svg?v=8fedcce6ecd2" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Objectives:</strong> D6-D9. <strong>Use with:</strong> L9. Four vectors teach ranking, not tuning. This experiment builds <strong>12,000 deterministic synthetic 32-dimensional vectors</strong>, a 1%-selective tenant, and 30 held-out query vectors. It measures exact versus ANN top-10 overlap and p50/p95 client-observed SELECT latency on the <strong>same authorized scope</strong>. Synthetic geometry is not evidence of semantic relevance.</p>
+<p>Use a <strong>dedicated scratch database</strong> containing no <code>ai200_bench</code> objects. Install <code>psycopg[binary]</code>, <code>pgvector</code>, and <code>numpy</code> in an exercise environment. Enable <code>vector</code> as a setup identity first. Set <code>PG_CONNINFO</code>; require verified TLS for Azure. This file refuses existing benchmark objects instead of dropping anyone's data.</p>
+<p><strong>Complete file: <code>vector_benchmark.py</code></strong></p>
+<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code">Copy</button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span><span>41</span><span>42</span><span>43</span><span>44</span><span>45</span><span>46</span><span>47</span><span>48</span><span>49</span><span>50</span><span>51</span><span>52</span><span>53</span><span>54</span><span>55</span><span>56</span><span>57</span><span>58</span><span>59</span><span>60</span><span>61</span><span>62</span><span>63</span><span>64</span><span>65</span><span>66</span><span>67</span><span>68</span><span>69</span><span>70</span><span>71</span><span>72</span><span>73</span><span>74</span><span>75</span><span>76</span><span>77</span><span>78</span><span>79</span><span>80</span><span>81</span><span>82</span><span>83</span><span>84</span><span>85</span><span>86</span><span>87</span><span>88</span><span>89</span><span>90</span><span>91</span><span>92</span><span>93</span><span>94</span><span>95</span><span>96</span><span>97</span><span>98</span><span>99</span><span>100</span><span>101</span><span>102</span><span>103</span><span>104</span><span>105</span><span>106</span><span>107</span><span>108</span><span>109</span><span>110</span><span>111</span><span>112</span><span>113</span><span>114</span><span>115</span><span>116</span><span>117</span><span>118</span><span>119</span><span>120</span><span>121</span><span>122</span><span>123</span><span>124</span></div><pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pgvector.psycopg</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_vector</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">percentile</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">proportion</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">values</span><span class="p">)[</span><span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">*</span> <span class="n">proportion</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">query</span><span class="p">,</span> <span class="n">tenant</span><span class="p">):</span>
+    <span class="n">started</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;SELECT id FROM ai200_bench WHERE tenant_id=%s</span>
+<span class="sd">           ORDER BY embedding &lt;=&gt; %s LIMIT 10&quot;&quot;&quot;</span><span class="p">,</span>
+        <span class="p">(</span><span class="n">tenant</span><span class="p">,</span> <span class="n">query</span><span class="p">),</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">],</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">started</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">latencies</span><span class="p">,</span> <span class="n">recalls</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span>
+        <span class="s2">&quot;variant&quot;</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">&quot;queries&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">latencies</span><span class="p">),</span>
+        <span class="s2">&quot;p50_ms&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">percentile</span><span class="p">(</span><span class="n">latencies</span><span class="p">,</span> <span class="mf">.50</span><span class="p">),</span> <span class="mi">3</span><span class="p">),</span>
+        <span class="s2">&quot;p95_ms&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">percentile</span><span class="p">(</span><span class="n">latencies</span><span class="p">,</span> <span class="mf">.95</span><span class="p">),</span> <span class="mi">3</span><span class="p">),</span>
+        <span class="s2">&quot;mean_recall_at_10&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">recalls</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">recalls</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span>
+    <span class="p">}))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+    <span class="n">register_vector</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+    <span class="n">generator</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span>
+    <span class="n">vectors</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">12000</span><span class="p">,</span> <span class="mi">32</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">vectors</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">vectors</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">queries</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">30</span><span class="p">,</span> <span class="mi">32</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">queries</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">queries</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">        CREATE TABLE ai200_bench (</span>
+<span class="s2">            id integer PRIMARY KEY, tenant_id text NOT NULL,</span>
+<span class="s2">            embedding vector(32) NOT NULL</span>
+<span class="s2">        )</span>
+<span class="s2">    &quot;&quot;&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">connection</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cursor</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">cursor</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="s2">&quot;COPY ai200_bench (id, tenant_id, embedding) FROM STDIN&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">copy</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="n">vector</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">vectors</span><span class="p">):</span>
+                <span class="n">copy</span><span class="o">.</span><span class="n">write_row</span><span class="p">((</span><span class="n">number</span><span class="p">,</span> <span class="s2">&quot;rare&quot;</span> <span class="k">if</span> <span class="n">number</span> <span class="o">%</span> <span class="mi">100</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">&quot;common&quot;</span><span class="p">,</span> <span class="n">vector</span><span class="p">))</span>
+    <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;ANALYZE ai200_bench&quot;</span><span class="p">)</span>
+    <span class="n">baselines</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">tenant</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;common&quot;</span><span class="p">,</span> <span class="s2">&quot;rare&quot;</span><span class="p">):</span>
+        <span class="n">ids</span><span class="p">,</span> <span class="n">times</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="k">with</span> <span class="n">connection</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
+            <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SET LOCAL enable_indexscan=off&quot;</span><span class="p">)</span>
+            <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SET LOCAL enable_bitmapscan=off&quot;</span><span class="p">)</span>
+            <span class="n">measure</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">queries</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">tenant</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">query</span> <span class="ow">in</span> <span class="n">queries</span><span class="p">:</span>
+                <span class="n">result</span><span class="p">,</span> <span class="n">elapsed</span> <span class="o">=</span> <span class="n">measure</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">query</span><span class="p">,</span> <span class="n">tenant</span><span class="p">)</span>
+                <span class="n">ids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">result</span><span class="p">))</span>
+                <span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">elapsed</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">&quot;exact_scope&quot;</span><span class="p">:</span> <span class="n">tenant</span><span class="p">,</span>
+                              <span class="s2">&quot;top10_ids&quot;</span><span class="p">:</span> <span class="p">[</span><span class="nb">sorted</span><span class="p">(</span><span class="n">result</span><span class="p">)</span> <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">]}))</span>
+        <span class="n">baselines</span><span class="p">[</span><span class="n">tenant</span><span class="p">]</span> <span class="o">=</span> <span class="n">ids</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">&quot;exact/&quot;</span> <span class="o">+</span> <span class="n">tenant</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">times</span><span class="p">))</span>
+    <span class="n">started</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">index</span> <span class="o">==</span> <span class="s2">&quot;hnsw&quot;</span><span class="p">:</span>
+        <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">            CREATE INDEX ai200_bench_ann ON ai200_bench USING hnsw</span>
+<span class="s2">            (embedding vector_cosine_ops) WITH (m=16, ef_construction=64)</span>
+<span class="s2">        &quot;&quot;&quot;</span><span class="p">)</span>
+        <span class="n">setting</span><span class="p">,</span> <span class="n">efforts</span> <span class="o">=</span> <span class="s2">&quot;hnsw.ef_search&quot;</span><span class="p">,</span> <span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">400</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">            CREATE INDEX ai200_bench_ann ON ai200_bench USING ivfflat</span>
+<span class="s2">            (embedding vector_cosine_ops) WITH (lists=100)</span>
+<span class="s2">        &quot;&quot;&quot;</span><span class="p">)</span>
+        <span class="n">setting</span><span class="p">,</span> <span class="n">efforts</span> <span class="o">=</span> <span class="s2">&quot;ivfflat.probes&quot;</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">50</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">&quot;index&quot;</span><span class="p">:</span> <span class="n">index</span><span class="p">,</span>
+                      <span class="s2">&quot;build_seconds&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">started</span><span class="p">,</span> <span class="mi">3</span><span class="p">)}))</span>
+    <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;ANALYZE ai200_bench&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;index_bytes&quot;</span><span class="p">,</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+        <span class="s2">&quot;SELECT pg_relation_size(&#39;ai200_bench_ann&#39;)&quot;</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">for</span> <span class="n">effort</span> <span class="ow">in</span> <span class="n">efforts</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">tenant</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;common&quot;</span><span class="p">,</span> <span class="s2">&quot;rare&quot;</span><span class="p">):</span>
+            <span class="n">times</span><span class="p">,</span> <span class="n">recalls</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+            <span class="k">with</span> <span class="n">connection</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
+                <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                    <span class="s2">&quot;SELECT set_config(</span><span class="si">%s</span><span class="s2">,</span><span class="si">%s</span><span class="s2">,true)&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">setting</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">effort</span><span class="p">))</span>
+                <span class="p">)</span>
+                <span class="n">plan</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                    </span><span class="sd">&quot;&quot;&quot;EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)</span>
+<span class="sd">                       SELECT id FROM ai200_bench WHERE tenant_id=%s</span>
+<span class="sd">                       ORDER BY embedding &lt;=&gt; %s LIMIT 10&quot;&quot;&quot;</span><span class="p">,</span>
+                    <span class="p">(</span><span class="n">tenant</span><span class="p">,</span> <span class="n">queries</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">plan_text</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">&quot;variant&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">effort</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">tenant</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+                                  <span class="s2">&quot;plan&quot;</span><span class="p">:</span> <span class="n">plan</span><span class="p">}))</span>
+                <span class="k">if</span> <span class="s2">&quot;ai200_bench_ann&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">plan_text</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                        <span class="s2">&quot;Planner did not use ANN; do not label this an ANN benchmark&quot;</span>
+                    <span class="p">)</span>
+                <span class="n">measure</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">queries</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">tenant</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">query</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">queries</span><span class="p">):</span>
+                    <span class="n">result</span><span class="p">,</span> <span class="n">elapsed</span> <span class="o">=</span> <span class="n">measure</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">query</span><span class="p">,</span> <span class="n">tenant</span><span class="p">)</span>
+                    <span class="n">truth</span> <span class="o">=</span> <span class="n">baselines</span><span class="p">[</span><span class="n">tenant</span><span class="p">][</span><span class="n">position</span><span class="p">]</span>
+                    <span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">elapsed</span><span class="p">)</span>
+                    <span class="n">recalls</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">result</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="p">))</span>
+            <span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">effort</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">tenant</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">recalls</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">()</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;index&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;hnsw&quot;</span><span class="p">,</span> <span class="s2">&quot;ivfflat&quot;</span><span class="p">])</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;PG_CONNINFO&quot;</span><span class="p">],</span> <span class="n">autocommit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;server&quot;</span><span class="p">,</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SHOW server_version&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;vector&quot;</span><span class="p">,</span> <span class="n">connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+            <span class="s2">&quot;SELECT extversion FROM pg_extension WHERE extname=&#39;vector&#39;&quot;</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">run</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+</code></pre></div></div></div>
+<p>Run <code>python .\vector_benchmark.py hnsw</code>, saving output to your own evidence file. Use a <strong>different empty scratch database</strong> for <code>ivfflat</code>, with the same server configuration. The tool deliberately never performs cleanup; inspect and remove only the scratch database/objects you created when finished. Do not run EXPLAIN ANALYZE on a destructive statement.</p>
+<p><strong>Interpret the output, not an invented speedup:</strong> recall is <code>|ANN IDs intersect exact IDs| / |exact IDs|</code>. An underfilled top-10 is penalized. Baselines never use ANN because there is no ANN index yet and scans are explicitly local to the transaction. An ANN plan is checked; if PostgreSQL prefers a sequential scan, inspect that cost decision instead of publishing mislabeled ANN timing. <code>SET LOCAL enable_seqscan=off</code> may be used for a <strong>separate diagnostic</strong>, never as a hidden benchmark/production default. The script warms each variant with its first query. Cache state still changes with sequence and index building: repeat exact queries after indexing, alternate variant order, run several trials, and report warm/cold conditions and concurrency before claiming a fair speedup. Keep recall and latency evidence separate.</p>
+<p>Read these <strong>schematic plan fragments</strong> (no measured durations or claimed speedup):</p>
+<div class="code-block" data-language="text"><div class="code-toolbar"><span class="code-language">Plain text</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Plain text code">Copy</button></div><div class="code-scroll" role="region" aria-label="Plain text code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><pre><code class="language-text">Exact: Limit -&gt; Sort (top-N heapsort) -&gt; Seq Scan on ai200_bench
+       Filter: tenant_id = &#39;rare&#39;
+ANN:   Limit -&gt; Index Scan using ai200_bench_ann
+       Order By: embedding &lt;=&gt; query_vector
+       Filter: tenant_id = &#39;rare&#39;
+       Rows Removed by Filter: ...
+</code></pre></div></div></div>
+<p>The ANN index supplies distance ordering; the residual filter can discard most candidates. <code>actual rows &lt; 10</code> plus surviving exact matches is recall evidence, not proof that the tenant has only those rows. <code>Buffers: shared hit</code> versus <code>read</code> and I/O timing (when enabled) distinguish cache from storage pressure. A Sort/Seq Scan alone does not prove a defect: small/selective workloads, incompatible operator classes, or cost estimates may justify it. Check estimates versus actual rows, <code>ANALYZE</code>, worker launch counts for parallel plans, and the query's trusted tenant scope.</p>
+<p><strong>Controlled extensions:</strong> compare a rare-tenant partial HNSW index with a matching predicate; evaluate partitioning; on pgvector <strong>0.8+</strong> try supported <code>hnsw.iterative_scan</code>/<code>ivfflat.iterative_scan</code> modes and version-specific scan budgets, then remeasure. Strict and relaxed ordering differ; do not claim strict global exactness from an ANN result. Keep the access filter throughout. For a realistic model, rerun with representative permitted dimensions/data and held-out relevance judgments.</p>
+<p><strong>Azure resource exercise:</strong> first record <code>az postgres flexible-server show --resource-group $rg --name $pg --output json</code> and <code>az postgres flexible-server list-skus --location $location --output table</code>. Inspect CPU/memory, storage used/IOPS/throughput and active connections over the <strong>same load interval</strong> in Azure Monitor; use <code>SHOW max_connections</code>, <code>SHOW work_mem</code>, <code>SHOW shared_buffers</code>, and <code>SELECT count(*) FROM pg_stat_activity</code> as SQL evidence. High CPU with low reads suggests different action from repeated buffer reads at the I/O ceiling. Index size and heap size both matter; float32 values alone are not RAM sizing.</p>
+<p>After checking regional SKU availability, storage rules, and price, a learner-approved change uses <code>az postgres flexible-server update --resource-group $rg --name $pg --sku-name $reviewedSku --tier GeneralPurpose</code>. Storage growth uses <code>--storage-size $reviewedGiB</code>; verify allowed growth increments and that <strong>shrinking may not be supported</strong> before executing. Compute changes can restart/disrupt the service. Record before/after configuration, repeat the same workload, and justify the change with measurements, not merely a lower single-query time. Recalculate pool budget for peak processes and rollout overlap; leave operational headroom.</p>
+<p><strong>Azure-only DiskANN comparison:</strong> allowlist <code>vector</code> and <code>pg_diskann</code> on a supporting Flexible Server, then <code>CREATE EXTENSION IF NOT EXISTS pg_diskann</code> after enabling <code>vector</code>. In another scratch dataset create <code>USING diskann (embedding vector_cosine_ops)</code> and retain <code>ORDER BY embedding &lt;=&gt; query LIMIT 10</code>. Inspect <code>pg_extension.extversion</code> first. Compare query-time <code>diskann.l_value_is</code> with HNSW/IVFFlat using the same exact baseline and filters; build <code>max_neighbors</code>/<code>l_value_ib</code> trade quality for build/index resources. Iterative search and product quantization are version/capability-sensitive; product quantization is Preview in the linked documentation. Relaxed-order search may require explicit reranking for ordered results. The local pgvector Docker image does <strong>not</strong> imply <code>pg_diskann</code> is installed or supported.</p>
+<p><strong>Sources:</strong> D-PG-TUNE, D-PG-UPSTREAM, D-PG-DISKANN, D-PG-CLI, D-POOL.</p>
       </article>
       <nav class="page-nav" aria-label="Previous and next sections"><a class="previous" href="02-study-guide.html"><small>&larr; Previous</small>Study guide</a><a class="next" href="03-lab-workbook.html"><small>Next &rarr;</small>Lab workbook</a></nav>
       <footer class="site-footer">

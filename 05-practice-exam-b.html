@@ -36,7 +36,7 @@
     <main id="main-content" tabindex="-1">
       <nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">Paper B: scenarios</span></nav>
       <noscript><p class="exam-warning">JavaScript is disabled. The interactive exam requires JavaScript. Enable it and open this HTML file in a browser. The Markdown papers are separate manual-study resources, not the simulator.</p></noscript>
-      <article class="study-article" data-exam-id="05-practice-exam-b" data-exam-count="40" data-exam-version="39abd3db2829095117dbeb24010931fb826d3e1ca93d4f26ea5a9be80def65ba" data-exam-kind="paper" data-exam-name="Paper B / Scenarios">
+      <article class="study-article" data-exam-id="05-practice-exam-b" data-exam-count="40" data-exam-version="73e908caaa0b35c22bb8aded19d37a2c94c31a98c159356e577e6afa5606646f" data-exam-kind="paper" data-exam-name="Paper B / Scenarios">
 <div class="exam-loading" role="status"><h1>Interactive exam</h1><p>Loading the exam interface. JavaScript and the local assets folder are required. If this message remains, enable JavaScript or reopen the HTML file in a browser.</p><a href="12-exam-center.html">Back to Exam Center</a></div><template data-exam-source><h1 id="practice-paper-b-guided-scenarios-and-troubleshooting">Practice paper B - guided scenarios and troubleshooting</h1>
 <p><a href="index.html">Start page</a> | <a href="02-study-guide.html">Study guide</a> | <a href="06-revision-and-readiness.html">Readiness guide</a></p>
 <p><strong>40 original questions</strong>, not real exam items or a prediction of difficulty. Complete exam A remediation first. Questions are independent, including those sharing a scenario.</p>
@@ -45,56 +45,56 @@
 <h2 id="containerized-solutions-questions-1-9">Containerized solutions - questions 1-9</h2>
 <h3 id="q1">Q1</h3>
 <p>A developer workstation has Azure CLI access but no Docker daemon. Source is ready, and the team wants a cloud-built image in ACR. Which approach most directly meets the requirement?</p>
-<p>A. Run <code>docker build</code> locally and assume Azure CLI supplies the missing daemon<br>
+<p>A. Run <code>docker build</code> locally<br>
 B. Use an ACR quick build such as <code>az acr build</code><br>
-C. Create a Service Bus subscription with the image name<br>
-D. Enable a Kubernetes readiness probe before an image exists</p>
+C. Run <code>docker push</code> against unbuilt source files<br>
+D. Run <code>az acr login</code> to build the source remotely</p>
 <h3 id="q2-choose-two">Q2 - Choose TWO</h3>
 <p>An API image built successfully. The process listens only on <code>127.0.0.1:8080</code> inside its container, while the managed host routes traffic to port 80. The image can be pulled and the process stays alive. Which two changes directly address the stated reachability defects?</p>
-<p>A. Bind the process to a reachable interface such as <code>0.0.0.0</code><br>
-B. Grant the runtime subscription Owner<br>
-C. Add the password to the image tag<br>
-D. Align the host's target port with the process's listening port</p>
+<p>A. Bind the process to <code>0.0.0.0:8080</code><br>
+B. Increase startup timeout<br>
+C. Add <code>EXPOSE 80</code><br>
+D. Set the host's target port to 8080</p>
 <h3 id="q3">Q3</h3>
 <p>A Kubernetes Deployment's image cannot be pulled. Pod events show registry authorization denied. The pod also has an application workload identity with database read access. What is the correct next step?</p>
-<p>A. Grant more database permissions to the workload identity<br>
-B. Increase the Service's target port<br>
-C. Check the identity/credentials used for image pulls and its ACR authorization<br>
-D. Change the database consistency level</p>
+<p>A. Grant AcrPull to the database identity<br>
+B. Change the Service targetPort<br>
+C. Inspect the selected pull identity and ACR grant<br>
+D. Grant database Reader to the node</p>
 <h3 id="q4">Q4</h3>
 <p>A team migrates an App Service container to a sidecar-enabled configuration. It copies a classic <code>WEBSITES_PORT</code> setting and assumes routing is configured. What is the best review finding?</p>
-<p>A. Every App Service model must use a Kubernetes Service manifest<br>
-B. Verify and set the target port using the actual sidecar-enabled hosting configuration<br>
-C. No configuration is needed because EXPOSE always opens ingress<br>
-D. Port errors can be fixed only by rebuilding the Python standard library</p>
+<p>A. Increase startup timeout<br>
+B. Set its target port<br>
+C. Add EXPOSE<br>
+D. Set PORT only inside the process without changing the sidecar routing target</p>
 <h3 id="q5-choose-two">Q5 - Choose TWO</h3>
 <p>A Container Apps API uses multiple HTTP revisions. A new revision also changes a database schema. Which statements are correct?</p>
-<p>A. HTTP traffic can be shifted back to an older healthy revision<br>
+<p>A. Traffic can return to an older healthy revision<br>
 B. Shifting traffic automatically undoes all database writes and migrations<br>
 C. The database change needs its own compatibility/rollback strategy<br>
 D. A revision and a replica are the same object</p>
 <h3 id="q6">Q6</h3>
 <p>A KEDA-scaled worker grows rapidly, but PostgreSQL starts rejecting connections. Every replica creates a pool of 50 connections, and the database's connection budget is limited. What is the best corrective design?</p>
-<p>A. Remove the worker's maximum replica bound<br>
-B. Increase pool size on every replica so more calls can wait on the server<br>
-C. Replace a parameterized query with string concatenation<br>
-D. Bound replicas, per-replica pools, and work concurrency against a total connection budget</p>
+<p>A. Remove the maximum replica bound so the queue backlog drains faster<br>
+B. Double each pool size<br>
+C. Raise acquisition timeouts without changing aggregate connection demand<br>
+D. Budget connections across pools, processes, and rollout overlap</p>
 <h3 id="q7">Q7</h3>
 <p>An AKS container terminates with OOMKilled while processing a known-valid larger request. Logs show no application exception. What is the most relevant investigation?</p>
-<p>A. Change the Event Grid subject prefix<br>
-B. Compare actual memory use, workload behavior, and configured memory requests/limits before adjusting them<br>
-C. Increase HTTP retries indefinitely<br>
-D. Replace the Service selector at random</p>
+<p>A. Inspect the startup probe timeout<br>
+B. Compare peak memory use with the memory limit and workload<br>
+C. Inspect CPU requests<br>
+D. Inspect Service selectors</p>
 <h3 id="q8">Q8</h3>
 <p>A Container App starts before a required secret can be retrieved. The revision is unhealthy. System/console logs show a vault access failure. Which action is most justified?</p>
-<p>A. Add more replicas without changing access<br>
-B. Disable all error reporting and return a health success<br>
-C. Verify the app's selected identity, vault data permission, and network path<br>
-D. Switch vector distance from cosine to Euclidean</p>
+<p>A. Add replicas<br>
+B. Grant the developer management Reader<br>
+C. Check runtime vault access<br>
+D. Increase the startup timeout without checking the vault's authorization diagnostics</p>
 <h3 id="q9">Q9</h3>
 <p>A process is running but temporarily cannot serve requests while warming required data. You want Kubernetes to stop routing traffic to it without repeatedly restarting an otherwise healthy process. Which probe primarily expresses that condition?</p>
 <p>A. Readiness<br>
-B. Liveness with an intentionally impossible check<br>
+B. Liveness<br>
 C. An ACR scheduled task<br>
 D. A Service Bus lock-renewal timer</p>
 <h2 id="ai-data-management-questions-10-21">AI data management - questions 10-21</h2>
@@ -102,76 +102,76 @@ D. A Service Bus lock-renewal timer</p>
 <p>A multi-tenant retrieval application stores documents and embeddings in Azure Database for PostgreSQL. The application uses cosine distance. Some tenants have a very selective metadata filter. Worker count varies with queue depth. Only authorized documents may be returned.</p>
 <h3 id="q10">Q10</h3>
 <p>An HNSW index was created with <code>vector_l2_ops</code>. The application's nearest-neighbor query orders by <code>&lt;=&gt;</code>. What is the most direct correction to evaluate?</p>
-<p>A. Remove the tenant filter to reduce work<br>
-B. Create/use an index whose operator class matches cosine distance and inspect the plan<br>
-C. Replace <code>LIMIT 5</code> with no limit<br>
-D. Assume all vector operator classes are interchangeable</p>
+<p>A. Raise <code>hnsw.ef_search</code><br>
+B. Use a cosine-compatible index and inspect the plan<br>
+C. Raise <code>maintenance_work_mem</code><br>
+D. Remove LIMIT</p>
 <h3 id="q11-choose-two">Q11 - Choose TWO</h3>
 <p>The team compares HNSW with IVFFlat. Which statements are generally correct for the documented pgvector approaches?</p>
-<p>A. HNSW generally costs more build resources/memory but offers a strong speed/recall tradeoff<br>
-B. IVFFlat guarantees exact global results at every probes setting<br>
-C. HNSW requires the same representative-data training step as IVFFlat<br>
-D. Increasing supported query-time search effort can improve recall at additional work/latency</p>
+<p>A. HNSW usually has a higher build-memory cost and strong speed/recall<br>
+B. IVFFlat is exact at any probes value<br>
+C. HNSW requires trained k-means centroids<br>
+D. Increasing search effort trades more work for potentially higher recall</p>
 <h3 id="q12">Q12</h3>
 <p>A filtered ANN query returns only two results although more than five authorized rows exist. The access filter must remain. What is the best response?</p>
-<p>A. Remove authorization filtering to fill the result page<br>
-B. Treat any two results as proof that no other authorized rows exist<br>
-C. Investigate candidate/filter interaction and supported tuning, iterative scans, partitioning/partial indexing, or exact search<br>
-D. Return documents from another tenant and hide their tenant labels</p>
+<p>A. Increase LIMIT alone<br>
+B. Treat the two ANN matches as the exact cardinality of authorized source rows<br>
+C. Tune filtered ANN<br>
+D. Raise the connection pool size</p>
 <h3 id="q13">Q13</h3>
 <p>Safe read-query plans and metrics show repeated disk reads for a large vector working set, while CPU is not saturated. Which is the most evidence-aligned next evaluation?</p>
-<p>A. Increase CPU only and never inspect I/O<br>
-B. Rename the schema to reduce latency<br>
-C. Change Function HTTP authorization to anonymous<br>
-D. Review memory/cache working-set fit and storage I/O capacity alongside query/index design</p>
+<p>A. Increase vCores only<br>
+B. Raise maximum connections<br>
+C. Increase application retries while retaining the current I/O demand and query plan<br>
+D. Inspect memory/I/O</p>
 <h3 id="q14">Q14</h3>
 <p>A low-cost PostgreSQL Burstable server was selected. The team assumes built-in Azure PgBouncer is available because PostgreSQL itself supports pooling clients. What is the best response?</p>
-<p>A. Built-in PgBouncer is identical on every Azure tier<br>
-B. Check the supported tiers; consider application pooling or a supported General Purpose/Memory Optimized option with reviewed cost<br>
-C. Disable TLS so connections can be reused<br>
-D. Replace a connection pool with one unbounded connection per request</p>
+<p>A. Enable built-in PgBouncer on Burstable<br>
+B. Check tier support; use app pooling or a supported tier<br>
+C. Increase the app pool size<br>
+D. Change only the client port to 6432</p>
 <h3 id="q15-choose-two">Q15 - Choose TWO</h3>
 <p>Which practices support correctness and safe query implementation in this application?</p>
-<p>A. Derive tenant scope from trusted authorization context and retain it in retrieval<br>
-B. Accept the tenant parameter as authorization merely because it is a UUID<br>
-C. Bind query/vector values through the driver/adapter instead of concatenating SQL<br>
-D. Use one index for unrelated embedding models without migration or versioning</p>
+<p>A. Retain the tenant scope from validated identity in the query<br>
+B. Trust any syntactically valid tenant UUID<br>
+C. Bind tenant/vector values using the database driver<br>
+D. Skip access checks on cache hits</p>
 <h3 id="q16">Q16</h3>
 <p>A Cosmos query is expensive and frequently cross-partition. The required tenant key is known, but the SDK call does not scope the query to it. What should be evaluated first?</p>
-<p>A. Raise consistency to strong solely to make the filter faster<br>
-B. Partition-aware request routing/filtering and query diagnostics before increasing throughput<br>
-C. Move credentials into the vector field<br>
-D. Retry 429s immediately without backoff</p>
+<p>A. Raise consistency to strong<br>
+B. Scope to partition<br>
+C. Increase page size<br>
+D. Increase throughput before examining the known partition's request distribution</p>
 <h3 id="q17">Q17</h3>
 <p>A change-feed handler updates a downstream index, then crashes before its checkpoint advances. What behavior should the implementation be prepared for?</p>
-<p>A. The downstream index update is automatically undone by the lease container<br>
-B. The batch can never be delivered again<br>
-C. The processor guarantees exactly-once external side effects<br>
-D. The same change can be delivered again, requiring an idempotent downstream update</p>
+<p>A. The lease rolls back the index update<br>
+B. The index write checkpoints atomically<br>
+C. A new processor instance starts after the failed batch without replaying it<br>
+D. Replay-safe downstream writes</p>
 <h3 id="q18">Q18</h3>
 <p>An answer cache is populated from a database with a ten-minute TTL. A source document changes one minute later. Users must not keep receiving the old answer until expiry. What is the best design change?</p>
-<p>A. Increase the TTL<br>
-B. Treat the TTL as an atomic distributed transaction<br>
-C. Invalidate/update affected cache entries after the source change, using a reliable design for the update path<br>
-D. Assume GET always re-reads the source database</p>
+<p>A. Increase TTL<br>
+B. Renew expiry on each hit<br>
+C. Reliably invalidate or update affected entries after source updates<br>
+D. Retain the ten-minute expiry</p>
 <h3 id="q19">Q19</h3>
 <p>A Redis vector field declares <code>FLOAT32</code> and dimension 3. The application sends a UTF-8 string of comma-separated decimal numbers as the query vector buffer. What should it send instead for the documented binary-vector query pattern?</p>
-<p>A. A correctly serialized three-element float32 byte buffer compatible with the index schema<br>
-B. Any string with three commas<br>
-C. The container's image digest<br>
-D. A new Key Vault version ID</p>
+<p>A. A FLOAT32 binary buffer<br>
+B. A UTF-8 JSON array<br>
+C. A float64 byte buffer<br>
+D. Three decimal strings joined with commas and prefixed by their count</p>
 <h3 id="q20-choose-two">Q20 - Choose TWO</h3>
 <p>A multi-tenant semantic answer cache reuses a stored completion whenever a new question is similar. Which two safeguards are necessary for the stated design?</p>
-<p>A. Similarity alone proves the caller can access the cached answer<br>
-B. Include/enforce tenant or access scope so cached results cannot cross authorization boundaries<br>
-C. Reuse old embeddings after any model change because equal lengths prove compatibility<br>
-D. Account for model/configuration/source version and invalidation requirements, not only semantic similarity</p>
+<p>A. Substitute a higher similarity threshold for access checks<br>
+B. Enforce the caller's authorized scope on cache hits<br>
+C. Reuse equal-length vectors across unversioned model changes<br>
+D. Version compatible cache entries and invalidate stale sources</p>
 <h3 id="q21">Q21</h3>
 <p>Two independently configured Cosmos SDK clients are used in a request workflow. A developer expects session-scoped read-your-writes guarantees to transfer automatically with no session context considerations. What is the best correction?</p>
-<p>A. Session consistency is always global strong consistency<br>
-B. Choosing an image tag preserves Cosmos session state<br>
-C. Preserve/pass the relevant session context/token as required by the client workflow<br>
-D. Replace point reads with a full cross-partition scan to guarantee session context</p>
+<p>A. Select session consistency on both clients<br>
+B. Recreate the second client<br>
+C. Transfer session context<br>
+D. Enable cross-partition query routing and assume it transfers the first client's write token</p>
 <h2 id="connecting-services-questions-22-31">Connecting services - questions 22-31</h2>
 <h3 id="q22">Q22</h3>
 <p>An HTTP-triggered Python Function also writes to a queue through an output binding. How many triggers does that function have?</p>
@@ -181,95 +181,95 @@ C. Two because the queue write is another trigger<br>
 D. One per output message</p>
 <h3 id="q23">Q23</h3>
 <p>A cloud HTTP Function uses function-key authorization. A reviewer claims that every caller is therefore authenticated as a Microsoft Entra user with claims. Which statement is correct?</p>
-<p>A. A function key is not the same as Entra user authentication; choose the appropriate identity design if claims are required<br>
-B. A function key always carries an Entra user's group memberships<br>
-C. A binding automatically signs in every caller<br>
-D. A successful health response proves user authorization is correct</p>
+<p>A. Function keys do not establish Entra user identity or claims<br>
+B. Function-scoped keys carry user claims<br>
+C. Header keys are Entra bearer tokens<br>
+D. Managed identity gives callers user claims</p>
 <h3 id="q24-choose-two">Q24 - Choose TWO</h3>
 <p>A Service Bus processor sometimes needs several minutes per message. It prefetches a large number of messages whose locks begin before they reach active processing. Which actions directly address likely lock-pressure problems?</p>
-<p>A. Use supported lock renewal for active processing where appropriate<br>
-B. Increase only message TTL and assume locks now last longer<br>
-C. Review/reduce prefetch and bound concurrency against processing duration<br>
-D. Complete every message before doing any work to avoid redelivery</p>
+<p>A. Renew locks during active processing<br>
+B. Extend message TTL<br>
+C. Bound prefetch and processing concurrency<br>
+D. Double prefetch</p>
 <h3 id="q25">Q25</h3>
 <p>Why is receive-and-delete generally inappropriate for a job that must not be lost when a worker crashes after receipt?</p>
-<p>A. It always stores two copies in separate subscriptions<br>
-B. It supports too many vector dimensions<br>
-C. It requires a Key Vault sentinel<br>
-D. The broker removes the message during transfer, so a later processing crash can lose the work</p>
+<p>A. It defers every received message<br>
+B. It prevents lock renewal only<br>
+C. Receive-and-delete sends the message to a subscription before removing it<br>
+D. Removal precedes processing</p>
 <h3 id="q26">Q26</h3>
 <p>A topic has two subscriptions: audit and indexing. Two indexing workers read the indexing subscription. What is the expected logical delivery pattern?</p>
-<p>A. Every worker on both subscriptions is guaranteed a separate copy of every message<br>
-B. Only audit receives messages because it was created first<br>
-C. Each subscription has its own stream; the indexing workers compete within theirs<br>
-D. Topic subscriptions bypass message settlement completely</p>
+<p>A. Every worker gets a copy<br>
+B. Audit and indexing compete globally<br>
+C. Separate subscription streams; competing indexing receivers<br>
+D. Indexing receives a copy only after audit completes its independent subscription message</p>
 <h3 id="q27">Q27</h3>
 <p>Broker duplicate detection is enabled for sends, but a consumer repeats a business update after lock loss. Why was duplicate detection insufficient?</p>
-<p>A. It is a PostgreSQL feature, not a Service Bus feature<br>
-B. Duplicate-send detection within its window does not eliminate every consumer redelivery/side-effect replay<br>
-C. It guarantees exactly-once external transactions, so the observation is impossible<br>
-D. It automatically rotates the consumer's credentials</p>
+<p>A. Deduplication works only with sessions<br>
+B. Send and effect deduplication differ<br>
+C. Lock loss rolls back the database<br>
+D. Broker deduplication creates a new business operation ID for each delivery attempt</p>
 <h3 id="q28">Q28</h3>
 <p>An Event Grid subscription has both a delivery TTL and a maximum-attempts limit. Which statement best describes the retry boundary?</p>
-<p>A. Only the larger limit ever applies<br>
-B. Retries continue forever if the publisher is healthy<br>
-C. Both limits must be exhausted simultaneously<br>
-D. Delivery can stop when either configured bound is reached; plan dead-letter handling</p>
+<p>A. The later bound always wins<br>
+B. Publishing resets retry TTL<br>
+C. Both bounds must be exhausted<br>
+D. Either exhausted bound can end delivery</p>
 <h3 id="q29">Q29</h3>
 <p>A custom event publisher uses CloudEvents, but a handler expects fields from the Event Grid event schema. What is the best correction?</p>
-<p>A. Align publisher, subscription/handler expectations, and SDK event types to the chosen schema<br>
-B. Rename all containers to CloudEvent<br>
-C. Base64 encode the wrong schema and assume it becomes correct<br>
-D. Disable validation and discard fields silently</p>
+<p>A. Align schemas<br>
+B. Rename data fields only<br>
+C. Change response content type only<br>
+D. Keep the mismatched parser and increase retries for the resulting contract exceptions</p>
 <h3 id="q30">Q30</h3>
 <p>A handler receives many unrelated resource events and filters them in code. The requirement is to avoid delivering nonmatching events at all, based on supported data fields. What should you configure?</p>
-<p>A. More replicas for the handler only<br>
-B. A Key Vault secret version<br>
-C. Appropriate Event Grid subscription advanced filters<br>
-D. A PostgreSQL maximum connection increase</p>
+<p>A. A handler-side condition<br>
+B. A filter object in event data<br>
+C. Advanced filters<br>
+D. A Service Bus rule on a downstream topic without changing Event Grid routing</p>
 <h3 id="q31">Q31</h3>
 <p>A Python Function deployment fails to load a required package that was present in the developer's environment. What is the most relevant review?</p>
-<p>A. Whether the image repository has two tags<br>
-B. Whether the dependency is declared and included through the supported deployment/build process for the selected Python/runtime/plan<br>
-C. Whether all bindings have been removed<br>
-D. Whether the Service Bus DLQ has a short name</p>
+<p>A. Global local pip installation<br>
+B. Deployment requirements/build<br>
+C. Whether host.json's extension bundle installs arbitrary Python application libraries<br>
+D. The copied local interpreter path</p>
 <h2 id="security-and-observability-questions-32-40">Security and observability - questions 32-40</h2>
 <h3 id="q32">Q32</h3>
 <p>The same <code>DefaultAzureCredential</code> code succeeds locally but fails in Azure. The developer's identity has broad data access; the deployed managed identity does not. What is the best explanation?</p>
-<p>A. That credential always selects the developer's identity even in Azure<br>
-B. Successful local execution proves deployed authorization<br>
-C. Reusing the code automatically copies role assignments<br>
-D. The credential chain can select different principals; deployed identity access must be configured separately</p>
+<p>A. Local roles transfer to the host<br>
+B. The host reuses local token caches<br>
+C. Code copies role assignments<br>
+D. Local and deployed principals can differ</p>
 <h3 id="q33-choose-two">Q33 - Choose TWO</h3>
 <p>A service's backing password has been rotated and a matching new Key Vault version published. Which additional checks matter before retiring the old credential?</p>
-<p>A. Verify consumers actually refresh and can authenticate with the new credential<br>
-B. Print the new password in a shared dashboard<br>
-C. Check version-pinned references/caches and any required overlap/rollback sequence<br>
-D. Assume every running process immediately replaces its in-memory secret</p>
+<p>A. Verify consumers refreshed and successfully authenticated<br>
+B. Check only vault version existence<br>
+C. Check pins, caches, overlap, and rollback<br>
+D. Retire old credentials immediately after the vault write</p>
 <h3 id="q34">Q34</h3>
 <p>A Python App Configuration provider watches a sentinel. An application calls refresh only once at startup, then serves cached local variables forever. What is the best finding?</p>
-<p>A. Setting a short refresh interval guarantees a background thread updates all variables<br>
-B. Add supported recurring/request-boundary refresh checks and consume refreshed values deliberately<br>
-C. Store the sentinel as an ACR image<br>
-D. Add more PostgreSQL replicas to refresh Python variables</p>
+<p>A. Shorten refresh_interval only<br>
+B. Refresh and reread values<br>
+C. Update a different label<br>
+D. Reconstruct the database client while leaving the provider and copied settings unchanged</p>
 <h3 id="q35">Q35</h3>
 <p>An API and worker both export spans, but each starts a new root trace for the same queued operation. They copy a business correlation ID into logs. What is still missing?</p>
-<p>A. A requirement that all spans use the same name<br>
-B. A vector index on the log text<br>
-C. Correct trace-context propagation/extraction and consumer span creation<br>
-D. A guarantee that logs are never sampled</p>
+<p>A. Identical span names<br>
+B. A shared exporter<br>
+C. Propagate context<br>
+D. A business-ID log attribute without supplying any parent context to the tracing API</p>
 <h3 id="q36">Q36</h3>
 <p>An engineer sees 100 rows in <code>AppRequests</code> and declares exactly 100 source requests occurred. Sampling is enabled. What is the correct qualification?</p>
-<p>A. Sampling changes only container image sizes<br>
-B. <code>count()</code> automatically expands every sampled row into source requests<br>
-C. Sampling makes all KQL queries invalid<br>
-D. Row count is observed stored rows; use relevant sampling weights such as ItemCount for supported estimated totals</p>
+<p>A. count() expands rows automatically<br>
+B. dcount(OperationId) restores missing requests<br>
+C. Multiplying rows by the current sampling rate reconstructs any historical adaptive sample<br>
+D. Weight using ItemCount</p>
 <h3 id="q37">Q37</h3>
 <p>A KQL join returns three failed dependencies for one request's OperationId. How should the result be interpreted?</p>
-<p>A. It may be one request with three dependency matches, not three unique requests<br>
-B. It proves exactly three users made requests<br>
-C. It proves trace propagation is broken<br>
-D. It proves all joins should be removed from monitoring</p>
+<p>A. One request may match three dependencies<br>
+B. Three rows prove three requests<br>
+C. Three rows prove three users<br>
+D. Joined row count is a unique request count</p>
 <h3 id="q38-choose-two">Q38 - Choose TWO</h3>
 <p>Which two statements about this workspace-context KQL are correct?</p>
 <div class="code-block" data-language="kusto"><div class="code-toolbar"><span class="code-language">KQL / Kusto</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy KQL / Kusto code">Copy</button></div><div class="code-scroll" role="region" aria-label="KQL / Kusto code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div><pre><code class="language-kusto"><span class="n">AppRequests</span>
@@ -284,16 +284,16 @@ C. It proves that all Azure platform metrics are automatically in AppRequests<br
 D. Its failure count is a count of matching stored rows, not automatically a sampling-weighted source total</p>
 <h3 id="q39">Q39</h3>
 <p>A proposed custom span attribute includes the full Key Vault secret and raw customer document text for debugging. What is the best response?</p>
-<p>A. Accept it because telemetry is always public<br>
-B. Reject sensitive attributes; use bounded, non-sensitive diagnostic metadata instead<br>
-C. Base64 encode it and treat the problem as solved<br>
-D. Increase sampling so the secret is copied more often</p>
+<p>A. Lower sampling<br>
+B. Replace sensitive values with bounded diagnostic metadata<br>
+C. Base64-encode it<br>
+D. Rely solely on telemetry retention limits while continuing to export raw document text</p>
 <h3 id="q40">Q40</h3>
 <p>A deployed API returns 403 when calling a data service. Which investigation order is most defensible?</p>
-<p>A. Grant Owner immediately, then inspect logs only if it still fails<br>
-B. Disable network controls everywhere and declare the fix complete<br>
-C. Identify the selected principal/audience, inspect service-specific data access and scope, and check network/policy restrictions using diagnostics<br>
-D. Retry the identical unauthorized request indefinitely</p>
+<p>A. Grant subscription Owner<br>
+B. Retry token acquisition only<br>
+C. Inspect caller, audience, data grants, and network diagnostics<br>
+D. Change private DNS and firewall rules before inspecting the service's denial reason</p>
 <hr>
 <details>
 <summary>Open the answer key only after recording all 40 answers</summary>
@@ -314,14 +314,14 @@ D. Retry the identical unauthorized request indefinitely</p>
 <td>1</td>
 <td>B</td>
 <td>C1, C2</td>
-<td>ACR quick builds execute remotely and store the result. A local docker build still needs a daemon; probes/messaging do not build images.</td>
+<td>ACR quick builds execute remotely and store the result. A local build still needs a daemon, push needs an image, and registry login does not perform a build.</td>
 <td>C-TASKS</td>
 </tr>
 <tr>
 <td>2</td>
 <td>A, D</td>
 <td>C3, C7</td>
-<td>The two stated defects are listening interface and target port. Permissions cannot repair those defects, and credentials must not be put into tags.</td>
+<td>Correct both the listening interface and host target port. A longer startup timeout or EXPOSE declaration does not repair either live routing defect.</td>
 <td>C-APP, C-TROUBLE</td>
 </tr>
 <tr>
@@ -349,7 +349,7 @@ D. Retry the identical unauthorized request indefinitely</p>
 <td>6</td>
 <td>D</td>
 <td>C5, D10</td>
-<td>Scaling must respect downstream connection capacity across all replicas. Unbounded replicas or pools increase pressure; query injection is not optimization.</td>
+<td>Budget connections across all processes and rollout overlap. Removing replica bounds or doubling pools increases pressure; longer acquisition timeouts do not reduce aggregate demand.</td>
 <td>C-SCALE, D-POOL</td>
 </tr>
 <tr>
@@ -363,7 +363,7 @@ D. Retry the identical unauthorized request indefinitely</p>
 <td>8</td>
 <td>C</td>
 <td>C7, S1</td>
-<td>The logged failure is vault access during startup. Replication and hidden errors do not establish authorization or connectivity.</td>
+<td>The failure is vault access during startup. Inspect the selected runtime principal, secret data access, and network path. More replicas, developer management access, and startup timeouts do not establish these.</td>
 <td>C-TROUBLE, S-VAULT</td>
 </tr>
 <tr>
@@ -398,28 +398,28 @@ D. Retry the identical unauthorized request indefinitely</p>
 <td>13</td>
 <td>D</td>
 <td>D8</td>
-<td>Observed disk pressure warrants memory/working-set and I/O analysis. CPU-only scaling is not evidence-led, and auth/schema renaming does not solve the stated bottleneck.</td>
+<td>Observed disk pressure warrants memory/working-set and I/O analysis. CPU-only scaling is not evidence-led; more connections or retries can amplify the same I/O pressure.</td>
 <td>D-PG-TUNE, D-PG-PATH</td>
 </tr>
 <tr>
 <td>14</td>
 <td>B</td>
 <td>D10</td>
-<td>Azure built-in PgBouncer has tier constraints; client pooling is a distinct option. Disabling TLS and unlimited connections are not acceptable substitutes.</td>
+<td>Azure built-in PgBouncer has tier constraints; application pooling is distinct. A larger client pool does not install a pooler, and changing the port does not enable its endpoint.</td>
 <td>D-POOL</td>
 </tr>
 <tr>
 <td>15</td>
 <td>A, C</td>
 <td>D5, D6, D9</td>
-<td>Trusted scope and bound parameters protect correctness/access. A plausible identifier is not authorization, and equal-dimensional models need not share a vector space.</td>
+<td>Trusted scope and bound parameters protect correctness/access. UUID syntax does not authorize a tenant, and cached responses still require access enforcement.</td>
 <td>D-PG-PATH, D-PGVECTOR</td>
 </tr>
 <tr>
 <td>16</td>
 <td>B</td>
 <td>D1, D2</td>
-<td>Known partition scope can avoid unnecessary fan-out. Strong consistency is not a query-routing optimization, and immediate retries can amplify throttling.</td>
+<td>Known partition scope can avoid unnecessary fan-out. Consistency, page size, and throughput do not correct the known missing partition routing.</td>
 <td>D-COST, D-COSMOS-PY</td>
 </tr>
 <tr>
@@ -454,7 +454,7 @@ D. Retry the identical unauthorized request indefinitely</p>
 <td>21</td>
 <td>C</td>
 <td>D2</td>
-<td>Session guarantees depend on session context in the client workflow. Session is not global strong consistency; scanning or image tags do not establish the needed context.</td>
+<td>Session guarantees depend on preserving the relevant context across independently configured clients. Selecting session consistency, recreating the reader, or enabling cross-partition routing does not transfer the writer's session token.</td>
 <td>D-CONSISTENCY</td>
 </tr>
 <tr>
@@ -475,7 +475,7 @@ D. Retry the identical unauthorized request indefinitely</p>
 <td>24</td>
 <td>A, C</td>
 <td>I1</td>
-<td>Lock renewal and prefetch/concurrency control address lock lifetime pressure. TTL is different, and early completion sacrifices reliable processing.</td>
+<td>Renewal protects active processing; bounded prefetch/concurrency reduces time waiting under a lock. Message TTL is different, and increasing prefetch can worsen the waiting-lock problem.</td>
 <td>I-BUS</td>
 </tr>
 <tr>
@@ -489,7 +489,7 @@ D. Retry the identical unauthorized request indefinitely</p>
 <td>26</td>
 <td>C</td>
 <td>I1</td>
-<td>Subscriptions create independent streams; consumers within one subscription compete. Creation order does not select a sole subscription, and settlement still matters.</td>
+<td>Subscriptions create independent streams; indexing receivers compete within theirs. Audit does not compete globally with indexing or have to complete before indexing can receive.</td>
 <td>I-BUS</td>
 </tr>
 <tr>
@@ -510,7 +510,7 @@ D. Retry the identical unauthorized request indefinitely</p>
 <td>29</td>
 <td>A</td>
 <td>I2</td>
-<td>CloudEvents and Event Grid envelopes differ. Align schemas/SDK types; encoding the wrong payload or suppressing validation does not repair it.</td>
+<td>CloudEvents and Event Grid envelopes differ. Align schema and parser; renaming data fields, response headers, and more retries do not repair an envelope mismatch.</td>
 <td>I-EVENT-PY</td>
 </tr>
 <tr>
@@ -538,7 +538,7 @@ D. Retry the identical unauthorized request indefinitely</p>
 <td>33</td>
 <td>A, C</td>
 <td>S1</td>
-<td>Consumers must use the new credential successfully before retirement. Version pins/caching and safe overlap matter; publishing secrets or assuming instant refresh is unsafe.</td>
+<td>Verify actual consumer authentication and check pins/caches/rollback before retirement. A vault version's existence alone is not evidence that consumers use it; immediate retirement can cause an outage.</td>
 <td>S-ROTATE</td>
 </tr>
 <tr>

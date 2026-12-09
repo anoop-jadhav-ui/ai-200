@@ -40,6 +40,8 @@ The official course organizes learning around container hosting, Container Apps,
 | C-APP | [Configure a custom container in App Service](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container) | Essential: registry authentication, app settings, ports, startup, persistent storage; distinguish classic and sidecar configuration |
 | C-REV | [Container Apps revisions](https://learn.microsoft.com/en-us/azure/container-apps/revisions) | Essential: immutable revisions, revision/application scope, active modes, traffic splits |
 | C-SCALE | [Container Apps scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-app) | Essential: KEDA rules, auth, min/max replicas, scale-to-zero conditions |
+| C-ACA-CLI | [Container Apps CLI](https://learn.microsoft.com/en-us/cli/azure/containerapp?view=azure-cli-latest) | Exact create/update flags, registry identity and scale-rule identity; L4 |
+| C-ACA-SECRETS | [Container Apps secrets](https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets) | Key Vault reference/identity syntax and environment secret references |
 | C-TROUBLE | [Troubleshooting Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting) | Deep dive: logs, probes, ingress, ports, DNS, authentication |
 | C-AKS | [AKS troubleshooting documentation](https://learn.microsoft.com/en-us/azure/aks/troubleshooting) | Essential diagnostic index; follow scenario-specific articles |
 | C-MANIFEST | [Kubernetes Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) | Essential: desired state, selectors, pod templates, rollouts |
@@ -61,6 +63,8 @@ The official course organizes learning around container hosting, Container Apps,
 | D-PGVECTOR | [Use pgvector on Azure PostgreSQL](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector) | Essential: allowlisting `vector`, SQL types, operators, similarity retrieval |
 | D-PG-TUNE | [Optimize pgvector performance](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-optimize-performance-pgvector) | Deep dive: EXPLAIN, HNSW/IVFFlat, candidate tuning, resource tradeoffs |
 | D-PG-UPSTREAM | [pgvector upstream reference](https://github.com/pgvector/pgvector) | Deep dive: operator classes, version-sensitive index limits, filtering and iterative scans |
+| D-PG-DISKANN | [Use pg_diskann on Azure PostgreSQL](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgdiskann) | Azure-specific extension prerequisites, DiskANN build/query tuning, iterative ordering and Preview quantization |
+| D-PG-CLI | [PostgreSQL Flexible Server CLI](https://learn.microsoft.com/en-us/cli/azure/postgres/flexible-server?view=azure-cli-latest) | Server/SKU inspection, compute/storage update commands and operational constraints |
 | D-POOL | [Built-in PgBouncer](https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer) | Essential: connection reuse, transaction pooling, tier support, configuration |
 | D-PSYCOPG | [Psycopg 3 connection pools](https://www.psycopg.org/psycopg3/docs/advanced/pool.html) | Essential: configure callbacks, transaction state, acquisition timeout, connection contexts |
 | D-REDIS-PY | [Azure Managed Redis Python quickstart](https://learn.microsoft.com/en-us/azure/redis/python-get-started) | Essential: `redis-py`, TLS, endpoint/port, Entra credential provider, user authorization |
@@ -90,6 +94,9 @@ Do not confuse Azure Cosmos DB for NoSQL with other Cosmos-branded APIs or Postg
 | I-FUNC-OUTPUT | [Functions Service Bus output binding](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-service-bus-output) | Essential: Python decorator, Out[str], connection settings and identity |
 | I-FUNC-FEED | [Functions Cosmos DB trigger](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger) | Essential: Python trigger, monitored/lease containers, connection prefix |
 | I-RETRIES | [Functions error handling and retries](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-error-pages) | Essential: trigger-specific retry ownership, exhaustion, output-binding error boundary |
+| I-FUNC-DEPLOY | [Create a Python Function using Azure CLI](https://learn.microsoft.com/en-us/azure/azure-functions/how-to-create-function-azure-cli?pivots=programming-language-python) | Flex Consumption provisioning, host/deployment-storage UAMI, app settings and publication |
+| I-FUNC-CONNECTIONS | [Functions connections](https://learn.microsoft.com/en-us/azure/azure-functions/manage-connections) | Separate host, binding and SDK connections; identity-based settings and storage permissions |
+| I-JOURNAL | [Blob Storage Python upload](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-upload-python) | Durable pending batches, identity/data roles, explicit overwrite and recovery lifecycle; W12 |
 
 Event Grid's linked delivery article concerns the documented push-delivery subscription behavior. Do not generalize its exact limits or payload details to every Event Grid namespace, MQTT, or pull-delivery feature.
 

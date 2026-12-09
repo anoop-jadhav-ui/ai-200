@@ -19,21 +19,33 @@ D. 8, because pool size must equal the process count
 
 ### Q2
 
-An ACR task must build an image, run tests inside that built image, then push only if tests succeed. Which fragment explicitly expresses that dependency chain?
+Complete the missing `when` value so a failed test prevents publication:
 
-A. Put a push step before a test step, with both depending on `build`  
-B. Give the test and push the same ID so they share a status  
-C. Configure a source trigger and let the deployment decide whether tests passed  
-D. Give build/test steps IDs and make test depend on build and push depend on test
+```yaml
+steps:
+  - id: build
+    build: -t {{.Run.Registry}}/api:{{.Run.ID}} .
+  - id: test
+    cmd: "{{.Run.Registry}}/api:{{.Run.ID}} python -m unittest"
+    when: ["build"]
+  - id: publish
+    push: ["{{.Run.Registry}}/api:{{.Run.ID}}"]
+    when: # replace this value
+```
+
+A. `["build"]`  
+B. `["-"]`  
+C. `["publish"]`  
+D. `["test"]`
 
 ### Q3
 
 A PeekLock worker commits a business update, then loses its connection while completing the message. The message becomes available again. Which repair directly addresses duplicate business effects?
 
-A. Atomically record a stable operation ID with the business effect; on redelivery recognize that committed operation and settle safely  
-B. Enable duplicate detection on sends and keep the handler unchanged  
-C. Increase message TTL beyond the longest business transaction  
-D. Switch the receiver to receive-and-delete before applying the business update
+A. Commit the operation claim and business effect in one transaction  
+B. Enable duplicate detection on sends  
+C. Record the operation only after completing the message at the broker  
+D. Complete the message before committing the database transaction
 
 ### Q4
 
@@ -57,10 +69,10 @@ D. Eventual
 
 A **classic, non-sidecar** App Service custom container listens on `0.0.0.0:8080`. It starts successfully and works when run locally with a matching port mapping, but App Service cannot reach its HTTP listener. The platform is still configured to route to the wrong port. Which configuration is the direct repair?
 
-A. Correct `WEBSITES_PORT` for this classic configuration; use the sidecar target-port configuration instead only if using that model  
-B. Add `EXPOSE 8080` and rely on it to update platform routing  
-C. Change the listener to `127.0.0.1:8080` while leaving platform routing unchanged  
-D. Increase the container startup timeout while leaving the platform's target port unchanged
+A. Set `WEBSITES_PORT=8080`  
+B. Add `EXPOSE 8080`  
+C. Bind to `127.0.0.1:8080` without changing host routing  
+D. Increase the startup timeout without changing host routing
 
 ### Q7
 
@@ -75,30 +87,30 @@ D. Whether the normal notification handler returns 202 rather than 200 without i
 
 An App Configuration provider loads a default `retrieval:k=3` and a study-labeled override `retrieval:k=5`. It watches the study-labeled sentinel. The application must pick up a new study value without restarting. Which two changes are directly required in the described design?
 
-A. Load study selectors before defaults so the default confirms the override  
-B. Change the unlabeled sentinel even though the watch specifies the study label  
-C. Read the setting once into a module-level integer and reuse it forever  
-D. Load defaults first and then study selectors so the intended override wins  
-E. Update the study value, then its watched sentinel, and invoke refresh checks while consuming refreshed values
+A. Load study selectors before defaults  
+B. Update only the unlabeled sentinel  
+C. Keep the startup value in a module-level integer after invoking refresh  
+D. Load defaults, then study selectors  
+E. Update the labeled value and sentinel; refresh and read the updated setting
 
 ### Q9 - Choose TWO
 
 A pgvector HNSW query is fast but returns fewer than `k` authorized tenant results. Enough matching rows exist, and inspection shows too few ANN candidates survive the selective tenant filter. Which two are defensible investigations or changes?
 
-A. Raise supported search effort or use supported iterative scanning, measuring recall and latency  
-B. Remove the tenant predicate, then discard unauthorized rows after returning results  
-C. Compare a suitably tenant-scoped exact search or an appropriate partial-index/partition design  
-D. Change only the selected text column and assume candidate recall is fixed  
-E. Raise PostgreSQL connection count while leaving candidate retrieval unchanged
+A. Evaluate greater search effort or iterative scans  
+B. Remove the tenant predicate  
+C. Compare scoped exact search or partial-index/partition strategies  
+D. Increase the selected text-column width  
+E. Increase maximum connections without changing candidate search
 
 ### Q10
 
 A Python v2 HTTP Function has a Service Bus output binding named `outgoing`. The handler calls `outgoing.set(...)` inside a try/except and expects that block to catch a remote Service Bus send failure. It needs to decide its response based on the actual send outcome inside the handler. Which implementation change meets that requirement?
 
-A. Catch `KeyError` around the string passed to `outgoing.set`  
-B. Increase the HTTP response status from 200 to 202  
-C. Add the queue name to the JSON body without changing the binding  
-D. Use a Service Bus SDK send that the handler actually invokes/awaits and handle its documented failure path
+A. Catch `KeyError` around output serialization  
+B. Return 202 before the binding write  
+C. Call outgoing.set twice inside the existing handler exception block  
+D. Invoke the SDK send inside the handler's error boundary
 
 ### Q11
 
@@ -113,66 +125,66 @@ D. Add a second readiness probe to the existing pods
 
 A Redis vector field is `FLOAT32 DIM 1536`. A client supplies a 1536-element array serialized as 64-bit floats. Which statement correctly diagnoses the raw query buffer?
 
-A. It is the expected 6144 bytes because dimensions alone determine serialization  
-B. It is 1536 bytes because every vector element is encoded as one byte  
-C. It is 12288 bytes rather than the expected 6144; serialize the required type/dimension consistently  
-D. It is valid if the scalar tenant filter matches exactly one document
+A. 6144 bytes; dimension count controls the supplied element width  
+B. 1536 bytes; each scalar occupies one byte  
+C. 12288 supplied; 6144 required  
+D. 12288 bytes; valid because both arrays have 1536 dimensions
 
 ### Q13 - Choose TWO
 
 An App Service app uses a **versionless platform Key Vault reference**. A new valid secret version is available, but the app still uses the previous resolved value. Which two statements are correct?
 
-A. A versionless URI guarantees every HTTP request makes a fresh Key Vault call  
-B. This App Service resolution path can cache values; documented refetch/refresh behavior can explain the delay  
-C. All direct `SecretClient.get_secret` calls share the same App Service platform cache  
-D. A supported app configuration change or authenticated reference-refresh operation can cause earlier resolution  
-E. Creating a secret version automatically updates the corresponding credential in the backing system
+A. A versionless reference resolves on every request  
+B. Platform reference caching can explain the delay  
+C. Direct SDK reads always share this same platform cache  
+D. Supported configuration changes or a reference-refresh call can refetch it  
+E. Publishing a vault version changes the backing credential automatically
 
 ### Q14
 
 A Service Bus topic subscription should receive only messages with application property `region="west"`. A correlation rule was added, but east messages still arrive. The subscription retains its original true rule; rules have no actions. What is the most direct explanation and correction?
 
-A. Correlation filters inspect message bodies, so move `region` into JSON  
-B. Rules combine with AND, so add a second correlation rule for west  
-C. The true rule still matches other messages; remove/replace it so the remaining rule set expresses the intended property filter  
-D. Correlation filtering requires a session ID equal to the region property
+A. Move region to JSON  
+B. Add another west rule so the two rules are ANDed  
+C. Remove/replace the matching true rule  
+D. Set SessionId to west without changing the existing rules
 
 ### Q15
 
 A Container Apps HTTP service requires a controlled 90/10 traffic split between old and new revisions and quick traffic rollback. Which configuration most directly supports it?
 
-A. Multiple active revisions with explicit traffic allocation; keep the prior healthy revision available  
-B. Single active revision with ten replicas and a changed image tag  
-C. A Service Bus scale target of ten messages per replica  
-D. A secret update without a new revision or traffic configuration
+A. Multiple active revisions with explicit traffic weights  
+B. Single revision with ten replicas  
+C. More replicas for the new version without changing revision traffic weights  
+D. Revision labels alone without configuring traffic allocation
 
 ### Q16 - Choose TWO
 
 A Cosmos query is represented by a lazy SDK iterator and will require several response pages. A developer records no result iteration and then reads the client's last response headers once, claiming the reported RU is the entire query cost. Which two corrections are appropriate?
 
-A. Multiply that last RU value by the number of items requested  
-B. Enable cross-partition queries even when the tenant partition is known  
-C. Consume the required result pages to execute the intended logical query  
-D. Sum costs only from unrelated point reads performed before constructing the iterator  
-E. Accumulate the relevant per-response charge metadata/diagnostics instead of assuming the last header is the total
+A. Multiply the last charge by requested item count  
+B. Enable cross-partition fan-out  
+C. Consume the query's result pages  
+D. Sum earlier point-read charges as the query cost  
+E. Accumulate the query's per-response RU metadata/diagnostics
 
 ### Q17
 
 A queue message includes `orderId`, and both producer and worker log that value. Their traces are still disconnected. Which change establishes distributed parent context rather than only a searchable business correlation?
 
-A. Rename `orderId` to `traceId` without changing the tracing API calls  
-B. Inject trace context into a suitable message carrier, extract it on receipt, and create the consumer span using that context  
-C. Add the consumer's independently generated trace ID to the producer log afterward  
-D. Export both independent traces to a workspace with the same retention setting
+A. Rename the logged orderId to traceId  
+B. Inject context on send; extract and use it on receipt  
+C. Copy the independent consumer trace ID into a producer log field  
+D. Send both independent traces to the same exporter
 
 ### Q18
 
 A project uses Python programming model v2 decorators, a supported Functions runtime v4 deployment, and an extension bundle version range in `host.json`. A developer proposes downgrading the runtime to v2 because the decorators are “v2.” Which explanation is correct?
 
-A. The Python programming model, Functions runtime, and binding extension versions are different version axes; choose compatible supported versions, not matching numbers  
-B. All three numbers must match because the decorator name defines the host runtime  
-C. `host.json` version 2.0 requires Functions runtime v2  
-D. The Service Bus queue API version determines the Python programming model
+A. These are separate compatibility axes  
+B. All three version numbers must match  
+C. host.json version 2.0 selects runtime v2  
+D. The queue API version selects the programming model
 
 ### Q19
 
@@ -187,19 +199,19 @@ D. 6,144,000,000 bytes
 
 A newly deployed AKS pod is Pending. Events report `FailedScheduling` due to insufficient memory. No container has started. Which next action best matches that evidence?
 
-A. Change the application's downstream SQL query timeout  
-B. Restart the pod repeatedly to refresh its image-pull credentials  
-C. Compare pod memory requests and available schedulable node capacity, then correct the justified request/capacity constraint  
-D. Change the public ingress route from `/api` to `/health`
+A. Increase the container's database query timeout  
+B. Replace the registry pull credential  
+C. Compare requested memory with schedulable capacity  
+D. Raise only the memory limit while retaining the unschedulable request
 
 ### Q21
 
 Messages for one document must be processed in order while different documents may progress concurrently. The Service Bus entity supports sessions. What design best matches the requirement?
 
-A. Put all documents into one session and launch unrelated async tasks for every received message  
-B. Use a stable document ID as SessionId, receive sessions exclusively, and preserve processing order within each session  
-C. Use document ID only as MessageId and rely on send duplicate detection to serialize processing  
-D. Enable more receiver prefetch and assume completion order follows send order
+A. One session for all documents with concurrent processing inside it  
+B. Document SessionId; exclusive session receive and ordered handling  
+C. Document MessageId with duplicate detection  
+D. Unordered competing receivers with increased prefetch
 
 ### Q22
 
@@ -214,38 +226,38 @@ D. `leftsemi`, with suitable filters on each input
 
 A team replaces a .NET change-feed processor with a Python Cosmos DB-triggered Function. It assumes its handler's uncaught exception alone proves indefinite replay of the failed batch. What must be corrected?
 
-A. Understand/configure the trigger's supported retry and terminal-failure behavior; combine that with idempotent downstream effects and a recovery plan  
-B. Install a Python `ChangeFeedProcessorBuilder` identical to the .NET API  
-C. Change the source container's scalar indexing mode so function exceptions become transactions  
-D. Treat the lease container as an automatic business DLQ requiring no failure design
+A. Add a supported retry policy, replay-safe effects, and recovery after exhaustion  
+B. Instantiate a Python ChangeFeedProcessorBuilder  
+C. Rely on lease checkpointing to transact the external business effect  
+D. Treat the lease container as a business dead-letter queue
 
 ### Q24 - Choose TWO
 
 A Container Apps Service Bus worker has `minReplicas: 0`, `maxReplicas: 2`, and a queue target of five. Scaling is configured with a managed identity. Which two checks are necessary before declaring the queue-to-zero design functional?
 
-A. Confirm that the queue target forces the receiver to fetch exactly five messages per SDK call  
-B. Confirm the system can create an HTTP traffic split before enabling the queue rule  
-C. Observe activation from a backlog **and actual receive/settle work**, with an appropriate running worker image  
-D. Confirm two replicas together constitute a global PostgreSQL connection pool of size two  
-E. Verify the selected identity's scaler access and the receiver's data access, alongside separate image-pull requirements
+A. Confirm that messageCount sets the SDK receive batch size to five  
+B. Configure a 90/10 HTTP traffic split  
+C. Observe backlog activation and successful receive/settle  
+D. Treat maxReplicas as a shared database connection limit  
+E. Check scaler, receiver, and image-pull authorization
 
 ### Q25
 
 An Event Grid push webhook persistently returns 403 due to an authorization configuration error. The team wants to keep the security requirement. Which response best fits documented retry behavior and the cause?
 
-A. Increase the retry-attempt limit and expect Event Grid to refresh the handler's role assignment automatically  
-B. Correct handler authentication/authorization and inspect dead-letter/drop outcomes; do not assume 403 is an ordinary retry-until-fixed response  
-C. Increase event TTL and leave the authorization mismatch unchanged  
-D. Change the event's subject prefix and assume this refreshes its access token
+A. Increase maximum attempts  
+B. Repair access; inspect dead-letter/drop outcomes  
+C. Increase TTL without repairing endpoint access  
+D. Change subject filtering without repairing endpoint access
 
 ### Q26
 
 A Cosmos container defines `/embedding` with float32 dimensions and a distance function, but its vector search structure has not been configured consistently. Which statement correctly separates the concerns?
 
-A. The embedding policy determines the model that will generate vectors on write  
-B. A scalar composite index automatically supplies the missing ANN structure  
-C. Setting session consistency determines vector index type and metric  
-D. The vector policy describes the stored vector contract; the matching vector index policy configures how that path is searched
+A. The embedding policy generates the vectors automatically  
+B. A scalar composite index supplies the missing vector search structure  
+C. Session consistency chooses the vector index type  
+D. Vector policy defines the contract; index policy defines the search structure
 
 ### Q27 - Choose TWO
 
@@ -261,83 +273,99 @@ E. Reader on the resource group as a substitute for both data roles
 
 A Python HTTP Function is declared `async def`, but it calls a synchronous, blocking database SDK directly for a slow query. Under concurrent load its event loop stalls. Which explanation and repair fit?
 
-A. The async declaration automatically converts the SDK into nonblocking I/O; increase only the response-body size  
-B. Functions output bindings change all database operations to nonblocking calls  
-C. Use a properly supported async client with awaited operations, or move blocking work to an appropriate execution model rather than blocking the event loop  
-D. Increase the query timeout while keeping the same blocking call on the event loop
+A. Keep the call and increase the HTTP response size  
+B. Add an output binding to make the sync SDK asynchronous  
+C. Await a supported async client or offload blocking I/O appropriately  
+D. Increase the query timeout
 
 ### Q29
 
 An ACR uses **RBAC Registry + ABAC Repository Permissions** mode. A worker only needs to pull images from an authorized repository; registry-wide catalog listing is not required. Legacy AcrPull alone has not granted the intended access. Which role direction fits this mode and requirement?
 
-A. Add AcrPush because push transitively fixes all ABAC repository grants  
-B. Use the relevant Container Registry Repository Reader assignment/conditions and do not assume it also grants catalog listing  
-C. Give the worker repository write access and assume broader rights are required for every pull  
-D. Assign only Container Registry Repository Catalog Lister because listing metadata permits image pulls
+A. AcrPush at registry scope  
+B. Container Registry Repository Reader with the required conditions  
+C. Reader on the resource group  
+D. Container Registry Repository Catalog Lister alone
 
 ### Q30 - Choose TWO
 
-A psycopg pool creates new connections using a configure callback that registers pgvector types. The callback leaves a transaction open. Later, request handlers borrow connections manually but do not return them on errors. Which two changes address these different lifecycle defects?
+Review these two independent pool lifecycle defects. Which TWO changes repair them?
 
-A. Make the configure callback leave the connection idle, committing/rolling back its setup transaction appropriately  
-B. Register vector types only on a separate connection that never enters the pool  
-C. Increase `max_size` until leaked connections are unlikely  
-D. Use a proper pool connection context or guaranteed return/transaction cleanup for each borrowed connection  
-E. Use Python string concatenation so parameter binding cannot hold the connection
+```python
+def configure(connection):
+    register_vector(connection)  # may start a transaction
+
+def handle(pool):
+    connection = pool.getconn()
+    return connection.execute("SELECT 1").fetchone()
+```
+
+A. Commit/roll back setup so configure returns an idle connection  
+B. Register vector types on an unrelated connection  
+C. Increase max_size  
+D. Borrow with pool.connection() or guarantee transaction cleanup and return  
+E. Disable value parameter binding
 
 ### Q31
 
 An App Configuration key is a Key Vault reference. The deployed identity has App Configuration Data Reader but no vault secret access; the provider also lacks the required secret-resolution configuration. What must the design add?
 
-A. Another label named after the secret version, without changing resolution/permissions  
-B. Registry pull permission for the referenced vault's hostname  
-C. Appropriate provider secret-resolution configuration/credential and Key Vault data access for the resolver identity  
-D. A shorter configuration refresh interval as a substitute for vault permission
+A. Another label for the secret version  
+B. App Configuration Data Reader on the vault's resource group  
+C. Configure the resolver and its vault secret-read access  
+D. A shorter refresh interval without changing resolver permissions
 
 ### Q32
 
 A worker cannot process a message until a known prerequisite arrives. It records the message's sequence number and intentionally defers it. What should the implementation do when that prerequisite becomes available?
 
-A. Receive the deferred message explicitly using its sequence number; do not assume it will reappear in ordinary active-message receive  
-B. Read it automatically from the DLQ because defer and dead-letter select the same subqueue  
-C. Send Complete using only the document ID without receiving/locking the deferred message  
-D. Wait for message TTL to renew its original processing lock
+A. Receive the deferred message by recorded sequence number  
+B. Receive the ordinary DLQ  
+C. Complete using only the business document ID  
+D. Wait for normal active receive to select it automatically
 
 ### Q33
 
-A PostgreSQL query orders by `embedding <=> query_vector`, but the only ANN index is HNSW with `vector_l2_ops`. Which diagnosis is correct?
+A PostgreSQL plan contains these nodes; the only ANN index uses `vector_l2_ops`. The SELECT orders by `<=>` and the table is large. Which diagnosis should be checked before tuning ANN search effort?
 
-A. `<=>` and `<->` are aliases, so only the number of rows matters  
-B. `vector_l2_ops` automatically changes its metric to match each query  
-C. A scalar tenant index changes the HNSW operator class at execution time  
-D. The query uses cosine distance but the ANN index is L2; choose a matching operator class/index or an intentionally different query metric
+```text
+Limit
+  -> Sort
+       Sort Key: (embedding <=> '[1,0,0]'::vector)
+       -> Seq Scan on ai200_chunks
+```
+
+A. `<=>` and `<->` are aliases  
+B. vector_l2_ops changes its metric per query  
+C. The tenant B-tree supplies cosine ordering  
+D. Cosine ordering has no compatible ANN index
 
 ### Q34
 
 A Container App is reachable from its intended private network. The app setting says ingress is external, but the environment/network configuration does not expose a public route as assumed. Which interpretation is correct?
 
-A. External app ingress always creates unrestricted public Internet reachability regardless of environment/network design  
-B. App ingress scope and environment/network connectivity are distinct layers; inspect both before changing exposure  
-C. The active revision's image digest determines whether a private environment has public DNS  
-D. Increasing maxReplicas creates a public load-balancer route for the private environment
+A. External ingress overrides a private environment's network design  
+B. Inspect app ingress and environment network exposure separately  
+C. A new image digest creates the missing public route  
+D. More replicas create a public load-balancer route
 
 ### Q35
 
 A script imports only the OpenTelemetry API, calls `get_tracer`, and creates spans. No SDK provider, span processor, or exporter is configured, and no distro is initialized. What is the most relevant reason nothing appears in Application Insights?
 
-A. The API does not by itself provide an export pipeline; configure a supported SDK/distro/provider/exporter path once  
-B. Application Insights requires every span to have a business order ID  
-C. Custom spans cannot be exported when their parent is an HTTP server span  
-D. Setting a longer sampling interval automatically creates the missing exporter
+A. Configure a supported SDK/distro export pipeline  
+B. Add an order ID to every span  
+C. Remove the HTTP parent span  
+D. Increase the sampling interval without installing an exporter
 
 ### Q36
 
 An Event Grid custom subscription must accept `Study.DocumentReady` only for tenant-a subjects and data.version greater than 1. Which configuration expresses the routing requirement?
 
-A. Put filter declarations inside the publisher's event `data` and leave the subscription unfiltered  
-B. Put `region='west'` in a Service Bus SQL filter on the custom topic  
-C. Configure the subscription's included event type, subject prefix, and numeric advanced filter on `data.version`  
-D. Replace the event ID with the tenant name and rely on duplicate detection as filtering
+A. Put a filter object in the event data  
+B. Add a Service Bus SQL rule  
+C. Set subscription event type, subject prefix, and data.version numeric filter  
+D. Set every event ID to the tenant ID
 
 ### Q37
 
@@ -352,29 +380,29 @@ D. `ORDER BY embedding <=> %s LIMIT 3`, using the tenant only in an application 
 
 A Container Apps release changed an external database schema incompatibly with the previous revision. The new revision is unhealthy. What is the accurate limit of shifting HTTP traffic back to the old revision?
 
-A. It restores the database schema automatically because revisions include external database state  
-B. It removes all in-flight messages sent by the new revision  
-C. It forces Key Vault to recreate old secret versions  
-D. It can restore traffic routing, but external data/schema compatibility needs its own migration/rollback strategy
+A. Routing rollback restores database state  
+B. Routing rollback removes already sent messages  
+C. Routing rollback recreates prior vault versions  
+D. Routing changes do not undo external schema changes
 
 ### Q39 - Choose TWO
 
 A cache-aside implementation commits an update, deletes the cache key, and uses a TTL. During concurrency tests, a reader that fetched the old source value repopulates it **after** the deletion. Separately, a plain successful Redis `SET` replaces a key that previously had an expiry. Which two statements are correct?
 
-A. The interleaving can serve stale data; TTL bounds its residence under the stated expiry policy but is not strict freshness  
-B. Deleting once after commit proves no earlier reader can repopulate stale data  
-C. An ordinary replacing SET does not preserve the previous TTL unless the command/options explicitly preserve or replace it  
-D. Redis TTL -2 means an existing key has no expiry  
-E. Versioned keys guarantee freshness even if the caller's version pointer can remain stale indefinitely
+A. A stale refill can survive until its expiry  
+B. Post-commit deletion prevents every concurrent stale refill  
+C. Replacing SET drops the old expiry unless explicitly preserved/replaced  
+D. TTL -2 denotes an existing persistent key  
+E. Versioned keys solve freshness even with an indefinitely stale version pointer
 
 ### Q40
 
 A sampled AppRequests result has three stored rows with ItemCount 1, 10, and 5. For this supported sampling interpretation, which pair describes stored rows and sampling-weighted represented requests?
 
 A. 16 stored rows and 3 represented requests  
-B. 3 stored rows and exactly 3 represented requests regardless of ItemCount  
-C. 3 stored rows and a weighted represented total of 16, subject to the sampling model rather than an exact unsampled census  
-D. 16 stored rows and an exact count of 16 independently observed requests
+B. 3 stored rows and 3 represented requests  
+C. 3 stored rows; weighted represented total 16  
+D. 16 stored rows and 16 independently observed requests
 
 ## Answer key and reasoning
 
@@ -413,9 +441,9 @@ The mapping is for remediation. A reference code resolves in the [reference libr
 | 26 | D | D3 | Vector contract and index structure are separate compatible settings. Neither generates embeddings automatically, scalar composites are not the vector structure, and consistency does not choose ANN type. | W3; D-COSMOS-VECTOR |
 | 27 | A, C | S1 | Secrets User and Data Receiver fit the specified data operations. App Configuration and registry roles authorize different services; management Reader is not either data grant. | L1, W6; S-VAULT, I-BUS-PY |
 | 28 | C | I3 | Async syntax does not make a blocking client nonblocking. Use a supported async path or appropriate execution model; response size, unrelated bindings and a longer query timeout do not free the event loop. | Guide 3.3; I-FUNCTIONS |
-| 29 | B | C1 | ABAC repository mode uses appropriate repository roles/conditions; catalog listing is a distinct capability. Legacy AcrPush does not fix that mode, write permission is unnecessary for this pull-only worker, and listing alone is not image-read authorization. | Guide 1.1; C-ACR-AUTH |
-| 30 | A, D | D5, D10 | Pool setup must return an idle connection and each borrower must cleanly return it. B configures the wrong connection; C masks a leak; E introduces unsafe SQL without solving lifecycle. | W4; D-PSYCOPG |
-| 31 | C | S2 | A reference is not the secret value or an automatic vault permission. Labels, registry permission and faster refresh cannot replace resolution/authorization. | W9, L1; S-CONFIG, S-VAULT |
+| 29 | B | C1 | ABAC repository mode uses repository read roles/conditions. AcrPush does not repair that mode, management Reader is not repository data access, and catalog listing alone does not permit pulling image content. | Guide 1.1; C-ACR-AUTH |
+| 30 | A, D | D5, D10 | Pool setup must return an idle connection and every borrower must return it. B configures another connection, C masks a leak, and E disables value binding without solving either lifecycle defect. | W4; D-PSYCOPG |
+| 31 | C | S2 | A reference needs a configured resolver and vault authorization. Labels, App Configuration read access, and faster refresh do not grant secret data access. | W9, L1; S-CONFIG, S-VAULT |
 | 32 | A | I1 | Deferred receive uses recorded sequence numbers. Deferral is not DLQ placement, settlement needs the proper received message/lock, and TTL is not renewal. | W6; I-BUS-SDK |
 | 33 | D | D6 | `<=>` uses cosine distance and needs a compatible index/operator class. Operators are not aliases, operator classes do not automatically mutate, and scalar indexes do not alter HNSW's metric. | L9; D-PGVECTOR, D-PG-UPSTREAM |
 | 34 | B | C7, C4 | App ingress and environment/network exposure must be diagnosed together. Image identity/replica count do not create a public route, and external ingress is not a bypass of the environment network design. | Guide 1.3, L4; C-TROUBLE |

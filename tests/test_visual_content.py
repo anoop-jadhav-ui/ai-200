@@ -49,7 +49,7 @@ class VisualTeachingTests(unittest.TestCase):
         labs = self.assert_section_visuals("03-lab-workbook.md", r"L\d+ - ")
         examples = self.assert_section_visuals("08-worked-implementation-examples.md", r"W\d+ - ")
         self.assertEqual(len(labs), 13)
-        self.assertEqual(len(examples), 10)
+        self.assertEqual(len(examples), 14)
 
     def test_diagrams_are_local_accessible_and_referenced(self):
         used = {

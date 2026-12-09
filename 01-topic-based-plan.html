@@ -78,12 +78,12 @@
 <p><strong>Exit:</strong> build/tag an image, describe ACR Tasks triggers, choose the correct host from requirements, explain traffic rollback, and trace a failed request from ingress to container process. Interpret <code>ImagePullBackOff</code>, <code>CrashLoopBackOff</code>, readiness failure, and a Service with no matching endpoints.</p>
 <h2 id="stage-3-messages-events-and-serverless-integration">Stage 3 - Messages, events, and serverless integration</h2>
 <p><strong>Read:</strong> chapter 3. <strong>Do:</strong> L6-L7.</p>
-<p><strong>Implement:</strong> W6's settlement/idempotency flow, W7's actual bindings and retry boundaries, and W8's custom publisher/subscription filter.</p>
+<p><strong>Implement:</strong> W6/W11's settlement and shared transactional idempotency, W7's bindings, W8's publisher/filter, and L7's complete local-to-Flex deployment recipe.</p>
 <p>Learn Service Bus settlement before retry patterns; learn Event Grid subscriptions before custom event publishers; then connect them to Python Functions.</p>
 <p><strong>Exit:</strong> process duplicate work safely, explain when a message moves to a DLQ, choose queue versus topic versus event notification, and deploy a correctly configured Function. Demonstrate that retries cannot repair every error.</p>
 <h2 id="stage-4-ai-data-services-and-vector-retrieval">Stage 4 - AI data services and vector retrieval</h2>
 <p><strong>Read:</strong> chapter 2. <strong>Do:</strong> L8-L10.</p>
-<p><strong>Implement:</strong> W3's paged-operation RU accounting, W4's bounded driver pool/query, W5's cache race, and W7's change-trigger wiring.</p>
+<p><strong>Implement:</strong> W3's RU accounting, W4's bounded pool, W5's cache race, W12's durable change projection/recovery, and W14's exact/ANN recall, latency, plan, and resource experiments.</p>
 <p>Study embeddings and retrieval first. Work through Cosmos DB partitioning/RUs/vector policies/change feed, PostgreSQL schema/SQL/vector indexes/pooling, and Redis operations/invalidation/vector search. Spend the greatest depth here because this is the largest weighted domain.</p>
 <p><strong>Exit:</strong> select a store from requirements, execute tenant-filtered nearest-neighbor queries, explain the metric and index tradeoff, measure latency/cost, and handle updates without returning stale or unauthorized data.</p>
 <h2 id="stage-5-observability-and-systematic-diagnosis">Stage 5 - Observability and systematic diagnosis</h2>
