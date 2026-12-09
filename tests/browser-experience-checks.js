@@ -720,6 +720,74 @@ window.runAI200ExperienceChecks = async function () {
       assert(removedHome.contentDocument.querySelector(".continue-reading").hidden,
         "Reloading the overview restored removed reading history");
     } finally { removedHome.remove(); }
+    const lesson = learningConfig.lessons[0];
+    const oldGuide = "02-study-guide.html";
+    const rootSection = new DOMParser().parseFromString(guide, "text/html").querySelector("article h1").id;
+    const point = { section: lesson.id, label: lesson.title, fraction: .42, atTop: false, updatedAt: 2 };
+    const duplicateReading = JSON.stringify({
+      schema: 1,
+      bookmarks: [
+        { page: oldGuide, section: rootSection, label: "AI-200 study guide", createdAt: 0 },
+        { page: guideName, section: rootSection, label: "AI-200 study guide", createdAt: 1 },
+        ...[oldGuide, guideName, lesson.path, oldGuide, "03-lab-workbook.html"]
+          .map((page) => ({ page, section: lesson.id, label: lesson.title, createdAt: 2 })),
+      ],
+      positions: {
+        [oldGuide]: { ...point, section: rootSection, updatedAt: 1 },
+        [guideName]: { ...point, section: rootSection, fraction: .6, updatedAt: 3 },
+        [lesson.path]: point,
+        "03-lab-workbook.html": { ...point, updatedAt: 0 },
+      },
+      lastPage: oldGuide,
+    });
+    const duplicates = await mount(await load("index.html"), {
+      width: 320, storage: "write-denied", seeds: [[readingKey, duplicateReading], ...protectedSaves],
+    });
+    try {
+      const doc = duplicates.contentDocument;
+      const win = duplicates.contentWindow;
+      doc.querySelector(".study-library-toggle").click();
+      const dialog = doc.querySelector(".study-saved-dialog");
+      assert(dialog.querySelectorAll(".saved-history-row").length === 3
+        && dialog.querySelectorAll(".saved-bookmark-row").length === 3
+        && !dialog.querySelector(".saved-issue").hidden && win.__store.get(readingKey) === duplicateReading,
+      "Duplicate cleanup lost entries, hid storage failure, or treated valid duplicates as damaged data");
+      win.__storageMode = "ok";
+      dialog.querySelector('[data-reading-action="retry"]').click();
+      let saved = JSON.parse(win.__store.get(readingKey));
+      assert(Object.keys(saved.positions).length === 3 && saved.bookmarks.length === 3
+        && saved.lastPage === guideName && saved.positions[guideName].fraction === .6,
+      "Cleanup did not retain the newest guide position and distinct saved content");
+      win.__store.set(readingKey, duplicateReading);
+      win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
+      saved = JSON.parse(win.__store.get(readingKey));
+      assert(saved.bookmarks.length === 3 && Object.keys(saved.positions).length === 3,
+        "Cross-tab duplicates were not automatically cleaned and persisted");
+      saved.positions[oldGuide] = { ...point, updatedAt: 10 };
+      saved.lastPage = oldGuide;
+      win.__store.set(readingKey, JSON.stringify(saved));
+      win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
+      const row = [...dialog.querySelectorAll(".saved-history-row")]
+        .find((entry) => entry.querySelector("a").getAttribute("href").startsWith(lesson.path));
+      saved = JSON.parse(win.__store.get(readingKey));
+      saved.positions[lesson.path] = { ...point, updatedAt: 11 };
+      win.__store.set(readingKey, JSON.stringify(saved));
+      row.querySelector(".saved-remove").click();
+      saved = JSON.parse(win.__store.get(readingKey));
+      assert(!saved.positions[oldGuide] && !saved.positions[lesson.path]
+        && saved.positions[guideName] && saved.positions["03-lab-workbook.html"],
+      "Removing a stale alias failed to remove its newer equivalent or erased unrelated history");
+      saved.bookmarks.push({ page: guideName, section: lesson.id, label: lesson.title, createdAt: 9 });
+      win.__store.set(readingKey, JSON.stringify(saved));
+      [...dialog.querySelectorAll(".saved-bookmark-row")]
+        .find((entry) => entry.querySelector("a").getAttribute("href") === `${lesson.path}#${lesson.id}`)
+        .querySelector(".saved-remove").click();
+      saved = JSON.parse(win.__store.get(readingKey));
+      assert(saved.bookmarks.length === 2 && doc.querySelector(".saved-count").textContent === "2"
+        && protectedSaves.every(([key, value]) => win.__store.get(key) === value),
+      "Removing equivalent bookmarks left a duplicate, wrong count, or changed another saved feature");
+      assert(win.__errors.length === 0, win.__errors.join("; "));
+    } finally { duplicates.remove(); }
     for (const external of [false, true]) {
       const frame = await mount(guide, { width: 390, seed: [readingKey, readingSnapshot] });
       try {
@@ -998,6 +1066,43 @@ window.runAI200ExperienceChecks = async function () {
       assert(JSON.parse(win.__store.get(readingKey)).bookmarks.length === 0, "Legacy bookmark could not be removed from its lesson");
       assert(win.__errors.length === 0, win.__errors.join("; "));
     } finally { legacy.remove(); }
+    const fullAlias = await mount(firstHTML, {
+      width: 390, seed: [readingKey, JSON.stringify({
+        schema: 1, bookmarks: [{ ...JSON.parse(oldReading).bookmarks[0], page: "02-study-guide-full.html" }],
+        positions: { "02-study-guide-full.html": oldPosition }, lastPage: "02-study-guide-full.html",
+      })],
+    });
+    try {
+      await tick(); await tick();
+      const doc = fullAlias.contentDocument;
+      const win = fullAlias.contentWindow;
+      let saved = JSON.parse(win.__store.get(readingKey));
+      assert(Object.keys(saved.positions).length === 1 && saved.positions[first.path]
+        && Math.abs(saved.positions[first.path].fraction - .42) < .002
+        && doc.getElementById(first.id).querySelector(".section-bookmark").getAttribute("aria-pressed") === "true",
+      "A lesson duplicated or failed to restore the full reference's saved content");
+      saved.positions["02-study-guide-full.html"] = saved.positions[first.path];
+      saved.lastPage = "02-study-guide-full.html";
+      win.__store.set(readingKey, JSON.stringify(saved));
+      win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
+      win.scrollTo({ top: 0, behavior: "instant" });
+      win.dispatchEvent(new win.Event("pagehide"));
+      saved = JSON.parse(win.__store.get(readingKey));
+      assert(saved.positions[first.path]?.atTop && Object.keys(saved.positions).length === 1,
+        "Merging a cross-tab alias incorrectly suppressed further reading updates");
+      saved.positions["02-study-guide-full.html"] = saved.positions[first.path];
+      saved.lastPage = "02-study-guide-full.html";
+      win.__store.set(readingKey, JSON.stringify(saved));
+      win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
+      doc.querySelector(".study-library-toggle").click();
+      doc.querySelector(".saved-history-row .saved-remove").click();
+      doc.querySelector('[data-reading-action="close"]').click();
+      doc.querySelector(".bookmark-current").click();
+      win.dispatchEvent(new win.Event("pagehide"));
+      saved = JSON.parse(win.__store.get(readingKey));
+      assert(Object.keys(saved.positions).length === 0 && saved.bookmarks.length === 0,
+        "Removing an equivalent current-page item recreated it or broke bookmark removal");
+    } finally { fullAlias.remove(); }
     const legacyDashboard = await mount(hub, { seed: [readingKey, oldReading] });
     try {
       await tick(); await tick();
@@ -1093,6 +1198,7 @@ window.runAI200ExperienceChecks = async function () {
     responsiveExamStates: ["start", "question", "review", "confirm", "results"],
     readingBookmarks: "add, toggle, remove, and cross-tab updates",
     savedItemRemoval: "independent bookmark/history removal, next resume selection, retained focus, visible failures and no immediate recapture",
+    savedUniqueness: "automatic legacy/full/lesson duplicate cleanup, newest-position retention, independent sections, concurrent aliases and visible migration failures",
     readingResume: "fractional position, overview link, and explicit-anchor priority",
     quietResume: "restores reading without an automatic banner; actionable error notices remain",
     readingStorage: "visible failures and confirmed recovery without changing exam attempts",

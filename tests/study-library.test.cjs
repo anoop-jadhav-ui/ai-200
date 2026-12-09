@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { emptyState, decodeState, setBookmark, withPosition, removePosition, readingHref, SavedDataError } = require(
+const { emptyState, decodeState, deduplicateState, setBookmark, withPosition, removePosition, readingHref, SavedDataError } = require(
   path.join(__dirname, "..", "assets", "study-library.js"),
 );
 const pages = [
@@ -58,12 +58,64 @@ test("removing reading history preserves bookmarks and picks the newest remainin
   assert.equal(Object.keys(both.positions).length, 2);
 });
 
-test("rejects malformed, incompatible, duplicated or unsafe saved records instead of discarding them silently", () => {
+test("merges existing guide aliases without merging different sections or unrelated documents", () => {
+  const full = "02-study-guide-full.html";
+  const lesson = "guide-python-async.html";
+  const sections = { [bookmark.section]: lesson, introduction: pages[0].path };
+  const state = {
+    schema: 1,
+    bookmarks: [bookmark, { ...bookmark }, { ...bookmark, page: full, createdAt: 2000 },
+      { ...bookmark, page: lesson, createdAt: 3000 }, { ...bookmark, page: pages[1].path },
+      { ...bookmark, page: lesson, section: "another-section" }],
+    positions: {
+      [pages[0].path]: { ...position, section: "introduction", updatedAt: 1000 },
+      [full]: { ...position, section: "ai-200-study-guide", updatedAt: 3000 },
+      [lesson]: position,
+      [pages[1].path]: position,
+    },
+    lastPage: pages[0].path,
+  };
+  const original = JSON.stringify(state);
+  const normalized = deduplicateState(decodeState(original, [...pages,
+    { path: full, kind: "reading" }, { path: lesson, kind: "reading" }]), sections);
+  assert.equal(normalized.bookmarks.length, 3);
+  assert.deepEqual(normalized.bookmarks[0], bookmark);
+  assert.equal(Object.keys(normalized.positions).length, 3);
+  assert.equal(normalized.lastPage, full);
+  assert.deepEqual(normalized.positions[full], state.positions[full]);
+  assert.equal(deduplicateState(normalized, sections), normalized);
+  assert.equal(JSON.stringify(state), original);
+  const tied = deduplicateState({ ...state, positions: {
+    ...state.positions, [pages[0].path]: { ...position, section: "introduction", updatedAt: 3000 },
+  } }, sections);
+  assert.equal(tied.lastPage, pages[0].path);
+});
+
+test("revisiting or bookmarking guide aliases cannot add duplicates and stale alias removal removes the current item", () => {
+  const old = pages[0].path;
+  const full = "02-study-guide-full.html";
+  const lesson = "guide-python-async.html";
+  const sections = { [position.section]: lesson };
+  let state = withPosition(emptyState(), pages[1].path, position, sections);
+  state = withPosition(state, old, position, sections);
+  state = withPosition(state, full, { ...position, updatedAt: 3000 }, sections);
+  state = withPosition(state, lesson, { ...position, fraction: .7, updatedAt: 4000 }, sections);
+  assert.deepEqual(Object.keys(state.positions).sort(), [pages[1].path, lesson].sort());
+  assert.equal(state.positions[lesson].fraction, .7);
+  for (const page of [old, full, lesson, old]) state = setBookmark(state, { ...bookmark, page }, true, sections);
+  assert.deepEqual(state.bookmarks, [bookmark]);
+  assert.deepEqual(setBookmark(state, { ...bookmark, page: lesson }, false, sections).bookmarks, []);
+  const removed = removePosition(state, full, sections, position.section);
+  assert.deepEqual(Object.keys(removed.positions), [pages[1].path]);
+  assert.equal(removed.lastPage, pages[1].path);
+  assert.deepEqual(removed.bookmarks, [bookmark]);
+});
+
+test("rejects malformed, incompatible or unsafe saved records instead of discarding them silently", () => {
   const valid = setBookmark(withPosition(emptyState(), bookmark.page, position), bookmark, true);
   const invalid = [
     "null", "{", "[]",
     JSON.stringify({ ...valid, schema: 99 }),
-    JSON.stringify({ ...valid, bookmarks: [bookmark, bookmark] }),
     JSON.stringify({ ...valid, bookmarks: [{ ...bookmark, page: "https://example.com" }] }),
     JSON.stringify({ ...valid, bookmarks: [{ ...bookmark, page: "../private.html" }] }),
     JSON.stringify({ ...valid, bookmarks: [{ ...bookmark, section: '<img onerror="bad">' }] }),

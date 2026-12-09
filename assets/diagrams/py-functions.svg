@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="608" viewBox="0 0 640 608" data-layout="compact" role="img" aria-labelledby="diagram-title diagram-description"><title id="diagram-title">A function call moves values, not source files</title><desc id="diagram-description">A module contains definitions. An object method is called through an object. Type hints alone do not validate inputs.</desc><style>
-svg { --bg:#faf6f0; --panel:#fffdf9; --ink:#3d2c25; --muted:#756052; --line:#ddc9b8; --accent:#9a4528; --tint:#f6e3d6; font-family:Segoe UI,Arial,sans-serif; }
-@media (prefers-color-scheme:dark) { svg { --bg:#211915; --panel:#2d221c; --ink:#f4e7d8; --muted:#ceb5a0; --line:#655043; --accent:#f1b18c; --tint:#523529; } }
-@media print { svg { --bg:#ffffff; --panel:#ffffff; --ink:#111111; --muted:#333333; --line:#777777; --accent:#7c3d21; --tint:#f8eee3; } }
+svg { --bg:#f8f0df; --panel:#fffaf0; --ink:#402a29; --muted:#725c50; --line:#d9c3a5; --accent:#802c40; --tint:#f2dedc; font-family:Segoe UI,Arial,sans-serif; }
+@media (prefers-color-scheme:dark) { svg { --bg:#24191c; --panel:#302126; --ink:#f6ead7; --muted:#cfb8a4; --line:#6b4c52; --accent:#f1b3bd; --tint:#522f3b; } }
+@media print { svg { --bg:#ffffff; --panel:#ffffff; --ink:#111111; --muted:#333333; --line:#777777; --accent:#802c40; --tint:#f7e9e3; } }
 .backdrop { fill:var(--bg); } .node { fill:var(--panel); stroke:var(--line); stroke-width:1.5; }
 .node.primary { fill:var(--tint); stroke:var(--accent); } .title { fill:var(--ink); font-size:23px; font-weight:650; }
 .label { fill:var(--ink); font-size:16px; font-weight:600; } .detail { fill:var(--muted); font-size:12px; }

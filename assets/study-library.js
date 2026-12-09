@@ -9,6 +9,35 @@
 
   class SavedDataError extends Error {}
 
+  function readingPage(record, sections = {}) {
+    if (record.page !== "02-study-guide.html" && record.page !== "02-study-guide-full.html") return record.page;
+    const mapped = Object.hasOwn(sections, record.section) ? sections[record.section] : null;
+    return mapped && mapped !== "02-study-guide.html" ? mapped : "02-study-guide-full.html";
+  }
+
+  const bookmarkKey = (record, sections) => `${readingPage(record, sections)}#${record.section}`;
+  const positionFor = (state, record, sections) => Object.entries(state.positions)
+    .find(([page, position]) => readingPage({ page, ...position }, sections) === readingPage(record, sections))?.[1];
+
+  function deduplicateState(state, sections = {}) {
+    const bookmarks = new Map();
+    for (const entry of state.bookmarks) {
+      const key = bookmarkKey(entry, sections);
+      if (!bookmarks.has(key) || entry.createdAt < bookmarks.get(key).createdAt) bookmarks.set(key, entry);
+    }
+    const positions = new Map();
+    for (const [page, position] of Object.entries(state.positions)) {
+      const key = readingPage({ page, ...position }, sections);
+      const existing = positions.get(key);
+      if (!existing || position.updatedAt > existing[1].updatedAt
+        || (position.updatedAt === existing[1].updatedAt && page === state.lastPage)) positions.set(key, [page, position]);
+    }
+    if (bookmarks.size === state.bookmarks.length && positions.size === Object.keys(state.positions).length) return state;
+    const lastPage = state.lastPage === null ? null
+      : positions.get(readingPage({ page: state.lastPage, ...state.positions[state.lastPage] }, sections))[0];
+    return { ...state, bookmarks: [...bookmarks.values()], positions: Object.fromEntries(positions.values()), lastPage };
+  }
+
   function decodeState(raw, pages) {
     if (raw === null) return emptyState();
     let value;
@@ -17,8 +46,7 @@
     const readingPages = new Set(pages.filter((page) => page.kind === "reading").map((page) => page.path));
     const point = (entry) => entry && sectionId(entry.section) && labelText(entry.label);
     const bookmarksValid = Array.isArray(value?.bookmarks)
-      && value.bookmarks.every((entry) => point(entry) && readingPages.has(entry.page) && timestamp(entry.createdAt))
-      && new Set(value.bookmarks.map((entry) => `${entry.page}#${entry.section}`)).size === value.bookmarks.length;
+      && value.bookmarks.every((entry) => point(entry) && readingPages.has(entry.page) && timestamp(entry.createdAt));
     const positionsValid = value?.positions && typeof value.positions === "object" && !Array.isArray(value.positions)
       && Object.entries(value.positions).every(([page, entry]) => readingPages.has(page) && point(entry)
         && Number.isFinite(entry.fraction) && entry.fraction >= 0 && entry.fraction <= 1
@@ -31,24 +59,26 @@
   }
 
   function setBookmark(state, bookmark, enabled, sections = {}) {
-    const matches = (entry) => readingHref(entry, false, sections) === readingHref(bookmark, false, sections);
+    const matches = (entry) => bookmarkKey(entry, sections) === bookmarkKey(bookmark, sections);
     const existing = state.bookmarks.find(matches);
     const bookmarks = state.bookmarks.filter((entry) => !matches(entry));
     if (enabled) bookmarks.push(existing || bookmark);
-    return { ...state, bookmarks };
+    return deduplicateState({ ...state, bookmarks }, sections);
   }
 
-  function withPosition(state, page, position) {
-    return { ...state, positions: { ...state.positions, [page]: position }, lastPage: page };
+  function withPosition(state, page, position, sections = {}) {
+    return deduplicateState({ ...state, positions: { ...state.positions, [page]: position }, lastPage: page }, sections);
   }
 
-  function removePosition(state, page) {
-    const positions = { ...state.positions };
-    delete positions[page];
-    const lastPage = state.lastPage === page
+  function removePosition(state, page, sections = {}, section = state.positions[page]?.section) {
+    if (!section) return state;
+    const target = readingPage({ page, section }, sections);
+    const positions = Object.fromEntries(Object.entries(state.positions)
+      .filter(([path, position]) => readingPage({ page: path, ...position }, sections) !== target));
+    const lastPage = state.lastPage !== null && !Object.hasOwn(positions, state.lastPage)
       ? Object.keys(positions).sort((a, b) => positions[b].updatedAt - positions[a].updatedAt)[0] || null
       : state.lastPage;
-    return { ...state, positions, lastPage };
+    return deduplicateState({ ...state, positions, lastPage }, sections);
   }
 
   function readingHref(record, resume = false, sections = {}) {
@@ -61,7 +91,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { KEY, emptyState, decodeState, setBookmark, withPosition, removePosition, readingHref, SavedDataError };
+    module.exports = { KEY, emptyState, decodeState, deduplicateState, setBookmark, withPosition, removePosition, readingHref, SavedDataError };
   }
   if (typeof document === "undefined") return;
   if (document.documentElement.dataset.guideRedirecting) return;
@@ -246,9 +276,13 @@
 
   function refresh() {
     try {
-      const next = decodeState(localStorage.getItem(KEY), config.pages);
-      if (state.positions[config.current] && !next.positions[config.current]) historyRemoved = true;
+      const previous = decodeState(localStorage.getItem(KEY), config.pages);
+      const next = deduplicateState(previous, config.guideSections);
+      const currentPosition = state.positions[config.current]
+        || (reading && current && positionFor(state, { page: config.current, section: current.section }, config.guideSections));
+      if (currentPosition && !positionFor(next, { page: config.current, ...currentPosition }, config.guideSections)) historyRemoved = true;
       state = next;
+      if (next !== previous) localStorage.setItem(KEY, JSON.stringify(next));
       if (corrupt) { corrupt = false; issue = ""; }
       renderState();
       return true;
@@ -258,7 +292,7 @@
   function persist(change, reset = false) {
     try {
       const previous = reset ? emptyState() : decodeState(localStorage.getItem(KEY), config.pages);
-      const next = change(previous);
+      const next = deduplicateState(change(deduplicateState(previous, config.guideSections)), config.guideSections);
       localStorage.setItem(KEY, JSON.stringify(next));
       state = next;
       issue = "";
@@ -318,8 +352,10 @@
       row.className = "saved-entry saved-history-row";
       row.append(savedLink({ page, ...position }, true),
         removalButton(`Remove reading history for ${position.label}`, history,
-          (previous) => removePosition(previous, page), () => {
-            if (page === config.current) historyRemoved = true;
+          (previous) => removePosition(previous, page, config.guideSections, position.section), () => {
+            if (page === config.current || (reading && current
+              && readingPage({ page, ...position }, config.guideSections)
+                === readingPage({ page: config.current, section: current.section }, config.guideSections))) historyRemoved = true;
           }));
       history.append(row);
     }
@@ -346,7 +382,7 @@
         : records.find((entry) => entry.section === button.dataset.bookmarkSection);
       if (!record) continue;
       const selected = state.bookmarks.some((entry) =>
-        readingHref(entry, false, config.guideSections) === readingHref({ page: config.current, section: record.section }, false, config.guideSections));
+        bookmarkKey(entry, config.guideSections) === bookmarkKey({ page: config.current, section: record.section }, config.guideSections));
       button.setAttribute("aria-pressed", String(selected));
       button.setAttribute("aria-label", `${selected ? "Remove bookmark for" : "Bookmark"} ${record.label}`);
       button.title = `${selected ? "Remove bookmark" : "Bookmark this section"}: ${record.label}`;
@@ -409,7 +445,7 @@
     const fraction = Math.max(0, Math.min(1, (boundary - top) / Math.max(1, bottom - top)));
     persist((previous) => withPosition(previous, config.current, {
       section: current.section, label: current.label, fraction, atTop: scrollY < 8, updatedAt: Date.now(),
-    }));
+    }, config.guideSections));
   }
 
   refresh();
@@ -425,6 +461,7 @@
     const legacy = state.positions["02-study-guide.html"];
     const legacyTarget = legacy && config.guideSections?.[legacy.section];
     const position = state.positions[config.current]
+      || (current && positionFor(state, { page: config.current, section: current.section }, config.guideSections))
       || (legacy && (legacyTarget === config.current
         || (config.current === "02-study-guide-full.html" && (!legacyTarget || legacyTarget === "02-study-guide.html"))) ? legacy : undefined);
     let hash = location.hash.slice(1);
