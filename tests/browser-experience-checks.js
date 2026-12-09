@@ -293,6 +293,29 @@ window.runAI200ExperienceChecks = async function () {
         }
         await checkImages(root);
         checkViewport("reading or answering");
+        if (width < 700) {
+          const style = (element) => frame.contentWindow.getComputedStyle(element);
+          const bodyStyle = style(doc.body);
+          assert(parseFloat(bodyStyle.fontSize) >= 17, "Mobile reading text is too small");
+          const leading = parseFloat(bodyStyle.lineHeight) / parseFloat(bodyStyle.fontSize);
+          assert(leading >= 1.6 && leading <= 1.75, "Mobile reading line spacing is too cramped or loose");
+          for (const [selector, minimum] of [
+            [".code-block pre", 14], [".study-diagram figcaption", 14],
+            ["table", 15], [".exam-option", 16],
+          ]) {
+            for (const element of root.querySelectorAll(selector)) {
+              assert(parseFloat(style(element).fontSize) >= minimum, `${selector} is too small on mobile`);
+            }
+          }
+          if (root.dataset.examView === "question") {
+            assert(root.querySelector(".exam-question").getBoundingClientRect().width >= width - 36,
+              "Nested mobile exam padding wastes reading width");
+            for (const letter of root.querySelectorAll(".exam-option-letter")) {
+              assert(letter.getBoundingClientRect().height <= parseFloat(style(letter).lineHeight) + 1,
+                "Mobile answer letter wraps onto multiple lines");
+            }
+          }
+        }
         if (width <= 700 && root.querySelector(".diagram-compact")) {
           const figure = root.querySelector(".diagram-compact");
           figure.scrollIntoView({ behavior: "instant", block: "start" });
@@ -329,6 +352,14 @@ window.runAI200ExperienceChecks = async function () {
           assert(wasOpen === (width >= 1100), "Contents did not start in its mobile-first layout");
           pane.querySelector("summary").click();
           assert(pane.open !== wasOpen && pane.querySelector("nav").checkVisibility() === !wasOpen, "Contents pane does not toggle");
+          if (width < 700) {
+            doc.documentElement.style.fontSize = "32px";
+            try {
+              assert(parseFloat(frame.contentWindow.getComputedStyle(doc.body).fontSize) >= 34,
+                "Mobile reading text ignores enlarged browser text settings");
+              checkViewport("200% text size");
+            } finally { doc.documentElement.style.removeProperty("font-size"); }
+          }
         }
         if (root.dataset.examView === "question") {
           for (const [action, state] of [["review", "review"], ["confirm", "confirm"], ["submit", "results"]]) {
@@ -514,6 +545,7 @@ window.runAI200ExperienceChecks = async function () {
   assert(!document.querySelector("iframe[data-experience-test]"), "Test iframe left behind");
   return { reports, questionsExercised: 138, diagramsDecoded: diagrams.size, svgTextBoundsChecked,
     responsivePages: responsiveFiles.length, responsiveChecks: responsiveFiles.length * viewports.length, viewports,
+    mobileTypography: "readable body, answers, code, captions, tables, reduced exam gutters, and 200% text size",
     responsiveExamStates: ["start", "question", "review", "confirm", "results"],
     readingBookmarks: "add, toggle, remove, and cross-tab updates",
     readingResume: "fractional position, overview link, and explicit-anchor priority",

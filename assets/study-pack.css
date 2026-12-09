@@ -30,7 +30,7 @@ body {
   margin: 0;
   background: radial-gradient(ellipse at 75% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%), var(--background);
   color: var(--text);
-  font: 16px/1.75 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 1rem/1.75 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 a { color: var(--accent); text-underline-offset: .2em; }
 a:hover { text-decoration-thickness: 2px; }
@@ -566,7 +566,8 @@ button { font: inherit; }
 .exam-option:hover { background: var(--soft); }
 .exam-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .exam-option input { flex: 0 0 auto; accent-color: var(--accent); width: 1.1rem; height: 1.1rem; margin: 0; }
-.exam-option-letter { font-weight: 650; }
+.exam-option-letter { flex: 0 0 auto; white-space: nowrap; font-weight: 650; }
+.exam-option > span:last-child { min-width: 0; }
 .exam-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1.2rem 0; }
 .exam-pagination { justify-content: space-between; padding-top: 1rem; border-top: 1px solid var(--border); }
 .exam-question-nav { margin-top: 1.5rem; }
@@ -694,6 +695,63 @@ body:has(.study-saved-dialog[open]) { overflow: hidden; }
 .exam-summary-counts { gap: .5rem; }
 .result-overview { justify-content: center; text-align: center; }
 .result-overview .exam-score { align-items: center; }
+
+@media screen and (max-width: 699px) {
+  body { font-size: 1.0625rem; line-height: 1.65; }
+  .header-inner { display: flex; flex-wrap: wrap; }
+  .brand { order: 0; }
+  .header-exams { order: 1; }
+  .study-library-toggle { order: 2; }
+  .site-menu-toggle { order: 3; }
+  .site-nav { order: 4; flex: 1 0 100%; }
+  .header-exams, .study-library-toggle, .site-menu-toggle { font-size: .8125rem; }
+  .layout { padding: .5rem; gap: .5rem; }
+  main { padding: 1rem .875rem; border-radius: .75rem; }
+  .page-exam main, .page-center main, .page-home main { padding: .5rem 0; }
+  .eyebrow { margin-bottom: .625rem; }
+  .page-contents { font-size: .875rem; }
+  .page-contents a { line-height: 1.55; }
+  .site-nav a { font-size: .875rem; }
+  .study-article h1 { margin-bottom: 1rem; font-size: 1.625rem; line-height: 1.25; letter-spacing: -.025em; }
+  .study-article h2 { margin-top: 2rem; padding-bottom: .5rem; font-size: 1.3rem; }
+  .study-article h3 { margin-top: 1.6rem; font-size: 1.125rem; }
+  .study-article h4 { font-size: 1.0625rem; }
+  .study-article p { margin: .85rem 0; }
+  .study-article li { margin: .5rem 0; }
+  .study-article ul, .study-article ol { padding-left: 1.25rem; }
+  .study-article li > :is(ul, ol) > li { margin-block: .25rem; }
+  .reading-tools { display: flex; flex-wrap: wrap; margin-bottom: 1rem; }
+  .reading-current { flex: 1 1 6rem; font-size: .8125rem; }
+  .reading-tools button { font-size: .875rem; }
+  pre { padding: .875rem; font-size: .875rem; line-height: 1.65; }
+  .code-line-numbers, .code-block pre { padding-block: .875rem; font-size: .875rem; line-height: 1.65; }
+  .code-line-numbers { min-width: 2.5rem; padding-inline: .5rem; }
+  .code-block pre { padding-inline: .75rem; }
+  .code-language, .code-block .code-copy, .code-copy-status { font-size: .875rem; }
+  table { font-size: .9375rem; line-height: 1.6; }
+  th, td { padding: .625rem .75rem; }
+  th { font-size: .875rem; }
+  .study-diagram { margin-block: 1.25rem; }
+  .study-diagram figcaption { padding: .75rem .875rem; font-size: .875rem; }
+  .study-diagram figcaption a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .study-article .center-hero h2 { font-size: clamp(1.75rem, 7vw, 2rem); line-height: 1.2; letter-spacing: -.03em; }
+  .study-article .exam-hero h1 { font-size: 1.75rem; line-height: 1.2; }
+  .center-hero p, .exam-lead { font-size: 1.0625rem; }
+  .center-metrics, .learning-cards small, .exam-card p, .exam-steps span { font-size: .9375rem; }
+  .card-meta, .exam-storage, .exam-help, .exam-start-rules p, .exam-toolbar,
+  .exam-notice, .exam-warning, .saved-privacy, .saved-section-link span { font-size: .875rem; }
+  .exam-hero { padding: 1rem; }
+  .exam-question { padding: .875rem; }
+  .exam-option { gap: .5rem; padding: .75rem; font-size: 1rem; line-height: 1.65; }
+  .exam-options legend { max-width: 100%; font-size: .9375rem; }
+  .exam-context { padding-inline: .75rem; font-size: 1rem; }
+  .answer-type-badge, .exam-option-tag { font-size: .75rem; letter-spacing: .025em; }
+  .exam-map-panel .exam-help { font-size: .8125rem; }
+  .exam-app .exam-result { padding-inline: .875rem; }
+  .saved-section-link strong { font-size: 1rem; }
+  .page-nav { gap: .75rem; margin-top: 2rem; padding-top: 1rem; }
+  .page-nav small, .site-footer { font-size: .8125rem; }
+}
 
 @media (min-width: 700px) {
   .layout { padding: 1rem; gap: 1rem; }

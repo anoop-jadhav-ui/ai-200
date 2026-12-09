@@ -76,6 +76,8 @@ The app automatically remembers your section and approximate position within it.
 
 This is a static HTML/CSS/JavaScript app: study pages, diagrams, and exam scoring do not need a backend or an Azure subscription. The default layout is a single reading column with collapsed contents, an expandable Menu, and touch-friendly controls. Tablet enhancements start at 700 pixels; the sticky PDF-style contents sidebar and two-column exam workspace appear at 1100 pixels; full top navigation appears at 1280 pixels. Saved opens as a bottom sheet on phones and a centered dialog on larger screens. Wide tables, code samples, and original architecture diagrams scroll inside their own panels rather than widening the page. Compact concept diagrams fit the reading column and have full-size links.
 
+On phones, reading text uses a 17-pixel equivalent with 1.65 line spacing, exam answers use 16 pixels, code and diagram captions use 14 pixels, and table text uses 15 pixels at the default browser font setting. Relative font sizes respect larger browser text settings. Reduced outer and nested padding leaves more room for content; navigation and reading controls wrap when necessary without shrinking touch targets. Tablet and desktop typography is unchanged at the default font setting.
+
 The checked-in HTML is already generated. Vercel builds do **not** need Python, Markdown, Pygments, or the authoring tools from this session. With Node.js installed, build the deployment bundle from this folder:
 
 ```powershell
