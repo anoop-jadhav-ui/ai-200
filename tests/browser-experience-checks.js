@@ -296,6 +296,9 @@ window.runAI200ExperienceChecks = async function () {
             assert(!root.querySelector("input:checked"), "Clear did not work");
             selected.forEach((value) => root.querySelector(`input[value="${value}"]`).click());
           }
+          assert(root.querySelector('[data-action="flag"] svg[aria-hidden="true"]')
+            && root.querySelector('[data-action="flag"] [data-action-label]').textContent === "Unflag question",
+          "Flag or answer updates removed the action icon or its label");
           click("next");
           click("previous");
           assert(root.querySelectorAll("input:checked").length === selected.length, "Navigation lost choices");
@@ -387,14 +390,65 @@ window.runAI200ExperienceChecks = async function () {
   const guide = await load("02-study-guide-full.html");
   const hub = await load("02-study-guide.html");
   const learningConfig = JSON.parse(new DOMParser().parseFromString(hub, "text/html").querySelector("#guide-learning-data").textContent);
+  const shellFrame = await mount(guide, { width: 320 });
+  try {
+    const doc = shellFrame.contentDocument;
+    const win = shellFrame.contentWindow;
+    const groups = [...doc.querySelectorAll("[data-shell-tabs]")];
+    assert(groups.length > 1, "Guide is missing paired shell examples");
+    const group = groups[0];
+    const tabs = [...group.querySelectorAll('[role="tab"]')];
+    const panels = [...group.querySelectorAll('[role="tabpanel"]')];
+    const copy = group.querySelector("[data-copy-code]");
+    const status = group.querySelector('[role="status"]');
+    const selected = (index) => tabs[index].getAttribute("aria-selected") === "true"
+      && tabs[index].tabIndex === 0 && !panels[index].hidden && panels[1 - index].hidden;
+    assert(selected(0) && tabs[0].textContent === "Bash" && tabs[1].textContent === "PowerShell",
+      "Bash is not the default or PowerShell is missing");
+    copy.click(); await tick();
+    assert(win.__copied.at(-1) === panels[0].querySelector("pre code").textContent, "Bash copy includes another shell or line numbers");
+    tabs[1].click();
+    assert(selected(1) && doc.activeElement === tabs[1] && status.textContent === ""
+      && copy.getAttribute("aria-label") === "Copy PowerShell code", "Shell selection lost focus or left stale copy feedback");
+    copy.click(); await tick();
+    assert(win.__copied.at(-1) === panels[1].querySelector("pre code").textContent, "PowerShell copy did not use the selected commands");
+    assert(groups[1].querySelector('[data-shell-tab="bash"]').getAttribute("aria-selected") === "true",
+      "Selecting a shell changed another example");
+    for (const [key, index] of [["ArrowRight", 0], ["ArrowLeft", 1], ["Home", 0], ["End", 1]]) {
+      doc.activeElement.dispatchEvent(new win.KeyboardEvent("keydown", { key, bubbles: true }));
+      assert(selected(index) && doc.activeElement === tabs[index], `Shell keyboard navigation failed for ${key}`);
+    }
+    let finishCopy;
+    win.navigator.clipboard.writeText = () => new Promise((resolve) => { finishCopy = resolve; });
+    copy.click();
+    tabs[0].click();
+    finishCopy(); await tick();
+    assert(status.textContent === "" && !copy.disabled, "A pending copy reported success for a different shell");
+    for (const sheet of doc.styleSheets) {
+      for (const rule of sheet.cssRules) if (rule.media?.mediaText === "print") rule.media.mediaText = "all";
+    }
+    assert(panels.every((panel) => panel.checkVisibility() && panel.querySelector(".code-language").checkVisibility())
+      && !copy.checkVisibility() && !group.querySelector(".shell-tablist").checkVisibility(), "Print hides a shell or shows interactive tabs");
+  } finally { shellFrame.remove(); }
+  const shellNoJS = await mount(guide, { noScripts: true, width: 320 });
+  try {
+    const group = shellNoJS.contentDocument.querySelector("[data-shell-tabs]");
+    assert([...group.querySelectorAll("[data-shell-panel]")].every((panel) => panel.checkVisibility()
+      && panel.querySelector(".code-language").checkVisibility()) && !group.querySelector(".shell-toolbar").checkVisibility(),
+    "Without JavaScript, a shell is hidden or nonfunctional tabs are exposed");
+  } finally { shellNoJS.remove(); }
   for (const clipboard of ["missing", "denied"]) {
     const frame = await mount(guide, { clipboard });
     try {
-      const card = frame.contentDocument.querySelector(".code-block");
-      card.querySelector("[data-copy-code]").click();
-      await tick();
-      assert(card.querySelector('[role="status"]').dataset.state === "manual", "Clipboard failure is silent");
-      assert(frame.contentWindow.getSelection().getRangeAt(0).toString() === card.querySelector("pre code").textContent, "Manual copy selects line numbers");
+      const card = frame.contentDocument.querySelector("[data-shell-tabs]");
+      for (const tab of card.querySelectorAll("[data-shell-tab]")) {
+        tab.click();
+        card.querySelector("[data-copy-code]").click();
+        await tick();
+        assert(card.querySelector('[role="status"]').dataset.state === "manual", "Clipboard failure is silent");
+        assert(frame.contentWindow.getSelection().getRangeAt(0).toString()
+          === card.querySelector(".shell-panel:not([hidden]) pre code").textContent, "Manual copy selects another shell or line numbers");
+      }
     } finally { frame.remove(); }
   }
   for (const storage of ["read-denied", "write-denied"]) {
@@ -439,6 +493,17 @@ window.runAI200ExperienceChecks = async function () {
         const checkViewport = (state) => assert(doc.documentElement.scrollWidth <= width,
           `${file}: ${state} page overflow at ${width}px`);
         checkViewport("initial");
+        for (const group of root.querySelectorAll("[data-shell-tabs]")) {
+          const bash = group.querySelector('[data-shell-tab="bash"]');
+          const powershell = group.querySelector('[data-shell-tab="powershell"]');
+          assert(bash.getAttribute("aria-selected") === "true" && bash.getBoundingClientRect().height >= 44
+            && powershell.getBoundingClientRect().height >= 44 && doc.getElementById(bash.getAttribute("aria-controls")).checkVisibility()
+            && !doc.getElementById(powershell.getAttribute("aria-controls")).checkVisibility(),
+          `${file}: shell tabs are missing, too small, or do not default to Bash`);
+          powershell.click();
+          checkViewport("PowerShell tab");
+          bash.click();
+        }
         if (root.dataset.examView === "start") {
           root.querySelector('[data-action="new"]').click();
           root.querySelector(`[data-index="${file === files[1] ? 37 : 15}"]`).click();
@@ -478,10 +543,30 @@ window.runAI200ExperienceChecks = async function () {
           assert(contents.bottom <= figure.getBoundingClientRect().top, "Mobile contents covers the visual explanation");
         }
         assert(doc.querySelector(".header-exams").getBoundingClientRect().right <= width, "Exam entry point is not visible");
+        const brand = doc.querySelector(".brand");
+        assert(brand.checkVisibility() && parseFloat(frame.contentWindow.getComputedStyle(brand).fontSize) >= 16
+          && brand.getBoundingClientRect().height >= 44, "Wordmark is too small to read or tap");
+        const guideEntry = doc.querySelector(".header-guide");
+        const guideBounds = guideEntry.getBoundingClientRect();
+        assert(guideEntry.checkVisibility() && guideEntry.getAttribute("href") === "02-study-guide.html"
+          && guideEntry.innerText.toLowerCase().includes("guide") && guideBounds.height >= 44 && guideBounds.width >= 44
+          && guideBounds.left >= 0 && guideBounds.right <= width,
+        "Study guide is hidden in the menu, unlabelled, too small, or outside the header");
+        for (const selector of [".header-guide", ".header-exams", ".page-contents", "main", ".exam-question"]) {
+          const element = doc.querySelector(selector);
+          if (element) assert(parseFloat(frame.contentWindow.getComputedStyle(element).borderTopLeftRadius) <= 4,
+            `${selector} retains oversized rounded corners`);
+        }
         const themeButton = doc.querySelector(".theme-toggle");
         const themeBounds = themeButton.getBoundingClientRect();
         assert(themeButton.checkVisibility() && themeBounds.width >= 44 && themeBounds.height >= 44
           && themeBounds.left >= 0 && themeBounds.right <= width, "Theme switch is hidden, too small, or outside the viewport");
+        const headerBounds = [...doc.querySelectorAll(".brand, .header-guide, .header-exams, .theme-toggle, .study-library-toggle, .site-menu-toggle")]
+          .filter((element) => element.checkVisibility()).map((element) => element.getBoundingClientRect());
+        headerBounds.forEach((left, index) => {
+          for (const right of headerBounds.slice(index + 1)) assert(left.right <= right.left || right.right <= left.left
+            || left.bottom <= right.top || right.bottom <= left.top, "Header controls overlap");
+        });
         if (width === 320) {
           const badge = doc.querySelector(".saved-count");
           const original = { hidden: badge.hidden, text: badge.textContent };
@@ -500,8 +585,12 @@ window.runAI200ExperienceChecks = async function () {
           const nav = doc.querySelector(".site-nav");
           assert(menu.checkVisibility() && !nav.checkVisibility(), "Mobile navigation is not collapsed initially");
           assert(menu.getBoundingClientRect().height >= 44, "Menu touch target is too small");
-          menu.click();
+          assert(menu.getAttribute("aria-label") === "Menu" && menu.querySelector(".menu-open-icon").checkVisibility(),
+            "Icon-only menu is missing its accessible name or hamburger");
+          menu.querySelector(".menu-open-icon").dispatchEvent(new frame.contentWindow.MouseEvent("click", { bubbles: true }));
           assert(menu.getAttribute("aria-expanded") === "true" && nav.checkVisibility(), "Mobile menu did not expand");
+          assert(menu.querySelector(".menu-close-icon").checkVisibility() && !menu.querySelector(".menu-open-icon").checkVisibility(),
+            "Expanded menu does not replace its hamburger with a close icon");
           checkViewport("expanded mobile menu");
           doc.dispatchEvent(new frame.contentWindow.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           assert(!nav.checkVisibility() && doc.activeElement === menu, "Escape did not close the menu and restore focus");
@@ -904,7 +993,7 @@ window.runAI200ExperienceChecks = async function () {
               [complete, style(complete).backgroundColor, "primary button"],
               [doc.querySelector(".header-exams"), style(doc.querySelector(".header-exams")).backgroundColor, "header action"],
               [highlight, style(highlight).backgroundColor, "secondary button"],
-              [doc.querySelector('.site-nav [aria-current="page"]'), style(doc.querySelector('.site-nav [aria-current="page"]')).backgroundColor, "selected navigation"],
+              [doc.querySelector('.site-header [aria-current="page"]'), style(doc.querySelector('.site-header [aria-current="page"]')).backgroundColor, "selected navigation"],
             ]) {
               contrast(style(element).color, background, label);
             }
@@ -969,11 +1058,13 @@ window.runAI200ExperienceChecks = async function () {
       highlight.click();
       assert(doc.documentElement.classList.contains("highlights-off")
         && win.getComputedStyle(mark).backgroundColor === "rgba(0, 0, 0, 0)"
-        && doc.querySelector("pre code").textContent === code, "Highlight toggle changed code or left the highlighter active");
+        && doc.querySelector("pre code").textContent === code && highlight.querySelector('svg[aria-hidden="true"]'),
+      "Highlight toggle changed code, removed its icon, or left the highlighter active");
       complete.click();
       assert(JSON.parse(win.__store.get(learningKey)).completed.includes(first.id)
         && complete.getAttribute("aria-pressed") === "true"
-        && doc.querySelector("[data-learning-status]").textContent.includes("1/36 overall"), "Completion was not saved and announced");
+        && complete.querySelector('svg[aria-hidden="true"]')
+        && doc.querySelector("[data-learning-status]").textContent.includes("1/36 overall"), "Completion was not saved and announced or lost its icon");
       snapshot = win.__store.get(learningKey);
       const newer = { ...JSON.parse(snapshot), completed: [second.id] };
       win.__store.set(learningKey, JSON.stringify(newer));
@@ -1211,6 +1302,7 @@ window.runAI200ExperienceChecks = async function () {
     learningRecovery: "visible storage failures and confirmed isolated reset",
     legacyGuide: "mapped Saved links, selected/removable bookmarks, fractional resume and dashboard preservation",
     noScriptAnswerKeys: "inert and hidden", resumeWithStaleHash: "saved cursor retained",
+    shellTabs: "Bash-default variants, preserved PowerShell, independent keyboard selection, active-shell copy, pending-copy switching, manual fallback, print and no-script access",
     clipboardFallbacks: true, storageFailures: "visible", realClipboardUsed: false,
     realSavedAttemptsUntouched: true, corruptSaves: "confirmed replacement", invalidBank: "visible failure without exposed keys" };
 };

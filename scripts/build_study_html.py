@@ -47,7 +47,7 @@ EXAMS = {
     "11-service-and-integration-scenarios.md": 18,
 }
 LANGUAGE_LABELS = {
-    "python": "Python", "powershell": "PowerShell", "json": "JSON", "sql": "SQL",
+    "python": "Python", "bash": "Bash", "powershell": "PowerShell", "json": "JSON", "sql": "SQL",
     "yaml": "YAML", "dockerfile": "Dockerfile", "text": "Plain text", "kusto": "KQL / Kusto",
 }
 EXAM_NAMES = {
@@ -57,6 +57,28 @@ EXAM_NAMES = {
     "11-service-and-integration-scenarios.md": "Integrated case practice",
 }
 GUIDE = None
+
+ICONS = {
+    "guide": '<path d="M12 5v15M3 4h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"></path>',
+    "menu": '<path d="M4 6h16M4 12h16M4 18h16"></path>',
+    "close": '<path d="m6 6 12 12M18 6 6 18"></path>',
+    "saved": '<path d="M6 3h12v18l-6-4-6 4z"></path>',
+    "exams": '<path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 16h5"></path>',
+    "home": '<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"></path>',
+    "plan": '<path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"></path>',
+    "code": '<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"></path>',
+    "labs": '<path d="M9 3h6M10 3v6L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3M7 15h10"></path>',
+    "check": '<path d="m4 12 5 5L20 6"></path>',
+    "review": '<circle cx="10" cy="10" r="6"></circle><path d="m15 15 6 6"></path>',
+}
+
+
+def action_icon(name, css=""):
+    return (
+        f'<svg class="action-icon {css}" aria-hidden="true" focusable="false" '
+        'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+        f'stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>'
+    )
 
 
 def asset_url(name):
@@ -83,7 +105,15 @@ def render_diagram(match):
     )
 
 
-def render_code_block(match):
+def code_copy_controls(label):
+    return (
+        '<span class="code-copy-status" role="status" aria-atomic="true"></span>'
+        f'<button type="button" class="code-copy" data-copy-code aria-label="Copy {label} code">'
+        '<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button>'
+    )
+
+
+def render_code_block(match, *, copy=True):
     language = match[1] or "text"
     code = unescape(match[2])
     lexer = get_lexer_by_name(language, stripnl=False, ensurenl=False)
@@ -94,15 +124,53 @@ def render_code_block(match):
         f'<div class="code-block" data-language="{escape(language, quote=True)}">'
         '<div class="code-toolbar">'
         f'<span class="code-language">{label}</span>'
-        '<span class="code-copy-status" role="status" aria-atomic="true"></span>'
-        f'<button type="button" class="code-copy" data-copy-code aria-label="Copy {label} code">'
-        '<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button>'
+        f'{code_copy_controls(label) if copy else ""}'
         '</div>'
         f'<div class="code-scroll" role="region" aria-label="{label} code sample" tabindex="0">'
         f'<div class="code-content"><div class="code-line-numbers" aria-hidden="true">{numbers}</div>'
         f'<pre><code class="language-{escape(language, quote=True)}">{formatted}</code></pre>'
         '</div></div></div>'
     )
+
+
+def render_code_samples(content):
+    blocks = list(re.finditer(
+        r'<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)</code></pre>', content,
+    ))
+    output = []
+    cursor = index = groups = 0
+    while index < len(blocks):
+        first = blocks[index]
+        second = blocks[index + 1] if index + 1 < len(blocks) else None
+        output.append(content[cursor:first.start()])
+        if (first[1] == "bash" and second is not None and second[1] == "powershell"
+                and not content[first.end():second.start()].strip()):
+            groups += 1
+            prefix = f"code-shell-{groups}"
+            tabs, panels = [], []
+            for block, label in ((first, "Bash"), (second, "PowerShell")):
+                panel_id = f"{prefix}-{block[1]}"
+                tabs.append(
+                    f'<button type="button" class="shell-tab" data-shell-tab="{block[1]}" '
+                    f'id="{panel_id}-tab" aria-controls="{panel_id}">{label}</button>'
+                )
+                panels.append(
+                    f'<div class="shell-panel" id="{panel_id}" data-shell-panel="{block[1]}">'
+                    f'{render_code_block(block, copy=False)}</div>'
+                )
+            output.append(
+                '<div class="shell-tabs" data-shell-tabs>'
+                '<div class="code-toolbar shell-toolbar" hidden>'
+                f'<div class="shell-tablist" aria-label="Shell language">{"".join(tabs)}</div>'
+                f'{code_copy_controls("Bash")}</div>{"".join(panels)}</div>'
+            )
+            cursor = second.end()
+            index += 2
+        else:
+            output.append(render_code_block(first))
+            cursor = first.end()
+            index += 1
+    return "".join(output) + content[cursor:]
 
 
 class StudyHTML(HTMLParser):
@@ -171,11 +239,7 @@ def render_content(source_name, content):
         output_format="html",
     )
     converted = renderer.convert(prepared)
-    converted = re.sub(
-        r'<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)</code></pre>',
-        render_code_block,
-        converted,
-    )
+    converted = render_code_samples(converted)
     converted = re.sub(
         r'<p>(<img\b[^>]*src="assets/diagrams/[^"]+\.svg"[^>]*>)</p>',
         render_diagram,
@@ -232,17 +296,17 @@ def render_page(source_name, label, content, position, *, output_name=None,
         ] + [{"path": "02-study-guide-full.html", "label": "Full guide (reference)", "kind": "reading"}],
     }).replace("<", "\\u003c")
     if page_kind == "home":
-        home_panel = """
+        home_panel = f"""
 <section class="home-intro">
   <span class="section-pill">LEARN / IMPLEMENT / DIAGNOSE</span>
   <p class="home-lead">Understand the services. Build the connections.<br>Then put your decisions to the test.</p>
-  <div class="hero-actions"><a class="ui-button ui-primary" href="12-exam-center.html">Open Exam Center &rarr;</a><a class="ui-button" href="02-study-guide.html">Continue to the guide</a></div>
+  <div class="hero-actions"><a class="ui-button ui-primary" href="12-exam-center.html">{action_icon("exams")}<span>Open Exam Center</span></a><a class="ui-button" href="02-study-guide.html">{action_icon("guide")}<span>Continue to the guide</span></a></div>
   <div class="center-metrics"><span><strong>27</strong> mapped objectives</span><span><strong>13</strong> hands-on labs</span><span><strong>138</strong> practice questions</span></div>
 </section>
 <div class="learning-cards">
-  <a href="01-topic-based-plan.html"><span>01 / LEARN</span><strong>A path, not a calendar</strong><small>Work by topic and evidence.</small></a>
-  <a href="03-lab-workbook.html"><span>02 / BUILD</span><strong>Make it work. Then break it.</strong><small>Low-cost labs and worked code.</small></a>
-  <a href="12-exam-center.html"><span>03 / PRACTICE</span><strong>Answers after submission</strong><small>Four interactive practice sets.</small></a>
+  <a href="01-topic-based-plan.html"><span>{action_icon("plan")}01 / LEARN</span><strong>A path, not a calendar</strong><small>Work by topic and evidence.</small></a>
+  <a href="03-lab-workbook.html"><span>{action_icon("labs")}02 / BUILD</span><strong>Make it work. Then break it.</strong><small>Low-cost labs and worked code.</small></a>
+  <a href="12-exam-center.html"><span>{action_icon("exams")}03 / PRACTICE</span><strong>Answers after submission</strong><small>Four interactive practice sets.</small></a>
 </div>"""
         body = body.replace("</h1>", f"</h1>{home_panel}", 1)
         body = body.replace("</h1>", f"</h1>{learning_panel()}", 1)
@@ -264,12 +328,19 @@ def render_page(source_name, label, content, position, *, output_name=None,
         raise ValueError(f"{source_name}: missing page title")
     title = escape(lesson["title"] if lesson else title_match[1].strip())
     nav_items = []
+    nav_icons = {
+        "README.md": "home", "01-topic-based-plan.md": "plan",
+        "08-worked-implementation-examples.md": "code", "03-lab-workbook.md": "labs",
+        "06-revision-and-readiness.md": "check", "07-reference-library.md": "guide",
+        "10-review-findings.md": "review",
+    }
     for (nav_source, nav_label), short_label in zip(SECTIONS, SHORT_LABELS, strict=True):
-        if nav_source == "12-exam-center.md" or nav_source in EXAMS:
+        if nav_source in ("02-study-guide.md", "12-exam-center.md") or nav_source in EXAMS:
             continue
         current = ' aria-current="page"' if nav_source == source_name else ""
         nav_items.append(
-            f'<li><a href="{OUTPUTS[nav_source]}" title="{escape(nav_label)}"{current}>{escape(short_label)}</a></li>'
+            f'<li><a href="{OUTPUTS[nav_source]}" title="{escape(nav_label)}"{current}>'
+            f'{action_icon(nav_icons[nav_source], "nav-icon")}<span>{escape(short_label)}</span></a></li>'
         )
     if position:
         previous_source, previous_label = SECTIONS[position - 1]
@@ -322,6 +393,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
         if is_exam else "Open a collapsed answer key before printing if you want to include it."
     )
     center_current = ' aria-current="page"' if page_kind == "center" else ' aria-current="true"' if is_exam else ""
+    guide_current = ' aria-current="page"' if source_name == "02-study-guide.md" else ""
     page_label = (
         f'<nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">{escape(label)}</span></nav>'
         if is_exam else f'<p class="eyebrow">{escape(label)}</p>'
@@ -357,13 +429,14 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">AI</span>AI-200</a>
-      <button class="site-menu-toggle" type="button" aria-controls="study-navigation" aria-expanded="false" hidden>Menu</button>
+      <a class="brand" href="index.html">AI-200</a>
+      <a class="header-guide" href="02-study-guide.html" aria-label="Study guide"{guide_current}>{action_icon("guide")}<span class="header-guide-short">Guide</span><span class="header-guide-long">Study guide</span></a>
+      <button class="site-menu-toggle" type="button" aria-label="Menu" title="Navigation menu" aria-controls="study-navigation" aria-expanded="false" hidden>{action_icon("menu", "menu-open-icon")}{action_icon("close", "menu-close-icon")}<span class="header-secondary-label">Menu</span></button>
       <nav class="site-nav" id="study-navigation" aria-label="Study sections">
         <ul>{"".join(nav_items)}</ul>
       </nav>
-      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}><span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span><span class="exam-link-arrow" aria-hidden="true">&rarr;</span></a>
-      <button class="study-library-toggle" type="button" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>Saved<span class="saved-count" hidden></span></button>
+      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams", "header-exams-icon")}<span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span></a>
+      <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span class="header-secondary-label">Saved</span><span class="saved-count" hidden></span></button>
       <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
         <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>

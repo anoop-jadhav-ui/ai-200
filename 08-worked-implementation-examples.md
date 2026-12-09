@@ -32,7 +32,11 @@ steps:
     when: ["test"]
 ```
 
-In PowerShell, from that exercise directory:
+From that exercise directory, use the commands for your shell:
+
+```bash
+az acr run --registry YOUR_REGISTRY --file ./acr-task.yaml .
+```
 
 ```powershell
 az acr run --registry YOUR_REGISTRY --file .\acr-task.yaml .

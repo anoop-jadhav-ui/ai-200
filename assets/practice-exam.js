@@ -242,8 +242,24 @@
       return `<p class="exam-storage ${storageWarning ? "exam-warning" : ""}" data-storage-message ${storageWarning ? 'role="alert"' : ""}>${escapeHTML(storageWarning || message)}</p>`;
     }
 
+    const actionPaths = {
+      new: "m9 5 10 7-10 7z",
+      resume: "m9 5 10 7-10 7z",
+      previous: "M20 12H4m6-6-6 6 6 6",
+      next: "M4 12h16m-6-6 6 6-6 6",
+      return: "M20 12H4m6-6-6 6 6 6",
+      flag: "M5 21V3h14l-3 5 3 5H5",
+      clear: "m4 13 9-9 7 7-9 9H8zM9 8l7 7M11 20h10",
+      review: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3",
+      confirm: "m4 12 5 5L20 6",
+      submit: "m4 12 5 5L20 6",
+    };
     function button(action, label, extra = "") {
-      return `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
+      const path = actionPaths[action];
+      const content = path
+        ? `<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"></path></svg><span data-action-label>${label}</span>`
+        : label;
+      return `<button type="button" data-action="${action}" ${extra}>${content}</button>`;
     }
 
     function header() {
@@ -392,7 +408,7 @@
       article.querySelector("[data-exam-progress]").value = progress.answered;
       article.querySelector("[data-flagged]").textContent = attempt.flagged.length;
       const flag = article.querySelector('[data-action="flag"]');
-      flag.textContent = attempt.flagged.includes(question.id) ? "Unflag question" : "Flag for review";
+      flag.querySelector("[data-action-label]").textContent = attempt.flagged.includes(question.id) ? "Unflag question" : "Flag for review";
       flag.setAttribute("aria-pressed", String(attempt.flagged.includes(question.id)));
       const oldNavigator = article.querySelector(".exam-question-nav");
       oldNavigator.outerHTML = questionGrid();

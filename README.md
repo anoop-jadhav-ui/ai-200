@@ -54,6 +54,8 @@ Open **index.html** for the offline study site. The always-visible **Exams / Exa
 
 Code samples use Pygments syntax highlighting in read-only editor-style panels, with language labels, line numbers, and **Copy** buttons. Copying excludes the line numbers and preserves indentation. If your browser blocks clipboard access, the sample is selected for manual copying with an explicit message. Highlighting and line numbers work offline without JavaScript; copy controls require JavaScript.
 
+Shell examples pair **Bash** for Linux/macOS/WSL with the original **PowerShell** for Windows. Bash is selected by default in each tab group; switching one example does not change others or save a shell preference. Use the arrow keys or Home/End while focused on a tab to switch languages. Copy always takes the selected shell's commands, never the tab labels or line numbers. Both labelled versions remain readable without JavaScript and are included when printing. Bash examples use `python3`, `.venv/bin/python`, `export`/`unset`, and shell-appropriate quoting; use one platform/shell consistently. Curl examples require version 7.76 or later.
+
 In the HTML versions of papers A/B/C and the integrated cases, select **Start exam**, choose your answers, and use the numbered navigator and **Flag for review** as needed. Select **Review and submit**, check unanswered/incomplete items, then confirm **Submit and show results**. Correct answers and reasoning for every question appear only after submission, with a raw score and domain breakdown. Submitted answers are locked; starting a new attempt requires confirmation.
 
 Attempts are saved in your current browser when local storage is available, so you can resume after reloading. Each paper has its own saved attempt. Storage restrictions are shown explicitly; file/private-browser settings may prevent saving. The elapsed timer includes time away and does not impose a time limit. Changing browsers or moving the files may not retain saved progress. The simulator requires JavaScript: HTML pages show a clear loading/disabled notice rather than exposing static answer keys if it cannot run. Markdown versions retain collapsible keys for separate manual study.
@@ -94,9 +96,15 @@ On phones, reading text uses a 17-pixel equivalent with 1.65 line spacing, exam 
 
 The visual layout uses a shared 4/8-pixel spacing scale, quieter light/dark surfaces, compact lesson-progress controls, and consistent cards and buttons. Phone layouts prioritize reading width rather than stacking large padded boxes; lesson lists use two columns when space permits. Larger screens retain a bounded reading measure. Keyboard focus stays visible, primary controls remain touch-friendly, and reduced-motion preferences disable decorative transitions and smooth scrolling. Storage and recovery errors still appear explicitly; removing the automatic resumed notice does not hide failures.
 
+The header always exposes **Guide** and **Exams**, including on small phones. Its bold burgundy AI-200 wordmark scales from 22 pixels on larger screens to 18 pixels on phones and 16 pixels on the narrowest phones, with a 44-pixel-tall home-link target. Menu uses a hamburger that changes to an X while open; Saved uses a bookmark icon on phones. These compact controls keep accessible names and 44-pixel touch targets. Cards use restrained 4-pixel corners, controls use 3-pixel corners, and badges use 2-pixel corners. Consistent outline icons identify navigation, lesson actions, and primary exam actions; text labels remain on less familiar actions. Flat surfaces replace decorative exam-card gradients and raised hover shadows.
+
 The learning palette uses **parchment surfaces, burgundy actions, and warm brown reading text**. Dark mode uses deep wine-brown surfaces and soft rose accents. Completion uses bronze, warnings amber, errors warm rose, and important teaching points retain yellow highlighter marks. Code syntax and all teaching diagrams share warm palettes instead of green/blue accents. Colors initially follow your system's light/dark preference. Use the **sun/moon button in the header** to switch modes; your explicit choice is saved in `localStorage` under `ai200.theme.v1` and restored before styles load on every page. It persists across reloads, cached Back/Forward navigation, and browser sessions on the same origin and updates other open tabs, without changing bookmarks, completion, or exams. Clearing the preference restores the system default. If browser storage is blocked, the switch still works for the current page and shows that the choice could not be saved. Button labels, selected navigation, code, and highlights use contrasting foreground/background pairs rather than applying the same accent everywhere; status text remains available so color is not the only signal.
 
 The checked-in HTML is already generated. Vercel builds do **not** need Python, Markdown, Pygments, or the authoring tools from this session. With Node.js installed, build the deployment bundle from this folder:
+
+```bash
+npm run build
+```
 
 ```powershell
 npm run build
@@ -105,6 +113,10 @@ npm run build
 The build recreates only `dist`, copying the root HTML pages and public `assets` directory and refreshing asset cache hashes. Do not edit `dist` by hand. Markdown sources, tests, configuration files, and unrelated root files are not included in the public output. Do not put credentials in HTML, JavaScript, or the public assets folder. `vercel.json` selects the **Other** framework preset, `npm run build`, and the `dist` output directory. Existing `.html` links and section anchors are retained; this is a multi-page site, not an SPA needing a catch-all rewrite.
 
 For a CLI deployment, run the following from the project folder and complete Vercel's sign-in/project-linking prompts:
+
+```bash
+npx vercel
+```
 
 ```powershell
 npx vercel
@@ -117,6 +129,15 @@ That creates a preview deployment; use `npx vercel --prod` when you intend to pu
 ## Editing the learning materials
 
 Markdown sources, diagram generation, and HTML validation tools are included in this repository; none depend on the original authoring session. With Python and Node.js installed, run the following from the project root, preferably in a Python virtual environment:
+
+```bash
+python3 -m pip install -r ./scripts/requirements.txt
+python3 ./scripts/build_study_html.py
+python3 ./scripts/validate_study_html.py
+npm test
+python3 -B -m unittest discover -s ./tests -p "test_*.py"
+npm run build
+```
 
 ```powershell
 python -m pip install -r .\scripts\requirements.txt

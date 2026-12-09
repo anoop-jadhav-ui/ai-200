@@ -2,7 +2,7 @@
 
 [Start page](README.md) | [Guide](02-study-guide.md) | [Objective tracker](01-topic-based-plan.md)
 
-These are exercises for you to perform, not a record of deployments already completed. Do not copy placeholders literally. Commands use **PowerShell**; Docker/Kubernetes resource paths and HTTP URLs retain their native syntax.
+These are exercises for you to perform, not a record of deployments already completed. Do not copy placeholders literally. Command examples offer **Bash** (Linux, macOS, or WSL) first, with **PowerShell** (Windows) retained in a second tab in the web app. Use one shell consistently: Bash assignments are `name=value`, PowerShell assignments are `$name = value`, and their environment variables and Python paths differ. Replace every `YOUR_...` or angle-bracket placeholder before running a command. Docker/Kubernetes resource paths and HTTP URLs retain their native syntax. HTTP examples use curl 7.76 or later for `--fail-with-body`.
 
 Each lab has an implementation task, expected evidence, a controlled failure, and cleanup. Use only synthetic documents and a study subscription/resource group. Do not expose a production service or record secrets in screenshots.
 
@@ -40,7 +40,7 @@ W5, W6's SQLite helper, W10's local spans, and W13's rotation simulator can be e
 
 ![Local request sequence: run the API and client separately, check health, follow pages, and send validated JSON.](assets/diagrams/py-local-api.svg)
 
-**Covers:** prerequisites. **Cost:** local only. **Needs:** Python 3.12 or another supported Python 3 release; PowerShell.
+**Covers:** prerequisites. **Cost:** local only. **Needs:** Python 3.12 or another supported Python 3 release; Bash or PowerShell.
 
 **Learn first:** the guide's [Python/API lessons P1-P16](02-study-guide.md#python-and-api-fluency) explain the language, HTTP, identity, pagination, async, and retry concepts in place. Its P12-P13 project provides a complete paginated API/client and bounded-retry exercise. The smaller `app.py` below is the separate health endpoint reused by the container labs.
 
@@ -71,15 +71,19 @@ if __name__ == "__main__":
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 ```
 
-3. In your exercise folder, run `python .\app.py`.
+3. In your exercise folder, run `python3 app.py` (Bash) or `python .\app.py` (PowerShell).
 4. In a second terminal, run:
+
+```bash
+curl --fail-with-body http://localhost:8080/health
+```
 
 ```powershell
 Invoke-RestMethod http://localhost:8080/health
 ```
 
-5. Stop the process with Ctrl+C. Set `$env:APP_VERSION = 'v1'`, restart, and verify the returned version changes.
-6. Request `/missing` and inspect the 404. Set `$env:PORT = 'not-a-number'` and observe the explicit startup error; remove it with `Remove-Item Env:PORT` before continuing.
+5. Stop the process with Ctrl+C. Set `export APP_VERSION='v1'` (Bash) or `$env:APP_VERSION = 'v1'` (PowerShell), restart, and verify the returned version changes.
+6. Request `/missing` and inspect the 404. Set `export PORT='not-a-number'` (Bash) or `$env:PORT = 'not-a-number'` (PowerShell) and observe the explicit startup error; remove it with `unset PORT` (Bash) or `Remove-Item Env:PORT` (PowerShell) before continuing.
 
 **Evidence:** a successful JSON response, a 404, and an explanation of the startup error. The standard-library server is a small study fixture, not a production hosting recommendation.
 
@@ -95,6 +99,13 @@ Invoke-RestMethod http://localhost:8080/health
 2. Grant your developer principal the appropriate **secret-read** permission and **App Configuration Data Reader** permission. Use a separate setup principal/role if you need to create values; do not broaden the application's read role for convenience.
 3. Create a synthetic secret `ai200-demo`, and App Configuration keys `retrieval:k=3` and `sentinel=1`, both with no label.
 4. In a Python virtual environment, install only the packages needed for this lab:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install azure-identity azure-keyvault-secrets azure-appconfiguration-provider
+export KEY_VAULT_URL='https://<your-vault>.vault.azure.net/'
+export APPCONFIG_ENDPOINT='https://<your-store>.azconfig.io'
+```
 
 ```powershell
 python -m venv .venv
@@ -136,6 +147,13 @@ CMD ["python", "app.py"]
 
 2. Ensure Docker is available and running. Build and run:
 
+```bash
+docker build -t ai200-api:v1 .
+docker run --name ai200-api-lab -d -p 127.0.0.1:8080:8080 -e APP_VERSION=v1 ai200-api:v1
+curl --fail-with-body http://localhost:8080/health
+docker logs ai200-api-lab
+```
+
 ```powershell
 docker build -t ai200-api:v1 .
 docker run --name ai200-api-lab -d -p 127.0.0.1:8080:8080 -e APP_VERSION=v1 ai200-api:v1
@@ -145,6 +163,11 @@ docker logs ai200-api-lab
 
 3. Change only `APP_VERSION` on a new run to prove configuration is not baked into the image. Stop/remove the specifically named old lab container before reusing its name.
 4. Create ACR through the portal. In the exercise folder, substitute the registry name:
+
+```bash
+az acr build --registry YOUR_REGISTRY_NAME --image ai200-api:v1 .
+az acr repository show-tags --name YOUR_REGISTRY_NAME --repository ai200-api --output table
+```
 
 ```powershell
 az acr build --registry <registry-name> --image ai200-api:v1 .
@@ -181,6 +204,23 @@ az acr repository show-tags --name <registry-name> --repository ai200-api --outp
 
 This route deliberately selects the **classic** model, not sidecars. Use the existing L1 vault and L2 registry/image. Set your existing study group/region, a globally unique app name, and names of resources created solely for this lab. A B1 plan is billable; review current pricing before running the create step.
 
+```bash
+rg='YOUR_STUDY_GROUP'
+location='YOUR_SUPPORTED_REGION'
+acr='YOUR_EXISTING_ACR'
+vault='YOUR_EXISTING_VAULT'
+web='YOUR_GLOBALLY_UNIQUE_WEBAPP'
+plan='ai200-web-plan'
+image="${acr}.azurecr.io/ai200-api:v1"
+az account show --query '{subscription:name,id:id}' --output table
+az acr show --name "$acr" --query '{id:id,permissionMode:roleAssignmentMode}' --output json
+az appservice plan create --resource-group "$rg" --name "$plan" --location "$location" --is-linux --sku B1
+az webapp create --resource-group "$rg" --plan "$plan" --name "$web" --container-image-name "$image" --sitecontainers-app false --https-only true
+principal=$(az webapp identity assign --resource-group "$rg" --name "$web" --query principalId --output tsv)
+acrId=$(az acr show --name "$acr" --query id --output tsv)
+vaultId=$(az keyvault show --name "$vault" --query id --output tsv)
+```
+
 ```powershell
 $rg = 'YOUR_STUDY_GROUP'
 $location = 'YOUR_SUPPORTED_REGION'
@@ -198,7 +238,18 @@ $acrId = az acr show --name $acr --query id --output tsv
 $vaultId = az keyvault show --name $vault --query id --output tsv
 ```
 
-Select **one** correct registry role for the mode you inspected. Set `$pullRole='AcrPull'` for legacy RBAC Registry Permissions, or `$pullRole='Container Registry Repository Reader'` for RBAC+ABAC repository mode. A registry-scoped grant is broad across repositories in this disposable lab; in a shared registry use reviewed repository conditions instead.
+Select **one** correct registry role for the mode you inspected. In Bash, set `pullRole='AcrPull'` for legacy RBAC Registry Permissions, or `pullRole='Container Registry Repository Reader'` for RBAC+ABAC repository mode; in PowerShell, use `$pullRole='AcrPull'` or `$pullRole='Container Registry Repository Reader'` respectively. A registry-scoped grant is broad across repositories in this disposable lab; in a shared registry use reviewed repository conditions instead.
+
+```bash
+az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role "$pullRole" --scope "$acrId" --output none
+az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role 'Key Vault Secrets User' --scope "$vaultId" --output none
+az webapp config set --resource-group "$rg" --name "$web" --generic-configurations '{"acrUseManagedIdentityCreds":true}' --output none
+az webapp config appsettings set --resource-group "$rg" --name "$web" --settings WEBSITES_PORT=8080 APP_VERSION=appservice-v1 "DEMO_SECRET=@Microsoft.KeyVault(SecretUri=https://${vault}.vault.azure.net/secrets/ai200-demo)" --output none
+az webapp log config --resource-group "$rg" --name "$web" --docker-container-logging filesystem --output none
+az webapp restart --resource-group "$rg" --name "$web"
+curl --fail-with-body "https://${web}.azurewebsites.net/health"
+az webapp log tail --resource-group "$rg" --name "$web"
+```
 
 ```powershell
 az role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal --role $pullRole --scope $acrId --output none
@@ -211,7 +262,7 @@ Invoke-RestMethod "https://$web.azurewebsites.net/health"
 az webapp log tail --resource-group $rg --name $web
 ```
 
-Expected JSON: `status=ok`, `version=appservice-v1`. Stop log streaming with Ctrl+C. Initial pull failures before the identity grant takes effect are not application exceptions. If the role update has propagated but pulls still fail, inspect selected identity/mode, then registry network access. The escaped JSON shown is for Windows PowerShell/native CLI argument passing; on a shell with different quoting, use a small JSON file and `--generic-configurations @YOUR_FILE` rather than guessing.
+Expected JSON: `status=ok`, `version=appservice-v1`. Stop log streaming with Ctrl+C. Initial pull failures before the identity grant takes effect are not application exceptions. If the role update has propagated but pulls still fail, inspect selected identity/mode, then registry network access. The Bash tab passes ordinary single-quoted JSON; the escaped JSON in the PowerShell tab is for Windows PowerShell/native CLI argument passing. If your PowerShell version passes native arguments differently, use a small JSON file and `--generic-configurations @YOUR_FILE` rather than guessing.
 
 L0's health fixture **does not use** `DEMO_SECRET`; a green `/health` is not proof of vault resolution. Inspect the reference's resolution status in the app's configuration diagnostics. For the controlled routing failure, set `WEBSITES_PORT=8081`, observe startup/routing failure, then restore **8080** and restart. Sidecar apps instead require their own container target-port settings; do not copy this classic-only setting into them.
 
@@ -248,7 +299,26 @@ L0's health fixture **does not use** `DEMO_SECRET`; a green `/health` is not pro
 
 ### Complete environment, HTTP revisions, and worker commands
 
-Reuse `$rg`, `$location`, `$acr`, `$acrId`, `$vault`, `$vaultId`, and the reviewed `$pullRole` from L3. Existing PostgreSQL comes from L9: create W11's `study_worker` role using your database's approved authentication setup and execute its table/grant SQL. Use Key Vault's secure portal editor to store **that restricted role's verified-TLS connection string** as `ai200-pg-worker`. No password is passed in these CLI arguments. Allow only the actual lab workload/developer network paths to PostgreSQL, Service Bus, ACR, and Key Vault; a private deployment additionally needs deliberate VNet/DNS configuration, not a blanket public-firewall exception.
+Reuse `$rg`, `$location`, `$acr`, `$acrId`, `$vault`, `$vaultId`, and the reviewed `$pullRole` from L3 in the same shell session (these `$name` references work in both shells; assignments differ). Existing PostgreSQL comes from L9: create W11's `study_worker` role using your database's approved authentication setup and execute its table/grant SQL. Use Key Vault's secure portal editor to store **that restricted role's verified-TLS connection string** as `ai200-pg-worker`. No password is passed in these CLI arguments. Allow only the actual lab workload/developer network paths to PostgreSQL, Service Bus, ACR, and Key Vault; a private deployment additionally needs deliberate VNet/DNS configuration, not a blanket public-firewall exception.
+
+```bash
+environment='ai200-environment'
+api='ai200-api'
+worker='ai200-worker'
+namespace='YOUR_EXISTING_SERVICEBUS_NAMESPACE'
+workerIdentity='ai200-worker-identity'
+az extension show --name containerapp --output table
+# If absent, install the current supported extension before continuing.
+az containerapp env create --resource-group "$rg" --name "$environment" --location "$location" --logs-destination none
+az identity create --resource-group "$rg" --name "$workerIdentity" --location "$location" --output none
+identityId=$(az identity show --resource-group "$rg" --name "$workerIdentity" --query id --output tsv)
+clientId=$(az identity show --resource-group "$rg" --name "$workerIdentity" --query clientId --output tsv)
+principal=$(az identity show --resource-group "$rg" --name "$workerIdentity" --query principalId --output tsv)
+busId=$(az servicebus namespace show --resource-group "$rg" --name "$namespace" --query id --output tsv)
+az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role "$pullRole" --scope "$acrId" --output none
+az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role 'Azure Service Bus Data Receiver' --scope "$busId" --output none
+az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role 'Key Vault Secrets User' --scope "$vaultId" --output none
+```
 
 ```powershell
 $environment = 'ai200-environment'
@@ -271,6 +341,12 @@ az role assignment create --assignee-object-id $principal --assignee-principal-t
 
 For brevity this lab selects the **same UAMI** for image pulling, scaling, and receiving. They are separate authorization paths; success in one does not prove the others. Real applications can select separate identities as in case 2.
 
+```bash
+az containerapp create --resource-group "$rg" --name "$api" --environment "$environment" --image "${acr}.azurecr.io/ai200-api:v1" --user-assigned "$identityId" --registry-server "${acr}.azurecr.io" --registry-identity "$identityId" --ingress external --target-port 8080 --revisions-mode multiple --revision-suffix v1 --env-vars APP_VERSION=aca-v1 --min-replicas 1 --max-replicas 2 --output none
+az containerapp update --resource-group "$rg" --name "$api" --revision-suffix v2 --set-env-vars APP_VERSION=aca-v2 --output none
+az containerapp revision list --resource-group "$rg" --name "$api" --query '[].{name:name,active:properties.active}' --output table
+```
+
 ```powershell
 az containerapp create --resource-group $rg --name $api --environment $environment --image "$acr.azurecr.io/ai200-api:v1" --user-assigned $identityId --registry-server "$acr.azurecr.io" --registry-identity $identityId --ingress external --target-port 8080 --revisions-mode multiple --revision-suffix v1 --env-vars APP_VERSION=aca-v1 --min-replicas 1 --max-replicas 2 --output none
 az containerapp update --resource-group $rg --name $api --revision-suffix v2 --set-env-vars APP_VERSION=aca-v2 --output none
@@ -278,6 +354,13 @@ az containerapp revision list --resource-group $rg --name $api --query '[].{name
 ```
 
 Copy the **actual** two healthy revision names into `$v1`/`$v2`. Then run:
+
+```bash
+az containerapp ingress traffic set --resource-group "$rg" --name "$api" --revision-weight "${v1}=90" "${v2}=10" --output none
+fqdn=$(az containerapp show --resource-group "$rg" --name "$api" --query properties.configuration.ingress.fqdn --output tsv)
+for ((i = 1; i <= 20; i++)); do curl --fail-with-body "https://${fqdn}/health"; printf '\n'; done
+az containerapp ingress traffic set --resource-group "$rg" --name "$api" --revision-weight "${v1}=100" --output none
+```
 
 ```powershell
 az containerapp ingress traffic set --resource-group $rg --name $api --revision-weight "$v1=90" "$v2=10" --output none
@@ -287,6 +370,15 @@ az containerapp ingress traffic set --resource-group $rg --name $api --revision-
 ```
 
 From W11's build directory, create the **worker** image and the separate app:
+
+```bash
+az acr build --registry "$acr" --image ai200-worker:v1 .
+pgSecretUri="https://${vault}.vault.azure.net/secrets/ai200-pg-worker"
+az containerapp create --resource-group "$rg" --name "$worker" --environment "$environment" --image "${acr}.azurecr.io/ai200-worker:v1" --user-assigned "$identityId" --registry-server "${acr}.azurecr.io" --registry-identity "$identityId" --revisions-mode single --min-replicas 0 --max-replicas 2 --cpu 0.25 --memory 0.5Gi --secrets "pg-conninfo=keyvaultref:${pgSecretUri},identityref:${identityId}" --env-vars "AZURE_CLIENT_ID=$clientId" "PG_CONNINFO=secretref:pg-conninfo" "SERVICEBUS_NAMESPACE=${namespace}.servicebus.windows.net" SERVICEBUS_QUEUE=ingest POOL_MAX=2 --scale-rule-name backlog --scale-rule-type azure-servicebus --scale-rule-metadata "namespace=$namespace" queueName=ingest messageCount=5 --scale-rule-identity "$identityId" --output none
+az servicebus queue show --resource-group "$rg" --namespace-name "$namespace" --name ingest --query countDetails --output json
+az containerapp logs show --resource-group "$rg" --name "$worker" --type system --tail 30
+az containerapp replica list --resource-group "$rg" --name "$worker" --output table
+```
 
 ```powershell
 az acr build --registry $acr --image ai200-worker:v1 .
@@ -367,6 +459,12 @@ spec:
 ```
 
 4. Apply the saved manifest, inspect rollout/pods/events, and use local forwarding:
+
+```bash
+kubectl apply -f ./deployment.yaml
+kubectl rollout status deployment/ai200-api -n ai200-lab
+kubectl port-forward service/ai200-api 8081:80 -n ai200-lab
+```
 
 ```powershell
 kubectl apply -f .\deployment.yaml
@@ -456,6 +554,21 @@ Run Azurite separately using its supported local installation, install requireme
 
 For Azure, set globally unique names `$functionName`, `$storage`, and `$topic`; reuse reviewed `$rg`, `$location`, `$namespace`, and `$busId`. Storage and Function regions must support the plan. These steps create resources and require setup identity role-assignment permission.
 
+```bash
+hostIdentity='ai200-function-identity'
+az storage account create --resource-group "$rg" --name "$storage" --location "$location" --sku Standard_LRS --allow-blob-public-access false --allow-shared-key-access false --output none
+az identity create --resource-group "$rg" --name "$hostIdentity" --location "$location" --output none
+hostId=$(az identity show --resource-group "$rg" --name "$hostIdentity" --query id --output tsv)
+hostClient=$(az identity show --resource-group "$rg" --name "$hostIdentity" --query clientId --output tsv)
+hostPrincipal=$(az identity show --resource-group "$rg" --name "$hostIdentity" --query principalId --output tsv)
+storageId=$(az storage account show --resource-group "$rg" --name "$storage" --query id --output tsv)
+az role assignment create --assignee-object-id "$hostPrincipal" --assignee-principal-type ServicePrincipal --role 'Storage Blob Data Owner' --scope "$storageId" --output none
+az functionapp create --resource-group "$rg" --name "$functionName" --flexconsumption-location "$location" --runtime python --runtime-version 3.12 --storage-account "$storage" --deployment-storage-auth-type UserAssignedIdentity --deployment-storage-auth-value "$hostIdentity" --output none
+az role assignment create --assignee-object-id "$hostPrincipal" --assignee-principal-type ServicePrincipal --role 'Azure Service Bus Data Sender' --scope "$busId" --output none
+az functionapp config appsettings set --resource-group "$rg" --name "$functionName" --settings "AzureWebJobsStorage__accountName=$storage" AzureWebJobsStorage__credential=managedidentity "AzureWebJobsStorage__clientId=$hostClient" "ServiceBusConnection__fullyQualifiedNamespace=${namespace}.servicebus.windows.net" ServiceBusConnection__credential=managedidentity "ServiceBusConnection__clientId=$hostClient" --output none
+az functionapp config appsettings delete --resource-group "$rg" --name "$functionName" --setting-names AzureWebJobsStorage --output none
+```
+
 ```powershell
 $hostIdentity = 'ai200-function-identity'
 az storage account create --resource-group $rg --name $storage --location $location --sku Standard_LRS --allow-blob-public-access false --allow-shared-key-access false --output none
@@ -475,12 +588,29 @@ This follows the identity-based Flex **HTTP/Event Grid** host-storage baseline; 
 
 Publish **from the directory containing function_app.py**:
 
+```bash
+func azure functionapp publish "$functionName"
+az functionapp function list --resource-group "$rg" --name "$functionName" --query '[].name' --output table
+```
+
 ```powershell
 func azure functionapp publish $functionName
 az functionapp function list --resource-group $rg --name $functionName --query '[].name' --output table
 ```
 
 Verify that `health`, `ingest`, and `observed` are indexed. Get a function-scoped key from the portal into a temporary local environment variable; do not print it or put it in a URL/history:
+
+```bash
+# Send the secret header through stdin, not a process argument.
+curl --fail-with-body --config - "https://${functionName}.azurewebsites.net/api/health" <<EOF
+header = "x-functions-key: ${LAB_FUNCTION_KEY}"
+EOF
+curl --fail-with-body --config - "https://${functionName}.azurewebsites.net/api/ingest" \
+  --request POST --header 'Content-Type: application/json' \
+  --data '{"operation_id":"cloud-1","document_id":"doc-1"}' --write-out '\nHTTP %{http_code}\n' <<EOF
+header = "x-functions-key: ${LAB_FUNCTION_KEY}"
+EOF
+```
 
 ```powershell
 Invoke-RestMethod "https://$functionName.azurewebsites.net/api/health" -Headers @{'x-functions-key'=$env:LAB_FUNCTION_KEY}
@@ -490,6 +620,13 @@ Invoke-WebRequest "https://$functionName.azurewebsites.net/api/ingest" -Method P
 Expect `ok` and **202**, then verify a message/business effect separately. Requests with no valid key must fail in Azure. A missing cloud `ServiceBusConnection__fullyQualifiedNamespace` should produce binding/configuration errors, not an unexplained successful enqueue. Restore it and republish/restart as appropriate.
 
 For the Event Grid part, use **Event Grid schema** end-to-end in this project. W8 is the separate **CloudEvents** publisher exercise, not a payload to mix into this topic:
+
+```bash
+az eventgrid topic create --resource-group "$rg" --name "$topic" --location "$location" --input-schema EventGridSchema --output none
+topicId=$(az eventgrid topic show --resource-group "$rg" --name "$topic" --query id --output tsv)
+functionId=$(az functionapp show --resource-group "$rg" --name "$functionName" --query id --output tsv)
+az eventgrid event-subscription create --name ai200-ready-only --source-resource-id "$topicId" --endpoint-type azurefunction --endpoint "${functionId}/functions/observed" --event-delivery-schema EventGridSchema --included-event-types Study.Ready --subject-begins-with /tenants/a/ --max-delivery-attempts 5 --event-ttl 60 --output none
+```
 
 ```powershell
 az eventgrid topic create --resource-group $rg --name $topic --location $location --input-schema EventGridSchema --output none
@@ -551,6 +688,19 @@ Inspect Function invocation/monitoring logs: only `Study.Ready` should arrive. N
 
 Use L7's host-storage/UAMI creation path for this **separate** app, then set `$functionName`, `$hostId`, `$hostClient`, `$hostPrincipal`, and `$storage` to **its actual values**. Set `$cosmos` to your L8 account name and `$vault` to the vault holding `ai200-pg-projector`. As an authorized setup identity, precreate `ai200/chunks`, `ai200/leases` (partition key `/id`), and the journal Blob container; the running Function does not create database schema or containers.
 
+```bash
+az storage container create --account-name "$storage" --name pending-batches --auth-mode login --public-access off --output none
+az cosmosdb sql role assignment create --resource-group "$rg" --account-name "$cosmos" --principal-id "$hostPrincipal" --scope /dbs/ai200/colls/chunks --role-definition-id 00000000-0000-0000-0000-000000000001 --output none
+az cosmosdb sql role assignment create --resource-group "$rg" --account-name "$cosmos" --principal-id "$hostPrincipal" --scope /dbs/ai200/colls/leases --role-definition-id 00000000-0000-0000-0000-000000000002 --output none
+vaultId=$(az keyvault show --name "$vault" --query id --output tsv)
+az role assignment create --assignee-object-id "$hostPrincipal" --assignee-principal-type ServicePrincipal --role 'Key Vault Secrets User' --scope "$vaultId" --output none
+functionId=$(az functionapp show --resource-group "$rg" --name "$functionName" --query id --output tsv)
+az resource update --ids "$functionId" --set "properties.keyVaultReferenceIdentity=$hostId" --output none
+cosmosEndpoint=$(az cosmosdb show --resource-group "$rg" --name "$cosmos" --query documentEndpoint --output tsv)
+az functionapp config appsettings set --resource-group "$rg" --name "$functionName" --settings "CosmosConnection__accountEndpoint=$cosmosEndpoint" CosmosConnection__credential=managedidentity "CosmosConnection__clientId=$hostClient" "COSMOS_ENDPOINT=$cosmosEndpoint" "JOURNAL_ACCOUNT_URL=https://${storage}.blob.core.windows.net" "AZURE_CLIENT_ID=$hostClient" "PG_CONNINFO=@Microsoft.KeyVault(SecretUri=https://${vault}.vault.azure.net/secrets/ai200-pg-projector)" --output none
+func azure functionapp publish "$functionName"
+```
+
 ```powershell
 az storage container create --account-name $storage --name pending-batches --auth-mode login --public-access off --output none
 az cosmosdb sql role assignment create --resource-group $rg --account-name $cosmos --principal-id $hostPrincipal --scope /dbs/ai200/colls/chunks --role-definition-id 00000000-0000-0000-0000-000000000001 --output none
@@ -584,12 +734,19 @@ Verify the Key Vault reference resolution under the selected UAMI; `AZURE_CLIENT
 
 1. Use an existing local PostgreSQL with pgvector, or a reviewed Azure Flexible Server. For a local-only disposable container, an example is:
 
+```bash
+read -r -s -p 'Choose a disposable local lab password: ' PGPASSWORD
+printf '\n'
+export PGPASSWORD
+docker run --name ai200-pg-lab -d -e POSTGRES_PASSWORD="$PGPASSWORD" -p 127.0.0.1:5433:5432 pgvector/pgvector:pg16
+```
+
 ```powershell
 $env:PGPASSWORD = Read-Host 'Choose a disposable local lab password' -MaskInput
 docker run --name ai200-pg-lab -d -e POSTGRES_PASSWORD=$env:PGPASSWORD -p 127.0.0.1:5433:5432 pgvector/pgvector:pg16
 ```
 
-This assumes PowerShell 7's `-MaskInput`; use a secure equivalent on another shell. The image tag is a convenient lab example, not an immutable production pin. Confirm container readiness from logs before connecting.
+Bash uses a silent `read`; the PowerShell tab requires PowerShell 7's `-MaskInput`. Neither echoes the password while you enter it. Remove the disposable value with `unset PGPASSWORD` (Bash) or `Remove-Item Env:PGPASSWORD` (PowerShell) when finished. The image tag is a convenient lab example, not an immutable production pin. Confirm container readiness from logs before connecting.
 
 2. Connect with a PostgreSQL client. On Azure, first allowlist `vector`; enable it in the target database. Create the chapter 2 table.
 3. Insert this synthetic dataset:
@@ -627,6 +784,11 @@ INSERT INTO ai200_chunks (tenant_id, chunk_id, content, embedding) VALUES
 
 1. For a local disposable exercise with RediSearch, use an appropriate Redis Stack image:
 
+```bash
+docker run --name ai200-redis-lab -d -p 127.0.0.1:6380:6379 redis/redis-stack-server:latest
+docker exec ai200-redis-lab redis-cli PING
+```
+
 ```powershell
 docker run --name ai200-redis-lab -d -p 127.0.0.1:6380:6379 redis/redis-stack-server:latest
 docker exec ai200-redis-lab redis-cli PING
@@ -637,6 +799,10 @@ docker exec ai200-redis-lab redis-cli PING
 2. Use `SET ai200:tenant-a:demo value EX 60`, `GET`, and `TTL`. Observe expiry. Implement cache-aside for a synthetic in-memory/local database record.
 3. Change the source record. Demonstrate stale cache output, then invalidate after commit and repeat. Reproduce W5's concurrent stale-repopulation interleaving: the sequential improvement is not proof of strict freshness.
 4. Create a tiny vector index from inside this named local container:
+
+```bash
+docker exec ai200-redis-lab redis-cli FT.CREATE ai200-idx ON HASH PREFIX 1 ai200:vec: SCHEMA tenant TAG embedding VECTOR FLAT 6 TYPE FLOAT32 DIM 3 DISTANCE_METRIC COSINE
+```
 
 ```powershell
 docker exec ai200-redis-lab redis-cli FT.CREATE ai200-idx ON HASH PREFIX 1 ai200:vec: SCHEMA tenant TAG embedding VECTOR FLAT 6 TYPE FLOAT32 DIM 3 DISTANCE_METRIC COSINE

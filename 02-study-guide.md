@@ -45,7 +45,16 @@ Use Python **3.12 or later** for this local lesson. A version that runs these ex
 
 An **interpreter** runs Python code. A **module** is an importable unit, often one `.py` file. A **package** groups modules. <mark class="study-highlight">A **virtual environment** gives a project its own interpreter entry point and installed-package directory</mark>; it does not create a virtual machine or isolate the operating system.
 
-In PowerShell, create a new, disposable exercise folder. Choose a different name if this one already exists:
+Create a new, disposable exercise folder. Choose a different name if this one already exists. Shell examples offer **Bash** (Linux, macOS, or WSL) first and **PowerShell** (Windows) alongside it; the web pages show them as tabs. Bash uses `python3` to create the environment and `.venv/bin/python` afterward. PowerShell keeps the Windows interpreter path; do not mix the two path conventions.
+
+```bash
+mkdir python-api-study &&
+cd python-api-study &&
+python3 --version &&
+python3 -m venv .venv &&
+.venv/bin/python -c "import sys; print(sys.executable)" &&
+.venv/bin/python -m pip --version
+```
 
 ```powershell
 New-Item -ItemType Directory -Path .\python-api-study
@@ -56,15 +65,15 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip --version
 ```
 
-`python -m venv .venv` asks the selected interpreter to run its `venv` module. The printed executable should end with your exercise folder's `\.venv\Scripts\python.exe`. The pip output should point inside the same environment. Using the full environment interpreter path avoids activation-policy problems and accidentally running a globally installed Python.
+`python3 -m venv .venv` (Bash) or `python -m venv .venv` (PowerShell) asks the selected interpreter to run its `venv` module. The printed executable should end with your exercise folder's `/.venv/bin/python` on Linux/macOS/WSL or `\.venv\Scripts\python.exe` on Windows. The pip output should point inside the same environment. Using the full environment interpreter path avoids activation-policy problems and accidentally running a globally installed Python. If your Linux installation reports that `venv` is unavailable, install your distribution's Python venv support before continuing.
 
-The standard library ships with Python: `json`, `os`, `asyncio`, `sqlite3`, and the HTTP modules below need **no pip installation**. Later, a command such as `.\.venv\Scripts\python.exe -m pip install azure-identity` installs an external distribution into this environment, not every Python on the machine. Distribution names and import names can differ: `azure-identity` is installed, but `azure.identity` is imported.
+The standard library ships with Python: `json`, `os`, `asyncio`, `sqlite3`, and the HTTP modules below need **no pip installation**. Later, `.venv/bin/python -m pip install azure-identity` (Bash) or `.\.venv\Scripts\python.exe -m pip install azure-identity` (PowerShell) installs an external distribution into this environment, not every Python on the machine. Distribution names and import names can differ: `azure-identity` is installed, but `azure.identity` is imported.
 
 `requirements.txt` records the external dependencies a project needs. A virtual environment you happen to have locally is not a deployment artifact or a replacement for declaring dependencies. Record tested compatible versions for a reproducible project; do not infer them from an unrelated example. `pip freeze` reports installed distributions, including transitive dependencies; it does not explain which ones your application actually needs.
 
-If `ModuleNotFoundError` occurs, check the exact interpreter, whether the distribution is installed there, and the import spelling. Do not immediately install a package named after an unknown import. Do not name your own files `json.py`, `asyncio.py`, or `azure.py`: they can hide the intended modules. Run the snippets in this chapter as scripts or in a Python interactive prompt, not as PowerShell syntax.
+If `ModuleNotFoundError` occurs, check the exact interpreter, whether the distribution is installed there, and the import spelling. Do not immediately install a package named after an unknown import. Do not name your own files `json.py`, `asyncio.py`, or `azure.py`: they can hide the intended modules. Run Python snippets in this chapter as scripts or in a Python interactive prompt, not as Bash or PowerShell syntax.
 
-If Windows does not recognize `python` but has the Python launcher, try `py -3 --version` and `py -3 -m venv .venv`; use the environment's full interpreter path afterward. If neither command exists, install a supported Python interpreter before this lesson. To run a short snippet, save it in the exercise folder as `practice.py` and use `.\.venv\Scripts\python.exe .\practice.py`; replace only that disposable file when moving to the next independent example.
+If Windows does not recognize `python` but has the Python launcher, try `py -3 --version` and `py -3 -m venv .venv`; use the environment's full interpreter path afterward. If neither command exists, install a supported Python interpreter before this lesson. To run a short snippet, save it in the exercise folder as `practice.py` and use `.venv/bin/python practice.py` (Bash) or `.\.venv\Scripts\python.exe .\practice.py` (PowerShell); replace only that disposable file when moving to the next independent example.
 
 #### P2. Values, dictionaries, lists, and loops
 
@@ -178,7 +187,7 @@ if not 1 <= top_k <= 100:
 
 This is a **configuration fragment** to use after setting the named variables, not a command that contacts a service. Missing `SERVICE_ENDPOINT` raises `KeyError` with the setting name; a blank value raises an explicit `ValueError`. A missing `TOP_K` uses an intentional optional default; `"many"` fails conversion, and `"0"` fails the range check. `bool("false")` is `True` because the string is nonempty: validate an allowed set such as `"true"`/`"false"` before converting a Boolean setting.
 
-For the complete local project we use the more specific `STUDY_API_ENDPOINT`, so it does not replace an existing application's `SERVICE_ENDPOINT`. In PowerShell, `$env:NAME = 'value'` changes the current process environment and what new child processes inherit. Another terminal has its own environment. Changing a setting does not automatically update an already constructed SDK client or a previously copied Python variable.
+For the complete local project we use the more specific `STUDY_API_ENDPOINT`, so it does not replace an existing application's `SERVICE_ENDPOINT`. In Bash, use `export NAME='value'`; in PowerShell, use `$env:NAME = 'value'`. Both change the current process environment and what new child processes inherit. Another terminal has its own environment. Changing a setting does not automatically update an already constructed SDK client or a previously copied Python variable.
 
 An endpoint is not a secret, but it can still be environment-specific. Passwords, keys, connection strings, and tokens are sensitive: keep them outside source, images, notebooks, screenshots, logs, and command history. Managed identity/token credentials are preferable where the service supports them. A `.env` file is not automatically loaded by Python and is not a secret vault.
 
@@ -599,11 +608,20 @@ The top-level handlers print only a diagnostic category/status and the synthetic
 
 **Run the server in terminal 1**, from the exercise folder:
 
+```bash
+.venv/bin/python foundation_api.py
+```
+
 ```powershell
 .\.venv\Scripts\python.exe .\foundation_api.py
 ```
 
 Leave it running. **In terminal 2**, in the same folder:
+
+```bash
+export STUDY_API_ENDPOINT='http://127.0.0.1:8765'
+.venv/bin/python foundation_client.py
+```
 
 ```powershell
 $env:STUDY_API_ENDPOINT = 'http://127.0.0.1:8765'
@@ -622,15 +640,28 @@ These are printed Python values, not the literal JSON wire representation. The s
 
 Try a request without Python as a comparison:
 
+```bash
+curl --fail-with-body 'http://127.0.0.1:8765/health'
+curl --fail-with-body --request POST 'http://127.0.0.1:8765/echo' \
+  --header 'Content-Type: application/json' --data '{"text":"study"}'
+```
+
 ```powershell
 Invoke-RestMethod -Uri 'http://127.0.0.1:8765/health'
 $body = @{ text = 'study' } | ConvertTo-Json -Compress
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8765/echo' -ContentType 'application/json' -Body $body
 ```
 
-`Invoke-RestMethod` parses JSON into PowerShell objects; the display format differs from Python. The underlying contract is the same. If port 8765 is already occupied, set `$env:STUDY_API_PORT = '8766'` **in terminal 1 before starting the server**, and use port 8766 in terminal 2's endpoint. Do not kill another application's listener.
+`curl` prints the JSON response body; `--fail-with-body` also returns a nonzero exit code for HTTP errors (requires curl 7.76 or later). `Invoke-RestMethod` parses JSON into PowerShell objects; the display format differs from Python. The underlying contract is the same. If port 8765 is already occupied, set `export STUDY_API_PORT='8766'` (Bash) or `$env:STUDY_API_PORT = '8766'` (PowerShell) **in terminal 1 before starting the server**, and use port 8766 in terminal 2's endpoint. Do not kill another application's listener.
 
-**Controlled failures:** these PowerShell commands invoke the helper without changing either source file. Each intentionally exits with an exception traceback; the last line identifies the expected failure:
+**Controlled failures:** these shell commands invoke the helper without changing either source file. Run each line separately: each intentionally exits with an exception traceback; the last line identifies the expected failure.
+
+```bash
+.venv/bin/python -c "from foundation_client import endpoint_from_environment, request_json; request_json(endpoint_from_environment(), '/missing')"
+.venv/bin/python -c "from foundation_client import endpoint_from_environment, request_json; request_json(endpoint_from_environment(), '/echo', payload={'text': 123})"
+.venv/bin/python -c "from foundation_client import endpoint_from_environment, request_json; request_json(endpoint_from_environment(), '/bad-json')"
+.venv/bin/python -c "from foundation_client import endpoint_from_environment, request_json; request_json(endpoint_from_environment(), '/unavailable')"
+```
 
 ```powershell
 .\.venv\Scripts\python.exe -c "from foundation_client import endpoint_from_environment, request_json; request_json(endpoint_from_environment(), '/missing')"
@@ -639,7 +670,7 @@ Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8765/echo' -ContentType 'a
 .\.venv\Scripts\python.exe -c "from foundation_client import endpoint_from_environment, request_json; request_json(endpoint_from_environment(), '/unavailable')"
 ```
 
-In order, expect HTTP 404, HTTP 400, `JSONDecodeError` despite HTTP 200, and HTTP 503. Run these only against the synthetic local server, not with real credentials/payloads. Stop that server with Ctrl+C, then rerun `foundation_client.py` to see a transport failure rather than an HTTP response. Finally, run `Remove-Item Env:STUDY_API_ENDPOINT` in terminal 2 and rerun the client: it names the missing required setting and exits unsuccessfully. Restore the endpoint before P13.
+In order, expect HTTP 404, HTTP 400, `JSONDecodeError` despite HTTP 200, and HTTP 503. Run these only against the synthetic local server, not with real credentials/payloads. Stop that server with Ctrl+C, then rerun `foundation_client.py` to see a transport failure rather than an HTTP response. Finally, run `unset STUDY_API_ENDPOINT` (Bash) or `Remove-Item Env:STUDY_API_ENDPOINT` (PowerShell) in terminal 2 and rerun the client: it names the missing required setting and exits unsuccessfully. Restore the endpoint before P13.
 
 **Cleanup:** stop only the server you started. Remove the `STUDY_API_ENDPOINT`/`STUDY_API_PORT` variables only in the terminals where you created them. Keep or remove your specifically named exercise files as appropriate; no Azure resources were created.
 
@@ -701,7 +732,7 @@ if __name__ == "__main__":
     print(get_json_with_retry(endpoint_from_environment(), "/throttle-once"))
 ```
 
-Run `.\.venv\Scripts\python.exe .\safe_get.py` from terminal 2 while the P12 server is running. On the first `/throttle-once` request **since that server started**, expect one visible 429 retry warning and then `{'status': 'recovered'}`. Later calls succeed immediately. Restarting this disposable server resets that demonstration flag.
+Run `.venv/bin/python safe_get.py` (Bash) or `.\.venv\Scripts\python.exe .\safe_get.py` (PowerShell) from terminal 2 while the P12 server is running. On the first `/throttle-once` request **since that server started**, expect one visible 429 retry warning and then `{'status': 'recovered'}`. Later calls succeed immediately. Restarting this disposable server resets that demonstration flag.
 
 The wrapper makes **at most three GET attempts**, closes HTTP error responses, delays only for the selected statuses, and does not retry 400/401/403/404 or JSON/schema errors. Its five-second maximum accepted delay is a deliberate study budget, not an Azure limit. Malformed retry guidance fails explicitly. It conservatively lets transport errors propagate rather than blindly treating DNS/certificate problems as transient. Production SDKs may already retry; avoid multiplying retries at multiple layers and use the particular service's policy, deadlines, and diagnostics.
 
@@ -932,6 +963,15 @@ Image-pull permission belongs to the identity used for pulling images, which is 
 **Client -> DNS -> network/TLS -> ingress -> service/routing -> ready endpoint -> container port -> process -> dependency.**
 
 Read-only Kubernetes commands worth recognizing:
+
+```bash
+kubectl get deployments,pods,services -n ai200-lab
+kubectl describe pod YOUR_POD_NAME -n ai200-lab
+kubectl logs YOUR_POD_NAME -n ai200-lab
+kubectl logs YOUR_POD_NAME -n ai200-lab --previous
+kubectl get events -n ai200-lab --sort-by=.metadata.creationTimestamp
+kubectl get endpointslices -n ai200-lab
+```
 
 ```powershell
 kubectl get deployments,pods,services -n ai200-lab

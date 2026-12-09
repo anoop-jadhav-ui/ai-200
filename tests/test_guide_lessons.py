@@ -8,6 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from guide_lessons import split_guide
+from build_study_html import render_content
 
 
 class CodeAndHighlights(HTMLParser):
@@ -84,6 +85,53 @@ class GuideLessonsTests(unittest.TestCase):
                     self.assertIn(f'id="{section}"', page)
                     self.assertEqual(self.plan["sections"][section], lesson["path"])
         self.assertEqual(snippets, original.code)
+
+
+class ShellExamplesTests(unittest.TestCase):
+    def test_adjacent_shell_variants_preserve_code_and_have_independent_ids(self):
+        source = (
+            "```bash\nprintf 'one\\n'\n```\n\n```powershell\nWrite-Output 'one'\n```\n\n"
+            "A different task.\n\n"
+            "```bash\nprintf 'two\\n'\n```\n\n```powershell\nWrite-Output 'two'\n```\n"
+        )
+        html, _ = render_content("README.md", source)
+        parsed = CodeAndHighlights()
+        parsed.feed(html)
+        self.assertEqual(parsed.code, [
+            "printf 'one\\n'\n", "Write-Output 'one'\n",
+            "printf 'two\\n'\n", "Write-Output 'two'\n",
+        ])
+        self.assertEqual(html.count("data-shell-tabs"), 2)
+        controls = re.findall(r'aria-controls="([^"]+)"', html)
+        self.assertEqual(len(set(controls)), 4)
+        for target in controls:
+            self.assertIn(f'id="{target}"', html)
+        self.assertEqual(html.count("data-copy-code"), 2)
+
+    def test_unrelated_or_single_shell_examples_are_not_grouped(self):
+        for separator in ("Explanation between samples.", "```python\nprint('other task')\n```"):
+            with self.subTest(separator=separator):
+                html, _ = render_content(
+                    "README.md",
+                    f"```bash\nprintf 'hello'\n```\n\n{separator}\n\n```powershell\nGet-Date\n```\n",
+                )
+                self.assertNotIn("data-shell-tabs", html)
+
+    def test_every_powershell_example_keeps_an_adjacent_bash_alternative(self):
+        examples = 0
+        for path in ROOT.glob("*.md"):
+            source = path.read_text(encoding="utf-8")
+            blocks = list(re.finditer(r"```([^\n]*)\n(.*?)```", source, re.S))
+            for index, block in enumerate(blocks):
+                if block[1].strip() != "powershell":
+                    continue
+                with self.subTest(source=path.name, example=index):
+                    self.assertGreater(index, 0)
+                    self.assertEqual(blocks[index - 1][1].strip(), "bash")
+                    self.assertFalse(source[blocks[index - 1].end():block.start()].strip())
+                    self.assertTrue(blocks[index - 1][2].strip())
+                examples += 1
+        self.assertGreater(examples, 0)
 
 
 if __name__ == "__main__":

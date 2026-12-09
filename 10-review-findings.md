@@ -179,6 +179,20 @@ The header's sun/moon switch saves an explicit light/dark preference separately 
 
 Review reproduced and fixed an outdated theme after restoring a cached page through Back/Forward navigation: the theme now reloads the preference on persisted `pageshow`, like the reading and learning controls. A focused regression checks that case. Small-phone checks also require a single header row at 320 pixels with a three-digit Saved count while retaining 44-pixel theme controls.
 
+## Navigation and interface polish
+
+Study guide is now a dedicated header link on every page, rather than a destination hidden inside the small-screen menu. Phones display Guide and Exams alongside compact theme, Saved, and hamburger controls. The menu icon becomes an X when expanded; its accessible name, expanded state, Escape handling, and keyboard focus remain intact. The direct guide link replaces the duplicate menu entry and retains the current-guide state.
+
+Shared 4/3/2-pixel card, control, and badge radii replace inconsistent large rounding. Consistent outline icons cover header/navigation actions, home learning paths, lesson completion/highlights, and primary exam actions without adding icons to question numbers or every paragraph. Dynamic label changes preserve their icons and readable names. Exam surfaces are flat instead of decorative gradients and raised hover shadows; actual circular score charts remain circular.
+
+Browser regressions require an always-visible, labelled Guide link, functional hamburger/X states, sharp corners, persistent action icons, and a single header row at 320 pixels even with a three-digit Saved count. Existing reflow, enlarged-text, saved-state, and exam behavior checks remain in place.
+
+## Bash and PowerShell alternatives
+
+All PowerShell code examples retain their original commands and now have adjacent, explicitly authored Bash equivalents. Generated pages group the two versions into Bash-default tabs, including the individual lessons, full reference, labs, worked examples, and site-authoring commands. The alternatives account for Python interpreter paths, environment variables, native CLI quoting, command substitution, HTTP requests, and masked local password entry rather than relabelling Windows commands as Bash.
+
+Tab groups support keyboard navigation and copy only the active language, with visible clipboard recovery. Both versions remain labelled and readable without JavaScript and when printing. Selecting a shell does not change saved learning, reading, theme, or exam data. Bash examples target Linux/macOS/WSL, not a Windows Python environment inside Git Bash. These remain learner-run recipes; adding tabs does not execute cloud commands or prove a live Azure deployment.
+
 ## Remaining limits and how to address them
 
 **Your implementation evidence is still required.** Worked Azure examples depend on real service configuration, current SDK versions, identity/network access, and supported capabilities. No Azure service was provisioned or exercised by creating these materials. Local examples do not establish that managed identity, managed scaling, Azure networking, or cloud telemetry works in your subscription.

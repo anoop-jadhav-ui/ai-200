@@ -39,6 +39,7 @@ class InspectPage(HTMLParser):
         self.exam_count = None
         self.code_languages = []
         self.copy_buttons = 0
+        self.shell_groups = 0
         self.line_gutters = []
         self.gutter_depth = 0
         self.line_number = None
@@ -79,6 +80,8 @@ class InspectPage(HTMLParser):
             self.exam_templates += int("data-exam-source" in attrs)
         if tag == "div" and attrs.get("class") == "code-block":
             self.code_languages.append(attrs.get("data-language"))
+        if tag == "div" and "data-shell-tabs" in attrs:
+            self.shell_groups += 1
         if tag == "button" and "data-copy-code" in attrs:
             self.copy_buttons += 1
         if tag == "div" and attrs.get("class") == "code-line-numbers":
@@ -164,7 +167,7 @@ def main():
                "paper_questions": 0, "case_questions": 0, "collapsed_answer_keys": 0,
                "top_navigation_pages": 0, "contents_sidebars": 0, "interactive_exams": 0,
                "editor_style_code_blocks": 0, "inert_exam_banks": 0, "architecture_diagrams": 0,
-               "collapsed_teaching_sections": 0}
+               "collapsed_teaching_sections": 0, "shell_tab_groups": 0}
     for source_name, output_name in MANIFEST["outputs"].items():
         source_bytes = (ROOT / source_name).read_bytes()
         if sha256(source_bytes).hexdigest() != MANIFEST["source_hashes"][source_name]:
@@ -182,7 +185,13 @@ def main():
             errors.append(f"{output_name}: invalid page/navigation structure")
         if page.top_navigation != 1 or page.contents_sidebars != 1:
             errors.append(f"{output_name}: missing top navigation or collapsible contents sidebar")
-        source_snippets = re.findall(r"```([^\n]*)\n(.*?)```", source, re.S)
+        snippet_matches = list(re.finditer(r"```([^\n]*)\n(.*?)```", source, re.S))
+        source_snippets = [(match[1], match[2]) for match in snippet_matches]
+        shell_pairs = sum(
+            first[1].strip() == "bash" and second[1].strip() == "powershell"
+            and not source[first.end():second.start()].strip()
+            for first, second in zip(snippet_matches, snippet_matches[1:])
+        )
         source_blocks = [code for _, code in source_snippets]
         actual_blocks = ["".join(block) for block in page.code_blocks]
         if [block.rstrip("\n") for block in source_blocks] != [
@@ -191,7 +200,9 @@ def main():
             errors.append(f"{output_name}: code content changed")
         if page.code_languages != [language.strip() or "text" for language, _ in source_snippets]:
             errors.append(f"{output_name}: missing code panel or incorrect language label")
-        if page.copy_buttons != len(source_blocks):
+        if page.shell_groups != shell_pairs:
+            errors.append(f"{output_name}: missing paired Bash/PowerShell tabs")
+        if page.copy_buttons != len(source_blocks) - shell_pairs:
             errors.append(f"{output_name}: missing code copy controls")
         expected_gutters = [
             [str(number) for number in range(1, max(1, len(code.splitlines())) + 1)]
@@ -255,6 +266,7 @@ def main():
         summary["contents_sidebars"] += page.contents_sidebars
         summary["interactive_exams"] += int(page.exam_count is not None)
         summary["editor_style_code_blocks"] += len(page.code_languages)
+        summary["shell_tab_groups"] += page.shell_groups
         summary["inert_exam_banks"] += page.exam_templates
     summary["lesson_pages"] = 0
     for output_name in MANIFEST.get("extra_outputs", []):
@@ -267,8 +279,9 @@ def main():
             errors.append(f"{output_name}: invalid lesson/page structure")
         if page.top_navigation != 1 or page.contents_sidebars != 1:
             errors.append(f"{output_name}: missing navigation")
-        if page.copy_buttons != len(page.code_blocks):
+        if page.copy_buttons != len(page.code_blocks) - page.shell_groups:
             errors.append(f"{output_name}: missing lesson copy controls")
+        summary["shell_tab_groups"] += page.shell_groups
         summary["pages"] += 1
         summary["lesson_pages"] += int(output_name.startswith("guide-"))
         summary["top_navigation_pages"] += page.top_navigation

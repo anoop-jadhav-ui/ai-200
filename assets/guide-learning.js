@@ -92,6 +92,17 @@
   let corrupt = false;
   const complete = document.querySelector("[data-complete-lesson]");
   const highlight = document.querySelector("[data-highlight-toggle]");
+  function decorateControl(control, path) {
+    if (!control) return;
+    const label = document.createElement("span");
+    label.dataset.learningLabel = "";
+    label.textContent = control.textContent;
+    control.innerHTML = `<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"></path></svg>`;
+    control.append(label);
+  }
+  decorateControl(complete, "M4 12l5 5L20 6");
+  decorateControl(highlight, "m9 11 8-8 4 4-8 8m-4-4 4 4-3 3H6v-4zM3 21h9");
+  for (const panel of panels) decorateControl(panel.querySelector("[data-continue-learning]"), "M4 12h16m-6-6 6 6-6 6");
   if (complete) complete.hidden = false;
   if (highlight) highlight.hidden = false;
 
@@ -110,7 +121,7 @@
       if (link) {
         const next = continuation(state, config.lessons);
         link.href = next.path;
-        link.textContent = `${state.completed.length === config.lessons.length ? "Review" : state.lastLesson ? "Continue" : "Start"}: ${next.title}`;
+        link.querySelector("[data-learning-label]").textContent = `${state.completed.length === config.lessons.length ? "Review" : state.lastLesson ? "Continue" : "Start"}: ${next.title}`;
       }
       panel.querySelector(".learning-issue").textContent = issue;
       panel.querySelector(".learning-issue").hidden = !issue;
@@ -136,12 +147,12 @@
       const count = group.filter((lesson) => state.completed.includes(lesson.id)).length;
       document.querySelector("[data-learning-status]").textContent = issue ? "Saved completion is unavailable. Recover storage before changing it."
         : `${done ? "Marked complete" : "Not marked complete"}. ${state.completed.length}/${config.lessons.length} overall; ${count}/${group.length} chapter.`;
-      complete.textContent = done ? "Mark incomplete" : "Mark complete";
+      complete.querySelector("[data-learning-label]").textContent = done ? "Mark incomplete" : "Mark complete";
       complete.setAttribute("aria-pressed", String(done));
       complete.disabled = Boolean(issue);
     }
     if (highlight) {
-      highlight.textContent = state.highlights ? "Highlights on" : "Highlights off";
+      highlight.querySelector("[data-learning-label]").textContent = state.highlights ? "Highlights on" : "Highlights off";
       highlight.setAttribute("aria-pressed", String(state.highlights));
       highlight.disabled = Boolean(issue);
     }
