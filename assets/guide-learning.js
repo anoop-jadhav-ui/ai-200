@@ -152,7 +152,6 @@
       complete.disabled = Boolean(issue);
     }
     if (highlight) {
-      highlight.querySelector("[data-learning-label]").textContent = state.highlights ? "Highlights on" : "Highlights off";
       highlight.setAttribute("aria-pressed", String(state.highlights));
       highlight.disabled = Boolean(issue);
     }

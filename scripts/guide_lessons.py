@@ -65,7 +65,7 @@ def lesson_body(lesson):
         title + closing +
         '<section class="lesson-status" data-lesson-controls aria-label="Lesson tools and progress">'
         '<p data-learning-status role="status">Enable JavaScript to save completion.</p>'
-        '<button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true">Highlights on</button>'
+        '<button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true">Highlights</button>'
         '</section>' + content +
         '<section class="lesson-finish" aria-label="Complete this lesson">'
         '<h2>Ready to move on?</h2>'

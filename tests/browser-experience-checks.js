@@ -697,9 +697,45 @@ window.runAI200ExperienceChecks = async function () {
       let saved = JSON.parse(win.__store.get(readingKey));
       assert(saved.bookmarks.length === 1 && saved.bookmarks[0].section === target.id, "Section bookmark was not saved");
       assert(button.getAttribute("aria-pressed") === "true", "Bookmark state is not announced");
+      const notice = doc.querySelector(".study-notice");
+      const countdown = notice.querySelector(".notice-countdown");
+      const firstCountdown = countdown.getAnimations()[0];
+      const banner = notice.getBoundingClientRect();
+      assert(!notice.hidden && notice.getAttribute("role") === "status"
+        && countdown.getAttribute("aria-hidden") === "true"
+        && firstCountdown.effect.getTiming().duration === 3000,
+      "Reading notification lacks its three-second decorative countdown");
+      assert(banner.left === 0 && banner.right === doc.documentElement.clientWidth
+        && win.getComputedStyle(notice).borderRadius === "0px"
+        && win.getComputedStyle(notice).boxShadow === "none",
+      "Reading notification still looks like a floating card");
+      notice.dispatchEvent(new win.Event("pointerenter"));
+      assert(firstCountdown.playState === "paused", "Hover does not pause notification dismissal");
+      firstCountdown.currentTime = 1500;
+      assert(Math.abs(countdown.getBoundingClientRect().width / banner.width - .5) < .02,
+        "Notification countdown does not visually show its remaining time");
+      notice.dispatchEvent(new win.Event("pointerleave"));
+      assert(firstCountdown.playState === "running", "Leaving the notification does not resume its countdown");
+      notice.querySelector("button").focus();
+      notice.dispatchEvent(new win.FocusEvent("focusin"));
+      assert(firstCountdown.playState === "paused", "Keyboard focus does not pause notification dismissal");
+      notice.querySelector("button").blur();
+      notice.dispatchEvent(new win.FocusEvent("focusout"));
+      assert(firstCountdown.playState === "running", "Moving focus away does not resume the notification");
       button.click();
       assert(JSON.parse(win.__store.get(readingKey)).bookmarks.length === 0, "Bookmark did not toggle off");
+      const replacementCountdown = countdown.getAnimations()[0];
+      assert(firstCountdown.playState === "idle" && replacementCountdown !== firstCountdown
+        && replacementCountdown.currentTime === 0, "A new notification does not restart its countdown");
+      replacementCountdown.pause();
+      replacementCountdown.currentTime = 2999;
+      assert(!notice.hidden, "Notification disappeared before its countdown ended");
+      replacementCountdown.finish();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      assert(notice.hidden, "Notification did not hide when its countdown ended");
       button.click();
+      notice.querySelector("button").click();
+      assert(notice.hidden && countdown.getAnimations().length === 0, "Dismissing a notification left its countdown running");
       saved = JSON.parse(win.__store.get(readingKey));
       saved.bookmarks.push({
         page: "03-lab-workbook.html", section: "l0-build-the-developer-foundation",
@@ -994,6 +1030,9 @@ window.runAI200ExperienceChecks = async function () {
         const button = doc.querySelector(".section-bookmark");
         if (!button.disabled) button.click();
         assert(doc.querySelector('.study-notice[role="alert"]').checkVisibility(), "Reading storage failure was hidden");
+        assert(doc.querySelector(".notice-countdown").hidden
+          && doc.querySelector(".notice-countdown").getAnimations().length === 0,
+        "An actionable storage error must not have an auto-dismiss countdown");
         assert(button.disabled, "Unsavable bookmarks still appear interactive");
         doc.querySelector(".study-library-toggle").click();
         assert(doc.querySelector(".saved-issue").checkVisibility(), "Saved dialog omits the storage failure");
@@ -1050,6 +1089,8 @@ window.runAI200ExperienceChecks = async function () {
       const highlight = doc.querySelector("[data-highlight-toggle]");
       const code = doc.querySelector("pre code").textContent;
       const mark = doc.querySelector("mark.study-highlight");
+      assert(highlight.textContent === "Highlights" && highlight.getAttribute("aria-pressed") === "true",
+        "Highlight toggle must have a stable label and expose its enabled state");
       assert(mark && win.getComputedStyle(mark).backgroundColor !== "rgba(0, 0, 0, 0)", "Curated key point is not highlighted");
       for (const sheet of doc.styleSheets) {
         for (const rule of sheet.cssRules) {
@@ -1138,6 +1179,7 @@ window.runAI200ExperienceChecks = async function () {
       assert(JSON.parse(win.__store.get(learningKey)).completed.length === 0, "Reading automatically completed a lesson");
       highlight.click();
       assert(doc.documentElement.classList.contains("highlights-off")
+        && highlight.textContent === "Highlights" && highlight.getAttribute("aria-pressed") === "false"
         && win.getComputedStyle(mark).backgroundColor === "rgba(0, 0, 0, 0)"
         && doc.querySelector("pre code").textContent === code && highlight.querySelector('svg[aria-hidden="true"]'),
       "Highlight toggle changed code, removed its icon, or left the highlighter active");
@@ -1160,6 +1202,8 @@ window.runAI200ExperienceChecks = async function () {
     try {
       const doc = reloaded.contentDocument;
       assert(doc.documentElement.classList.contains("highlights-off")
+        && doc.querySelector("[data-highlight-toggle]").textContent === "Highlights"
+        && doc.querySelector("[data-highlight-toggle]").getAttribute("aria-pressed") === "false"
         && doc.querySelector("[data-complete-lesson]").getAttribute("aria-pressed") === "true",
       "Reload lost completion or the highlighting preference");
       doc.querySelector("[data-complete-lesson]").click();

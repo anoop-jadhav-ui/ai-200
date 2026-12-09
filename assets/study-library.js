@@ -143,17 +143,41 @@
   notice.className = "study-notice";
   notice.hidden = true;
   notice.setAttribute("role", "status");
-  notice.innerHTML = `<span></span><button type="button" class="icon-button" aria-label="Dismiss reading notice" title="Dismiss reading notice">${closeIcon}</button>`;
+  notice.innerHTML = `<span class="notice-message"></span><button type="button" class="icon-button" aria-label="Dismiss reading notice" title="Dismiss reading notice">${closeIcon}</button><span class="notice-countdown" aria-hidden="true" hidden></span>`;
   document.body.append(notice);
-  notice.querySelector("button").addEventListener("click", () => { notice.hidden = true; });
-  let noticeTimer;
+  const noticeProgress = notice.querySelector(".notice-countdown");
+  let noticeCountdown;
+  function dismissNotice() {
+    if (noticeCountdown) {
+      noticeCountdown.onfinish = null;
+      noticeCountdown.cancel();
+      noticeCountdown = null;
+    }
+    notice.hidden = true;
+  }
+  function resumeNotice() {
+    if (!notice.matches(":hover, :focus-within")) noticeCountdown?.play();
+  }
+  notice.querySelector("button").addEventListener("click", dismissNotice);
+  notice.addEventListener("pointerenter", () => noticeCountdown?.pause());
+  notice.addEventListener("pointerleave", resumeNotice);
+  notice.addEventListener("focusin", () => noticeCountdown?.pause());
+  notice.addEventListener("focusout", resumeNotice);
   function announce(message, error = false) {
-    clearTimeout(noticeTimer);
+    dismissNotice();
     notice.setAttribute("role", error ? "alert" : "status");
     notice.dataset.state = error ? "error" : "success";
-    notice.querySelector("span").textContent = message;
+    notice.querySelector(".notice-message").textContent = message;
+    noticeProgress.hidden = error;
     notice.hidden = false;
-    if (!error) noticeTimer = setTimeout(() => { notice.hidden = true; }, 5000);
+    if (!error) {
+      noticeCountdown = noticeProgress.animate(
+        [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
+        { duration: 3000, fill: "forwards", easing: matchMedia("(prefers-reduced-motion: reduce)").matches ? "steps(3, end)" : "linear" }
+      );
+      noticeCountdown.onfinish = dismissNotice;
+      if (notice.matches(":hover, :focus-within")) noticeCountdown.pause();
+    }
   }
 
   let config;
