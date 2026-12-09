@@ -1,0 +1,357 @@
+from hashlib import sha256
+from html import escape, unescape
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlsplit, urlunsplit
+from xml.etree import ElementTree
+
+import markdown
+import pygments
+from pygments import highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import get_lexer_by_name
+from study_visuals import write_diagrams
+
+ROOT = Path(__file__).resolve().parents[1]
+ARTIFACTS = ROOT / ".build"
+SECTIONS = [
+    ("README.md", "Overview"),
+    ("01-topic-based-plan.md", "Topic-based plan"),
+    ("02-study-guide.md", "Study guide"),
+    ("08-worked-implementation-examples.md", "Worked examples"),
+    ("03-lab-workbook.md", "Lab workbook"),
+    ("12-exam-center.md", "Exam Center"),
+    ("04-practice-exam-a.md", "Paper A: foundations"),
+    ("05-practice-exam-b.md", "Paper B: scenarios"),
+    ("09-practice-exam-c.md", "Paper C: challenge"),
+    ("11-service-and-integration-scenarios.md", "Integrated case studies"),
+    ("06-revision-and-readiness.md", "Revision and readiness"),
+    ("07-reference-library.md", "Reference library"),
+    ("10-review-findings.md", "Coverage review"),
+]
+OUTPUTS = {
+    source: "index.html" if source == "README.md" else Path(source).with_suffix(".html").name
+    for source, _ in SECTIONS
+}
+SHORT_LABELS = [
+    "Overview", "Plan", "Guide", "Examples", "Labs", "Exams", "Paper A",
+    "Paper B", "Paper C", "Cases", "Readiness", "References", "Review",
+]
+EXAMS = {
+    "04-practice-exam-a.md": 40,
+    "05-practice-exam-b.md": 40,
+    "09-practice-exam-c.md": 40,
+    "11-service-and-integration-scenarios.md": 18,
+}
+LANGUAGE_LABELS = {
+    "python": "Python", "powershell": "PowerShell", "json": "JSON", "sql": "SQL",
+    "yaml": "YAML", "dockerfile": "Dockerfile", "text": "Plain text", "kusto": "KQL / Kusto",
+}
+EXAM_NAMES = {
+    "04-practice-exam-a.md": "Paper A / Foundations",
+    "05-practice-exam-b.md": "Paper B / Scenarios",
+    "09-practice-exam-c.md": "Paper C / Challenge",
+    "11-service-and-integration-scenarios.md": "Integrated case practice",
+}
+
+
+def asset_url(name):
+    digest = sha256((ROOT / name).read_bytes()).hexdigest()[:12]
+    return f"{name}?v={digest}"
+
+
+def render_diagram(match):
+    image = match[1]
+    caption = re.search(r'alt="([^"]*)"', image)
+    if caption is None:
+        raise ValueError("A study diagram needs alternative text")
+    text = caption[1]
+    original = re.search(r'src="([^"]*)"', image)[1]
+    target = asset_url(original)
+    compact = ElementTree.parse(ROOT / original).getroot().get("data-layout") == "compact"
+    css = "study-diagram diagram-compact" if compact else "study-diagram"
+    kicker = "Scenario map" if "/case-" in original else "Visual overview"
+    image = image.replace(f'src="{original}"', f'src="{target}"')
+    return (
+        f'<figure class="{css}"><div class="diagram-scroll" role="region" '
+        f'aria-label="{text}" tabindex="0">{image}</div>'
+        f'<figcaption><span class="diagram-kicker">{kicker}</span><span>{text}</span><a href="{target}" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>'
+    )
+
+
+def render_code_block(match):
+    language = match[1] or "text"
+    code = unescape(match[2])
+    lexer = get_lexer_by_name(language, stripnl=False, ensurenl=False)
+    label = escape(LANGUAGE_LABELS.get(language, lexer.name))
+    formatted = highlight(code, lexer, HtmlFormatter(nowrap=True))
+    numbers = "".join(f"<span>{number}</span>" for number in range(1, max(1, len(code.splitlines())) + 1))
+    return (
+        f'<div class="code-block" data-language="{escape(language, quote=True)}">'
+        '<div class="code-toolbar">'
+        f'<span class="code-language">{label}</span>'
+        '<span class="code-copy-status" role="status" aria-atomic="true"></span>'
+        f'<button type="button" class="code-copy" data-copy-code aria-label="Copy {label} code">Copy</button>'
+        '</div>'
+        f'<div class="code-scroll" role="region" aria-label="{label} code sample" tabindex="0">'
+        f'<div class="code-content"><div class="code-line-numbers" aria-hidden="true">{numbers}</div>'
+        f'<pre><code class="language-{escape(language, quote=True)}">{formatted}</code></pre>'
+        '</div></div></div>'
+    )
+
+
+class StudyHTML(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.output = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table":
+            self.output.append(
+                '<div class="table-wrap" role="region" '
+                'aria-label="Scrollable study table" tabindex="0">'
+            )
+        updated = []
+        for key, value in attrs:
+            if tag == "a" and key == "href":
+                parts = urlsplit(value)
+                if not parts.scheme and not parts.netloc and parts.path.endswith(".md"):
+                    if parts.path not in OUTPUTS:
+                        raise ValueError(f"Unknown Markdown target: {value}")
+                    value = urlunsplit(("", "", OUTPUTS[parts.path], parts.query, parts.fragment))
+            updated.append((key, value))
+        attributes = "".join(
+            f" {key}" if value is None else f' {key}="{escape(value, quote=True)}"'
+            for key, value in updated
+        )
+        self.output.append(f"<{tag}{attributes}>")
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        self.output.append(f"</{tag}>")
+        if tag == "table":
+            self.output.append("</div>")
+
+    def handle_data(self, data):
+        self.output.append(data)
+
+    def handle_entityref(self, name):
+        self.output.append(f"&{name};")
+
+    def handle_charref(self, name):
+        self.output.append(f"&#{name};")
+
+    def handle_comment(self, data):
+        self.output.append(f"<!--{data}-->")
+
+
+def page_kind_for(source_name):
+    if source_name in EXAMS:
+        return "exam"
+    if source_name == "README.md":
+        return "home"
+    return "center" if source_name == "12-exam-center.md" else "reading"
+
+
+def render_page(source_name, label, content, position):
+    prepared = content.replace("<details>", '<details markdown="1">')
+    renderer = markdown.Markdown(
+        extensions=["fenced_code", "tables", "md_in_html", "toc", "sane_lists"],
+        extension_configs={"toc": {"toc_depth": "2-4" if source_name == "02-study-guide.md" else "2-3"}},
+        output_format="html",
+    )
+    converted = renderer.convert(prepared)
+    converted = re.sub(
+        r'<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)</code></pre>',
+        render_code_block,
+        converted,
+    )
+    converted = re.sub(
+        r'<p>(<img\b[^>]*src="assets/diagrams/[^"]+\.svg"[^>]*>)</p>',
+        render_diagram,
+        converted,
+    )
+    transformed = StudyHTML()
+    transformed.feed(converted)
+    transformed.close()
+    body = "".join(transformed.output)
+    code_script = (
+        f'\n  <script src="{asset_url("assets/code-snippets.js")}" defer></script>'
+        if 'class="code-block"' in body else ""
+    )
+    is_exam = source_name in EXAMS
+    page_kind = page_kind_for(source_name)
+    library_data = json.dumps({
+        "current": OUTPUTS[source_name],
+        "kind": page_kind,
+        "pages": [
+            {"path": OUTPUTS[name], "label": page_label, "kind": page_kind_for(name)}
+            for name, page_label in SECTIONS
+        ],
+    }).replace("<", "\\u003c")
+    if page_kind == "home":
+        home_panel = """
+<section class="home-intro">
+  <span class="section-pill">LEARN / IMPLEMENT / DIAGNOSE</span>
+  <p class="home-lead">Understand the services. Build the connections.<br>Then put your decisions to the test.</p>
+  <div class="hero-actions"><a class="ui-button ui-primary" href="12-exam-center.html">Open Exam Center &rarr;</a><a class="ui-button" href="02-study-guide.html">Continue to the guide</a></div>
+  <div class="center-metrics"><span><strong>27</strong> mapped objectives</span><span><strong>13</strong> hands-on labs</span><span><strong>138</strong> practice questions</span></div>
+</section>
+<div class="learning-cards">
+  <a href="01-topic-based-plan.html"><span>01 / LEARN</span><strong>A path, not a calendar</strong><small>Work by topic and evidence.</small></a>
+  <a href="03-lab-workbook.html"><span>02 / BUILD</span><strong>Make it work. Then break it.</strong><small>Low-cost labs and worked code.</small></a>
+  <a href="12-exam-center.html"><span>03 / PRACTICE</span><strong>Answers after submission</strong><small>Four interactive practice sets.</small></a>
+</div>"""
+        body = body.replace("</h1>", f"</h1>{home_panel}", 1)
+    toc = (
+        '<p class="contents-hint"><a href="#main-content">Practice exam</a></p>'
+        '<p class="contents-hint">Use the numbered question navigator inside the exam. '
+        'Explanations unlock after submission.</p>'
+        if is_exam else renderer.toc
+    )
+    contents = f"""<details class="page-contents">
+      <summary title="Expand or collapse page contents">
+        <svg class="contents-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M13 8h4M13 12h4M13 16h4"></path></svg>
+        <span class="contents-label">On this page</span><span class="contents-chevron" aria-hidden="true">&lsaquo;</span>
+      </summary>
+      <nav aria-label="Page contents">{toc}</nav>
+    </details>"""
+    title_match = re.search(r"^# (.+)$", content, re.M)
+    if title_match is None:
+        raise ValueError(f"{source_name}: missing page title")
+    title = escape(title_match[1])
+    nav_items = []
+    for (nav_source, nav_label), short_label in zip(SECTIONS, SHORT_LABELS, strict=True):
+        if nav_source == "12-exam-center.md" or nav_source in EXAMS:
+            continue
+        current = ' aria-current="page"' if nav_source == source_name else ""
+        nav_items.append(
+            f'<li><a href="{OUTPUTS[nav_source]}" title="{escape(nav_label)}"{current}>{escape(short_label)}</a></li>'
+        )
+    if position:
+        previous_source, previous_label = SECTIONS[position - 1]
+        previous = (
+            f'<a class="previous" href="{OUTPUTS[previous_source]}">'
+            f"<small>&larr; Previous</small>{escape(previous_label)}</a>"
+        )
+    else:
+        previous = "<span></span>"
+    if position + 1 < len(SECTIONS):
+        next_source, next_label = SECTIONS[position + 1]
+    else:
+        next_source, next_label = "README.md", "Back to overview"
+    following = (
+        f'<a class="next" href="{OUTPUTS[next_source]}">'
+        f"<small>Next &rarr;</small>{escape(next_label)}</a>"
+    )
+    exam_attributes = ""
+    exam_script = ""
+    no_script = ""
+    if is_exam:
+        version = sha256(content.encode("utf-8")).hexdigest()
+        kind = "cases" if EXAMS[source_name] == 18 else "paper"
+        exam_attributes = (
+            f' data-exam-id="{Path(source_name).stem}" data-exam-count="{EXAMS[source_name]}"'
+            f' data-exam-version="{version}" data-exam-kind="{kind}"'
+            f' data-exam-name="{escape(EXAM_NAMES[source_name])}"'
+        )
+        exam_script = f'\n  <script src="{asset_url("assets/practice-exam.js")}" defer></script>'
+        no_script = (
+            '<noscript><p class="exam-warning">JavaScript is disabled. The interactive exam '
+            'requires JavaScript. Enable it and open this HTML file in a browser. '
+            'The Markdown papers are separate manual-study resources, not the simulator.</p></noscript>'
+        )
+        body = (
+            '<div class="exam-loading" role="status"><h1>Interactive exam</h1>'
+            '<p>Loading the exam interface. JavaScript and the local assets folder are required. '
+            'If this message remains, enable JavaScript or reopen the HTML file in a browser.</p>'
+            '<a href="12-exam-center.html">Back to Exam Center</a></div>'
+            f'<template data-exam-source>{body}</template>'
+        )
+    print_hint = (
+        "Submit your attempt to unlock explanations before printing results."
+        if is_exam else "Open a collapsed answer key before printing if you want to include it."
+    )
+    center_current = ' aria-current="page"' if page_kind == "center" else ' aria-current="true"' if is_exam else ""
+    page_label = (
+        f'<nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">{escape(label)}</span></nav>'
+        if is_exam else f'<p class="eyebrow">{escape(label)}</p>'
+    )
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
+  <title>{title} | AI-200 study pack</title>
+  <link rel="stylesheet" href="{asset_url("assets/study-pack.css")}">
+  <script type="application/json" id="study-library-data">{library_data}</script>
+  <script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}
+</head>
+<body id="page-top" class="page-{page_kind}">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">AI</span>AI-200</a>
+      <button class="site-menu-toggle" type="button" aria-controls="study-navigation" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="study-navigation" aria-label="Study sections">
+        <ul>{"".join(nav_items)}</ul>
+      </nav>
+      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}><span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span><span class="exam-link-arrow" aria-hidden="true">&rarr;</span></a>
+      <button class="study-library-toggle" type="button" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>Saved<span class="saved-count" hidden></span></button>
+    </div>
+  </header>
+  <div class="layout">
+    {contents}
+    <main id="main-content" tabindex="-1">
+      {page_label}
+      {no_script}
+      <article class="study-article"{exam_attributes}>
+{body}
+      </article>
+      <nav class="page-nav" aria-label="Previous and next sections">{previous}{following}</nav>
+      <footer class="site-footer">
+        Works locally without a server. Use your browser's Find or Print commands.
+        {print_hint}
+        <a href="#page-top">Back to top &uarr;</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
+"""
+
+
+def main():
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    write_diagrams(ROOT)
+    actual = {path.name for path in ROOT.glob("*.md")}
+    if actual != set(OUTPUTS):
+        raise ValueError(f"Update the navigation for changed sources: {actual ^ set(OUTPUTS)}")
+    sources = {name: (ROOT / name).read_bytes() for name, _ in SECTIONS}
+    manifest = {
+        "renderer": f"Python-Markdown {markdown.__version__}",
+        "syntax_highlighter": f"Pygments {pygments.__version__}",
+        "source_hashes": {name: sha256(value).hexdigest() for name, value in sources.items()},
+        "outputs": OUTPUTS,
+    }
+    for position, (source_name, label) in enumerate(SECTIONS):
+        page = render_page(source_name, label, sources[source_name].decode("utf-8"), position)
+        (ROOT / OUTPUTS[source_name]).write_text(page, encoding="utf-8")
+    for name, original in sources.items():
+        if (ROOT / name).read_bytes() != original:
+            raise RuntimeError(f"Source changed while rendering: {name}")
+    (ARTIFACTS / "html-conversion-manifest.json").write_text(
+        json.dumps(manifest, indent=2), encoding="utf-8"
+    )
+    print(json.dumps({"pages": len(OUTPUTS), "entry_point": str(ROOT / "index.html"),
+                      "renderer": manifest["renderer"], "markdown_originals": "unchanged"}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,9 @@
+/dist/
+/.vercel/
+/node_modules/
+/.venv/
+/.env
+/.env.*
+/.build/
+__pycache__/
+*.pyc

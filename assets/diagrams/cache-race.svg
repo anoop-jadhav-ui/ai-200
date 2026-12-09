@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="736" viewBox="0 0 640 736" data-layout="compact" role="img" aria-labelledby="diagram-title diagram-description"><title id="diagram-title">TTL does not make cache-aside atomic</title><desc id="diagram-description">Final state: source v2, cache v1. TTL can bound the stale period, but stronger freshness needs a deliberate version or coordination strategy.</desc><style>
+svg { --bg:#f4f7fc; --panel:#fff; --ink:#17263d; --muted:#52647c; --line:#cbd8e9; --blue:#335dce; --tint:#eaf0ff; font-family:Segoe UI,Arial,sans-serif; }
+@media (prefers-color-scheme:dark) { svg { --bg:#101c2c; --panel:#182a40; --ink:#edf4ff; --muted:#b1c2d8; --line:#35506e; --blue:#91b6ff; --tint:#233c60; } }
+@media print { svg { --bg:#fff; --panel:#fff; --ink:#111; --muted:#333; --line:#777; --blue:#234ca0; --tint:#eef2fa; } }
+.backdrop { fill:var(--bg); } .node { fill:var(--panel); stroke:var(--line); stroke-width:1.5; }
+.node.primary { fill:var(--tint); stroke:var(--blue); } .title { fill:var(--ink); font-size:23px; font-weight:650; }
+.label { fill:var(--ink); font-size:16px; font-weight:600; } .detail { fill:var(--muted); font-size:12px; }
+.note { fill:var(--muted); font-size:13px; } .edge { fill:none; stroke:var(--blue); stroke-width:2; marker-end:url(#arrow); }
+.branch { stroke-dasharray:6 4; } .step { fill:var(--blue); font-size:11px; font-weight:700; letter-spacing:1px; }
+
+.learning-title { fill:var(--ink); font-size:26px; font-weight:650; }
+.learning-heading { fill:var(--ink); font-size:24px; font-weight:650; }
+.learning-body { fill:var(--muted); font-size:22px; }
+.learning-small { fill:var(--muted); font-size:20px; }
+.learning-number { fill:var(--blue); font-size:24px; font-weight:700; }
+.learning-line { fill:none; stroke:var(--line); stroke-width:2; }
+.learning-dot { fill:var(--tint); stroke:var(--blue); stroke-width:2; }
+.learning-bar { fill:var(--blue); }
+.learning-other { fill:var(--line); }
+.learning-outline { fill:none; stroke:var(--blue); stroke-width:2; }
+</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--blue)" stroke-width="1.5"/></marker></defs><rect class="backdrop" width="640" height="736" rx="16"/><text class="learning-title" x="24" y="40">TTL does not make cache-aside atomic</text><path class="learning-line" d="M48 148V496"/><g class="learning-card"><rect class="node" x="90" y="116" width="526" height="94" rx="12"/><text class="learning-heading" x="108" y="148">Reader: cache miss</text><text class="learning-body" x="108" y="176">Reads the old value v1 from the database</text></g><circle class="learning-dot" cx="48" cy="148" r="22"/><text class="learning-number" text-anchor="middle" x="48" y="156">1</text><g class="learning-card"><rect class="node" x="90" y="232" width="526" height="94" rx="12"/><text class="learning-heading" x="108" y="264">Writer: commit v2</text><text class="learning-body" x="108" y="292">The source database now contains v2</text></g><circle class="learning-dot" cx="48" cy="264" r="22"/><text class="learning-number" text-anchor="middle" x="48" y="272">2</text><g class="learning-card"><rect class="node" x="90" y="348" width="526" height="94" rx="12"/><text class="learning-heading" x="108" y="380">Writer: invalidate</text><text class="learning-body" x="108" y="408">Deletes the cache key</text></g><circle class="learning-dot" cx="48" cy="380" r="22"/><text class="learning-number" text-anchor="middle" x="48" y="388">3</text><g class="learning-card"><rect class="node primary" x="90" y="464" width="526" height="122" rx="12"/><text class="learning-heading" x="108" y="496">Reader: fill cache</text><text class="learning-body" x="108" y="524">Writes its older v1 after that</text><text class="learning-body" x="108" y="552">invalidation</text></g><circle class="learning-dot" cx="48" cy="496" r="22"/><text class="learning-number" text-anchor="middle" x="48" y="504">4</text><text class="learning-body" x="24" y="628">Final state: source v2, cache v1. TTL can bound</text><text class="learning-body" x="24" y="656">the stale period, but stronger freshness needs a</text><text class="learning-body" x="24" y="684">deliberate version or coordination strategy.</text></svg>

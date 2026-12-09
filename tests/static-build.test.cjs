@@ -1,0 +1,80 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { createHash } = require("node:crypto");
+const { build } = require(path.join(__dirname, "..", "scripts", "build-static.cjs"));
+
+function fixture(run) {
+  const root = mkdtempSync(path.join(os.tmpdir(), "ai200-static-build-"));
+  try {
+    mkdirSync(path.join(root, "assets", "diagrams"), { recursive: true });
+    writeFileSync(path.join(root, "index.html"), '<a href="guide.html">Guide</a>');
+    writeFileSync(path.join(root, "guide.html"), '<img src="assets/diagrams/flow.svg">');
+    writeFileSync(path.join(root, "assets", "diagrams", "flow.svg"), "<svg/>");
+    writeFileSync(path.join(root, "assets", "study-pack.css"), "body { margin: 0; }");
+    run(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test("publishes only HTML pages and public assets, preserving relative paths", () => {
+  fixture((root) => {
+    writeFileSync(path.join(root, "README.md"), "Source documentation");
+    writeFileSync(path.join(root, ".env"), "FIXTURE_ONLY=not-a-real-credential");
+    mkdirSync(path.join(root, "tests"));
+    build(root);
+    const output = path.join(root, "dist");
+    assert.deepEqual(readdirSync(output).sort(), ["assets", "guide.html", "index.html"]);
+    const digest = createHash("sha256").update("<svg/>").digest("hex").slice(0, 12);
+    assert.equal(readFileSync(path.join(output, "guide.html"), "utf8"), `<img src="assets/diagrams/flow.svg?v=${digest}">`);
+    assert.equal(readFileSync(path.join(output, "assets", "diagrams", "flow.svg"), "utf8"), "<svg/>");
+    assert.equal(readFileSync(path.join(output, "assets", "study-pack.css"), "utf8"), "body { margin: 0; }");
+  });
+
+});
+
+test("refreshes deployed asset hashes after a script changes without rewriting source or code examples", () => {
+  fixture((root) => {
+    const source = '<script src="assets/app.js?v=000000000000" defer></script><pre>&lt;img src="assets/not-a-real-file.svg"&gt;</pre>';
+    writeFileSync(path.join(root, "index.html"), source);
+    writeFileSync(path.join(root, "assets", "app.js"), "window.version = 2;");
+    build(root);
+    const digest = createHash("sha256").update("window.version = 2;").digest("hex").slice(0, 12);
+    const deployed = readFileSync(path.join(root, "dist", "index.html"), "utf8");
+    assert.ok(deployed.includes(`assets/app.js?v=${digest}`));
+    assert.ok(deployed.includes('<pre>&lt;img src="assets/not-a-real-file.svg"&gt;</pre>'));
+    assert.equal(readFileSync(path.join(root, "index.html"), "utf8"), source);
+  });
+});
+
+test("removes stale generated files without modifying source files", () => {
+  fixture((root) => {
+    build(root);
+    writeFileSync(path.join(root, "dist", "stale.html"), "Old generated page");
+    build(root);
+    assert.equal(existsSync(path.join(root, "dist", "stale.html")), false);
+    assert.equal(readFileSync(path.join(root, "index.html"), "utf8"), '<a href="guide.html">Guide</a>');
+  });
+});
+
+test("reports missing source inputs before changing an existing build", () => {
+  fixture((root) => {
+    build(root);
+    rmSync(path.join(root, "index.html"));
+    assert.throws(() => build(root), /requires index\.html and an assets directory/);
+    assert.equal(existsSync(path.join(root, "dist", "index.html")), true);
+  });
+});
+
+test("keeps the previous build when a referenced public asset is missing", () => {
+  fixture((root) => {
+    build(root);
+    const previous = readFileSync(path.join(root, "dist", "guide.html"), "utf8");
+    rmSync(path.join(root, "assets", "diagrams", "flow.svg"));
+    assert.throws(() => build(root), /ENOENT/);
+    assert.equal(readFileSync(path.join(root, "dist", "guide.html"), "utf8"), previous);
+  });
+});

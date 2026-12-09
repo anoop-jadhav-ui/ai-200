@@ -1,0 +1,125 @@
+# AI-200 certification preparation pack
+
+**Exam:** AI-200: Developing AI Cloud Solutions on Azure  
+**Credential:** Microsoft Certified: Azure AI Cloud Developer Associate  
+**Research checked:** 9 December 2026  
+**Starting point:** AZ-900/AI-900 knowledge; moving from recognizing services to implementing and troubleshooting them.
+
+This is a topic-based plan, not a calendar. Advance by demonstrating the exit criteria, not by completing a number of days. The pack targets the official AI-200 blueprint available on the research date. Recheck that blueprint before booking: Microsoft can change objectives, SDKs, service capabilities, and exam policies.
+
+## Start here
+
+**Learn visually, keep the detail:** The guide pairs every leaf teaching section with a visual overview and retains the complete explanation and code below it. Worked examples and all 13 labs also include visual maps. Use the diagrams to form a mental model, then use the text and hands-on tasks to make that model precise.
+
+**Looking for the interactive exam? Open [Exam Center](12-exam-center.md) in HTML and choose a paper.** Your answers stay unrevealed until you finish and confirm submission.
+
+1. Follow [the topic-based study plan](01-topic-based-plan.md). Use its objective checklist as your progress tracker.
+2. Read the corresponding chapter in [the study guide](02-study-guide.md), then its linked Microsoft documentation and [worked implementation examples W1-W10](08-worked-implementation-examples.md).
+3. Complete the matching exercise in [the low-cost lab workbook](03-lab-workbook.md). Capture evidence before marking a topic complete.
+4. Use [paper A](04-practice-exam-a.md) for foundational comprehension and [paper B](05-practice-exam-b.md) for guided scenarios. Remediate, then attempt the harder, mixed-order [challenge paper C](09-practice-exam-c.md) unseen. Work through the [six integrated case studies and service coverage map](11-service-and-integration-scenarios.md) to practice services working together.
+5. Use [the revision and readiness guide](06-revision-and-readiness.md) to close gaps, then take Microsoft's official practice assessment.
+
+Find all official documentation, reading priorities, and service-specific deep dives in [the reference library](07-reference-library.md).
+
+The [coverage and depth review](10-review-findings.md) explains what the second review found, what was strengthened, and the remaining limits. All 27 named blueprint objectives are mapped; that alone does not demonstrate implementation proficiency or exam readiness.
+
+## What this exam actually emphasizes
+
+| Official domain | Official weight | What you need to do |
+|---|---:|---|
+| Develop containerized solutions on Azure | 20-25% | Build and manage images; deploy and troubleshoot App Service, Container Apps, and AKS |
+| Develop AI solutions by using Azure data management services | 25-30% | Use Cosmos DB for NoSQL, PostgreSQL/pgvector, and Azure Managed Redis |
+| Connect to and consume Azure services | 20-25% | Implement Service Bus, Event Grid, and Azure Functions |
+| Secure, monitor, and troubleshoot Azure solutions | 20-25% | Use Key Vault, App Configuration, OpenTelemetry, and KQL |
+
+Do not substitute an AI-102 or AZ-204 course wholesale. Some concepts overlap, but AI-200 has its own objective list. Vision, Speech, Document Intelligence, model fine-tuning, Azure AI Search, API Management, and Event Hubs are not explicit top-level objectives in the current list. Learn adjacent concepts when needed, but cover every listed objective first. The official blueprint itself says related topics may also be tested.
+
+## How to use your existing foundation
+
+You can move quickly through cloud service models, regions, general Azure terminology, and introductory AI concepts. Do not assume those certifications establish Python, SQL, Docker, Kubernetes YAML, SDK authentication, messaging settlement, or vector-query proficiency. The foundation gate in the plan checks those skills explicitly.
+
+The guide's [Python and API fluency chapter](02-study-guide.md#python-and-api-fluency) now teaches each prerequisite directly: P1-P16 include explanations, expected outputs, complete local API/client/retry files, failure exercises, and worked checkpoint solutions. External Python reading is optional; the local lesson uses only Python's standard library and no Azure resources.
+
+For each topic, aim to **explain it, implement it, break it, and diagnose it**. Reading alone is not the completion condition.
+
+## Practice-exam expectations
+
+The three papers contain **120 original questions**, not real exam questions, recalled content, or dumps. Each has 40 questions: 9 container, 12 data, 10 integration, and 9 security/observability questions. These proportions fit the official domain ranges; they do not predict Microsoft's exact question distribution or difficulty.
+
+The [integration supplement](11-service-and-integration-scenarios.md) adds **18 questions across six multi-service cases**, for **138 questions total**. Its coverage map identifies focused and integrated question locations for each in-scope service. The supplement is case practice, not a fourth domain-weighted paper.
+
+A/B deliberately include easier recognition questions and are not strong independent readiness evidence. C adds mixed-domain implementation, code/configuration reading, numerical reasoning, and closer alternatives. Even an excellent C score is only one study signal, not a calibrated certification prediction. Do the labs, explain rejected alternatives, and use the official assessment independently.
+
+Open **index.html** for the offline study site. The always-visible **Exams / Exam Center** button opens all four interactive practice sets. On a phone, use **Menu** to switch documents; larger screens show the navigation directly. The **On this page** contents expands/collapses like a PDF contents pane. The guide and all six integrated cases include local, zoomable architecture diagrams.
+
+Code samples use Pygments syntax highlighting in read-only editor-style panels, with language labels, line numbers, and **Copy** buttons. Copying excludes the line numbers and preserves indentation. If your browser blocks clipboard access, the sample is selected for manual copying with an explicit message. Highlighting and line numbers work offline without JavaScript; copy controls require JavaScript.
+
+In the HTML versions of papers A/B/C and the integrated cases, select **Start exam**, choose your answers, and use the numbered navigator and **Flag for review** as needed. Select **Review and submit**, check unanswered/incomplete items, then confirm **Submit and show results**. Correct answers and reasoning for every question appear only after submission, with a raw score and domain breakdown. Submitted answers are locked; starting a new attempt requires confirmation.
+
+Attempts are saved in your current browser when local storage is available, so you can resume after reloading. Each paper has its own saved attempt. Storage restrictions are shown explicitly; file/private-browser settings may prevent saving. The elapsed timer includes time away and does not impose a time limit. Changing browsers or moving the files may not retain saved progress. The simulator requires JavaScript: HTML pages show a clear loading/disabled notice rather than exposing static answer keys if it cannot run. Markdown versions retain collapsible keys for separate manual study.
+
+The exam's question map shows answered, incomplete and flagged items. Review filters find unfinished or flagged questions. After submission, use the answer-review filters and expand/collapse controls; all explanations are initially shown. Domain bars and raw scores guide remediation, not certification predictions.
+
+Multi-select questions use all-or-nothing scoring in this pack; unanswered and incomplete selections earn zero. The suggested readiness targets are study heuristics, not Microsoft scoring rules or a pass guarantee. This interface practices single-answer, multiple-answer, and case-based questions, not all live-exam formats, section-specific navigation restrictions, or proctoring. Answers are embedded locally for offline scoring, not protected against inspecting the page source.
+
+The certification page currently states **120 minutes** for the actual assessment. The official study guide states a **passing scaled score of 700**; that does not mean 70% of raw questions. Confirm your appointment's duration and policies rather than relying on this pack.
+
+## Bookmarks and continue reading
+
+Use the **bookmark icon beside a section heading**, or **Save** in the sticky reading toolbar, to keep a section. A filled icon means it is saved; select it again to remove it. **Saved** in the top bar opens your bookmarked sections and each document's latest reading position. Removing a bookmark does not erase your reading history or exam attempts.
+
+The app automatically remembers your section and approximate position within it. Reopen a reading document without a section fragment to resume; the overview's **Continue reading** card returns to your latest document. A bookmark or ordinary section link opens that heading instead of overriding it with an old position. Reading positions are separate for the plan, guide, labs, worked examples, readiness, references, and review. Exams retain their own Start/Resume and Flag for review controls.
+
+**Storage is local, not an account:** bookmarks, reading positions, and exam attempts stay in this browser for this site's origin. They do not sync across devices, browsers, preview URLs, or domains. Private browsing, blocked storage, or clearing site data can prevent or remove saves. Storage problems are shown explicitly; **Saved** provides a retry action. Damaged reading data is preserved until you explicitly confirm its reset, which does not delete exam attempts.
+
+## Mobile-first layout and Vercel hosting
+
+This is a static HTML/CSS/JavaScript app: study pages, diagrams, and exam scoring do not need a backend or an Azure subscription. The default layout is a single reading column with collapsed contents, an expandable Menu, and touch-friendly controls. Tablet enhancements start at 700 pixels; the sticky PDF-style contents sidebar and two-column exam workspace appear at 1100 pixels; full top navigation appears at 1280 pixels. Saved opens as a bottom sheet on phones and a centered dialog on larger screens. Wide tables, code samples, and original architecture diagrams scroll inside their own panels rather than widening the page. Compact concept diagrams fit the reading column and have full-size links.
+
+The checked-in HTML is already generated. Vercel builds do **not** need Python, Markdown, Pygments, or the authoring tools from this session. With Node.js installed, build the deployment bundle from this folder:
+
+```powershell
+npm run build
+```
+
+The build recreates only `dist`, copying the root HTML pages and public `assets` directory and refreshing asset cache hashes. Do not edit `dist` by hand. Markdown sources, tests, configuration files, and unrelated root files are not included in the public output. Do not put credentials in HTML, JavaScript, or the public assets folder. `vercel.json` selects the **Other** framework preset, `npm run build`, and the `dist` output directory. Existing `.html` links and section anchors are retained; this is a multi-page site, not an SPA needing a catch-all rewrite.
+
+For a CLI deployment, run the following from the project folder and complete Vercel's sign-in/project-linking prompts:
+
+```powershell
+npx vercel
+```
+
+That creates a preview deployment; use `npx vercel --prod` when you intend to publish production. Alternatively, push this local repository to your own remote and import it into Vercel, using this folder as the project root and the settings above. The configuration is prepared locally; adding it does not itself publish the site.
+
+**Progress stays local:** attempts are stored in each browser for that site's origin, not in a server account. Existing offline/file-based progress does not automatically transfer to the hosted site. Preview URLs, the production URL, and a custom domain can each have separate progress. Study examples and Azure labs remain instructions; hosting this app does not execute their Python code or provision cloud services. See [Vercel's configuration reference](https://vercel.com/docs/project-configuration/vercel-json) for the deployment settings.
+
+## Editing the study pack
+
+Markdown sources, diagram generation, and HTML validation tools are included in this repository; none depend on the original authoring session. With Python and Node.js installed, run the following from the project root, preferably in a Python virtual environment:
+
+```powershell
+python -m pip install -r .\scripts\requirements.txt
+npm run render
+npm run check:html
+npm test
+python -B -m unittest discover -s .\tests -p "test_*.py"
+npm run build
+```
+
+Run render and HTML validation after editing Markdown or the HTML generator, and commit the regenerated root HTML alongside its sources. Temporary conversion manifests go into ignored `.build`. Production deployment consumes the checked-in HTML through the Node-only build; it does not install or run the Python authoring dependencies.
+
+## Cost and safety
+
+No Azure resources have been deployed by creating these materials. Labs are instructions for you to run deliberately.
+
+Use local exercises first. Provision Azure services one lab at a time, inspect current regional prices, and remove only resources you created for study after reviewing them. Budgets alert you; they do not automatically stop spending. AKS nodes, PostgreSQL, Managed Redis, registries, monitoring, storage, and networking can incur charges even when your application is idle.
+
+## Official anchors
+
+- [Current AI-200 skills measured](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200)
+- [Certification and assessment details](https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-cloud-developer-associate/)
+- [Official AI-200 course and self-directed learning entry point](https://learn.microsoft.com/en-us/training/courses/ai-200t00)
+- [Official practice assessment entry point](https://aka.ms/AI200-PA) - sign-in may be required.
+- [Exam interface sandbox](https://aka.ms/examdemo) - an interface demonstration, not an AI-200 question bank.
+- [Official exam experience and navigation](https://learn.microsoft.com/en-us/credentials/support/exam-duration-exam-experience) - question formats, review, breaks, and Microsoft Learn access; verify the rules for your appointment.

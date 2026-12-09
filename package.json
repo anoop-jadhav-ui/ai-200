@@ -1,0 +1,10 @@
+{
+  "name": "ai200-study-pack",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-static.cjs",
+    "render": "python scripts/build_study_html.py",
+    "check:html": "python scripts/validate_study_html.py",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
+  <title>Official reference library | AI-200 study pack</title>
+  <link rel="stylesheet" href="assets/study-pack.css?v=9362889a9759">
+  <script type="application/json" id="study-library-data">{"current": "07-reference-library.html", "kind": "reading", "pages": [{"path": "index.html", "label": "Overview", "kind": "home"}, {"path": "01-topic-based-plan.html", "label": "Topic-based plan", "kind": "reading"}, {"path": "02-study-guide.html", "label": "Study guide", "kind": "reading"}, {"path": "08-worked-implementation-examples.html", "label": "Worked examples", "kind": "reading"}, {"path": "03-lab-workbook.html", "label": "Lab workbook", "kind": "reading"}, {"path": "12-exam-center.html", "label": "Exam Center", "kind": "center"}, {"path": "04-practice-exam-a.html", "label": "Paper A: foundations", "kind": "exam"}, {"path": "05-practice-exam-b.html", "label": "Paper B: scenarios", "kind": "exam"}, {"path": "09-practice-exam-c.html", "label": "Paper C: challenge", "kind": "exam"}, {"path": "11-service-and-integration-scenarios.html", "label": "Integrated case studies", "kind": "exam"}, {"path": "06-revision-and-readiness.html", "label": "Revision and readiness", "kind": "reading"}, {"path": "07-reference-library.html", "label": "Reference library", "kind": "reading"}, {"path": "10-review-findings.html", "label": "Coverage review", "kind": "reading"}]}</script>
+  <script src="assets/study-library.js?v=19dc329bc092" defer></script>
+</head>
+<body id="page-top" class="page-reading">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">AI</span>AI-200</a>
+      <button class="site-menu-toggle" type="button" aria-controls="study-navigation" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="study-navigation" aria-label="Study sections">
+        <ul><li><a href="index.html" title="Overview">Overview</a></li><li><a href="01-topic-based-plan.html" title="Topic-based plan">Plan</a></li><li><a href="02-study-guide.html" title="Study guide">Guide</a></li><li><a href="08-worked-implementation-examples.html" title="Worked examples">Examples</a></li><li><a href="03-lab-workbook.html" title="Lab workbook">Labs</a></li><li><a href="06-revision-and-readiness.html" title="Revision and readiness">Readiness</a></li><li><a href="07-reference-library.html" title="Reference library" aria-current="page">References</a></li><li><a href="10-review-findings.html" title="Coverage review">Review</a></li></ul>
+      </nav>
+      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"><span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span><span class="exam-link-arrow" aria-hidden="true">&rarr;</span></a>
+      <button class="study-library-toggle" type="button" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>Saved<span class="saved-count" hidden></span></button>
+    </div>
+  </header>
+  <div class="layout">
+    <details class="page-contents">
+      <summary title="Expand or collapse page contents">
+        <svg class="contents-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M13 8h4M13 12h4M13 16h4"></path></svg>
+        <span class="contents-label">On this page</span><span class="contents-chevron" aria-hidden="true">&lsaquo;</span>
+      </summary>
+      <nav aria-label="Page contents"><div class="toc">
+<ul>
+<li><a href="#exam-and-structured-learning">Exam and structured learning</a></li>
+<li><a href="#developer-foundations-and-identity">Developer foundations and identity</a></li>
+<li><a href="#containers">Containers</a></li>
+<li><a href="#ai-data-services">AI data services</a></li>
+<li><a href="#integration-and-functions">Integration and Functions</a></li>
+<li><a href="#security-and-observability">Security and observability</a></li>
+<li><a href="#research-caveats-that-affect-studying">Research caveats that affect studying</a></li>
+</ul>
+</div>
+</nav>
+    </details>
+    <main id="main-content" tabindex="-1">
+      <p class="eyebrow">Reference library</p>
+      
+      <article class="study-article">
+<h1 id="official-reference-library">Official reference library</h1>
+<p><a href="index.html">Start page</a> | <a href="01-topic-based-plan.html">Plan</a> | <a href="02-study-guide.html">Guide</a></p>
+<p>Research date: <strong>9 December 2026</strong>. The official exam blueprint is the scope authority. Product documentation explains implementation; a product feature's existence does not prove that Microsoft tests it.</p>
+<p><strong>Reading depth:</strong> Essential = read and reproduce the relevant example; Deep dive = investigate design/troubleshooting details after the essential material. Follow the links from each article to its current SDK prerequisites and supported feature versions.</p>
+<h2 id="exam-and-structured-learning">Exam and structured learning</h2>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Source</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E-BLUEPRINT</td>
+<td><a href="https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200">AI-200 study guide</a></td>
+<td>Essential: official objective list, weights, passing-score reference</td>
+</tr>
+<tr>
+<td>E-CERT</td>
+<td><a href="https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-cloud-developer-associate/">Azure AI Cloud Developer Associate</a></td>
+<td>Essential: exam duration, credential details, current scheduling information</td>
+</tr>
+<tr>
+<td>E-COURSE</td>
+<td><a href="https://learn.microsoft.com/en-us/training/courses/ai-200t00">AI-200T00: Develop AI cloud solutions on Azure</a></td>
+<td>Essential: official course/self-directed learning entry point</td>
+</tr>
+<tr>
+<td>E-PRACTICE</td>
+<td><a href="https://aka.ms/AI200-PA">Official practice assessment</a></td>
+<td>Final calibration; AI Skills Navigator sign-in may be required</td>
+</tr>
+<tr>
+<td>E-SANDBOX</td>
+<td><a href="https://aka.ms/examdemo">Exam interface sandbox</a></td>
+<td>Learn navigation/question interactions; not subject-matter preparation</td>
+</tr>
+<tr>
+<td>E-VIDEO</td>
+<td><a href="https://aka.ms/AI200-ExamPrep">Official AI-200 exam-prep videos</a></td>
+<td>Supplementary; recheck against current blueprint</td>
+</tr>
+</tbody>
+</table></div>
+<p>The official course organizes learning around container hosting, Container Apps, AKS, Cosmos DB, PostgreSQL, Managed Redis, backend integration, secrets/configuration, and observability. Open its current syllabus or follow the certification's preparation links rather than relying on a legacy course's branding.</p>
+<h2 id="developer-foundations-and-identity">Developer foundations and identity</h2>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Source</th>
+<th>Read for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F-IDENTITY</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/developer/python/sdk/authentication/overview">Python SDK authentication overview</a></td>
+<td>Essential: developer credentials versus deployed managed identities; token credentials</td>
+</tr>
+<tr>
+<td>F-PYTHON</td>
+<td><a href="https://docs.python.org/3/tutorial/">Python tutorial</a></td>
+<td>Optional broader language reference; the guide's P1-P16 teach the required Python/API foundation in place</td>
+</tr>
+<tr>
+<td>F-DOCKER</td>
+<td><a href="https://docs.docker.com/get-started/">Docker getting started</a></td>
+<td>Gap filling: images, containers, ports, Dockerfiles</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Python/API foundation:</strong> external reading is optional. The guide contains the explanations, local request/response diagram, complete runnable files, expected outputs, troubleshooting tasks, and worked solutions. Use F-PYTHON for broader language exploration and F-IDENTITY for additional/current credential-chain detail, not to fill an unexplained checklist.</p>
+<h2 id="containers">Containers</h2>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Source</th>
+<th>Read for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-ACR</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/container-registry/">Azure Container Registry documentation</a></td>
+<td>Essential: repositories, tags, digests, image lifecycle, permissions</td>
+</tr>
+<tr>
+<td>C-TASKS</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-overview">ACR Tasks overview</a></td>
+<td>Essential: quick tasks, source/base-image/schedule triggers, multi-step build/test/push</td>
+</tr>
+<tr>
+<td>C-TASK-YAML</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml">ACR Tasks YAML reference</a></td>
+<td>Essential: build/cmd/push, step IDs and dependencies; W1</td>
+</tr>
+<tr>
+<td>C-ACR-AUTH</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-rbac-abac-repository-permissions">ACR repository RBAC/ABAC permissions</a></td>
+<td>Essential: repository roles versus legacy AcrPull/AcrPush and catalog listing</td>
+</tr>
+<tr>
+<td>C-APP</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container">Configure a custom container in App Service</a></td>
+<td>Essential: registry authentication, app settings, ports, startup, persistent storage; distinguish classic and sidecar configuration</td>
+</tr>
+<tr>
+<td>C-REV</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/container-apps/revisions">Container Apps revisions</a></td>
+<td>Essential: immutable revisions, revision/application scope, active modes, traffic splits</td>
+</tr>
+<tr>
+<td>C-SCALE</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/container-apps/scale-app">Container Apps scaling</a></td>
+<td>Essential: KEDA rules, auth, min/max replicas, scale-to-zero conditions</td>
+</tr>
+<tr>
+<td>C-TROUBLE</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting">Troubleshooting Container Apps</a></td>
+<td>Deep dive: logs, probes, ingress, ports, DNS, authentication</td>
+</tr>
+<tr>
+<td>C-AKS</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/aks/troubleshooting">AKS troubleshooting documentation</a></td>
+<td>Essential diagnostic index; follow scenario-specific articles</td>
+</tr>
+<tr>
+<td>C-MANIFEST</td>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Kubernetes Deployments</a></td>
+<td>Essential: desired state, selectors, pod templates, rollouts</td>
+</tr>
+<tr>
+<td>C-SERVICE</td>
+<td><a href="https://kubernetes.io/docs/concepts/services-networking/service/">Kubernetes Service</a></td>
+<td>Essential: selectors, endpoints, service port versus target port</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="ai-data-services">AI data services</h2>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Source</th>
+<th>Read for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-COSMOS-PY</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/quickstart-python">Cosmos DB for NoSQL Python quickstart</a></td>
+<td>Essential: client/database/container hierarchy, SDK CRUD and querying</td>
+</tr>
+<tr>
+<td>D-COSMOS-API</td>
+<td><a href="https://learn.microsoft.com/en-us/python/api/azure-cosmos/azure.cosmos.containerproxy?view=azure-python">Cosmos ContainerProxy Python API</a></td>
+<td>Essential: exact method arguments, vector queries and response_hook; W3</td>
+</tr>
+<tr>
+<td>D-COSMOS-METRICS</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/query-metrics-performance-python">Cosmos Python query metrics</a></td>
+<td>Essential: query execution, diagnostics and measured request charge</td>
+</tr>
+<tr>
+<td>D-COST</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes">Optimize Cosmos DB request cost</a></td>
+<td>Essential: point reads, query costs, indexing, consistency tradeoffs</td>
+</tr>
+<tr>
+<td>D-CONSISTENCY</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels">Cosmos DB consistency levels</a></td>
+<td>Essential: five levels; session guarantees, latency/availability tradeoffs</td>
+</tr>
+<tr>
+<td>D-COSMOS-VECTOR</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search">Cosmos DB integrated vector store</a></td>
+<td>Essential: vector policy, vector index, <code>VectorDistance</code>, dimensions, exact/approximate search</td>
+</tr>
+<tr>
+<td>D-FEED</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed-processor">Cosmos DB change feed processor</a></td>
+<td>Essential: monitored container, leases, delegates, at-least-once delivery, SDK support table</td>
+</tr>
+<tr>
+<td>D-PULL</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed-pull-model">Cosmos DB change feed pull model</a></td>
+<td>Deep dive: Python alternative, continuation/checkpoint ownership</td>
+</tr>
+<tr>
+<td>D-PG-PATH</td>
+<td><a href="https://learn.microsoft.com/en-us/training/paths/develop-ai-solutions-azure-database-postgresql/">Develop AI solutions with Azure Database for PostgreSQL</a></td>
+<td>Essential structured path: Python integration, schema, vector search, resource sizing, pooling</td>
+</tr>
+<tr>
+<td>D-PGVECTOR</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector">Use pgvector on Azure PostgreSQL</a></td>
+<td>Essential: allowlisting <code>vector</code>, SQL types, operators, similarity retrieval</td>
+</tr>
+<tr>
+<td>D-PG-TUNE</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-optimize-performance-pgvector">Optimize pgvector performance</a></td>
+<td>Deep dive: EXPLAIN, HNSW/IVFFlat, candidate tuning, resource tradeoffs</td>
+</tr>
+<tr>
+<td>D-PG-UPSTREAM</td>
+<td><a href="https://github.com/pgvector/pgvector">pgvector upstream reference</a></td>
+<td>Deep dive: operator classes, version-sensitive index limits, filtering and iterative scans</td>
+</tr>
+<tr>
+<td>D-POOL</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer">Built-in PgBouncer</a></td>
+<td>Essential: connection reuse, transaction pooling, tier support, configuration</td>
+</tr>
+<tr>
+<td>D-PSYCOPG</td>
+<td><a href="https://www.psycopg.org/psycopg3/docs/advanced/pool.html">Psycopg 3 connection pools</a></td>
+<td>Essential: configure callbacks, transaction state, acquisition timeout, connection contexts</td>
+</tr>
+<tr>
+<td>D-REDIS-PY</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/redis/python-get-started">Azure Managed Redis Python quickstart</a></td>
+<td>Essential: <code>redis-py</code>, TLS, endpoint/port, Entra credential provider, user authorization</td>
+</tr>
+<tr>
+<td>D-REDIS-TTL</td>
+<td><a href="https://redis.io/docs/latest/commands/ttl/">Redis TTL command</a></td>
+<td>Essential: remaining expiry, -1 versus -2</td>
+</tr>
+<tr>
+<td>D-REDIS-SET</td>
+<td><a href="https://redis.io/docs/latest/commands/set/">Redis SET command</a></td>
+<td>Essential: expiry replacement/preservation and conditional writes; check supported server options</td>
+</tr>
+<tr>
+<td>D-REDIS-VECTOR</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity">Managed Redis vector similarity overview</a></td>
+<td>Essential: RediSearch provisioning, supported tiers/clustering, FLAT/HNSW, metadata</td>
+</tr>
+<tr>
+<td>D-REDIS-MEMORY</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/redis/tutorial-agent-memory">Build agent memory with Managed Redis</a></td>
+<td>Deep dive: Python vector schema, binary vectors, filtered KNN</td>
+</tr>
+</tbody>
+</table></div>
+<p>Do not confuse Azure Cosmos DB for NoSQL with other Cosmos-branded APIs or PostgreSQL services. Their client libraries, vector syntax, and supported capabilities are not interchangeable. Likewise, use the <strong>Managed Redis</strong> article rather than assuming old Azure Cache for Redis tier/port/module guidance still applies.</p>
+<h2 id="integration-and-functions">Integration and Functions</h2>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Source</th>
+<th>Read for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I-BUS</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement">Service Bus transfers, locks, and settlement</a></td>
+<td>Essential: PeekLock, receive-and-delete, complete/abandon/dead-letter, lock loss</td>
+</tr>
+<tr>
+<td>I-BUS-PY</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-python-how-to-use-queues">Service Bus Python queues quickstart</a></td>
+<td>Essential: send/receive, SDK setup, identity</td>
+</tr>
+<tr>
+<td>I-BUS-SDK</td>
+<td><a href="https://learn.microsoft.com/en-us/python/api/overview/azure/servicebus-readme?view=azure-python">Service Bus Python SDK reference</a></td>
+<td>Essential: lock renewer, receive/settle, sessions, DLQ subqueue; W6</td>
+</tr>
+<tr>
+<td>I-BUS-FILTER</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/topic-filters">Service Bus topic filters</a></td>
+<td>Essential: properties versus body, correlation/SQL rules and default rule</td>
+</tr>
+<tr>
+<td>I-BUS-SESSIONS</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions">Service Bus message sessions</a></td>
+<td>Essential: ordered related streams, session ownership and state</td>
+</tr>
+<tr>
+<td>I-EVENT</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry">Event Grid delivery and retry</a></td>
+<td>Essential: at-least-once, no ordering guarantee, retryable/nonretryable failures, TTL, dead-lettering</td>
+</tr>
+<tr>
+<td>I-FILTER</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/event-grid/event-filtering">Event Grid filtering</a></td>
+<td>Essential: event type, subject prefix/suffix, advanced filtering</td>
+</tr>
+<tr>
+<td>I-EVENT-PY</td>
+<td><a href="https://learn.microsoft.com/en-us/python/api/overview/azure/eventgrid-readme?view=azure-python">Event Grid Python SDK</a></td>
+<td>Essential: custom event publishing and event schemas</td>
+</tr>
+<tr>
+<td>I-VALIDATE</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/event-grid/end-point-validation-cloud-events-schema">CloudEvents webhook validation</a></td>
+<td>Essential: OPTIONS handshake versus event delivery</td>
+</tr>
+<tr>
+<td>I-VALIDATE-CLASSIC</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/event-grid/end-point-validation-event-grid-events-schema">Event Grid schema webhook validation</a></td>
+<td>Essential: subscription validation event and validationCode response</td>
+</tr>
+<tr>
+<td>I-FUNCTIONS</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python">Azure Functions Python developer guide</a></td>
+<td>Essential: v2 decorators, project layout, packages, configuration, local run/deployment</td>
+</tr>
+<tr>
+<td>I-BINDINGS</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-triggers-bindings">Functions triggers and bindings</a></td>
+<td>Essential: exactly one trigger, optional input/output bindings, binding configuration</td>
+</tr>
+<tr>
+<td>I-FUNC-OUTPUT</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-service-bus-output">Functions Service Bus output binding</a></td>
+<td>Essential: Python decorator, Out[str], connection settings and identity</td>
+</tr>
+<tr>
+<td>I-FUNC-FEED</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger">Functions Cosmos DB trigger</a></td>
+<td>Essential: Python trigger, monitored/lease containers, connection prefix</td>
+</tr>
+<tr>
+<td>I-RETRIES</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-error-pages">Functions error handling and retries</a></td>
+<td>Essential: trigger-specific retry ownership, exhaustion, output-binding error boundary</td>
+</tr>
+</tbody>
+</table></div>
+<p>Event Grid's linked delivery article concerns the documented push-delivery subscription behavior. Do not generalize its exact limits or payload details to every Event Grid namespace, MQTT, or pull-delivery feature.</p>
+<h2 id="security-and-observability">Security and observability</h2>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Source</th>
+<th>Read for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S-VAULT</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-python">Key Vault secrets Python quickstart</a></td>
+<td>Essential: <code>SecretClient</code>, identity, RBAC, versioned secrets</td>
+</tr>
+<tr>
+<td>S-ROTATE</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/key-vault/secrets/tutorial-rotation">Secret rotation tutorial</a></td>
+<td>Deep dive: coordinated rotation of the backing credential and stored secret</td>
+</tr>
+<tr>
+<td>S-KV-REF</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references">App Service Key Vault references</a></td>
+<td>Essential: versionless resolution, cache/refresh, identity; do not generalize to all clients</td>
+</tr>
+<tr>
+<td>S-CONFIG</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider">App Configuration Python provider</a></td>
+<td>Essential: provider, key-values, selectors/labels, identity</td>
+</tr>
+<tr>
+<td>S-REFRESH</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/enable-dynamic-configuration-python">Dynamic configuration in Python</a></td>
+<td>Essential: sentinel, refresh interval, explicit refresh checks</td>
+</tr>
+<tr>
+<td>S-OTEL</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable?tabs=python">Enable OpenTelemetry in Application Insights</a></td>
+<td>Essential: current distro choices, instrumentation/export setup</td>
+</tr>
+<tr>
+<td>S-OTEL-PY</td>
+<td><a href="https://learn.microsoft.com/en-us/python/api/overview/azure/monitor-opentelemetry-readme?view=azure-python">Azure Monitor OpenTelemetry Python package</a></td>
+<td>Deep dive: supported <code>configure_azure_monitor</code> path, instrumentation and configuration</td>
+</tr>
+<tr>
+<td>S-PROPAGATION</td>
+<td><a href="https://opentelemetry.io/docs/languages/python/propagation/">OpenTelemetry Python propagation</a></td>
+<td>Essential: inject/extract and cross-process parentage; W10</td>
+</tr>
+<tr>
+<td>S-KQL</td>
+<td><a href="https://learn.microsoft.com/en-us/kusto/query/tutorials/learn-common-operators">Common KQL operators tutorial</a></td>
+<td>Essential: where, project, extend, summarize, sort, join</td>
+</tr>
+<tr>
+<td>S-SCHEMA</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/apprequests">AppRequests table schema</a></td>
+<td>Essential: workspace column names, DurationMs, OperationId, ItemCount, Success</td>
+</tr>
+<tr>
+<td>S-APPMETRICS</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/appmetrics">AppMetrics table schema</a></td>
+<td>Essential: Sum/ItemCount and weighted application metric means</td>
+</tr>
+<tr>
+<td>S-AZUREMETRICS</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azuremetrics">AzureMetrics table schema</a></td>
+<td>Essential: supported exported platform metrics, Total/Average/Count</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="research-caveats-that-affect-studying">Research caveats that affect studying</h2>
+<ol>
+<li>The AI-200 study guide's general resource table still links to AZ-204 training and some older service names. Its <strong>skills-measured bullets</strong>, current certification page, and AI-200 course are more useful scope anchors than that generic table.</li>
+<li>Service documentation can change independently of the exam. For example, current Cosmos documentation describes vector search as enabled by default; older tutorials may ask you to enable an account capability first. Follow the live prerequisites for your account.</li>
+<li>Current OpenTelemetry documentation discusses a newer Microsoft distro as well as the existing Azure Monitor distro. The guide uses the documented Azure Monitor Python package for an illustrative snippet, not a claim that it is the only supported or newest option.</li>
+<li>Vector dimensional limits, index availability, extension versions, Redis modules, and supported SKUs are version-sensitive. Verify them before deploying. Understand the underlying decisions instead of memorizing an old limit from a blog.</li>
+<li>The certification page states 120 minutes on the research date. Question count, labs, and exact item formats are not promised here. Microsoft's 700 passing score is scaled.</li>
+</ol>
+<p>This pack's explanations and practice questions are newly written summaries and exercises. Linked documentation remains the authority for product behavior.</p>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next sections"><a class="previous" href="06-revision-and-readiness.html"><small>&larr; Previous</small>Revision and readiness</a><a class="next" href="10-review-findings.html"><small>Next &rarr;</small>Coverage review</a></nav>
+      <footer class="site-footer">
+        Works locally without a server. Use your browser's Find or Print commands.
+        Open a collapsed answer key before printing if you want to include it.
+        <a href="#page-top">Back to top &uarr;</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

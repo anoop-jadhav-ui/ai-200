@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
+  <title>Low-cost, step-by-step lab workbook | AI-200 study pack</title>
+  <link rel="stylesheet" href="assets/study-pack.css?v=9362889a9759">
+  <script type="application/json" id="study-library-data">{"current": "03-lab-workbook.html", "kind": "reading", "pages": [{"path": "index.html", "label": "Overview", "kind": "home"}, {"path": "01-topic-based-plan.html", "label": "Topic-based plan", "kind": "reading"}, {"path": "02-study-guide.html", "label": "Study guide", "kind": "reading"}, {"path": "08-worked-implementation-examples.html", "label": "Worked examples", "kind": "reading"}, {"path": "03-lab-workbook.html", "label": "Lab workbook", "kind": "reading"}, {"path": "12-exam-center.html", "label": "Exam Center", "kind": "center"}, {"path": "04-practice-exam-a.html", "label": "Paper A: foundations", "kind": "exam"}, {"path": "05-practice-exam-b.html", "label": "Paper B: scenarios", "kind": "exam"}, {"path": "09-practice-exam-c.html", "label": "Paper C: challenge", "kind": "exam"}, {"path": "11-service-and-integration-scenarios.html", "label": "Integrated case studies", "kind": "exam"}, {"path": "06-revision-and-readiness.html", "label": "Revision and readiness", "kind": "reading"}, {"path": "07-reference-library.html", "label": "Reference library", "kind": "reading"}, {"path": "10-review-findings.html", "label": "Coverage review", "kind": "reading"}]}</script>
+  <script src="assets/study-library.js?v=19dc329bc092" defer></script>
+  <script src="assets/code-snippets.js?v=55019a03b233" defer></script>
+</head>
+<body id="page-top" class="page-reading">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">AI</span>AI-200</a>
+      <button class="site-menu-toggle" type="button" aria-controls="study-navigation" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="study-navigation" aria-label="Study sections">
+        <ul><li><a href="index.html" title="Overview">Overview</a></li><li><a href="01-topic-based-plan.html" title="Topic-based plan">Plan</a></li><li><a href="02-study-guide.html" title="Study guide">Guide</a></li><li><a href="08-worked-implementation-examples.html" title="Worked examples">Examples</a></li><li><a href="03-lab-workbook.html" title="Lab workbook" aria-current="page">Labs</a></li><li><a href="06-revision-and-readiness.html" title="Revision and readiness">Readiness</a></li><li><a href="07-reference-library.html" title="Reference library">References</a></li><li><a href="10-review-findings.html" title="Coverage review">Review</a></li></ul>
+      </nav>
+      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"><span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span><span class="exam-link-arrow" aria-hidden="true">&rarr;</span></a>
+      <button class="study-library-toggle" type="button" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>Saved<span class="saved-count" hidden></span></button>
+    </div>
+  </header>
+  <div class="layout">
+    <details class="page-contents">
+      <summary title="Expand or collapse page contents">
+        <svg class="contents-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M13 8h4M13 12h4M13 16h4"></path></svg>
+        <span class="contents-label">On this page</span><span class="contents-chevron" aria-hidden="true">&lsaquo;</span>
+      </summary>
+      <nav aria-label="Page contents"><div class="toc">
+<ul>
+<li><a href="#before-any-azure-lab">Before any Azure lab</a></li>
+<li><a href="#worked-implementation-companion">Worked implementation companion</a></li>
+<li><a href="#l0-build-the-developer-foundation">L0 - Build the developer foundation</a></li>
+<li><a href="#l1-identity-key-vault-and-dynamic-configuration">L1 - Identity, Key Vault, and dynamic configuration</a></li>
+<li><a href="#l2-images-acr-and-cloud-builds">L2 - Images, ACR, and cloud builds</a></li>
+<li><a href="#l3-app-service-custom-container-hosting">L3 - App Service custom-container hosting</a></li>
+<li><a href="#l4-container-apps-revisions-and-event-driven-scaling">L4 - Container Apps revisions and event-driven scaling</a><ul>
+<li><a href="#part-a-http-revisions">Part A: HTTP revisions</a></li>
+<li><a href="#part-b-queue-worker-scaling">Part B: queue worker scaling</a></li>
+</ul>
+</li>
+<li><a href="#l5-kubernetes-manifests-and-aks-diagnosis">L5 - Kubernetes manifests and AKS diagnosis</a></li>
+<li><a href="#l6-service-bus-reliability">L6 - Service Bus reliability</a></li>
+<li><a href="#l7-functions-custom-events-and-event-grid-filters">L7 - Functions, custom events, and Event Grid filters</a></li>
+<li><a href="#l8-cosmos-db-queries-rus-vectors-and-change-feed">L8 - Cosmos DB queries, RUs, vectors, and change feed</a></li>
+<li><a href="#l9-postgresql-vector-retrieval-and-query-planning">L9 - PostgreSQL vector retrieval and query planning</a></li>
+<li><a href="#l10-redis-caching-invalidation-and-vector-search">L10 - Redis caching, invalidation, and vector search</a></li>
+<li><a href="#l11-tracing-and-kql-investigation">L11 - Tracing and KQL investigation</a></li>
+<li><a href="#l12-capstone-a-small-tenant-scoped-retrieval-backend">L12 - Capstone: a small tenant-scoped retrieval backend</a></li>
+<li><a href="#evidence-sheet">Evidence sheet</a></li>
+</ul>
+</div>
+</nav>
+    </details>
+    <main id="main-content" tabindex="-1">
+      <p class="eyebrow">Lab workbook</p>
+      
+      <article class="study-article">
+<h1 id="low-cost-step-by-step-lab-workbook">Low-cost, step-by-step lab workbook</h1>
+<p><a href="index.html">Start page</a> | <a href="02-study-guide.html">Guide</a> | <a href="01-topic-based-plan.html">Objective tracker</a></p>
+<p>These are exercises for you to perform, not a record of deployments already completed. Do not copy placeholders literally. Commands use <strong>PowerShell</strong>; Docker/Kubernetes resource paths and HTTP URLs retain their native syntax.</p>
+<p>Each lab has an implementation task, expected evidence, a controlled failure, and cleanup. Use only synthetic documents and a study subscription/resource group. Do not expose a production service or record secrets in screenshots.</p>
+<h2 id="before-any-azure-lab">Before any Azure lab</h2>
+<ol>
+<li>Inspect the selected subscription and current regional prices. Set a budget/alerts at a level you choose; an alert is not a spending cap.</li>
+<li>Create a dedicated, clearly named resource group through the portal. Keep a list of the exact resources created in it.</li>
+<li>Use your developer identity locally and a managed identity when hosting. Grant narrow data-plane access. Keep network access limited to what the exercise needs.</li>
+<li>Provision one exercise at a time. AKS nodes, Managed Redis, PostgreSQL, ACR, paid App Service plans, storage, and monitoring can remain billable when idle.</li>
+<li>Before deletion, inspect the exact resource and dependencies. Remove only dedicated study resources. Key Vault soft-delete and retained disks, networking, storage, or logs may need separate attention.</li>
+</ol>
+<p><strong>Local-first route:</strong> complete L0; build/run L2 locally; practice L5 on a local Kubernetes cluster; use local pgvector and Redis for L9/L10. Then perform the Azure-specific identity, managed configuration, scaling, and diagnostics exercises deliberately. Local substitutes do not prove Azure RBAC, network, or managed-service behavior.</p>
+<p>No automatic provisioning or resource-deletion scripts are included.</p>
+<h2 id="worked-implementation-companion">Worked implementation companion</h2>
+<p>Use the <a href="08-worked-implementation-examples.html">worked examples</a> instead of stopping at a conceptual lab checklist:</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Lab</th>
+<th>Worked starting point</th>
+<th>Evidence to add</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1</td>
+<td>W9; guide 4.2</td>
+<td>Labeled overlay/refresh and separate secret resolution/permissions</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>W1</td>
+<td>Build/test/push dependency gate, including failed test</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>W2</td>
+<td>Read the scale configuration and observe actual queue processing</td>
+</tr>
+<tr>
+<td>L6</td>
+<td>W6</td>
+<td>Durable local idempotency, lock/settlement paths and DLQ selection</td>
+</tr>
+<tr>
+<td>L7</td>
+<td>W7, W8</td>
+<td>Actual output binding, CloudEvent publishing and subscription filtering</td>
+</tr>
+<tr>
+<td>L8</td>
+<td>W3, W7</td>
+<td>SDK writes/query/RUs and a correctly configured change trigger</td>
+</tr>
+<tr>
+<td>L9</td>
+<td>W4</td>
+<td>Driver parameter binding, vector adapter and bounded pool</td>
+</tr>
+<tr>
+<td>L10</td>
+<td>W5; existing vector exercise below</td>
+<td>Concurrency-race explanation, TTL and binary-vector checks</td>
+</tr>
+<tr>
+<td>L11</td>
+<td>W10</td>
+<td>Real local propagation plus metric-table KQL</td>
+</tr>
+</tbody>
+</table></div>
+<p>W5, W6's SQLite helper, and W10's local spans can be explored without Azure. Other examples have explicit prerequisites; do not treat configuration fragments as complete deployable projects.</p>
+<h2 id="l0-build-the-developer-foundation">L0 - Build the developer foundation</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Local request sequence: run the API and client separately, check health, follow pages, and send validated JSON." tabindex="0"><img alt="Local request sequence: run the API and client separately, check health, follow pages, and send validated JSON." src="assets/diagrams/py-local-api.svg?v=2ac13f02e48a"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Local request sequence: run the API and client separately, check health, follow pages, and send validated JSON.</span><a href="assets/diagrams/py-local-api.svg?v=2ac13f02e48a" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> prerequisites. <strong>Cost:</strong> local only. <strong>Needs:</strong> Python 3.12 or another supported Python 3 release; PowerShell.</p>
+<p><strong>Learn first:</strong> the guide's <a href="02-study-guide.html#python-and-api-fluency">Python/API lessons P1-P16</a> explain the language, HTTP, identity, pagination, async, and retry concepts in place. Its P12-P13 project provides a complete paginated API/client and bounded-retry exercise. The smaller <code>app.py</code> below is the separate health endpoint reused by the container labs.</p>
+<ol>
+<li>Create a separate folder for your exercise code. Do not place secrets in the study documents.</li>
+<li>Save this complete file as <code>app.py</code>:</li>
+</ol>
+<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code">Copy</button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span></div><pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">http.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseHTTPRequestHandler</span><span class="p">,</span> <span class="n">ThreadingHTTPServer</span>
+
+<span class="n">PORT</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;PORT&quot;</span><span class="p">,</span> <span class="s2">&quot;8080&quot;</span><span class="p">))</span>
+<span class="n">APP_VERSION</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;APP_VERSION&quot;</span><span class="p">,</span> <span class="s2">&quot;local&quot;</span><span class="p">)</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Handler</span><span class="p">(</span><span class="n">BaseHTTPRequestHandler</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">do_GET</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">!=</span> <span class="s2">&quot;/health&quot;</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">send_error</span><span class="p">(</span><span class="mi">404</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">body</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ok&quot;</span><span class="p">,</span> <span class="s2">&quot;version&quot;</span><span class="p">:</span> <span class="n">APP_VERSION</span><span class="p">})</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">send_response</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">send_header</span><span class="p">(</span><span class="s2">&quot;Content-Type&quot;</span><span class="p">,</span> <span class="s2">&quot;application/json&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">send_header</span><span class="p">(</span><span class="s2">&quot;Content-Length&quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">)))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">end_headers</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">wfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">ThreadingHTTPServer</span><span class="p">((</span><span class="s2">&quot;0.0.0.0&quot;</span><span class="p">,</span> <span class="n">PORT</span><span class="p">),</span> <span class="n">Handler</span><span class="p">)</span><span class="o">.</span><span class="n">serve_forever</span><span class="p">()</span>
+</code></pre></div></div></div>
+<ol start="3">
+<li>In your exercise folder, run <code>python .\app.py</code>.</li>
+<li>In a second terminal, run:</li>
+</ol>
+<div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy PowerShell code">Copy</button></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-powershell"><span class="nb">Invoke-RestMethod</span> <span class="n">http</span><span class="p">://</span><span class="n">localhost</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">health</span>
+</code></pre></div></div></div>
+<ol start="5">
+<li>Stop the process with Ctrl+C. Set <code>$env:APP_VERSION = 'v1'</code>, restart, and verify the returned version changes.</li>
+<li>Request <code>/missing</code> and inspect the 404. Set <code>$env:PORT = 'not-a-number'</code> and observe the explicit startup error; remove it with <code>Remove-Item Env:PORT</code> before continuing.</li>
+</ol>
+<p><strong>Evidence:</strong> a successful JSON response, a 404, and an explanation of the startup error. The standard-library server is a small study fixture, not a production hosting recommendation.</p>
+<p><strong>Cleanup:</strong> stop the process you started; remove only the temporary environment variables when no longer needed.</p>
+<h2 id="l1-identity-key-vault-and-dynamic-configuration">L1 - Identity, Key Vault, and dynamic configuration</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Access-check map: distinguish the selected identity, token audience, data permission, and network path before changing settings." tabindex="0"><img alt="Access-check map: distinguish the selected identity, token audience, data permission, and network path before changing settings." src="assets/diagrams/identity-gates.svg?v=530bdea907fe"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Access-check map: distinguish the selected identity, token audience, data permission, and network path before changing settings.</span><a href="assets/diagrams/identity-gates.svg?v=530bdea907fe" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> S1, S2. <strong>Cost:</strong> low-volume Azure operations; verify the chosen tiers. <strong>Needs:</strong> Azure CLI signed in, Python environment, dedicated Key Vault and App Configuration store.</p>
+<ol>
+<li>Create those two resources in your study group. For Key Vault, use the documented RBAC model. For App Configuration, select a suitable low-cost offering after checking limits.</li>
+<li>Grant your developer principal the appropriate <strong>secret-read</strong> permission and <strong>App Configuration Data Reader</strong> permission. Use a separate setup principal/role if you need to create values; do not broaden the application's read role for convenience.</li>
+<li>Create a synthetic secret <code>ai200-demo</code>, and App Configuration keys <code>retrieval:k=3</code> and <code>sentinel=1</code>, both with no label.</li>
+<li>In a Python virtual environment, install only the packages needed for this lab:</li>
+</ol>
+<div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy PowerShell code">Copy</button></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div><pre><code class="language-powershell"><span class="n">python</span> <span class="n">-m</span> <span class="n">venv</span> <span class="p">.</span><span class="n">venv</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">azure-identity</span> <span class="n">azure-keyvault-secrets</span> <span class="n">azure-appconfiguration-provider</span>
+<span class="nv">$env:KEY_VAULT_URL</span> <span class="p">=</span> <span class="s1">&#39;https://&lt;your-vault&gt;.vault.azure.net/&#39;</span>
+<span class="nv">$env:APPCONFIG_ENDPOINT</span> <span class="p">=</span> <span class="s1">&#39;https://&lt;your-store&gt;.azconfig.io&#39;</span>
+</code></pre></div></div></div>
+<ol start="5">
+<li>Adapt the chapter 4 <code>SecretClient</code> and App Configuration examples. Report only secret metadata/version or whether retrieval succeeded; never print the secret value.</li>
+<li>Keep the provider alive in a loop that calls <code>config.refresh()</code> and prints only <code>retrieval:k</code>. Change that key to 5, then change <code>sentinel</code> to 2. Wait for the refresh interval and invoke another refresh check.</li>
+<li>Create a new secret version with a second synthetic value. Compare a version-pinned read with a versionless read. Explain why an application that cached the old value can remain stale.</li>
+<li>Sketch rotation of a real backing credential: update system/credential -&gt; publish the matching vault version -&gt; refresh consumers -&gt; verify -&gt; retire old credential when safe. Do not rotate a shared real credential for practice.</li>
+<li>When using this pattern in L3/L4, repeat retrieval using the <strong>host's managed identity</strong> and its own read permissions.</li>
+</ol>
+<p><strong>Controlled failure:</strong> remove only your disposable lab principal's read assignment, or use a separate unprivileged test principal. Observe the authorization failure, account for propagation, and restore only the intended access. Do not alter shared principals.</p>
+<p><strong>Evidence:</strong> principal ID, role/scope, secret version metadata, and before/after configuration values. Explain management-plane versus data-plane access.</p>
+<p><strong>Cleanup:</strong> remove study role assignments and resources when finished; inspect Key Vault retention/soft-delete behavior.</p>
+<p><strong>Read:</strong> F-IDENTITY, S-VAULT, S-ROTATE, S-CONFIG, S-REFRESH.</p>
+<h2 id="l2-images-acr-and-cloud-builds">L2 - Images, ACR, and cloud builds</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Release gate: build and test before publishing, then deploy the chosen digest separately." tabindex="0"><img alt="Release gate: build and test before publishing, then deploy the chosen digest separately." src="assets/diagrams/acr-gate.svg?v=c3e12076363e"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Release gate: build and test before publishing, then deploy the chosen digest separately.</span><a href="assets/diagrams/acr-gate.svg?v=c3e12076363e" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> C1, C2. <strong>Cost:</strong> local first; ACR storage/tasks incur charges.</p>
+<ol>
+<li>Put L0's <code>app.py</code> and this <code>Dockerfile</code> in a dedicated exercise folder:</li>
+</ol>
+<div class="code-block" data-language="dockerfile"><div class="code-toolbar"><span class="code-language">Dockerfile</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Dockerfile code">Copy</button></div><div class="code-scroll" role="region" aria-label="Dockerfile code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><pre><code class="language-dockerfile"><span class="k">FROM</span><span class="w"> </span><span class="s">python:3.12-slim</span>
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
+<span class="k">COPY</span><span class="w"> </span>app.py<span class="w"> </span>.
+<span class="k">EXPOSE</span><span class="w"> </span><span class="s">8080</span>
+<span class="k">USER</span><span class="w"> </span><span class="s">10001</span>
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;python&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;app.py&quot;</span><span class="p">]</span>
+</code></pre></div></div></div>
+<ol start="2">
+<li>Ensure Docker is available and running. Build and run:</li>
+</ol>
+<div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy PowerShell code">Copy</button></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div><pre><code class="language-powershell"><span class="n">docker</span> <span class="n">build</span> <span class="n">-t</span> <span class="n">ai200-api</span><span class="p">:</span><span class="n">v1</span> <span class="p">.</span>
+<span class="n">docker</span> <span class="n">run</span> <span class="p">-</span><span class="n">-name</span> <span class="n">ai200-api-lab</span> <span class="n">-d</span> <span class="n">-p</span> <span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">:</span><span class="n">8080</span> <span class="n">-e</span> <span class="n">APP_VERSION</span><span class="p">=</span><span class="n">v1</span> <span class="n">ai200-api</span><span class="p">:</span><span class="n">v1</span>
+<span class="nb">Invoke-RestMethod</span> <span class="n">http</span><span class="p">://</span><span class="n">localhost</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">health</span>
+<span class="n">docker</span> <span class="n">logs</span> <span class="n">ai200-api-lab</span>
+</code></pre></div></div></div>
+<ol start="3">
+<li>Change only <code>APP_VERSION</code> on a new run to prove configuration is not baked into the image. Stop/remove the specifically named old lab container before reusing its name.</li>
+<li>Create ACR through the portal. In the exercise folder, substitute the registry name:</li>
+</ol>
+<div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy PowerShell code">Copy</button></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span></div><pre><code class="language-powershell"><span class="n">az</span> <span class="n">acr</span> <span class="n">build</span> <span class="p">-</span><span class="n">-registry</span> <span class="p">&lt;</span><span class="n">registry-name</span><span class="p">&gt;</span> <span class="p">-</span><span class="n">-image</span> <span class="n">ai200-api</span><span class="p">:</span><span class="n">v1</span> <span class="p">.</span>
+<span class="n">az</span> <span class="n">acr</span> <span class="n">repository</span> <span class="nb">show-tags</span> <span class="p">-</span><span class="n">-name</span> <span class="p">&lt;</span><span class="n">registry-name</span><span class="p">&gt;</span> <span class="p">-</span><span class="n">-repository</span> <span class="n">ai200-api</span> <span class="p">-</span><span class="n">-output</span> <span class="n">table</span>
+</code></pre></div></div></div>
+<ol start="5">
+<li>Inspect the image digest in the registry. Explain why the tag and digest answer different questions.</li>
+<li>In ACR Tasks, inspect/create a task for your own permitted source repository or use a quick task. Identify the source, Dockerfile, image tag, and trigger. Study the linked multi-step task example for a build -&gt; run test container -&gt; push workflow.</li>
+<li>Run a small task container command/test as described by the ACR Tasks documentation. Do not confuse an ACR task's run with deploying a persistent web app.</li>
+<li>Compare source-commit, base-image, and scheduled triggers. Explain which would address a changed base image and which component would roll the rebuilt image into hosting.</li>
+</ol>
+<p><strong>Controlled failure:</strong> attempt to pull a nonexistent image tag and inspect the error. Do not break registry permissions for shared workloads.</p>
+<p><strong>Evidence:</strong> successful local response, cloud build run, repository/tag/digest, and task trigger explanation.</p>
+<p><strong>Cleanup:</strong> stop/remove only your named local container. Review ACR artifacts/tasks and remove the study registry if no longer needed.</p>
+<p><strong>Read:</strong> C-ACR, C-TASKS.</p>
+<h2 id="l3-app-service-custom-container-hosting">L3 - App Service custom-container hosting</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="App Service diagnosis map: verify registry access, image pull, process startup, and HTTP listener configuration." tabindex="0"><img alt="App Service diagnosis map: verify registry access, image pull, process startup, and HTTP listener configuration." src="assets/diagrams/appservice-start.svg?v=a8073c086b1b"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>App Service diagnosis map: verify registry access, image pull, process startup, and HTTP listener configuration.</span><a href="assets/diagrams/appservice-start.svg?v=a8073c086b1b" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> C3. <strong>Cost:</strong> a container-capable App Service plan can have continuing charges.</p>
+<ol>
+<li>Using C-APP's current Linux custom-container instructions, create a study web app/plan and select the image from L2.</li>
+<li>Enable a managed identity. Grant the appropriate ACR pull access for the registry's authorization mode and configure the app's image-pull authentication.</li>
+<li>Configure the port for the actual hosting model: classic custom container versus sidecar-enabled. The L0 process listens on 8080.</li>
+<li>Set <code>APP_VERSION=appservice-v1</code> as an app setting. Verify <code>/health</code> over the app URL.</li>
+<li>Add a synthetic Key Vault reference as a separate setting; authorize the app identity and inspect reference-resolution status without displaying secret contents.</li>
+<li>Inspect startup/container logs and application settings. Explain which filesystem paths, if any, are persistent under your chosen configuration.</li>
+</ol>
+<p><strong>Controlled failure:</strong> change only the disposable app's expected target port, observe failed health/routing, and restore it. Do not solve this by opening unrelated ports.</p>
+<p><strong>Evidence:</strong> public HTTPS health response, correct environment-derived version, resolved reference status, and startup log diagnosis.</p>
+<p><strong>Cleanup:</strong> review/remove the study app and its dedicated plan; deleting only the app may leave paid compute.</p>
+<p><strong>Read:</strong> C-APP, S-VAULT.</p>
+<h2 id="l4-container-apps-revisions-and-event-driven-scaling">L4 - Container Apps revisions and event-driven scaling</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Container Apps map: distinguish revision changes, replica scaling, and the scaler&#x27;s own authorization." tabindex="0"><img alt="Container Apps map: distinguish revision changes, replica scaling, and the scaler&#x27;s own authorization." src="assets/diagrams/aca-concepts.svg?v=c7043e5fa739"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Container Apps map: distinguish revision changes, replica scaling, and the scaler's own authorization.</span><a href="assets/diagrams/aca-concepts.svg?v=c7043e5fa739" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> C4, C5, C7. <strong>Cost:</strong> Consumption may reduce idle execution cost; environment/network/logging resources can still cost money.</p>
+<h3 id="part-a-http-revisions">Part A: HTTP revisions</h3>
+<ol>
+<li>Create a study Container Apps environment. Deploy the L2 API image, enable ingress, and set target port 8080.</li>
+<li>Configure registry pull identity/access and <code>APP_VERSION=aca-v1</code>. Verify <code>/health</code>.</li>
+<li>Select multiple-revision mode. Deploy <code>APP_VERSION=aca-v2</code> as a revision-scoped environment change.</li>
+<li>Split HTTP traffic between the two healthy revisions, for example 90/10. Send repeated requests and inspect revision traffic/metrics. A small sample is not guaranteed to match the percentage exactly.</li>
+<li>Return traffic to the older revision. Explain what this rollback does not revert.</li>
+</ol>
+<h3 id="part-b-queue-worker-scaling">Part B: queue worker scaling</h3>
+<ol>
+<li>Complete L6 first. Follow its official SDK quickstart to build a simple receive/process/settle worker that keeps running and logs only message IDs/outcomes. Add that worker and its dependencies to a separate image.</li>
+<li>Deploy it as a <strong>separate, single-revision, non-HTTP</strong> Container App. Do not reuse the API's multi-revision traffic experiment for the queue scaling exercise.</li>
+<li>Grant the application identity the minimum Service Bus receive access. Configure a KEDA Service Bus rule with the namespace/queue and supported identity/authentication.</li>
+<li>Set min replicas 0 and a small max, such as 2. Use a modest queue-length threshold and publish a small controlled batch of synthetic messages.</li>
+<li>Observe queue depth, active replicas, processing logs, and eventual scale-in. Confirm work was processed, not merely that the scaler created a replica.</li>
+<li>Identify the polling/cooldown behavior from the actual rule and explain why scale-in is not instantaneous.</li>
+</ol>
+<p><strong>Controlled failure:</strong> use an incorrect queue name in the disposable scaler rule; inspect <strong>system</strong> logs/scaler errors, correct the rule, and verify recovery. Separately distinguish worker authentication failures in console logs.</p>
+<p><strong>Evidence:</strong> revision names/traffic, rollback result, queue depth versus replica observation, and corrected scale rule.</p>
+<p><strong>Cleanup:</strong> review/remove both apps and the dedicated environment/log resources; keep shared lab resources only intentionally.</p>
+<p><strong>Read:</strong> C-REV, C-SCALE, C-TROUBLE.</p>
+<h2 id="l5-kubernetes-manifests-and-aks-diagnosis">L5 - Kubernetes manifests and AKS diagnosis</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="AKS probe comparison: startup, readiness, and liveness affect different lifecycle decisions." tabindex="0"><img alt="AKS probe comparison: startup, readiness, and liveness affect different lifecycle decisions." src="assets/diagrams/aks-probes.svg?v=dce7839073a2"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>AKS probe comparison: startup, readiness, and liveness affect different lifecycle decisions.</span><a href="assets/diagrams/aks-probes.svg?v=dce7839073a2" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> C6, C7. <strong>Cost:</strong> local cluster preferred for mechanics; AKS nodes/disks/networking are not free merely because of control-plane pricing.</p>
+<ol>
+<li>Use a local Docker Desktop Kubernetes/kind/minikube cluster if available. To validate Azure-specific behavior, repeat deliberately on a small dedicated AKS cluster using current official guidance and reviewed pricing.</li>
+<li>Confirm <code>kubectl</code> context before changing resources. Create a dedicated namespace <code>ai200-lab</code>.</li>
+<li>Save a manifest with the following content, replacing the image with a <strong>fully qualified image your cluster can pull</strong>:</li>
+</ol>
+<div class="code-block" data-language="yaml"><div class="code-toolbar"><span class="code-language">YAML</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy YAML code">Copy</button></div><div class="code-scroll" role="region" aria-label="YAML code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span><span>41</span><span>42</span><span>43</span><span>44</span></div><pre><code class="language-yaml"><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ai200-api</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ai200-lab</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">replicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ai200-api</span>
+<span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ai200-api</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">api</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOUR_REGISTRY.azurecr.io/ai200-api:v1</span>
+<span class="w">          </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span>
+<span class="w">          </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100m</span>
+<span class="w">              </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">64Mi</span>
+<span class="w">            </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">500m</span>
+<span class="w">              </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">128Mi</span>
+<span class="w">          </span><span class="nt">readinessProbe</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">httpGet</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/health</span>
+<span class="w">              </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span>
+<span class="w">            </span><span class="nt">initialDelaySeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Service</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ai200-api</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ai200-lab</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ai200-api</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+<span class="w">      </span><span class="nt">targetPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span>
+</code></pre></div></div></div>
+<ol start="4">
+<li>Apply the saved manifest, inspect rollout/pods/events, and use local forwarding:</li>
+</ol>
+<div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy PowerShell code">Copy</button></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span></div><pre><code class="language-powershell"><span class="n">kubectl</span> <span class="n">apply</span> <span class="o">-f</span> <span class="p">.\</span><span class="n">deployment</span><span class="p">.</span><span class="n">yaml</span>
+<span class="n">kubectl</span> <span class="n">rollout</span> <span class="n">status</span> <span class="n">deployment</span><span class="p">/</span><span class="n">ai200-api</span> <span class="n">-n</span> <span class="n">ai200-lab</span>
+<span class="n">kubectl</span> <span class="n">port-forward</span> <span class="n">service</span><span class="p">/</span><span class="n">ai200-api</span> <span class="n">8081</span><span class="p">:</span><span class="n">80</span> <span class="n">-n</span> <span class="n">ai200-lab</span>
+</code></pre></div></div></div>
+<ol start="5">
+<li>From a second terminal call <code>http://localhost:8081/health</code>. Port-forward checks this path but does not validate public ingress or Azure load balancers.</li>
+<li>Change the Service selector in your lab manifest to a nonmatching label. Apply it, inspect EndpointSlices, explain the missing backend, then restore/apply.</li>
+<li>Try a nonexistent image tag and diagnose <code>ImagePullBackOff</code> from events; restore it. Change the probe path to a missing path and distinguish Running from Ready; restore it.</li>
+<li>On AKS, inspect the actual image-pull identity/ACR integration. Explain why that identity and a pod's data-service workload identity may differ.</li>
+</ol>
+<p><strong>Evidence:</strong> manifest, successful rollout, selector diagnosis, pull/probe failure diagnoses, and restored healthy state.</p>
+<p><strong>Cleanup:</strong> stop port-forward. Inspect then remove only the study namespace/resources; review dedicated AKS resources, disks, IPs, and registry separately.</p>
+<p><strong>Read:</strong> C-MANIFEST, C-SERVICE, C-AKS.</p>
+<h2 id="l6-service-bus-reliability">L6 - Service Bus reliability</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Service Bus settlement choices: complete only after durable success, renew when appropriate, and inspect failures before replay." tabindex="0"><img alt="Service Bus settlement choices: complete only after durable success, renew when appropriate, and inspect failures before replay." src="assets/diagrams/servicebus-settlement.svg?v=72f674a76529"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Service Bus settlement choices: complete only after durable success, renew when appropriate, and inspect failures before replay.</span><a href="assets/diagrams/servicebus-settlement.svg?v=72f674a76529" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> I1. <strong>Cost:</strong> current Service Bus tier pricing; topic exercises need a supporting tier, not Basic.</p>
+<ol>
+<li>Create a study namespace and queue. Assign the needed sender/receiver data roles to the test principal(s).</li>
+<li>Follow I-BUS-PY to install packages, create a token-credential client, and send a JSON body containing an operation ID and a synthetic document ID. Set a stable message ID.</li>
+<li>Receive using PeekLock. Record ID and delivery count, then <strong>abandon</strong> the message. Receive it again and verify redelivery.</li>
+<li>Complete it and verify it is no longer available for ordinary receipt.</li>
+<li>Send a new message. Keep the receiver/connection open, let its lock expire deliberately, and inspect settlement/redelivery behavior. Repeat with supported automatic lock renewal enabled.</li>
+<li>Implement a small durable processed-operation ledger in a local test database: when an operation ID already exists, skip the business effect and settle the replay. Demonstrate two deliveries cause one effect. For production, the ledger and business update need an atomic design; an in-memory set is not sufficient across crashes/replicas.</li>
+<li>Send malformed test content and explicitly dead-letter it with a reason. Inspect the DLQ and explain the cause before deciding whether it can be replayed.</li>
+<li>Create a topic with two subscriptions. Send one message; demonstrate one copy per subscription. Add two workers to one subscription and explain competing consumers.</li>
+</ol>
+<p><strong>Controlled failure:</strong> intentionally allow one short test lock to expire. Do not repeatedly replay poison messages into a shared queue.</p>
+<p><strong>Evidence:</strong> delivery count/replay observation, Complete versus Abandon, DLQ reason, one durable business effect for duplicate operations, and topic/subscription behavior.</p>
+<p><strong>Cleanup:</strong> remove study entities/namespace when finished. Do not purge shared queues or DLQs.</p>
+<p><strong>Read:</strong> I-BUS, I-BUS-PY.</p>
+<h2 id="l7-functions-custom-events-and-event-grid-filters">L7 - Functions, custom events, and Event Grid filters</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Event delivery map: event contracts and subscription filters precede handler execution, retries, and dead-letter handling." tabindex="0"><img alt="Event delivery map: event contracts and subscription filters precede handler execution, retries, and dead-letter handling." src="assets/diagrams/eventgrid-delivery.svg?v=ef94ea461004"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Event delivery map: event contracts and subscription filters precede handler execution, retries, and dead-letter handling.</span><a href="assets/diagrams/eventgrid-delivery.svg?v=ef94ea461004" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> I2, I3, I4. <strong>Cost:</strong> local development first; Azure execution/storage/logging may incur charges.</p>
+<ol>
+<li>Install/use a supported Python runtime and Azure Functions Core Tools. Create a Python v2 project and add the chapter 3 HTTP function.</li>
+<li>Run locally with <code>func start</code>. Verify <code>/api/health</code>. Inspect <code>host.json</code>, <code>requirements.txt</code>, and local settings.</li>
+<li>Create a dedicated Function app using a currently supported Python/plan combination. Configure its cloud settings explicitly, publish with the supported tooling, and verify the deployed route.</li>
+<li>Add an Event Grid-triggered function using the current Functions template. Keep the body simple: validate a synthetic event and log its ID/type, not arbitrary event contents.</li>
+<li>Create a custom Event Grid topic and subscription targeting that handler. Choose and consistently use Event Grid schema or CloudEvents.</li>
+<li>Use I-EVENT-PY's publisher example with an appropriately authorized identity to send two custom events with distinct event types/subjects.</li>
+<li>Configure the subscription to include only one type or a subject prefix. Publish again and verify only matching events invoke the handler.</li>
+<li>Add an input/output binding exercise from I-BINDINGS, such as an HTTP trigger with a supported queue output binding. Configure its target connection/identity setting and verify the output in the target service. Explain why it still has only one trigger.</li>
+<li>Inspect retry/TTL and supported dead-letter settings. Distinguish errors that retry from permanently invalid/unauthorized destinations. Compare Function-trigger retries to Event Grid's delivery retries.</li>
+</ol>
+<p><strong>Controlled failure:</strong> introduce a missing required <strong>cloud</strong> app setting on the disposable Function app, observe startup/binding failure, and restore it. Do not assume local settings were published automatically.</p>
+<p><strong>Evidence:</strong> local/cloud API responses, successful custom-event publication, matching versus nonmatching delivery, binding output, and diagnosed configuration failure.</p>
+<p><strong>Cleanup:</strong> remove the study subscription/topic/Function app and inspect its dedicated plan, storage, and monitoring resources.</p>
+<p><strong>Read:</strong> I-FUNCTIONS, I-BINDINGS, I-EVENT, I-FILTER, I-EVENT-PY.</p>
+<h2 id="l8-cosmos-db-queries-rus-vectors-and-change-feed">L8 - Cosmos DB queries, RUs, vectors, and change feed</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Cosmos hierarchy: route item access with the partition key and distinguish point reads from queries." tabindex="0"><img alt="Cosmos hierarchy: route item access with the partition key and distinguish point reads from queries." src="assets/diagrams/cosmos-model.svg?v=30601d0fe525"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Cosmos hierarchy: route item access with the partition key and distinguish point reads from queries.</span><a href="assets/diagrams/cosmos-model.svg?v=30601d0fe525" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> D1-D4. <strong>Cost:</strong> use a reviewed small configuration; confirm vector support for the chosen account. An emulator is not proof of every managed vector capability.</p>
+<ol>
+<li>Create a NoSQL account/database and <code>chunks</code> container partitioned by <code>/tenantId</code>. Review cost/throughput and vector prerequisites in the current article before creating it.</li>
+<li>At container creation, supply matching vector/index policies from chapter 2. Use three-dimensional <code>flat</code> vectors for mechanics, not performance conclusions.</li>
+<li>Insert at least three tenant-a items and one tenant-b item, each with a unique ID, text, tenant ID, and nonzero three-number vector. Choose tenant-b's vector to be the nearest match to test isolation.</li>
+<li>Run the SDK point read with ID/partition key. Compare with a SQL query and record total RU charges/query metrics using the current SDK diagnostics options.</li>
+<li>Run the parameterized <code>VectorDistance</code> query with a trusted tenant-a scope and <code>TOP 3</code>. Confirm tenant-b is never returned even if it is globally closest.</li>
+<li>Compare point-read/query costs and partition-scoped/cross-partition retrieval where meaningful. Explain consistency options and session-token behavior.</li>
+<li>Review the indexing policy and the cost of indexing large nonquery fields. Record what you would change and why; do not drop essential indexes simply to reduce writes.</li>
+<li>Implement change handling using a <strong>Python Cosmos DB-triggered Function</strong> from the current Functions template. Configure its monitored container and a dedicated lease container with appropriate access; inserts/updates should invoke it.</li>
+<li>Update a source item and verify handling. Make the handler idempotent on source ID/version. Explain a crash between a downstream update and checkpointing. Configure the trigger's supported retry policy and terminal-failure recovery; do not assume throwing alone means indefinite replay.</li>
+<li>Inspect the processor architecture in D-FEED, then contrast the Python pull-model alternative and its checkpoint responsibility. Do not look for a nonexistent Python processor builder API.</li>
+</ol>
+<p><strong>Controlled failure:</strong> attempt to write/query an incompatible vector dimension in the disposable lab container and inspect the actual service behavior/error. Restore valid data. Do not assume every invalid vector is automatically indexed.</p>
+<p><strong>Evidence:</strong> item schema, point read, RU measurements, tenant-filtered nearest neighbors, source update/handler output, and lease/checkpoint explanation.</p>
+<p><strong>Cleanup:</strong> inspect/remove the lab account or containers, lease state, and associated function resources when finished.</p>
+<p><strong>Read:</strong> D-COSMOS-PY, D-COST, D-CONSISTENCY, D-COSMOS-VECTOR, D-FEED, D-PULL.</p>
+<h2 id="l9-postgresql-vector-retrieval-and-query-planning">L9 - PostgreSQL vector retrieval and query planning</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Index structures: compare exact search with an HNSW graph and IVFFlat lists before evaluating the actual query plan." tabindex="0"><img alt="Index structures: compare exact search with an HNSW graph and IVFFlat lists before evaluating the actual query plan." src="assets/diagrams/index-structures.svg?v=8fedcce6ecd2"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Index structures: compare exact search with an HNSW graph and IVFFlat lists before evaluating the actual query plan.</span><a href="assets/diagrams/index-structures.svg?v=8fedcce6ecd2" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> D5-D10. <strong>Cost:</strong> local-first; Azure PostgreSQL compute/storage continue to cost money.</p>
+<ol>
+<li>Use an existing local PostgreSQL with pgvector, or a reviewed Azure Flexible Server. For a local-only disposable container, an example is:</li>
+</ol>
+<div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy PowerShell code">Copy</button></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span></div><pre><code class="language-powershell"><span class="nv">$env:PGPASSWORD</span> <span class="p">=</span> <span class="nb">Read-Host</span> <span class="s1">&#39;Choose a disposable local lab password&#39;</span> <span class="n">-MaskInput</span>
+<span class="n">docker</span> <span class="n">run</span> <span class="p">-</span><span class="n">-name</span> <span class="n">ai200-pg-lab</span> <span class="n">-d</span> <span class="n">-e</span> <span class="n">POSTGRES_PASSWORD</span><span class="p">=</span><span class="nv">$env:PGPASSWORD</span> <span class="n">-p</span> <span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">5433</span><span class="p">:</span><span class="n">5432</span> <span class="n">pgvector</span><span class="p">/</span><span class="n">pgvector</span><span class="p">:</span><span class="n">pg16</span>
+</code></pre></div></div></div>
+<p>This assumes PowerShell 7's <code>-MaskInput</code>; use a secure equivalent on another shell. The image tag is a convenient lab example, not an immutable production pin. Confirm container readiness from logs before connecting.</p>
+<ol start="2">
+<li>Connect with a PostgreSQL client. On Azure, first allowlist <code>vector</code>; enable it in the target database. Create the chapter 2 table.</li>
+<li>Insert this synthetic dataset:</li>
+</ol>
+<div class="code-block" data-language="sql"><div class="code-toolbar"><span class="code-language">SQL</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy SQL code">Copy</button></div><div class="code-scroll" role="region" aria-label="SQL code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div><pre><code class="language-sql"><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">ai200_chunks</span><span class="w"> </span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span><span class="w"> </span><span class="n">chunk_id</span><span class="p">,</span><span class="w"> </span><span class="n">content</span><span class="p">,</span><span class="w"> </span><span class="n">embedding</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span>
+<span class="p">(</span><span class="s1">&#39;tenant-a&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;a1&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;alpha&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;[1,0,0]&#39;</span><span class="p">),</span>
+<span class="p">(</span><span class="s1">&#39;tenant-a&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;a2&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;beta&#39;</span><span class="p">,</span><span class="w">  </span><span class="s1">&#39;[0.8,0.2,0]&#39;</span><span class="p">),</span>
+<span class="p">(</span><span class="s1">&#39;tenant-a&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;a3&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;gamma&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;[0,1,0]&#39;</span><span class="p">),</span>
+<span class="p">(</span><span class="s1">&#39;tenant-b&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;b1&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;other tenant&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;[1,0,0]&#39;</span><span class="p">);</span>
+</code></pre></div></div></div>
+<ol start="4">
+<li>Run the guide's filtered cosine-distance query. For <code>[1,0,0]</code>, a1 should be nearest, followed by a2, then a3; b1 must not appear.</li>
+<li>Query through Python using <code>psycopg</code>, bound parameters, and the pgvector adapter if passing native vector arrays. Use TLS and supported authentication on Azure. Do not concatenate a tenant value into SQL.</li>
+<li>Run <code>EXPLAIN (ANALYZE, BUFFERS)</code> on the safe SELECT. Create the HNSW index, run <code>ANALYZE ai200_chunks</code>, and inspect the plan again.</li>
+<li>Expect the planner may still choose a sequential scan for four rows. That is not proof of a broken index. Study tuning using a representative, permitted dataset before claiming performance improvement.</li>
+<li>Compare HNSW to IVFFlat. Change one search-effort setting at a time on representative data and measure recall against an exact baseline plus latency.</li>
+<li>Make a very selective metadata filter. Inspect whether enough ANN candidates survive. Explain partial indexes, partitioning, supported iterative scans, and exact search as possible choices.</li>
+<li>Create a bounded application pool and compare reuse with opening a new connection for every query. On Azure, inspect built-in PgBouncer availability for your tier before enabling it.</li>
+<li>Record CPU, memory, storage/I/O, and connection evidence. Propose a resource change only if the evidence points to that bottleneck.</li>
+</ol>
+<p><strong>Controlled failure:</strong> use a cosine query against only an L2 vector index and inspect the plan; explain why operator-class compatibility matters. Do not force index use globally as a permanent fix.</p>
+<p><strong>Evidence:</strong> Python parameterized query, correct tenant ranking, before/after plans, index tradeoff, pooling observations, resource-sizing reasoning.</p>
+<p><strong>Cleanup:</strong> stop/remove only <code>ai200-pg-lab</code> when done, remove the disposable environment value, and review any Azure server/storage charges.</p>
+<p><strong>Read:</strong> D-PG-PATH, D-PGVECTOR, D-PG-TUNE, D-POOL.</p>
+<h2 id="l10-redis-caching-invalidation-and-vector-search">L10 - Redis caching, invalidation, and vector search</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Cache invalidation race: reproduce a stale cache refill after the authoritative source has already changed." tabindex="0"><img alt="Cache invalidation race: reproduce a stale cache refill after the authoritative source has already changed." src="assets/diagrams/cache-race.svg?v=3ee509532773"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Cache invalidation race: reproduce a stale cache refill after the authoritative source has already changed.</span><a href="assets/diagrams/cache-race.svg?v=3ee509532773" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> D11, D12. <strong>Cost:</strong> local Redis Stack first; provision Managed Redis only after reviewing price and module/tier support.</p>
+<ol>
+<li>For a local disposable exercise with RediSearch, use an appropriate Redis Stack image:</li>
+</ol>
+<div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy PowerShell code">Copy</button></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span></div><pre><code class="language-powershell"><span class="n">docker</span> <span class="n">run</span> <span class="p">-</span><span class="n">-name</span> <span class="n">ai200-redis-lab</span> <span class="n">-d</span> <span class="n">-p</span> <span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">6380</span><span class="p">:</span><span class="n">6379</span> <span class="n">redis</span><span class="p">/</span><span class="n">redis-stack-server</span><span class="p">:</span><span class="n">latest</span>
+<span class="n">docker</span> <span class="n">exec</span> <span class="n">ai200-redis-lab</span> <span class="n">redis-cli</span> <span class="n">PING</span>
+</code></pre></div></div></div>
+<p><code>latest</code> is a convenience for this local exercise. Record the version and do not use a mutable tag for a reproducibility requirement. Bind only to localhost; this local instance is not configured as a production service.</p>
+<ol start="2">
+<li>Use <code>SET ai200:tenant-a:demo value EX 60</code>, <code>GET</code>, and <code>TTL</code>. Observe expiry. Implement cache-aside for a synthetic in-memory/local database record.</li>
+<li>Change the source record. Demonstrate stale cache output, then invalidate after commit and repeat. Reproduce W5's concurrent stale-repopulation interleaving: the sequential improvement is not proof of strict freshness.</li>
+<li>Create a tiny vector index from inside this named local container:</li>
+</ol>
+<div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy PowerShell code">Copy</button></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-powershell"><span class="n">docker</span> <span class="n">exec</span> <span class="n">ai200-redis-lab</span> <span class="n">redis-cli</span> <span class="n">FT</span><span class="p">.</span><span class="n">CREATE</span> <span class="n">ai200-idx</span> <span class="n">ON</span> <span class="n">HASH</span> <span class="n">PREFIX</span> <span class="n">1</span> <span class="n">ai200</span><span class="p">:</span><span class="n">vec</span><span class="p">:</span> <span class="n">SCHEMA</span> <span class="n">tenant</span> <span class="n">TAG</span> <span class="n">embedding</span> <span class="n">VECTOR</span> <span class="n">FLAT</span> <span class="n">6</span> <span class="nb">TYPE </span><span class="n">FLOAT32</span> <span class="n">DIM</span> <span class="n">3</span> <span class="n">DISTANCE_METRIC</span> <span class="n">COSINE</span>
+</code></pre></div></div></div>
+<ol start="5">
+<li>Use binary-safe Python storage/query code against the local endpoint:</li>
+</ol>
+<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code">Copy</button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span></div><pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">array</span><span class="w"> </span><span class="kn">import</span> <span class="n">array</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">redis</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis.commands.search.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">vector_bytes</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">array</span><span class="p">(</span><span class="s2">&quot;f&quot;</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span>
+
+<span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">&quot;localhost&quot;</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6380</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">cache</span><span class="p">:</span>
+    <span class="n">cache</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span>
+        <span class="s2">&quot;ai200:vec:1&quot;</span><span class="p">,</span>
+        <span class="n">mapping</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;tenant&quot;</span><span class="p">:</span> <span class="s2">&quot;a&quot;</span><span class="p">,</span> <span class="s2">&quot;embedding&quot;</span><span class="p">:</span> <span class="n">vector_bytes</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])},</span>
+    <span class="p">)</span>
+    <span class="n">cache</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span>
+        <span class="s2">&quot;ai200:vec:2&quot;</span><span class="p">,</span>
+        <span class="n">mapping</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;tenant&quot;</span><span class="p">:</span> <span class="s2">&quot;b&quot;</span><span class="p">,</span> <span class="s2">&quot;embedding&quot;</span><span class="p">:</span> <span class="n">vector_bytes</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])},</span>
+    <span class="p">)</span>
+    <span class="n">query</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">Query</span><span class="p">(</span><span class="s2">&quot;(@tenant:</span><span class="si">{a}</span><span class="s2">)=&gt;[KNN 1 @embedding $v AS distance]&quot;</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">sort_by</span><span class="p">(</span><span class="s2">&quot;distance&quot;</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">return_fields</span><span class="p">(</span><span class="s2">&quot;tenant&quot;</span><span class="p">,</span> <span class="s2">&quot;distance&quot;</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">dialect</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">cache</span><span class="o">.</span><span class="n">ft</span><span class="p">(</span><span class="s2">&quot;ai200-idx&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
+        <span class="n">query</span><span class="p">,</span> <span class="n">query_params</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;v&quot;</span><span class="p">:</span> <span class="n">vector_bytes</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])}</span>
+    <span class="p">)</span>
+    <span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">total</span> <span class="o">==</span> <span class="mi">1</span>
+    <span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">docs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="s2">&quot;ai200:vec:1&quot;</span>
+</code></pre></div></div></div>
+<p>This assumes the usual platform where <code>array('f')</code> is four-byte float; confirm <code>array('f').itemsize == 4</code>. The fixed tenant filter is teaching syntax; production must use trusted authorization context and safe filter construction.</p>
+<ol start="6">
+<li>Explain what changes for an HNSW index, model-dimension changes, or JSON storage. Compare exact versus approximate retrieval.</li>
+<li>For Azure validation, create a <strong>Managed Redis</strong> instance with RediSearch enabled at creation, a supported tier, and supported clustering policy. Follow D-REDIS-PY for TLS/Entra connection and Redis user authorization.</li>
+<li>Repeat text operations first, then adapt vector operations with binary-safe handling. Include vector/index overhead in memory planning.</li>
+</ol>
+<p><strong>Controlled failure:</strong> use a query buffer with the wrong dimension, observe the error, and correct it. Do not catch the error and return an empty successful result.</p>
+<p><strong>Evidence:</strong> TTL expiry, invalidation result, index schema, filtered KNN result, and Azure-specific prerequisites.</p>
+<p><strong>Cleanup:</strong> stop/remove only the named local Redis container; review/remove any dedicated Managed Redis instance.</p>
+<p><strong>Read:</strong> D-REDIS-PY, D-REDIS-VECTOR, D-REDIS-MEMORY.</p>
+<h2 id="l11-tracing-and-kql-investigation">L11 - Tracing and KQL investigation</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Trace tree: preserve producer and consumer parentage as well as exporting telemetry from both services." tabindex="0"><img alt="Trace tree: preserve producer and consumer parentage as well as exporting telemetry from both services." src="assets/diagrams/trace-tree.svg?v=fbccbf390012"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Trace tree: preserve producer and consumer parentage as well as exporting telemetry from both services.</span><a href="assets/diagrams/trace-tree.svg?v=fbccbf390012" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> S3, S4. <strong>Cost:</strong> local traces first; Azure ingestion/retention can incur charges.</p>
+<ol>
+<li>Add supported OpenTelemetry instrumentation/export to your API and one downstream caller/worker. Use chapter 4's documented Azure Monitor setup or the current Microsoft-recommended alternative; do not enable two equivalent exporters.</li>
+<li>Configure an Application Insights resource/workspace and the application's connection setting. Initialize instrumentation once.</li>
+<li>Add a custom retrieval span and a non-sensitive store-name attribute. Propagate context over the HTTP/message hop.</li>
+<li>Make a successful request and an intentionally failed downstream request. Locate both in telemetry and inspect parent/child relationships.</li>
+<li>Run the guide's failed-request, p95, failure-rate, and dependency-correlation KQL queries in the correct query context.</li>
+<li>Practice KQL aggregation independently with this complete synthetic dataset query:</li>
+</ol>
+<div class="code-block" data-language="kusto"><div class="code-toolbar"><span class="code-language">KQL / Kusto</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy KQL / Kusto code">Copy</button></div><div class="code-scroll" role="region" aria-label="KQL / Kusto code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div><pre><code class="language-kusto"><span class="n">datatable</span><span class="p">(</span><span class="n">DurationMs</span><span class="p">:</span><span class="k">real</span><span class="p">,</span><span class="w"> </span><span class="n">Success</span><span class="p">:</span><span class="k">bool</span><span class="p">,</span><span class="w"> </span><span class="n">OperationId</span><span class="p">:</span><span class="k">string</span><span class="p">)</span>
+<span class="p">[</span>
+<span class="w">    </span><span class="mf">100.0</span><span class="p">,</span><span class="w"> </span><span class="n">true</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;op1&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="mf">200.0</span><span class="p">,</span><span class="w"> </span><span class="n">true</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;op2&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="mf">900.0</span><span class="p">,</span><span class="w"> </span><span class="n">false</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;op3&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="mf">300.0</span><span class="p">,</span><span class="w"> </span><span class="n">true</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;op4&quot;</span>
+<span class="p">]</span>
+<span class="p">|</span><span class="w"> </span><span class="k">summarize</span><span class="w"> </span><span class="n">Requests</span><span class="p">=</span><span class="k">count</span><span class="p">(),</span><span class="w"> </span><span class="n">Failures</span><span class="p">=</span><span class="n">countif</span><span class="p">(</span><span class="n">Success</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="n">false</span><span class="p">),</span>
+<span class="w">            </span><span class="n">AverageMs</span><span class="p">=</span><span class="n">avg</span><span class="p">(</span><span class="n">DurationMs</span><span class="p">)</span>
+<span class="p">|</span><span class="w"> </span><span class="k">extend</span><span class="w"> </span><span class="n">FailureRatePct</span><span class="p">=</span><span class="mf">100.0</span><span class="w"> </span><span class="p">*</span><span class="w"> </span><span class="n">Failures</span><span class="w"> </span><span class="p">/</span><span class="w"> </span><span class="n">Requests</span>
+</code></pre></div></div></div>
+<p>Expected: <strong>4 requests, 1 failure, 375 ms average, 25% failure rate</strong>.</p>
+<ol start="7">
+<li>Explain why counting joined dependency rows can overcount requests, and why sampled rows are not always source request totals.</li>
+<li>Use one trace to identify whether observed latency sits in the API, queue delay, connection acquisition, vector query, or another dependency.</li>
+<li>Run W10's weighted metric exercise. Inspect AppMetrics/AzureMetrics only where the relevant collection/export is configured; explain why request logs are not a substitute for every platform metric.</li>
+</ol>
+<p><strong>Controlled failure:</strong> omit propagation on the disposable worker and observe fragmented traces. Restore propagation; do not claim a business ID alone restores span parentage.</p>
+<p><strong>Evidence:</strong> one correlated operation, one diagnosed failed dependency, correct KQL result, and explanation of missing/sampled telemetry.</p>
+<p><strong>Cleanup:</strong> stop local processes/exporters and review study telemetry resources, retention, and charges.</p>
+<p><strong>Read:</strong> S-OTEL, S-OTEL-PY, S-KQL, S-SCHEMA.</p>
+<h2 id="l12-capstone-a-small-tenant-scoped-retrieval-backend">L12 - Capstone: a small tenant-scoped retrieval backend</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Capstone architecture: a Function and Service Bus feed an idempotent worker; an authorized Container Apps retrieval API queries the same single chosen vector store." tabindex="0"><img alt="Capstone architecture: a Function and Service Bus feed an idempotent worker; an authorized Container Apps retrieval API queries the same single chosen vector store." src="assets/diagrams/capstone-paths.svg?v=78592b790e7f"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Capstone architecture: a Function and Service Bus feed an idempotent worker; an authorized Container Apps retrieval API queries the same single chosen vector store.</span><a href="assets/diagrams/capstone-paths.svg?v=78592b790e7f" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p><strong>Covers:</strong> synthesis across all domains. <strong>Cost control:</strong> deploy one main host and one data store; evaluate alternatives in their isolated labs rather than running everything simultaneously.</p>
+<ol>
+<li>Define a tiny synthetic document schema containing tenant, document/chunk ID, source text, embedding/model version, and update version.</li>
+<li>Accept ingestion through a Function API and publish durable work to Service Bus.</li>
+<li>Let a worker validate and process work idempotently; store/retrieve vectors using one of the three studied stores.</li>
+<li>For semantic-quality testing, use a small permitted embedding model/dataset consistently. Fixed toy vectors are enough for mechanics but cannot validate meaningful semantic retrieval.</li>
+<li>Expose a retrieval API in Container Apps; derive tenant scope from trusted test authorization context. Do not implement authorization as an unverified tenant query parameter.</li>
+<li>Use managed identity where supported, Key Vault only for remaining secrets, App Configuration for a retrieval setting, and OpenTelemetry across the flow.</li>
+<li>Add cache-aside/invalidation only after uncached retrieval is correct. If using Redis would add unwanted Azure cost, demonstrate the cache layer locally and document the limitation.</li>
+<li>Inject one failure at a time: duplicate message, unready revision, unauthorized dependency, stale cache, vector mismatch, broken propagation.</li>
+<li>Recover and collect evidence: one effect per operation, no cross-tenant result, healthy rollback, clear DLQ reason, refreshed setting, and trace/KQL diagnosis.</li>
+<li>Explain how the main host/store would change if requirements demanded App Service, AKS, Cosmos DB, PostgreSQL, or Managed Redis instead.</li>
+</ol>
+<p><strong>Completion artifact:</strong> a short diagram plus a record of the symptom, hypothesis, evidence, fix, and verification for each injected failure. Keep credentials and sensitive payloads out.</p>
+<h2 id="evidence-sheet">Evidence sheet</h2>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Lab</th>
+<th>Built evidence</th>
+<th>Failure diagnosed</th>
+<th>Can explain without notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L0</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L1</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L2</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L3</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L4</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L5</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L6</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L7</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L8</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L9</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L10</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L11</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L12</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next sections"><a class="previous" href="08-worked-implementation-examples.html"><small>&larr; Previous</small>Worked examples</a><a class="next" href="12-exam-center.html"><small>Next &rarr;</small>Exam Center</a></nav>
+      <footer class="site-footer">
+        Works locally without a server. Use your browser's Find or Print commands.
+        Open a collapsed answer key before printing if you want to include it.
+        <a href="#page-top">Back to top &uarr;</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

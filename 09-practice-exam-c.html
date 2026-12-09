@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
+  <title>Practice exam C - mixed implementation challenge | AI-200 study pack</title>
+  <link rel="stylesheet" href="assets/study-pack.css?v=9362889a9759">
+  <script type="application/json" id="study-library-data">{"current": "09-practice-exam-c.html", "kind": "exam", "pages": [{"path": "index.html", "label": "Overview", "kind": "home"}, {"path": "01-topic-based-plan.html", "label": "Topic-based plan", "kind": "reading"}, {"path": "02-study-guide.html", "label": "Study guide", "kind": "reading"}, {"path": "08-worked-implementation-examples.html", "label": "Worked examples", "kind": "reading"}, {"path": "03-lab-workbook.html", "label": "Lab workbook", "kind": "reading"}, {"path": "12-exam-center.html", "label": "Exam Center", "kind": "center"}, {"path": "04-practice-exam-a.html", "label": "Paper A: foundations", "kind": "exam"}, {"path": "05-practice-exam-b.html", "label": "Paper B: scenarios", "kind": "exam"}, {"path": "09-practice-exam-c.html", "label": "Paper C: challenge", "kind": "exam"}, {"path": "11-service-and-integration-scenarios.html", "label": "Integrated case studies", "kind": "exam"}, {"path": "06-revision-and-readiness.html", "label": "Revision and readiness", "kind": "reading"}, {"path": "07-reference-library.html", "label": "Reference library", "kind": "reading"}, {"path": "10-review-findings.html", "label": "Coverage review", "kind": "reading"}]}</script>
+  <script src="assets/study-library.js?v=19dc329bc092" defer></script>
+  <script src="assets/practice-exam.js?v=67f3b699c945" defer></script>
+</head>
+<body id="page-top" class="page-exam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">AI</span>AI-200</a>
+      <button class="site-menu-toggle" type="button" aria-controls="study-navigation" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="study-navigation" aria-label="Study sections">
+        <ul><li><a href="index.html" title="Overview">Overview</a></li><li><a href="01-topic-based-plan.html" title="Topic-based plan">Plan</a></li><li><a href="02-study-guide.html" title="Study guide">Guide</a></li><li><a href="08-worked-implementation-examples.html" title="Worked examples">Examples</a></li><li><a href="03-lab-workbook.html" title="Lab workbook">Labs</a></li><li><a href="06-revision-and-readiness.html" title="Revision and readiness">Readiness</a></li><li><a href="07-reference-library.html" title="Reference library">References</a></li><li><a href="10-review-findings.html" title="Coverage review">Review</a></li></ul>
+      </nav>
+      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center" aria-current="true"><span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span><span class="exam-link-arrow" aria-hidden="true">&rarr;</span></a>
+      <button class="study-library-toggle" type="button" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>Saved<span class="saved-count" hidden></span></button>
+    </div>
+  </header>
+  <div class="layout">
+    <details class="page-contents">
+      <summary title="Expand or collapse page contents">
+        <svg class="contents-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M13 8h4M13 12h4M13 16h4"></path></svg>
+        <span class="contents-label">On this page</span><span class="contents-chevron" aria-hidden="true">&lsaquo;</span>
+      </summary>
+      <nav aria-label="Page contents"><p class="contents-hint"><a href="#main-content">Practice exam</a></p><p class="contents-hint">Use the numbered question navigator inside the exam. Explanations unlock after submission.</p></nav>
+    </details>
+    <main id="main-content" tabindex="-1">
+      <nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">Paper C: challenge</span></nav>
+      <noscript><p class="exam-warning">JavaScript is disabled. The interactive exam requires JavaScript. Enable it and open this HTML file in a browser. The Markdown papers are separate manual-study resources, not the simulator.</p></noscript>
+      <article class="study-article" data-exam-id="09-practice-exam-c" data-exam-count="40" data-exam-version="97084fb3b1199671300093fdcc93ff801a41daebe69492797be9f2878d824cac" data-exam-kind="paper" data-exam-name="Paper C / Challenge">
+<div class="exam-loading" role="status"><h1>Interactive exam</h1><p>Loading the exam interface. JavaScript and the local assets folder are required. If this message remains, enable JavaScript or reopen the HTML file in a browser.</p><a href="12-exam-center.html">Back to Exam Center</a></div><template data-exam-source><h1 id="practice-exam-c-mixed-implementation-challenge">Practice exam C - mixed implementation challenge</h1>
+<p><a href="index.html">Start page</a> | <a href="08-worked-implementation-examples.html">Worked examples</a> | <a href="06-revision-and-readiness.html">Readiness</a></p>
+<p><strong>40 original questions; mixed order; not Microsoft items or a validated pass predictor.</strong> Attempt after A/B remediation and the worked examples. Record answers and reasoning before opening the key. Choose one answer unless <strong>Choose TWO</strong> appears. Multi-select is all-or-nothing, one point per item.</p>
+<p>The alternatives deliberately include related, plausible mechanisms. Explain why the rejected choices fail the exact requirement; recognizing a familiar word is insufficient. Study the objective/source mapping only after your first attempt.</p>
+<h2 id="questions">Questions</h2>
+<h3 id="q1">Q1</h3>
+<p>A PostgreSQL server has a permitted connection budget of 120. Other applications and administrative headroom together reserve 24. Your app can have at most 8 processes in total, including deployment overlap, each with one pool. With no additional headroom available inside the remaining budget, what is the largest permissible per-process <code>max_size</code>?</p>
+<p>A. 15, because all 120 connections are shared by eight processes<br>
+B. 12, because the app has 96 connections available<br>
+C. 24, because the reserved connections limit each pool<br>
+D. 8, because pool size must equal the process count</p>
+<h3 id="q2">Q2</h3>
+<p>An ACR task must build an image, run tests inside that built image, then push only if tests succeed. Which fragment explicitly expresses that dependency chain?</p>
+<p>A. Put a push step before a test step, with both depending on <code>build</code><br>
+B. Give the test and push the same ID so they share a status<br>
+C. Configure a source trigger and let the deployment decide whether tests passed<br>
+D. Give build/test steps IDs and make test depend on build and push depend on test</p>
+<h3 id="q3">Q3</h3>
+<p>A PeekLock worker commits a business update, then loses its connection while completing the message. The message becomes available again. Which repair directly addresses duplicate business effects?</p>
+<p>A. Atomically record a stable operation ID with the business effect; on redelivery recognize that committed operation and settle safely<br>
+B. Enable duplicate detection on sends and keep the handler unchanged<br>
+C. Increase message TTL beyond the longest business transaction<br>
+D. Switch the receiver to receive-and-delete before applying the business update</p>
+<h3 id="q4">Q4</h3>
+<p>Two AppMetrics rows for the same metric and desired grouping have <code>(Sum=100, ItemCount=1)</code> and <code>(Sum=2700, ItemCount=9)</code>. What aggregate mean and calculation are correct?</p>
+<p>A. 200, using <code>avg(Sum / ItemCount)</code><br>
+B. 1400, using <code>avg(Sum)</code><br>
+C. 280, using <code>sum(Sum) / sum(ItemCount)</code><br>
+D. 300, using only the final row's <code>Sum / ItemCount</code></p>
+<h3 id="q5">Q5</h3>
+<p>A Cosmos workload must preserve write ordering and bound replication lag by the configured versions/time under the service's supported topology. It does not require the latest committed version on every read. Which consistency level most specifically provides that contract?</p>
+<p>A. Session<br>
+B. Bounded staleness<br>
+C. Consistent prefix<br>
+D. Eventual</p>
+<h3 id="q6">Q6</h3>
+<p>A <strong>classic, non-sidecar</strong> App Service custom container listens on <code>0.0.0.0:8080</code>. It starts successfully and works when run locally with a matching port mapping, but App Service cannot reach its HTTP listener. The platform is still configured to route to the wrong port. Which configuration is the direct repair?</p>
+<p>A. Correct <code>WEBSITES_PORT</code> for this classic configuration; use the sidecar target-port configuration instead only if using that model<br>
+B. Add <code>EXPOSE 8080</code> and rely on it to update platform routing<br>
+C. Change the listener to <code>127.0.0.1:8080</code> while leaving platform routing unchanged<br>
+D. Increase the container startup timeout while leaving the platform's target port unchanged</p>
+<h3 id="q7">Q7</h3>
+<p>A custom webhook is receiving events using <strong>CloudEvents</strong>, and event-subscription creation fails during endpoint validation. The owner added only code that echoes an Event Grid schema <code>validationCode</code> from a POST body. What should they investigate first?</p>
+<p>A. Whether the POST handler returns the delivered event ID as an Event Grid schema validation response<br>
+B. Whether the publisher creates a fresh event ID on every send retry<br>
+C. Whether the webhook implements the CloudEvents OPTIONS validation protocol required for this subscription<br>
+D. Whether the normal notification handler returns 202 rather than 200 without implementing OPTIONS</p>
+<h3 id="q8-choose-two">Q8 - Choose TWO</h3>
+<p>An App Configuration provider loads a default <code>retrieval:k=3</code> and a study-labeled override <code>retrieval:k=5</code>. It watches the study-labeled sentinel. The application must pick up a new study value without restarting. Which two changes are directly required in the described design?</p>
+<p>A. Load study selectors before defaults so the default confirms the override<br>
+B. Change the unlabeled sentinel even though the watch specifies the study label<br>
+C. Read the setting once into a module-level integer and reuse it forever<br>
+D. Load defaults first and then study selectors so the intended override wins<br>
+E. Update the study value, then its watched sentinel, and invoke refresh checks while consuming refreshed values</p>
+<h3 id="q9-choose-two">Q9 - Choose TWO</h3>
+<p>A pgvector HNSW query is fast but returns fewer than <code>k</code> authorized tenant results. Enough matching rows exist, and inspection shows too few ANN candidates survive the selective tenant filter. Which two are defensible investigations or changes?</p>
+<p>A. Raise supported search effort or use supported iterative scanning, measuring recall and latency<br>
+B. Remove the tenant predicate, then discard unauthorized rows after returning results<br>
+C. Compare a suitably tenant-scoped exact search or an appropriate partial-index/partition design<br>
+D. Change only the selected text column and assume candidate recall is fixed<br>
+E. Raise PostgreSQL connection count while leaving candidate retrieval unchanged</p>
+<h3 id="q10">Q10</h3>
+<p>A Python v2 HTTP Function has a Service Bus output binding named <code>outgoing</code>. The handler calls <code>outgoing.set(...)</code> inside a try/except and expects that block to catch a remote Service Bus send failure. It needs to decide its response based on the actual send outcome inside the handler. Which implementation change meets that requirement?</p>
+<p>A. Catch <code>KeyError</code> around the string passed to <code>outgoing.set</code><br>
+B. Increase the HTTP response status from 200 to 202<br>
+C. Add the queue name to the JSON body without changing the binding<br>
+D. Use a Service Bus SDK send that the handler actually invokes/awaits and handle its documented failure path</p>
+<h3 id="q11">Q11</h3>
+<p>An AKS Deployment's pods have <code>app: retrieval</code> and listen on 8080. They are Ready. A Service has selector <code>app: retriever</code>, <code>port: 80</code>, and <code>targetPort: 8080</code>. The Service has no backing endpoints. What is the smallest relevant repair?</p>
+<p>A. Change the selector to match <code>app: retrieval</code><br>
+B. Change <code>port</code> to 8080 without changing the selector<br>
+C. Raise the Deployment replica count from two to three<br>
+D. Add a second readiness probe to the existing pods</p>
+<h3 id="q12">Q12</h3>
+<p>A Redis vector field is <code>FLOAT32 DIM 1536</code>. A client supplies a 1536-element array serialized as 64-bit floats. Which statement correctly diagnoses the raw query buffer?</p>
+<p>A. It is the expected 6144 bytes because dimensions alone determine serialization<br>
+B. It is 1536 bytes because every vector element is encoded as one byte<br>
+C. It is 12288 bytes rather than the expected 6144; serialize the required type/dimension consistently<br>
+D. It is valid if the scalar tenant filter matches exactly one document</p>
+<h3 id="q13-choose-two">Q13 - Choose TWO</h3>
+<p>An App Service app uses a <strong>versionless platform Key Vault reference</strong>. A new valid secret version is available, but the app still uses the previous resolved value. Which two statements are correct?</p>
+<p>A. A versionless URI guarantees every HTTP request makes a fresh Key Vault call<br>
+B. This App Service resolution path can cache values; documented refetch/refresh behavior can explain the delay<br>
+C. All direct <code>SecretClient.get_secret</code> calls share the same App Service platform cache<br>
+D. A supported app configuration change or authenticated reference-refresh operation can cause earlier resolution<br>
+E. Creating a secret version automatically updates the corresponding credential in the backing system</p>
+<h3 id="q14">Q14</h3>
+<p>A Service Bus topic subscription should receive only messages with application property <code>region="west"</code>. A correlation rule was added, but east messages still arrive. The subscription retains its original true rule; rules have no actions. What is the most direct explanation and correction?</p>
+<p>A. Correlation filters inspect message bodies, so move <code>region</code> into JSON<br>
+B. Rules combine with AND, so add a second correlation rule for west<br>
+C. The true rule still matches other messages; remove/replace it so the remaining rule set expresses the intended property filter<br>
+D. Correlation filtering requires a session ID equal to the region property</p>
+<h3 id="q15">Q15</h3>
+<p>A Container Apps HTTP service requires a controlled 90/10 traffic split between old and new revisions and quick traffic rollback. Which configuration most directly supports it?</p>
+<p>A. Multiple active revisions with explicit traffic allocation; keep the prior healthy revision available<br>
+B. Single active revision with ten replicas and a changed image tag<br>
+C. A Service Bus scale target of ten messages per replica<br>
+D. A secret update without a new revision or traffic configuration</p>
+<h3 id="q16-choose-two">Q16 - Choose TWO</h3>
+<p>A Cosmos query is represented by a lazy SDK iterator and will require several response pages. A developer records no result iteration and then reads the client's last response headers once, claiming the reported RU is the entire query cost. Which two corrections are appropriate?</p>
+<p>A. Multiply that last RU value by the number of items requested<br>
+B. Enable cross-partition queries even when the tenant partition is known<br>
+C. Consume the required result pages to execute the intended logical query<br>
+D. Sum costs only from unrelated point reads performed before constructing the iterator<br>
+E. Accumulate the relevant per-response charge metadata/diagnostics instead of assuming the last header is the total</p>
+<h3 id="q17">Q17</h3>
+<p>A queue message includes <code>orderId</code>, and both producer and worker log that value. Their traces are still disconnected. Which change establishes distributed parent context rather than only a searchable business correlation?</p>
+<p>A. Rename <code>orderId</code> to <code>traceId</code> without changing the tracing API calls<br>
+B. Inject trace context into a suitable message carrier, extract it on receipt, and create the consumer span using that context<br>
+C. Add the consumer's independently generated trace ID to the producer log afterward<br>
+D. Export both independent traces to a workspace with the same retention setting</p>
+<h3 id="q18">Q18</h3>
+<p>A project uses Python programming model v2 decorators, a supported Functions runtime v4 deployment, and an extension bundle version range in <code>host.json</code>. A developer proposes downgrading the runtime to v2 because the decorators are “v2.” Which explanation is correct?</p>
+<p>A. The Python programming model, Functions runtime, and binding extension versions are different version axes; choose compatible supported versions, not matching numbers<br>
+B. All three numbers must match because the decorator name defines the host runtime<br>
+C. <code>host.json</code> version 2.0 requires Functions runtime v2<br>
+D. The Service Bus queue API version determines the Python programming model</p>
+<h3 id="q19">Q19</h3>
+<p>You store 1,000,000 vectors with 1536 components using uncompressed float32. What is the raw vector-value memory/storage lower bound, excluding rows, indexes, replicas, and headroom?</p>
+<p>A. 1,536,000,000 bytes<br>
+B. 3,072,000,000 bytes<br>
+C. 12,288,000,000 bytes<br>
+D. 6,144,000,000 bytes</p>
+<h3 id="q20">Q20</h3>
+<p>A newly deployed AKS pod is Pending. Events report <code>FailedScheduling</code> due to insufficient memory. No container has started. Which next action best matches that evidence?</p>
+<p>A. Change the application's downstream SQL query timeout<br>
+B. Restart the pod repeatedly to refresh its image-pull credentials<br>
+C. Compare pod memory requests and available schedulable node capacity, then correct the justified request/capacity constraint<br>
+D. Change the public ingress route from <code>/api</code> to <code>/health</code></p>
+<h3 id="q21">Q21</h3>
+<p>Messages for one document must be processed in order while different documents may progress concurrently. The Service Bus entity supports sessions. What design best matches the requirement?</p>
+<p>A. Put all documents into one session and launch unrelated async tasks for every received message<br>
+B. Use a stable document ID as SessionId, receive sessions exclusively, and preserve processing order within each session<br>
+C. Use document ID only as MessageId and rely on send duplicate detection to serialize processing<br>
+D. Enable more receiver prefetch and assume completion order follows send order</p>
+<h3 id="q22">Q22</h3>
+<p>You need only the unique AppRequests rows that have at least one failed AppDependencies row with matching OperationId. One request can have several matching failed dependencies. You do not need dependency columns. Which join avoids multiplying request rows by those matches?</p>
+<p>A. <code>inner</code> followed by <code>count()</code> over all resulting rows<br>
+B. <code>cross</code> followed by a latency percentile<br>
+C. <code>leftouter</code> without filtering matched dependencies<br>
+D. <code>leftsemi</code>, with suitable filters on each input</p>
+<h3 id="q23">Q23</h3>
+<p>A team replaces a .NET change-feed processor with a Python Cosmos DB-triggered Function. It assumes its handler's uncaught exception alone proves indefinite replay of the failed batch. What must be corrected?</p>
+<p>A. Understand/configure the trigger's supported retry and terminal-failure behavior; combine that with idempotent downstream effects and a recovery plan<br>
+B. Install a Python <code>ChangeFeedProcessorBuilder</code> identical to the .NET API<br>
+C. Change the source container's scalar indexing mode so function exceptions become transactions<br>
+D. Treat the lease container as an automatic business DLQ requiring no failure design</p>
+<h3 id="q24-choose-two">Q24 - Choose TWO</h3>
+<p>A Container Apps Service Bus worker has <code>minReplicas: 0</code>, <code>maxReplicas: 2</code>, and a queue target of five. Scaling is configured with a managed identity. Which two checks are necessary before declaring the queue-to-zero design functional?</p>
+<p>A. Confirm that the queue target forces the receiver to fetch exactly five messages per SDK call<br>
+B. Confirm the system can create an HTTP traffic split before enabling the queue rule<br>
+C. Observe activation from a backlog <strong>and actual receive/settle work</strong>, with an appropriate running worker image<br>
+D. Confirm two replicas together constitute a global PostgreSQL connection pool of size two<br>
+E. Verify the selected identity's scaler access and the receiver's data access, alongside separate image-pull requirements</p>
+<h3 id="q25">Q25</h3>
+<p>An Event Grid push webhook persistently returns 403 due to an authorization configuration error. The team wants to keep the security requirement. Which response best fits documented retry behavior and the cause?</p>
+<p>A. Increase the retry-attempt limit and expect Event Grid to refresh the handler's role assignment automatically<br>
+B. Correct handler authentication/authorization and inspect dead-letter/drop outcomes; do not assume 403 is an ordinary retry-until-fixed response<br>
+C. Increase event TTL and leave the authorization mismatch unchanged<br>
+D. Change the event's subject prefix and assume this refreshes its access token</p>
+<h3 id="q26">Q26</h3>
+<p>A Cosmos container defines <code>/embedding</code> with float32 dimensions and a distance function, but its vector search structure has not been configured consistently. Which statement correctly separates the concerns?</p>
+<p>A. The embedding policy determines the model that will generate vectors on write<br>
+B. A scalar composite index automatically supplies the missing ANN structure<br>
+C. Setting session consistency determines vector index type and metric<br>
+D. The vector policy describes the stored vector contract; the matching vector index policy configures how that path is searched</p>
+<h3 id="q27-choose-two">Q27 - Choose TWO</h3>
+<p>A managed identity can inspect Azure resources through management-plane access. It cannot retrieve Key Vault secret values or consume from Service Bus. The principal and network endpoint are correct. Which two are relevant least-privilege data-role assignments for those operations?</p>
+<p>A. Key Vault Secrets User at the appropriate scope<br>
+B. App Configuration Data Reader for the Service Bus namespace<br>
+C. Azure Service Bus Data Receiver at the appropriate scope<br>
+D. Container Registry Repository Reader on the Key Vault<br>
+E. Reader on the resource group as a substitute for both data roles</p>
+<h3 id="q28">Q28</h3>
+<p>A Python HTTP Function is declared <code>async def</code>, but it calls a synchronous, blocking database SDK directly for a slow query. Under concurrent load its event loop stalls. Which explanation and repair fit?</p>
+<p>A. The async declaration automatically converts the SDK into nonblocking I/O; increase only the response-body size<br>
+B. Functions output bindings change all database operations to nonblocking calls<br>
+C. Use a properly supported async client with awaited operations, or move blocking work to an appropriate execution model rather than blocking the event loop<br>
+D. Increase the query timeout while keeping the same blocking call on the event loop</p>
+<h3 id="q29">Q29</h3>
+<p>An ACR uses <strong>RBAC Registry + ABAC Repository Permissions</strong> mode. A worker only needs to pull images from an authorized repository; registry-wide catalog listing is not required. Legacy AcrPull alone has not granted the intended access. Which role direction fits this mode and requirement?</p>
+<p>A. Add AcrPush because push transitively fixes all ABAC repository grants<br>
+B. Use the relevant Container Registry Repository Reader assignment/conditions and do not assume it also grants catalog listing<br>
+C. Give the worker repository write access and assume broader rights are required for every pull<br>
+D. Assign only Container Registry Repository Catalog Lister because listing metadata permits image pulls</p>
+<h3 id="q30-choose-two">Q30 - Choose TWO</h3>
+<p>A psycopg pool creates new connections using a configure callback that registers pgvector types. The callback leaves a transaction open. Later, request handlers borrow connections manually but do not return them on errors. Which two changes address these different lifecycle defects?</p>
+<p>A. Make the configure callback leave the connection idle, committing/rolling back its setup transaction appropriately<br>
+B. Register vector types only on a separate connection that never enters the pool<br>
+C. Increase <code>max_size</code> until leaked connections are unlikely<br>
+D. Use a proper pool connection context or guaranteed return/transaction cleanup for each borrowed connection<br>
+E. Use Python string concatenation so parameter binding cannot hold the connection</p>
+<h3 id="q31">Q31</h3>
+<p>An App Configuration key is a Key Vault reference. The deployed identity has App Configuration Data Reader but no vault secret access; the provider also lacks the required secret-resolution configuration. What must the design add?</p>
+<p>A. Another label named after the secret version, without changing resolution/permissions<br>
+B. Registry pull permission for the referenced vault's hostname<br>
+C. Appropriate provider secret-resolution configuration/credential and Key Vault data access for the resolver identity<br>
+D. A shorter configuration refresh interval as a substitute for vault permission</p>
+<h3 id="q32">Q32</h3>
+<p>A worker cannot process a message until a known prerequisite arrives. It records the message's sequence number and intentionally defers it. What should the implementation do when that prerequisite becomes available?</p>
+<p>A. Receive the deferred message explicitly using its sequence number; do not assume it will reappear in ordinary active-message receive<br>
+B. Read it automatically from the DLQ because defer and dead-letter select the same subqueue<br>
+C. Send Complete using only the document ID without receiving/locking the deferred message<br>
+D. Wait for message TTL to renew its original processing lock</p>
+<h3 id="q33">Q33</h3>
+<p>A PostgreSQL query orders by <code>embedding &lt;=&gt; query_vector</code>, but the only ANN index is HNSW with <code>vector_l2_ops</code>. Which diagnosis is correct?</p>
+<p>A. <code>&lt;=&gt;</code> and <code>&lt;-&gt;</code> are aliases, so only the number of rows matters<br>
+B. <code>vector_l2_ops</code> automatically changes its metric to match each query<br>
+C. A scalar tenant index changes the HNSW operator class at execution time<br>
+D. The query uses cosine distance but the ANN index is L2; choose a matching operator class/index or an intentionally different query metric</p>
+<h3 id="q34">Q34</h3>
+<p>A Container App is reachable from its intended private network. The app setting says ingress is external, but the environment/network configuration does not expose a public route as assumed. Which interpretation is correct?</p>
+<p>A. External app ingress always creates unrestricted public Internet reachability regardless of environment/network design<br>
+B. App ingress scope and environment/network connectivity are distinct layers; inspect both before changing exposure<br>
+C. The active revision's image digest determines whether a private environment has public DNS<br>
+D. Increasing maxReplicas creates a public load-balancer route for the private environment</p>
+<h3 id="q35">Q35</h3>
+<p>A script imports only the OpenTelemetry API, calls <code>get_tracer</code>, and creates spans. No SDK provider, span processor, or exporter is configured, and no distro is initialized. What is the most relevant reason nothing appears in Application Insights?</p>
+<p>A. The API does not by itself provide an export pipeline; configure a supported SDK/distro/provider/exporter path once<br>
+B. Application Insights requires every span to have a business order ID<br>
+C. Custom spans cannot be exported when their parent is an HTTP server span<br>
+D. Setting a longer sampling interval automatically creates the missing exporter</p>
+<h3 id="q36">Q36</h3>
+<p>An Event Grid custom subscription must accept <code>Study.DocumentReady</code> only for tenant-a subjects and data.version greater than 1. Which configuration expresses the routing requirement?</p>
+<p>A. Put filter declarations inside the publisher's event <code>data</code> and leave the subscription unfiltered<br>
+B. Put <code>region='west'</code> in a Service Bus SQL filter on the custom topic<br>
+C. Configure the subscription's included event type, subject prefix, and numeric advanced filter on <code>data.version</code><br>
+D. Replace the event ID with the tenant name and rely on duplicate detection as filtering</p>
+<h3 id="q37">Q37</h3>
+<p>A PostgreSQL retrieval endpoint authenticates a tenant and runs a cosine nearest-neighbor query. Which query structure correctly retains tenant scope while using ascending cosine distance? Assume the database client binds the values.</p>
+<p>A. <code>ORDER BY embedding &lt;=&gt; %s DESC LIMIT 3</code>, then remove other tenants from the returned rows<br>
+B. <code>WHERE tenant_id = %s ORDER BY embedding &lt;=&gt; %s LIMIT 3</code><br>
+C. <code>WHERE tenant_id = %s ORDER BY embedding &lt;#&gt; %s DESC LIMIT 3</code>, with no metric migration<br>
+D. <code>ORDER BY embedding &lt;=&gt; %s LIMIT 3</code>, using the tenant only in an application log field</p>
+<h3 id="q38">Q38</h3>
+<p>A Container Apps release changed an external database schema incompatibly with the previous revision. The new revision is unhealthy. What is the accurate limit of shifting HTTP traffic back to the old revision?</p>
+<p>A. It restores the database schema automatically because revisions include external database state<br>
+B. It removes all in-flight messages sent by the new revision<br>
+C. It forces Key Vault to recreate old secret versions<br>
+D. It can restore traffic routing, but external data/schema compatibility needs its own migration/rollback strategy</p>
+<h3 id="q39-choose-two">Q39 - Choose TWO</h3>
+<p>A cache-aside implementation commits an update, deletes the cache key, and uses a TTL. During concurrency tests, a reader that fetched the old source value repopulates it <strong>after</strong> the deletion. Separately, a plain successful Redis <code>SET</code> replaces a key that previously had an expiry. Which two statements are correct?</p>
+<p>A. The interleaving can serve stale data; TTL bounds its residence under the stated expiry policy but is not strict freshness<br>
+B. Deleting once after commit proves no earlier reader can repopulate stale data<br>
+C. An ordinary replacing SET does not preserve the previous TTL unless the command/options explicitly preserve or replace it<br>
+D. Redis TTL -2 means an existing key has no expiry<br>
+E. Versioned keys guarantee freshness even if the caller's version pointer can remain stale indefinitely</p>
+<h3 id="q40">Q40</h3>
+<p>A sampled AppRequests result has three stored rows with ItemCount 1, 10, and 5. For this supported sampling interpretation, which pair describes stored rows and sampling-weighted represented requests?</p>
+<p>A. 16 stored rows and 3 represented requests<br>
+B. 3 stored rows and exactly 3 represented requests regardless of ItemCount<br>
+C. 3 stored rows and a weighted represented total of 16, subject to the sampling model rather than an exact unsampled census<br>
+D. 16 stored rows and an exact count of 16 independently observed requests</p>
+<h2 id="answer-key-and-reasoning">Answer key and reasoning</h2>
+<details>
+<summary>Open only after recording all answers and explanations</summary>
+<p>The mapping is for remediation. A reference code resolves in the <a href="07-reference-library.html">reference library</a>; W numbers resolve in the <a href="08-worked-implementation-examples.html">worked companion</a>.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Q</th>
+<th>Answer</th>
+<th>Objective</th>
+<th>Why correct; why the alternatives fail</th>
+<th>Repair</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>B</td>
+<td>D10</td>
+<td>(120-24)/8=12. A spends the reserved budget; C exceeds the global budget; D confuses process count with an arbitrary pool-size constraint.</td>
+<td>W4; D-PSYCOPG, D-POOL</td>
+</tr>
+<tr>
+<td>2</td>
+<td>D</td>
+<td>C2</td>
+<td>Explicit build -&gt; test -&gt; push dependencies gate publication. A allows push before test success; B breaks distinct step identification; C is a trigger, not the intra-task success chain.</td>
+<td>W1; C-TASK-YAML</td>
+</tr>
+<tr>
+<td>3</td>
+<td>A</td>
+<td>I1</td>
+<td>Redelivery after ambiguous settlement is safe only when the committed operation is recognized with its effect. Send deduplication does not deduplicate receive-side work; TTL is lifetime, and receive-and-delete introduces loss risk.</td>
+<td>W6; I-BUS, I-BUS-SDK</td>
+</tr>
+<tr>
+<td>4</td>
+<td>C</td>
+<td>S4</td>
+<td>Total 2800 divided by 10 measurements gives 280. A gives unequal-size rows equal weight, B averages sums rather than measurements, and D discards the first row.</td>
+<td>W10; S-APPMETRICS</td>
+</tr>
+<tr>
+<td>5</td>
+<td>B</td>
+<td>D2</td>
+<td>Bounded staleness adds configured lag bounds. Session is session-scoped; consistent prefix orders observations but does not add that bound; eventual does not promise either stated bound.</td>
+<td>Guide 2.2; D-CONSISTENCY</td>
+</tr>
+<tr>
+<td>6</td>
+<td>A</td>
+<td>C3</td>
+<td>The premise identifies the platform port in the classic model. EXPOSE documents a container port but is not this routing repair; loopback prevents external reachability; a longer timeout does not repair the wrong port.</td>
+<td>L3; C-APP</td>
+</tr>
+<tr>
+<td>7</td>
+<td>C</td>
+<td>I2</td>
+<td>CloudEvents webhook validation uses its documented OPTIONS handshake. Event Grid schema POST validation is different; the other changes do not implement that protocol.</td>
+<td>W8; I-VALIDATE, I-VALIDATE-CLASSIC</td>
+</tr>
+<tr>
+<td>8</td>
+<td>D, E</td>
+<td>S2</td>
+<td>Selectors must apply the intended overlay and refresh must watch the correct sentinel and be invoked/consumed. A reverses precedence, B watches the wrong label, and C freezes an ordinary copied integer.</td>
+<td>W9; S-CONFIG, S-REFRESH</td>
+</tr>
+<tr>
+<td>9</td>
+<td>A, C</td>
+<td>D7</td>
+<td>Search effort/iterative scans or a better scoped access strategy address candidate exhaustion while preserving authorization. B removes security; D/E do not fix the diagnosed candidate shortage.</td>
+<td>L9; D-PG-TUNE, D-PG-UPSTREAM</td>
+</tr>
+<tr>
+<td>10</td>
+<td>D</td>
+<td>I3</td>
+<td>The SDK provides an actual send boundary the handler can handle. Output-binding host operations are not completed by merely setting the output object; payload/name/status changes do not move that boundary.</td>
+<td>W7; I-FUNC-OUTPUT, I-RETRIES</td>
+</tr>
+<tr>
+<td>11</td>
+<td>A</td>
+<td>C6</td>
+<td>No endpoints with the stated label mismatch points to the selector. The target port already matches; replicas/probes do not repair a mismatched selector.</td>
+<td>L5; C-SERVICE, C-MANIFEST</td>
+</tr>
+<tr>
+<td>12</td>
+<td>C</td>
+<td>D12</td>
+<td>1536x8=12288 supplied; 1536x4=6144 required. Matching dimensions do not fix element serialization. Scalar filtering cannot repair a malformed vector buffer.</td>
+<td>L10; D-REDIS-VECTOR, D-REDIS-MEMORY</td>
+</tr>
+<tr>
+<td>13</td>
+<td>B, D</td>
+<td>S1</td>
+<td>App Service platform references have documented caching/refetch behavior and a refresh path. A assumes per-request resolution, C incorrectly generalizes the cache, E confuses storing a secret with rotating its backing credential.</td>
+<td>Guide 4.2; S-KV-REF, S-ROTATE</td>
+</tr>
+<tr>
+<td>14</td>
+<td>C</td>
+<td>I1</td>
+<td>With the stated no-action rules, the true rule still admits messages. Filters inspect properties, rules are not simply ANDed, and sessions address a different requirement.</td>
+<td>Guide 3.1; I-BUS-FILTER</td>
+</tr>
+<tr>
+<td>15</td>
+<td>A</td>
+<td>C4</td>
+<td>Multiple revisions and explicit weights express the HTTP split/rollback. Replica counts do not divide release traffic by version; queue scaling and secrets do not create the proposed release routing.</td>
+<td>L4; C-REV</td>
+</tr>
+<tr>
+<td>16</td>
+<td>C, E</td>
+<td>D1, D2</td>
+<td>Consume pages and account for their observed costs. Multiplying one header by requested item count is not billing measurement; cross-partition fan-out is not needed here; unrelated point reads are not this query's cost.</td>
+<td>W3; D-COSMOS-API, D-COSMOS-METRICS</td>
+</tr>
+<tr>
+<td>17</td>
+<td>B</td>
+<td>S3</td>
+<td>Inject/extract creates a parent context across the hop. Renaming a business ID or editing logs does not establish span parentage, and a shared export destination does not join traces automatically.</td>
+<td>W10; S-PROPAGATION</td>
+</tr>
+<tr>
+<td>18</td>
+<td>A</td>
+<td>I4</td>
+<td>Programming model, runtime, and extension versions are independent compatibility decisions. Matching their numbers is not a valid selection method; host.json schema and queue API do not select runtime v2.</td>
+<td>W7; I-FUNCTIONS, I-BINDINGS</td>
+</tr>
+<tr>
+<td>19</td>
+<td>D</td>
+<td>D8</td>
+<td>1,000,000x1536x4=6,144,000,000 bytes of values only. A assumes one byte, B two, C eight. None includes index/row/replica/headroom overhead.</td>
+<td>Guide 2.3; D-PG-TUNE</td>
+</tr>
+<tr>
+<td>20</td>
+<td>C</td>
+<td>C7</td>
+<td>Scheduler events identify resource fit before startup. SQL timeouts/HTTP paths are later layers; pull credentials do not repair insufficient schedulable memory.</td>
+<td>L5; C-AKS, C-MANIFEST</td>
+</tr>
+<tr>
+<td>21</td>
+<td>B</td>
+<td>I1</td>
+<td>Per-document sessions allow independent streams while preserving related order with suitable handler behavior. A serializes unrelated streams then may break processing order; MessageId deduplication and prefetch do not supply this contract.</td>
+<td>W6; I-BUS-SESSIONS</td>
+</tr>
+<tr>
+<td>22</td>
+<td>D</td>
+<td>S4</td>
+<td>Leftsemi retains matching left rows without emitting a row per dependency match. Inner/leftouter need additional care and cross multiplies; this question does not need dependency columns.</td>
+<td>W10; S-KQL</td>
+</tr>
+<tr>
+<td>23</td>
+<td>A</td>
+<td>D4</td>
+<td>Retry ownership/configuration and terminal recovery matter alongside replay-safe effects. The documented processor SDK is not a Python builder; indexing does not make downstream work atomic; leases are not a business DLQ.</td>
+<td>W7; D-FEED, I-FUNC-FEED, I-RETRIES</td>
+</tr>
+<tr>
+<td>24</td>
+<td>C, E</td>
+<td>C5</td>
+<td>Scaling plus real receive/settle and all applicable auth paths must work. Queue targets do not configure SDK batch size; an HTTP split is unnecessary; replicas do not define a global database pool.</td>
+<td>W2, W6; C-SCALE</td>
+</tr>
+<tr>
+<td>25</td>
+<td>B</td>
+<td>I2</td>
+<td>Persistent authorization failure requires authorization repair; checked push-delivery guidance treats 403 as nonretryable. Retry count/TTL do not supply roles, and the subject is not token renewal. Inspect configured dead-lettering rather than assume unlimited retention.</td>
+<td>W8; I-EVENT</td>
+</tr>
+<tr>
+<td>26</td>
+<td>D</td>
+<td>D3</td>
+<td>Vector contract and index structure are separate compatible settings. Neither generates embeddings automatically, scalar composites are not the vector structure, and consistency does not choose ANN type.</td>
+<td>W3; D-COSMOS-VECTOR</td>
+</tr>
+<tr>
+<td>27</td>
+<td>A, C</td>
+<td>S1</td>
+<td>Secrets User and Data Receiver fit the specified data operations. App Configuration and registry roles authorize different services; management Reader is not either data grant.</td>
+<td>L1, W6; S-VAULT, I-BUS-PY</td>
+</tr>
+<tr>
+<td>28</td>
+<td>C</td>
+<td>I3</td>
+<td>Async syntax does not make a blocking client nonblocking. Use a supported async path or appropriate execution model; response size, unrelated bindings and a longer query timeout do not free the event loop.</td>
+<td>Guide 3.3; I-FUNCTIONS</td>
+</tr>
+<tr>
+<td>29</td>
+<td>B</td>
+<td>C1</td>
+<td>ABAC repository mode uses appropriate repository roles/conditions; catalog listing is a distinct capability. Legacy AcrPush does not fix that mode, write permission is unnecessary for this pull-only worker, and listing alone is not image-read authorization.</td>
+<td>Guide 1.1; C-ACR-AUTH</td>
+</tr>
+<tr>
+<td>30</td>
+<td>A, D</td>
+<td>D5, D10</td>
+<td>Pool setup must return an idle connection and each borrower must cleanly return it. B configures the wrong connection; C masks a leak; E introduces unsafe SQL without solving lifecycle.</td>
+<td>W4; D-PSYCOPG</td>
+</tr>
+<tr>
+<td>31</td>
+<td>C</td>
+<td>S2</td>
+<td>A reference is not the secret value or an automatic vault permission. Labels, registry permission and faster refresh cannot replace resolution/authorization.</td>
+<td>W9, L1; S-CONFIG, S-VAULT</td>
+</tr>
+<tr>
+<td>32</td>
+<td>A</td>
+<td>I1</td>
+<td>Deferred receive uses recorded sequence numbers. Deferral is not DLQ placement, settlement needs the proper received message/lock, and TTL is not renewal.</td>
+<td>W6; I-BUS-SDK</td>
+</tr>
+<tr>
+<td>33</td>
+<td>D</td>
+<td>D6</td>
+<td><code>&lt;=&gt;</code> uses cosine distance and needs a compatible index/operator class. Operators are not aliases, operator classes do not automatically mutate, and scalar indexes do not alter HNSW's metric.</td>
+<td>L9; D-PGVECTOR, D-PG-UPSTREAM</td>
+</tr>
+<tr>
+<td>34</td>
+<td>B</td>
+<td>C7, C4</td>
+<td>App ingress and environment/network exposure must be diagnosed together. Image identity/replica count do not create a public route, and external ingress is not a bypass of the environment network design.</td>
+<td>Guide 1.3, L4; C-TROUBLE</td>
+</tr>
+<tr>
+<td>35</td>
+<td>A</td>
+<td>S3</td>
+<td>A real provider/exporter path is missing. Business IDs are optional attributes, custom spans can export, and a sampling setting does not instantiate an exporter.</td>
+<td>W10; S-OTEL-PY, S-PROPAGATION</td>
+</tr>
+<tr>
+<td>36</td>
+<td>C</td>
+<td>I2</td>
+<td>Event type, subject and numeric advanced conditions belong to the event subscription. Event data is not subscription management; Service Bus filters are different; IDs are not routing predicates here.</td>
+<td>W8; I-FILTER</td>
+</tr>
+<tr>
+<td>37</td>
+<td>B</td>
+<td>D9</td>
+<td>Trusted tenant restriction stays inside the retrieval query; ascending cosine distance returns nearest matches. A/D omit database tenant scope and A reverses ranking; C changes metric/order without justification.</td>
+<td>W4, L9; D-PGVECTOR</td>
+</tr>
+<tr>
+<td>38</td>
+<td>D</td>
+<td>C4</td>
+<td>Revisions/traffic rollback do not transactionally reverse external database state, messages or vault changes. Plan compatible migrations/rollbacks independently.</td>
+<td>L4; C-REV</td>
+</tr>
+<tr>
+<td>39</td>
+<td>A, C</td>
+<td>D11</td>
+<td>The stale repopulation race is real, and ordinary replacing SET drops the prior expiry unless explicitly addressed. B ignores the race; -2 means missing, not no expiry; a stale version pointer cannot guarantee freshness.</td>
+<td>W5; D-REDIS-TTL, D-REDIS-SET</td>
+</tr>
+<tr>
+<td>40</td>
+<td>C</td>
+<td>S4</td>
+<td>Three rows carry weights summing to 16. The sum is sampling-weighted representation, not proof of sixteen independently stored unsampled events. A/D confuse rows with weights; B ignores weights.</td>
+<td>Guide 4.5; S-SCHEMA</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h2 id="scoring-and-remediation">Scoring and remediation</h2>
+<p>Use the key's <strong>first objective</strong> to group mistakes:</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Questions</th>
+<th style="text-align: right;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Containers</td>
+<td>2, 6, 11, 15, 20, 24, 29, 34, 38</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>1, 5, 9, 12, 16, 19, 23, 26, 30, 33, 37, 39</td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr>
+<td>Integration</td>
+<td>3, 7, 10, 14, 18, 21, 25, 28, 32, 36</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td>Security/observability</td>
+<td>4, 8, 13, 17, 22, 27, 31, 35, 40</td>
+<td style="text-align: right;">9</td>
+</tr>
+</tbody>
+</table></div>
+<p>As a <strong>self-imposed remediation threshold</strong>, aim for at least 34/40 with domain floors 7/9, 9/12, 8/10, 7/9 on an unseen first attempt. These thresholds are not psychometrically validated and do not convert to Microsoft's 700 scaled score.</p>
+<p>For each wrong <strong>or guessed</strong> answer: record the missed condition, explain why every alternative fails, use the listed source/example, then solve a changed scenario without the key. If you have already read the questions or key, the score is review practice, not independent evidence. Finish with practical demonstrations and the official assessment rather than treating this third paper as a pass guarantee.</p></template>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next sections"><a class="previous" href="05-practice-exam-b.html"><small>&larr; Previous</small>Paper B: scenarios</a><a class="next" href="11-service-and-integration-scenarios.html"><small>Next &rarr;</small>Integrated case studies</a></nav>
+      <footer class="site-footer">
+        Works locally without a server. Use your browser's Find or Print commands.
+        Submit your attempt to unlock explanations before printing results.
+        <a href="#page-top">Back to top &uarr;</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

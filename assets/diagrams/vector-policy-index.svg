@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="444" viewBox="0 0 640 444" data-layout="compact" role="img" aria-labelledby="diagram-title diagram-description"><title id="diagram-title">A vector contract is not a search index</title><desc id="diagram-description">The stored vector, query vector, policy, index and chosen metric must agree. Adding an index does not repair malformed vectors.</desc><style>
+svg { --bg:#f4f7fc; --panel:#fff; --ink:#17263d; --muted:#52647c; --line:#cbd8e9; --blue:#335dce; --tint:#eaf0ff; font-family:Segoe UI,Arial,sans-serif; }
+@media (prefers-color-scheme:dark) { svg { --bg:#101c2c; --panel:#182a40; --ink:#edf4ff; --muted:#b1c2d8; --line:#35506e; --blue:#91b6ff; --tint:#233c60; } }
+@media print { svg { --bg:#fff; --panel:#fff; --ink:#111; --muted:#333; --line:#777; --blue:#234ca0; --tint:#eef2fa; } }
+.backdrop { fill:var(--bg); } .node { fill:var(--panel); stroke:var(--line); stroke-width:1.5; }
+.node.primary { fill:var(--tint); stroke:var(--blue); } .title { fill:var(--ink); font-size:23px; font-weight:650; }
+.label { fill:var(--ink); font-size:16px; font-weight:600; } .detail { fill:var(--muted); font-size:12px; }
+.note { fill:var(--muted); font-size:13px; } .edge { fill:none; stroke:var(--blue); stroke-width:2; marker-end:url(#arrow); }
+.branch { stroke-dasharray:6 4; } .step { fill:var(--blue); font-size:11px; font-weight:700; letter-spacing:1px; }
+
+.learning-title { fill:var(--ink); font-size:26px; font-weight:650; }
+.learning-heading { fill:var(--ink); font-size:24px; font-weight:650; }
+.learning-body { fill:var(--muted); font-size:22px; }
+.learning-small { fill:var(--muted); font-size:20px; }
+.learning-number { fill:var(--blue); font-size:24px; font-weight:700; }
+.learning-line { fill:none; stroke:var(--line); stroke-width:2; }
+.learning-dot { fill:var(--tint); stroke:var(--blue); stroke-width:2; }
+.learning-bar { fill:var(--blue); }
+.learning-other { fill:var(--line); }
+.learning-outline { fill:none; stroke:var(--blue); stroke-width:2; }
+</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--blue)" stroke-width="1.5"/></marker></defs><rect class="backdrop" width="640" height="444" rx="16"/><text class="learning-title" x="24" y="40">A vector contract is not a search index</text><g class="learning-card"><rect class="node" x="24" y="116" width="286" height="178" rx="12"/><text class="learning-heading" x="42" y="148">Vector policy</text><text class="learning-body" x="42" y="176">Path and data type</text><text class="learning-body" x="42" y="204">Dimensions</text><text class="learning-body" x="42" y="232">Similarity metric</text></g><g class="learning-card"><rect class="node" x="330" y="116" width="286" height="178" rx="12"/><text class="learning-heading" x="348" y="148">Index policy</text><text class="learning-body" x="348" y="176">Indexed path</text><text class="learning-body" x="348" y="204">Index structure</text><text class="learning-body" x="348" y="232">Search behavior and</text><text class="learning-body" x="348" y="260">cost</text></g><text class="learning-body" x="24" y="336">The stored vector, query vector, policy, index</text><text class="learning-body" x="24" y="364">and chosen metric must agree. Adding an index</text><text class="learning-body" x="24" y="392">does not repair malformed vectors.</text></svg>

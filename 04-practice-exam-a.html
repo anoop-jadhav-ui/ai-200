@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
+  <title>Practice paper A - foundational comprehension | AI-200 study pack</title>
+  <link rel="stylesheet" href="assets/study-pack.css?v=9362889a9759">
+  <script type="application/json" id="study-library-data">{"current": "04-practice-exam-a.html", "kind": "exam", "pages": [{"path": "index.html", "label": "Overview", "kind": "home"}, {"path": "01-topic-based-plan.html", "label": "Topic-based plan", "kind": "reading"}, {"path": "02-study-guide.html", "label": "Study guide", "kind": "reading"}, {"path": "08-worked-implementation-examples.html", "label": "Worked examples", "kind": "reading"}, {"path": "03-lab-workbook.html", "label": "Lab workbook", "kind": "reading"}, {"path": "12-exam-center.html", "label": "Exam Center", "kind": "center"}, {"path": "04-practice-exam-a.html", "label": "Paper A: foundations", "kind": "exam"}, {"path": "05-practice-exam-b.html", "label": "Paper B: scenarios", "kind": "exam"}, {"path": "09-practice-exam-c.html", "label": "Paper C: challenge", "kind": "exam"}, {"path": "11-service-and-integration-scenarios.html", "label": "Integrated case studies", "kind": "exam"}, {"path": "06-revision-and-readiness.html", "label": "Revision and readiness", "kind": "reading"}, {"path": "07-reference-library.html", "label": "Reference library", "kind": "reading"}, {"path": "10-review-findings.html", "label": "Coverage review", "kind": "reading"}]}</script>
+  <script src="assets/study-library.js?v=19dc329bc092" defer></script>
+  <script src="assets/practice-exam.js?v=67f3b699c945" defer></script>
+</head>
+<body id="page-top" class="page-exam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">AI</span>AI-200</a>
+      <button class="site-menu-toggle" type="button" aria-controls="study-navigation" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="study-navigation" aria-label="Study sections">
+        <ul><li><a href="index.html" title="Overview">Overview</a></li><li><a href="01-topic-based-plan.html" title="Topic-based plan">Plan</a></li><li><a href="02-study-guide.html" title="Study guide">Guide</a></li><li><a href="08-worked-implementation-examples.html" title="Worked examples">Examples</a></li><li><a href="03-lab-workbook.html" title="Lab workbook">Labs</a></li><li><a href="06-revision-and-readiness.html" title="Revision and readiness">Readiness</a></li><li><a href="07-reference-library.html" title="Reference library">References</a></li><li><a href="10-review-findings.html" title="Coverage review">Review</a></li></ul>
+      </nav>
+      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center" aria-current="true"><span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span><span class="exam-link-arrow" aria-hidden="true">&rarr;</span></a>
+      <button class="study-library-toggle" type="button" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>Saved<span class="saved-count" hidden></span></button>
+    </div>
+  </header>
+  <div class="layout">
+    <details class="page-contents">
+      <summary title="Expand or collapse page contents">
+        <svg class="contents-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M13 8h4M13 12h4M13 16h4"></path></svg>
+        <span class="contents-label">On this page</span><span class="contents-chevron" aria-hidden="true">&lsaquo;</span>
+      </summary>
+      <nav aria-label="Page contents"><p class="contents-hint"><a href="#main-content">Practice exam</a></p><p class="contents-hint">Use the numbered question navigator inside the exam. Explanations unlock after submission.</p></nav>
+    </details>
+    <main id="main-content" tabindex="-1">
+      <nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">Paper A: foundations</span></nav>
+      <noscript><p class="exam-warning">JavaScript is disabled. The interactive exam requires JavaScript. Enable it and open this HTML file in a browser. The Markdown papers are separate manual-study resources, not the simulator.</p></noscript>
+      <article class="study-article" data-exam-id="04-practice-exam-a" data-exam-count="40" data-exam-version="320b556689a0ab3461dc76f4e2dc3c439288c8fe9ce12a6892e71a261fa0509a" data-exam-kind="paper" data-exam-name="Paper A / Foundations">
+<div class="exam-loading" role="status"><h1>Interactive exam</h1><p>Loading the exam interface. JavaScript and the local assets folder are required. If this message remains, enable JavaScript or reopen the HTML file in a browser.</p><a href="12-exam-center.html">Back to Exam Center</a></div><template data-exam-source><h1 id="practice-paper-a-foundational-comprehension">Practice paper A - foundational comprehension</h1>
+<p><a href="index.html">Start page</a> | <a href="02-study-guide.html">Study guide</a> | <a href="05-practice-exam-b.html">Exam B</a></p>
+<p><strong>40 original questions.</strong> These are not Microsoft exam items or dumps. Select <strong>one best answer</strong> per question. Work without notes first; optionally use a self-imposed practice limit. Actual exam question count is not established here; this is not an exam-length simulation.</p>
+<p><strong>Purpose:</strong> basic comprehension and gap finding. Some alternatives are intentionally easy to eliminate; a high score is not strong evidence of certification readiness. Progress to <a href="09-practice-exam-c.html">challenge C</a>, practical demonstrations, and the official assessment.</p>
+<p>Record answers before expanding the key. Each item is one point. Grouping by domain supports diagnosis; the live exam need not use this ordering.</p>
+<h2 id="containerized-solutions-questions-1-9">Containerized solutions - questions 1-9</h2>
+<h3 id="q1">Q1</h3>
+<p>A release must deploy exactly the same image content to test and production even if someone later moves an image tag. What should the deployment identify?</p>
+<p>A. The repository name alone<br>
+B. The <code>latest</code> tag<br>
+C. The image digest<br>
+D. The container's current IP address</p>
+<h3 id="q2">Q2</h3>
+<p>A team wants to rebuild an application image automatically when a tracked parent image changes. Which ACR Tasks capability best matches?</p>
+<p>A. A Container Apps HTTP scaling rule<br>
+B. A base-image update trigger<br>
+C. An AKS readiness probe<br>
+D. An App Service app setting</p>
+<h3 id="q3">Q3</h3>
+<p>A developer can push an image to ACR. A newly deployed container host cannot pull it. The image name and tag are correct. What is the most relevant authorization check?</p>
+<p>A. Whether the identity used by the host for image pulling has the appropriate registry/repository access<br>
+B. Whether the developer has completed an Azure fundamentals certification<br>
+C. Whether the image declares an <code>EXPOSE</code> instruction<br>
+D. Whether Application Insights sampling is disabled</p>
+<h3 id="q4">Q4</h3>
+<p>A containerized App Service API must use a different nonsecret retrieval limit in each environment without rebuilding the image. What should you configure?</p>
+<p>A. A different image base layer for each request<br>
+B. A Kubernetes Service selector<br>
+C. A secret embedded in the Dockerfile<br>
+D. An App Service application setting exposed to the container</p>
+<h3 id="q5">Q5</h3>
+<p>A Container Apps HTTP API needs 10% of requests sent to a new version while retaining the existing version for immediate traffic rollback. What is the best approach?</p>
+<p>A. Increase one revision's replica count by 10% and assume traffic percentages match<br>
+B. Delete the old revision before deploying the new one<br>
+C. Use multiple active revisions and configure an HTTP traffic split<br>
+D. Use a Service Bus dead-letter queue</p>
+<h3 id="q6">Q6</h3>
+<p>A non-HTTP Container App worker has minimum replicas 0 and only a CPU-based rule. It remains at zero when messages arrive. What is the best correction?</p>
+<p>A. Increase its CPU limit while leaving it stopped<br>
+B. Add a readiness probe to the registry<br>
+C. Change the image tag to <code>latest</code><br>
+D. Configure an external event-source scale rule that can reactivate it</p>
+<h3 id="q7">Q7</h3>
+<p>A Container Apps Service Bus scaler reports authentication failures. The worker's code has not yet started. What should you investigate first?</p>
+<p>A. The worker's JSON parsing of message bodies<br>
+B. The scale rule's event-source authentication/identity configuration<br>
+C. The PostgreSQL vector operator class<br>
+D. The HTTP API's response content type</p>
+<h3 id="q8">Q8</h3>
+<p>AKS pods are Ready, but a Service has no backend endpoints. Which issue most directly explains this?</p>
+<p>A. The Service selector does not match the pod labels<br>
+B. The application uses a managed identity<br>
+C. The container image has a version tag<br>
+D. The container logs are written to standard output</p>
+<h3 id="q9">Q9</h3>
+<p>An AKS pod repeatedly restarts with <code>CrashLoopBackOff</code> after a configuration change. What evidence should you examine first?</p>
+<p>A. A replacement subscription's billing currency<br>
+B. Only the image repository's total storage size<br>
+C. Current/previous container logs and pod events<br>
+D. Whether the Service Bus queue supports topics</p>
+<h2 id="ai-data-management-questions-10-21">AI data management - questions 10-21</h2>
+<h3 id="q10">Q10</h3>
+<p>An application knows a Cosmos DB item's ID and the exact partition-key value. It needs that one item. Which operation is generally the most direct and RU-efficient choice?</p>
+<p>A. A cross-partition <code>SELECT *</code><br>
+B. An SDK point read using both values<br>
+C. A vector similarity query over all items<br>
+D. A full export followed by local filtering</p>
+<h3 id="q11">Q11</h3>
+<p>An application requires read-your-writes behavior within the same Cosmos DB session while preserving the relevant session context. Which consistency level directly provides this session-scoped guarantee?</p>
+<p>A. Eventual<br>
+B. Consistent prefix<br>
+C. Session<br>
+D. A vector index type called HNSW</p>
+<h3 id="q12">Q12</h3>
+<p>Cosmos DB writes are expensive because very large properties that are never queried are indexed. What should you evaluate before simply increasing provisioned throughput?</p>
+<p>A. Narrowing the indexing policy while preserving required query paths<br>
+B. Indexing the same unused fields again<br>
+C. Removing the partition key from the data model<br>
+D. Replacing parameterized queries with string concatenation</p>
+<h3 id="q13">Q13</h3>
+<p>A Cosmos vector policy expects one dimension count, but an embedding-model change produces a different count. What is the correct engineering response?</p>
+<p>A. Pad or truncate every vector arbitrarily without evaluating meaning<br>
+B. Assume a vector index can infer all model changes<br>
+C. Store the new vectors under the old policy and ignore retrieval behavior<br>
+D. Align model, dimensions, policies, and stored embeddings through a controlled migration</p>
+<h3 id="q14">Q14</h3>
+<p>A Cosmos DB teaching workload has 100 three-dimensional vectors and requires exact nearest neighbors without quantization. Which index type best matches?</p>
+<p>A. <code>diskANN</code><br>
+B. <code>flat</code><br>
+C. <code>quantizedFlat</code><br>
+D. A PostgreSQL B-tree</p>
+<h3 id="q15">Q15</h3>
+<p>Several Cosmos DB change-feed processor instances cooperate on one processing workload. Which component coordinates progress and partition-range ownership?</p>
+<p>A. The lease container<br>
+B. The API's DNS CNAME<br>
+C. The image tag<br>
+D. The request's HTTP content type</p>
+<h3 id="q16">Q16</h3>
+<p>A Python developer wants to process Cosmos DB changes. Which statement matches the checked SDK documentation?</p>
+<p>A. Python has the same documented processor builder API as .NET<br>
+B. A change-feed handler never receives a replay<br>
+C. Python can use the pull model or a Cosmos DB-triggered Function; the processor library itself is documented for .NET/Java<br>
+D. Cosmos DB change processing is available only through SQL polling of every item</p>
+<h3 id="q17">Q17</h3>
+<p>An Azure PostgreSQL database needs pgvector. After allowing the appropriate extension, which SQL statement enables it in the target database?</p>
+<p>A. <code>CREATE EXTENSION cosmos;</code><br>
+B. <code>CREATE INDEX vector ON DATABASE;</code><br>
+C. <code>ENABLE SERVICE PGBOUNCER VECTOR;</code><br>
+D. <code>CREATE EXTENSION vector;</code></p>
+<h3 id="q18">Q18</h3>
+<p>Which pgvector expression represents cosine distance and should be sorted ascending to find nearest matches?</p>
+<p>A. <code>embedding &lt;-&gt; query_vector</code><br>
+B. <code>embedding &lt;=&gt; query_vector</code><br>
+C. <code>embedding = query_vector</code><br>
+D. <code>embedding &lt;#&gt; query_vector</code> as cosine distance</p>
+<h3 id="q19">Q19</h3>
+<p>A PostgreSQL RAG application has relational customer/document data, tenant filters, and vectors. Which schema approach is the best starting point?</p>
+<p>A. Typed tenant/document identifiers, suitable constraints/metadata indexes, and a vector column/index selected for retrieval needs<br>
+B. One unstructured string containing all fields with no constraints or indexes<br>
+C. A separate PostgreSQL server for every query<br>
+D. An embedding column that mixes unrelated model spaces without versioning</p>
+<h3 id="q20">Q20</h3>
+<p>Many short-lived workers open a fresh PostgreSQL connection for every operation. Connection setup and connection counts become bottlenecks. What should you evaluate?</p>
+<p>A. An unlimited per-replica connection pool<br>
+B. Disabling tenant authorization<br>
+C. An Event Grid subject suffix<br>
+D. Bounded connection reuse/pooling and supported PgBouncer configuration</p>
+<h3 id="q21">Q21</h3>
+<p>A new Azure Managed Redis instance must support vector similarity search. Which provisioning decision is essential according to current documentation?</p>
+<p>A. Use any tier and add all modules afterward<br>
+B. Use Flash Optimized because every module is supported there<br>
+C. Enable RediSearch at creation and choose a supported tier/clustering policy<br>
+D. Store vectors as text and assume a vector index appears automatically</p>
+<h2 id="connecting-services-questions-22-31">Connecting services - questions 22-31</h2>
+<h3 id="q22">Q22</h3>
+<p>An ingestion system needs each unit of work processed by one of several equivalent competing workers. Which Service Bus entity is the simplest fit?</p>
+<p>A. One subscription per worker to broadcast every job<br>
+B. A queue<br>
+C. A Key Vault secret version<br>
+D. An App Configuration label</p>
+<h3 id="q23">Q23</h3>
+<p>Auditing and indexing are independent consumer groups. Both must receive each newly published business message. Which design fits?</p>
+<p>A. Two workers competing on one queue, assuming both get every message<br>
+B. An HTTP readiness probe<br>
+C. One Redis key without expiry<br>
+D. A Service Bus topic with a separate subscription for each group</p>
+<h3 id="q24">Q24</h3>
+<p>A message has a long TTL, but its processing lock expires during a long operation. What addresses the lock problem?</p>
+<p>A. Extending only the message TTL<br>
+B. Changing the topic name<br>
+C. Renewing the processing lock using the supported mechanism<br>
+D. Removing the message ID</p>
+<h3 id="q25">Q25</h3>
+<p>Under PeekLock, a worker has durably processed a message. Which settlement expresses successful completion?</p>
+<p>A. Complete<br>
+B. Abandon<br>
+C. Defer<br>
+D. Dead-letter</p>
+<h3 id="q26">Q26</h3>
+<p>A worker commits a business update, then loses the connection before it knows whether message completion succeeded. What must its design tolerate?</p>
+<p>A. Guaranteed non-redelivery because a side effect occurred<br>
+B. Automatic rollback of its external database transaction by Service Bus<br>
+C. Global message ordering across all queues<br>
+D. Redelivery and an idempotent check that prevents repeating the business effect</p>
+<h3 id="q27">Q27</h3>
+<p>A malformed message cannot be processed by retrying the same handler. What is the most useful deliberate handling?</p>
+<p>A. Complete it and conceal the validation problem<br>
+B. Dead-letter it with a diagnostic reason and investigate/remediate<br>
+C. Retry forever without recording the cause<br>
+D. Change the application to receive-and-delete all messages</p>
+<h3 id="q28">Q28</h3>
+<p>An Event Grid subscription should deliver only a selected event type for subjects beginning with a particular resource path. Where should this selection normally be configured?</p>
+<p>A. In an image-pull secret<br>
+B. In a PostgreSQL connection string<br>
+C. In the subscription's event-type and subject filters<br>
+D. In the AKS CPU limit</p>
+<h3 id="q29">Q29</h3>
+<p>An Event Grid push webhook returns HTTP 403 because its access configuration is wrong. What is the best response?</p>
+<p>A. Fix authorization/configuration and consider dead-letter handling; do not assume increasing retries repairs this nonretryable delivery error<br>
+B. Increase retries until the endpoint grants access automatically<br>
+C. Treat 403 as successful processing<br>
+D. Assume Event Grid guarantees exactly-once delivery anyway</p>
+<h3 id="q30">Q30</h3>
+<p>Which statement about a single Azure Function is correct?</p>
+<p>A. It must have at least two triggers<br>
+B. Every input binding is a separate trigger<br>
+C. Output bindings initiate all executions<br>
+D. It has exactly one trigger and may have input/output bindings</p>
+<h3 id="q31">Q31</h3>
+<p>A Python Function works locally but its cloud deployment cannot resolve a required connection setting. What should you check first?</p>
+<p>A. Whether a local variable has a shorter name<br>
+B. Whether the required setting exists correctly in the cloud Function app configuration<br>
+C. Whether all Service Bus queues were converted to Event Grid topics<br>
+D. Whether the code has more than one Python function definition</p>
+<h2 id="security-and-observability-questions-32-40">Security and observability - questions 32-40</h2>
+<h3 id="q32">Q32</h3>
+<p>A managed identity obtains a token but cannot read a Key Vault secret. It has a subscription-level management role. What is the most important additional check?</p>
+<p>A. Whether the secret is base64 encoded<br>
+B. Whether the application uses the <code>latest</code> image tag<br>
+C. Whether the identity has appropriate secret data-plane access and a permitted network path<br>
+D. Whether the Key Vault name appears in a dashboard</p>
+<h3 id="q33">Q33</h3>
+<p>A database password is stored in Key Vault. What makes rotation correct?</p>
+<p>A. Coordinating the actual database credential, vault version, consumer refresh, and verification<br>
+B. Changing only the secret text in Key Vault without changing the database<br>
+C. Publishing the new password to application logs<br>
+D. Deleting all secret versions before preparing consumers</p>
+<h3 id="q34">Q34</h3>
+<p>An application explicitly retrieves a particular Key Vault secret version. A new version is created, but the application keeps retrieving the old version. Why?</p>
+<p>A. Key Vault versions are not real versions<br>
+B. Managed identity always ignores the requested secret URI<br>
+C. The old version can never be read after a new version exists<br>
+D. A version-pinned request intentionally targets that version</p>
+<h3 id="q35">Q35</h3>
+<p>A Python application uses an App Configuration sentinel refresh policy. Related values were edited. What should happen next for the intended refresh pattern?</p>
+<p>A. Change the container image digest on every request<br>
+B. Update the sentinel after the related values and invoke refresh checks after the configured interval<br>
+C. Store the sentinel as a database password<br>
+D. Assume every Python local variable updates automatically</p>
+<h3 id="q36">Q36</h3>
+<p>Which division of responsibility is most appropriate?</p>
+<p>A. Put all secrets in Dockerfile <code>ENV</code> instructions<br>
+B. Put all application settings in an AKS Service selector<br>
+C. Use Key Vault for secrets and App Configuration for centralized application settings, with references where appropriate<br>
+D. Use Application Insights logs as the authoritative secret store</p>
+<h3 id="q37">Q37</h3>
+<p>What does a span represent in OpenTelemetry?</p>
+<p>A. A unit of work within a trace, with contextual relationships and timing<br>
+B. An ACR image repository<br>
+C. A PostgreSQL connection limit<br>
+D. The number of questions on the actual exam</p>
+<h3 id="q38">Q38</h3>
+<p>An API publishes work to a queue, but the consumer's spans form unrelated traces. What should you inspect?</p>
+<p>A. Only the HTTP response content length<br>
+B. Whether the queue's display name is short<br>
+C. Whether the vector index uses FLAT<br>
+D. Trace-context injection/extraction and consumer instrumentation</p>
+<h3 id="q39">Q39</h3>
+<p>In the Log Analytics workspace <code>AppRequests</code> schema, which query computes observed p95 request duration by service?</p>
+<p>A. <code>SELECT percentile(DurationMs,95) FROM AppRequests GROUP BY AppRoleName</code><br>
+B. <code>AppRequests | summarize P95Ms=percentile(DurationMs,95) by AppRoleName</code><br>
+C. <code>AppRequests | where DurationMs = "p95"</code><br>
+D. <code>AppRequests | project AppRoleName | count DurationMs</code></p>
+<h3 id="q40">Q40</h3>
+<p>Telemetry sampling causes one stored request row to represent multiple original requests. Which field is relevant when estimating source request counts?</p>
+<p>A. <code>Url</code><br>
+B. <code>ClientBrowser</code><br>
+C. <code>ItemCount</code><br>
+D. The image's digest</p>
+<hr>
+<details>
+<summary>Open the answer key only after recording all 40 answers</summary>
+<h2 id="answer-key-and-reasoning">Answer key and reasoning</h2>
+<p>Source codes resolve in the <a href="07-reference-library.html">reference library</a>. Objective IDs resolve in the plan.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Q</th>
+<th>Answer</th>
+<th>Objective</th>
+<th>Explanation and distractor reasoning</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>C</td>
+<td>C1</td>
+<td>A digest identifies image content. A repository/tag can refer to changing content; a running IP is not an artifact identifier.</td>
+<td>C-ACR</td>
+</tr>
+<tr>
+<td>2</td>
+<td>B</td>
+<td>C2</td>
+<td>A tracked base-image update can trigger an ACR task rebuild. Scaling, probes, and environment settings do not rebuild images.</td>
+<td>C-TASKS</td>
+</tr>
+<tr>
+<td>3</td>
+<td>A</td>
+<td>C1</td>
+<td>Pulling uses the runtime's configured identity and permissions. Developer push access does not transfer to that identity; EXPOSE and telemetry do not grant access.</td>
+<td>C-ACR</td>
+</tr>
+<tr>
+<td>4</td>
+<td>D</td>
+<td>C3</td>
+<td>App settings supply runtime environment configuration. Rebuilding is unnecessary for this requirement; embedding secrets is unsafe and unrelated.</td>
+<td>C-APP</td>
+</tr>
+<tr>
+<td>5</td>
+<td>C</td>
+<td>C4</td>
+<td>Multiple active revisions support HTTP traffic splitting. Replica ratios are not a reliable substitute, and deleting the old version defeats immediate traffic rollback.</td>
+<td>C-REV</td>
+</tr>
+<tr>
+<td>6</td>
+<td>D</td>
+<td>C5</td>
+<td>A stopped worker needs an external activator such as a queue event rule. CPU limits cannot create CPU activity in zero replicas.</td>
+<td>C-SCALE</td>
+</tr>
+<tr>
+<td>7</td>
+<td>B</td>
+<td>C5</td>
+<td>The failure is in the scaler's connection to its event source, before worker execution. Fixing body parsing or database indexes cannot repair that authentication.</td>
+<td>C-SCALE</td>
+</tr>
+<tr>
+<td>8</td>
+<td>A</td>
+<td>C6, C7</td>
+<td>Service selectors determine which pods are backends. Ready pods with nonmatching labels do not become that Service's endpoints.</td>
+<td>C-SERVICE</td>
+</tr>
+<tr>
+<td>9</td>
+<td>C</td>
+<td>C7</td>
+<td>Logs, including previous-container output, and events expose startup errors and restarts. Registry size and unrelated entity types do not explain this symptom.</td>
+<td>C-AKS</td>
+</tr>
+<tr>
+<td>10</td>
+<td>B</td>
+<td>D1, D2</td>
+<td>A point read directly addresses the item with ID and partition key. Queries/scans add unnecessary work for this access pattern.</td>
+<td>D-COSMOS-PY, D-COST</td>
+</tr>
+<tr>
+<td>11</td>
+<td>C</td>
+<td>D2</td>
+<td>Session consistency supplies the relevant session guarantees when context is preserved. Eventual/consistent-prefix are not substitutes, and HNSW is not a consistency level.</td>
+<td>D-CONSISTENCY</td>
+</tr>
+<tr>
+<td>12</td>
+<td>A</td>
+<td>D2</td>
+<td>Indexing unused large properties can raise write cost. Narrow only paths not needed by queries; throughput increases do not fix unnecessary work.</td>
+<td>D-COST</td>
+</tr>
+<tr>
+<td>13</td>
+<td>D</td>
+<td>D3</td>
+<td>The vector space, dimensions, policy, and stored data must agree. Arbitrary reshaping or silently ignoring incompatibility corrupts retrieval assumptions.</td>
+<td>D-COSMOS-VECTOR</td>
+</tr>
+<tr>
+<td>14</td>
+<td>B</td>
+<td>D3</td>
+<td>Small, low-dimensional, exact unquantized search matches flat. QuantizedFlat introduces compression effects, DiskANN is approximate, and PostgreSQL indexes do not configure Cosmos.</td>
+<td>D-COSMOS-VECTOR</td>
+</tr>
+<tr>
+<td>15</td>
+<td>A</td>
+<td>D4</td>
+<td>Leases coordinate processing ownership and checkpoint state. The remaining choices describe networking/artifacts, not change-feed coordination.</td>
+<td>D-FEED</td>
+</tr>
+<tr>
+<td>16</td>
+<td>C</td>
+<td>D4</td>
+<td>The documented processor library supports .NET/Java; Python alternatives include pull model and Functions trigger. Replay is possible, so B is also false.</td>
+<td>D-FEED, D-PULL</td>
+</tr>
+<tr>
+<td>17</td>
+<td>D</td>
+<td>D5, D6</td>
+<td>The extension is enabled as vector in each target database after Azure prerequisites. The other statements are not the required SQL syntax.</td>
+<td>D-PGVECTOR</td>
+</tr>
+<tr>
+<td>18</td>
+<td>B</td>
+<td>D9</td>
+<td><code>&lt;=&gt;</code> is cosine distance; <code>&lt;-&gt;</code> is L2 and <code>&lt;#&gt;</code> is negative inner product. Equality does not perform nearest-neighbor ranking.</td>
+<td>D-PGVECTOR</td>
+</tr>
+<tr>
+<td>19</td>
+<td>A</td>
+<td>D6</td>
+<td>Typed schema/constraints support relational correctness; metadata and vector indexes address different queries. Unstructured strings and unversioned model mixing undermine these needs.</td>
+<td>D-PG-PATH</td>
+</tr>
+<tr>
+<td>20</td>
+<td>D</td>
+<td>D10</td>
+<td>Bounded reuse/pooling reduces setup churn and protects server capacity. Unlimited pools can worsen exhaustion; authorization and filters are unrelated to connection setup.</td>
+<td>D-POOL</td>
+</tr>
+<tr>
+<td>21</td>
+<td>C</td>
+<td>D12</td>
+<td>RediSearch/module, tier, and clustering support are provisioning constraints. An ordinary stored value is not a vector index; current docs do not support adding the module later.</td>
+<td>D-REDIS-VECTOR</td>
+</tr>
+<tr>
+<td>22</td>
+<td>B</td>
+<td>I1</td>
+<td>A queue supports competing workers for one work stream. Separate topic subscriptions intentionally create independent copies instead.</td>
+<td>I-BUS-PY</td>
+</tr>
+<tr>
+<td>23</td>
+<td>D</td>
+<td>I1</td>
+<td>Each subscription provides an independent consumer stream. Two consumers on one queue compete rather than guaranteeing broadcast.</td>
+<td>I-BUS</td>
+</tr>
+<tr>
+<td>24</td>
+<td>C</td>
+<td>I1</td>
+<td>Lock renewal protects active processing ownership. TTL determines message lifetime, not the current lock's lifetime.</td>
+<td>I-BUS</td>
+</tr>
+<tr>
+<td>25</td>
+<td>A</td>
+<td>I1</td>
+<td>Complete acknowledges success. Abandon releases for redelivery, Defer sets aside, and Dead-letter isolates failed work.</td>
+<td>I-BUS</td>
+</tr>
+<tr>
+<td>26</td>
+<td>D</td>
+<td>I1</td>
+<td>An uncertain settlement can lead to redelivery after the side effect. Service Bus does not automatically roll back an unrelated database commit.</td>
+<td>I-BUS</td>
+</tr>
+<tr>
+<td>27</td>
+<td>B</td>
+<td>I1</td>
+<td>A permanent validation problem should be isolated with evidence. Completing hides lost work; unbounded replay repeats a known failure.</td>
+<td>I-BUS</td>
+</tr>
+<tr>
+<td>28</td>
+<td>C</td>
+<td>I2</td>
+<td>Subscription filters select events before delivery. The other settings control unrelated services or resource concerns.</td>
+<td>I-FILTER</td>
+</tr>
+<tr>
+<td>29</td>
+<td>A</td>
+<td>I2</td>
+<td>The checked push-webhook policy treats 403 as nonretryable. Fix access and plan dead-lettering; retries neither grant permission nor guarantee exactly-once behavior.</td>
+<td>I-EVENT</td>
+</tr>
+<tr>
+<td>30</td>
+<td>D</td>
+<td>I3</td>
+<td>One function has one trigger and optional bindings. Input/output bindings are not additional triggers merely because they access data.</td>
+<td>I-BINDINGS</td>
+</tr>
+<tr>
+<td>31</td>
+<td>B</td>
+<td>I4</td>
+<td>Local configuration is not automatically equivalent to deployed app settings. Verify setting names/values or identity-based connection configuration in Azure.</td>
+<td>I-FUNCTIONS</td>
+</tr>
+<tr>
+<td>32</td>
+<td>C</td>
+<td>S1</td>
+<td>Token acquisition is authentication; secret access also needs data-plane authorization and network access. Management visibility alone does not establish either.</td>
+<td>F-IDENTITY, S-VAULT</td>
+</tr>
+<tr>
+<td>33</td>
+<td>A</td>
+<td>S1</td>
+<td>Rotation must keep the actual credential and consumers consistent. Editing only stored text can break authentication; logging/deleting credentials is not a safe workflow.</td>
+<td>S-ROTATE</td>
+</tr>
+<tr>
+<td>34</td>
+<td>D</td>
+<td>S1</td>
+<td>Pinning a version is an explicit choice. A new version does not rewrite a previously selected version URI.</td>
+<td>S-VAULT</td>
+</tr>
+<tr>
+<td>35</td>
+<td>B</td>
+<td>S2</td>
+<td>The sentinel is updated last and refresh checks must run. The interval is not a guarantee of automatic mutation of existing Python values.</td>
+<td>S-REFRESH</td>
+</tr>
+<tr>
+<td>36</td>
+<td>C</td>
+<td>S1, S2</td>
+<td>This separates secret management from configuration while allowing integration. Images, selectors, and logs are not appropriate secret stores.</td>
+<td>S-VAULT, S-CONFIG</td>
+</tr>
+<tr>
+<td>37</td>
+<td>A</td>
+<td>S3</td>
+<td>A span represents work inside a trace. Repository identity, connection limits, and exam structure are unrelated concepts.</td>
+<td>S-OTEL</td>
+</tr>
+<tr>
+<td>38</td>
+<td>D</td>
+<td>S3</td>
+<td>Distributed parentage needs correct propagation and instrumentation. A display name, response length, or vector algorithm does not establish it.</td>
+<td>S-OTEL-PY</td>
+</tr>
+<tr>
+<td>39</td>
+<td>B</td>
+<td>S4</td>
+<td><code>summarize percentile(...) by ...</code> is valid KQL aggregation for the stated schema. A uses SQL; C/D do not calculate the required percentile.</td>
+<td>S-KQL, S-SCHEMA</td>
+</tr>
+<tr>
+<td>40</td>
+<td>C</td>
+<td>S4</td>
+<td>ItemCount represents the number of source items a sampled row stands for. Browser/URL fields and image metadata are not sampling weights.</td>
+<td>S-SCHEMA</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="diagnostic-scoring">Diagnostic scoring</h2>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Questions</th>
+<th>Score</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Containers</td>
+<td>1-9</td>
+<td>/9</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>10-21</td>
+<td>/12</td>
+</tr>
+<tr>
+<td>Integration</td>
+<td>22-31</td>
+<td>/10</td>
+</tr>
+<tr>
+<td>Security/observability</td>
+<td>32-40</td>
+<td>/9</td>
+</tr>
+<tr>
+<td>Total</td>
+<td>1-40</td>
+<td>/40</td>
+</tr>
+</tbody>
+</table></div>
+<p>Comprehension target: <strong>34/40 or better</strong>, with at least <strong>7/9 containers, 9/12 data, 8/10 integration, and 7/9 security/observability</strong>. These are basic remediation heuristics, not an official pass conversion or a readiness gate by themselves.</p>
+<p>For each wrong or guessed item: explain the requirement, why the correct option meets it, why your chosen option fails, then reproduce the related lab behavior. Only then attempt exam B.</p>
+</details></template>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next sections"><a class="previous" href="12-exam-center.html"><small>&larr; Previous</small>Exam Center</a><a class="next" href="05-practice-exam-b.html"><small>Next &rarr;</small>Paper B: scenarios</a></nav>
+      <footer class="site-footer">
+        Works locally without a server. Use your browser's Find or Print commands.
+        Submit your attempt to unlock explanations before printing results.
+        <a href="#page-top">Back to top &uarr;</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

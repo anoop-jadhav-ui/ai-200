@@ -1,0 +1,419 @@
+(function () {
+  "use strict";
+
+  const KEY = "ai200.reading.v1";
+  const emptyState = () => ({ schema: 1, bookmarks: [], positions: {}, lastPage: null });
+  const sectionId = (value) => typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/.test(value);
+  const labelText = (value) => typeof value === "string" && value.trim().length > 0 && value.length <= 500;
+  const timestamp = (value) => Number.isFinite(value) && value >= 0 && value <= 8640000000000000;
+  const sameSection = (a, b) => a.page === b.page && a.section === b.section;
+
+  class SavedDataError extends Error {}
+
+  function decodeState(raw, pages) {
+    if (raw === null) return emptyState();
+    let value;
+    try { value = JSON.parse(raw); }
+    catch (error) { throw new SavedDataError("Saved reading data is not valid JSON.", { cause: error }); }
+    const readingPages = new Set(pages.filter((page) => page.kind === "reading").map((page) => page.path));
+    const point = (entry) => entry && sectionId(entry.section) && labelText(entry.label);
+    const bookmarksValid = Array.isArray(value?.bookmarks)
+      && value.bookmarks.every((entry) => point(entry) && readingPages.has(entry.page) && timestamp(entry.createdAt))
+      && new Set(value.bookmarks.map((entry) => `${entry.page}#${entry.section}`)).size === value.bookmarks.length;
+    const positionsValid = value?.positions && typeof value.positions === "object" && !Array.isArray(value.positions)
+      && Object.entries(value.positions).every(([page, entry]) => readingPages.has(page) && point(entry)
+        && Number.isFinite(entry.fraction) && entry.fraction >= 0 && entry.fraction <= 1
+        && typeof entry.atTop === "boolean" && timestamp(entry.updatedAt));
+    if (!value || value.schema !== 1 || !bookmarksValid || !positionsValid
+      || !(value.lastPage === null || (readingPages.has(value.lastPage) && Object.hasOwn(value.positions, value.lastPage)))) {
+      throw new SavedDataError("Saved reading data has an invalid or incompatible structure.");
+    }
+    return value;
+  }
+
+  function setBookmark(state, bookmark, enabled) {
+    const existing = state.bookmarks.find((entry) => sameSection(entry, bookmark));
+    const bookmarks = state.bookmarks.filter((entry) => !sameSection(entry, bookmark));
+    if (enabled) bookmarks.push(existing || bookmark);
+    return { ...state, bookmarks };
+  }
+
+  function withPosition(state, page, position) {
+    return { ...state, positions: { ...state.positions, [page]: position }, lastPage: page };
+  }
+
+  function readingHref(record, resume = false) {
+    return `${record.page}${resume ? "?resume=1" : ""}#${encodeURIComponent(record.section)}`;
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { KEY, emptyState, decodeState, setBookmark, withPosition, readingHref, SavedDataError };
+  }
+  if (typeof document === "undefined") return;
+
+  const icon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+  const header = document.querySelector(".site-header");
+  const menu = document.querySelector(".site-menu-toggle");
+  const navigation = document.querySelector(".site-nav");
+  const wideHeader = matchMedia("(min-width: 1280px)");
+  function closeMenu() {
+    delete header.dataset.menuOpen;
+    menu.setAttribute("aria-expanded", "false");
+  }
+  menu.hidden = false;
+  menu.addEventListener("click", () => {
+    const open = menu.getAttribute("aria-expanded") !== "true";
+    menu.setAttribute("aria-expanded", String(open));
+    if (open) header.dataset.menuOpen = "true";
+    else closeMenu();
+  });
+  navigation.addEventListener("click", (event) => {
+    if (event.target.closest("a")) closeMenu();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && header.dataset.menuOpen) {
+      closeMenu();
+      menu.focus();
+    }
+  });
+  wideHeader.addEventListener("change", closeMenu);
+  document.documentElement.classList.add("navigation-ready");
+  const setHeaderHeight = () => document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
+  new ResizeObserver(setHeaderHeight).observe(header);
+  setHeaderHeight();
+  const contents = document.querySelector(".page-contents");
+  const wideContents = matchMedia("(min-width: 1100px)");
+  if (document.body.classList.contains("page-reading")) {
+    contents.open = wideContents.matches;
+    wideContents.addEventListener("change", () => { contents.open = wideContents.matches; });
+  }
+
+  const notice = document.createElement("div");
+  notice.className = "study-notice";
+  notice.hidden = true;
+  notice.setAttribute("role", "status");
+  notice.innerHTML = '<span></span><button type="button" aria-label="Dismiss reading notice">Dismiss</button>';
+  document.body.append(notice);
+  notice.querySelector("button").addEventListener("click", () => { notice.hidden = true; });
+  let noticeTimer;
+  function announce(message, error = false) {
+    clearTimeout(noticeTimer);
+    notice.setAttribute("role", error ? "alert" : "status");
+    notice.dataset.state = error ? "error" : "success";
+    notice.querySelector("span").textContent = message;
+    notice.hidden = false;
+    if (!error) noticeTimer = setTimeout(() => { notice.hidden = true; }, 5000);
+  }
+
+  let config;
+  try {
+    config = JSON.parse(document.getElementById("study-library-data").textContent);
+    if (!Array.isArray(config.pages) || !config.pages.some((page) => page.path === config.current)) {
+      throw new Error("Missing current page in the study navigation metadata.");
+    }
+  } catch (error) {
+    console.error("Study library initialization failed", error);
+    announce("Bookmarks could not start because this page's navigation metadata is invalid. Study content remains available.", true);
+    return;
+  }
+  const pageLabels = new Map(config.pages.map((page) => [page.path, page.label]));
+  const article = document.querySelector(".study-article");
+  const libraryButton = document.querySelector(".study-library-toggle");
+  const reading = config.kind === "reading";
+  const records = reading ? [...article.querySelectorAll("h1[id], h2[id], h3[id], h4[id]")]
+    .map((element) => ({ element, section: element.id, label: element.textContent.replace(/\s+/g, " ").trim() })) : [];
+  let current = records[0];
+  let state = emptyState();
+  let issue = "";
+  let corrupt = false;
+  let restoring = true;
+  let interacted = false;
+  let seen = document.visibilityState === "visible";
+  let saveTimer;
+
+  const dialog = document.createElement("dialog");
+  dialog.id = "study-saved-dialog";
+  dialog.className = "study-saved-dialog";
+  dialog.setAttribute("aria-labelledby", "study-saved-title");
+  dialog.innerHTML = `
+    <div class="saved-dialog-heading"><h2 id="study-saved-title">Your study library</h2><button type="button" data-reading-action="close" autofocus>Close</button></div>
+    <p class="saved-privacy">Bookmarks and reading history stay in this browser on this site's domain. They do not sync to another device.</p>
+    <p class="saved-issue" role="alert" hidden></p>
+    <div class="saved-recovery" hidden>
+      <button type="button" data-reading-action="retry">Retry storage</button>
+      <button type="button" data-reading-action="reset" hidden>Reset damaged reading data</button>
+      <div class="saved-reset-confirm" hidden>
+        <p>Delete this browser's bookmarks and reading history? Exam attempts will not be changed.</p>
+        <button type="button" data-reading-action="confirm-reset">Delete reading data</button>
+        <button type="button" data-reading-action="cancel-reset">Cancel</button>
+      </div>
+    </div>
+    <section><h3>Continue reading</h3><div data-reading-history></div></section>
+    <section><h3>Bookmarked sections</h3><div data-reading-bookmarks></div></section>`;
+  document.body.append(dialog);
+  libraryButton.hidden = false;
+  libraryButton.addEventListener("click", () => {
+    closeMenu();
+    refresh();
+    renderSaved();
+    dialog.showModal();
+  });
+  dialog.addEventListener("close", () => { libraryButton.focus({ preventScroll: true }); });
+  dialog.addEventListener("click", (event) => {
+    if (event.target.closest("a")) dialog.close();
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+  });
+
+  let tools;
+  if (reading) {
+    tools = document.createElement("div");
+    tools.className = "reading-tools";
+    tools.setAttribute("aria-label", "Reading controls");
+    tools.innerHTML = `<span class="reading-current"></span><button type="button" class="bookmark-current">${icon}<span>Save</span></button><button type="button" data-reading-top>Top</button>`;
+    article.before(tools);
+    tools.querySelector("[data-reading-top]").addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      capture();
+    });
+    for (const record of records.filter((entry) => entry.element.tagName !== "H1")) {
+      const label = document.createElement("span");
+      label.className = "heading-label";
+      label.append(...record.element.childNodes);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "section-bookmark";
+      button.dataset.bookmarkSection = record.section;
+      button.innerHTML = icon;
+      record.element.classList.add("bookmarkable-heading");
+      record.element.append(label, button);
+    }
+    article.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-bookmark-section]");
+      if (button) bookmark(records.find((record) => record.section === button.dataset.bookmarkSection), button);
+    });
+    tools.querySelector(".bookmark-current").addEventListener("click", (event) => {
+      capture();
+      if (!issue) bookmark(current, event.currentTarget);
+    });
+  }
+  const homeResume = config.kind === "home" ? document.createElement("section") : null;
+  if (homeResume) {
+    homeResume.className = "continue-reading";
+    homeResume.hidden = true;
+    homeResume.innerHTML = '<div><span class="section-pill">YOUR READING</span><h2>Continue where you left off</h2><p></p></div><div class="hero-actions"><a class="ui-button ui-primary" data-continue-reading>Continue reading</a><button type="button" class="ui-button" data-open-saved>Open Saved</button></div>';
+    article.querySelector("h1").after(homeResume);
+    homeResume.querySelector("[data-open-saved]").addEventListener("click", () => libraryButton.click());
+  }
+
+  function storageFailure(error) {
+    if (!(error instanceof SavedDataError) && !(error instanceof DOMException)) {
+      console.error("Unexpected reading-storage failure", error);
+      throw error;
+    }
+    corrupt = error instanceof SavedDataError;
+    issue = corrupt
+      ? "Saved reading data is damaged or incompatible. It has not been overwritten. Open Saved to reset it explicitly."
+      : "This browser could not save or access reading data. Bookmarks and reading resume may be unavailable; open Saved to retry.";
+    announce(issue, true);
+    renderState();
+  }
+
+  function refresh() {
+    try {
+      state = decodeState(localStorage.getItem(KEY), config.pages);
+      if (corrupt) { corrupt = false; issue = ""; }
+      renderState();
+      return true;
+    } catch (error) { storageFailure(error); return false; }
+  }
+
+  function persist(change, reset = false) {
+    try {
+      const previous = reset ? emptyState() : decodeState(localStorage.getItem(KEY), config.pages);
+      const next = change(previous);
+      localStorage.setItem(KEY, JSON.stringify(next));
+      state = next;
+      issue = "";
+      corrupt = false;
+      renderState();
+      return true;
+    } catch (error) { storageFailure(error); return false; }
+  }
+
+  function savedLink(entry, resume) {
+    const link = document.createElement("a");
+    link.href = readingHref(entry, resume);
+    link.className = "saved-section-link";
+    const label = document.createElement("strong");
+    label.textContent = entry.label;
+    const page = document.createElement("span");
+    page.textContent = pageLabels.get(entry.page);
+    link.append(label, page);
+    return link;
+  }
+
+  function renderSaved() {
+    dialog.querySelector(".saved-issue").textContent = issue;
+    dialog.querySelector(".saved-issue").hidden = !issue;
+    dialog.querySelector(".saved-recovery").hidden = !issue;
+    dialog.querySelector('[data-reading-action="reset"]').hidden = !corrupt;
+    dialog.querySelector('[data-reading-action="retry"]').hidden = corrupt;
+    const history = dialog.querySelector("[data-reading-history]");
+    const bookmarks = dialog.querySelector("[data-reading-bookmarks]");
+    history.replaceChildren();
+    bookmarks.replaceChildren();
+    for (const [page, position] of Object.entries(state.positions).sort((a, b) => b[1].updatedAt - a[1].updatedAt)) {
+      history.append(savedLink({ page, ...position }, true));
+    }
+    if (!history.childElementCount) history.textContent = "Reading positions are saved automatically as you use the guide, labs and other study documents.";
+    for (const entry of [...state.bookmarks].sort((a, b) => b.createdAt - a.createdAt)) {
+      const row = document.createElement("div");
+      row.className = "saved-bookmark-row";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove bookmark for ${entry.label}`);
+      remove.disabled = Boolean(issue);
+      remove.addEventListener("click", () => {
+        if (persist((previous) => setBookmark(previous, entry, false))) {
+          renderSaved();
+          dialog.querySelector("button").focus();
+          announce("Bookmark removed.");
+        }
+      });
+      row.append(savedLink(entry, false), remove);
+      bookmarks.append(row);
+    }
+    if (!bookmarks.childElementCount) bookmarks.textContent = "Use a section's bookmark icon or the Save button to keep something here.";
+  }
+
+  function renderState() {
+    const badge = libraryButton.querySelector(".saved-count");
+    badge.textContent = state.bookmarks.length;
+    badge.hidden = state.bookmarks.length === 0;
+    libraryButton.setAttribute("aria-label", `Saved: ${state.bookmarks.length} bookmarks and reading history${issue ? ". Storage needs attention" : ""}`);
+    libraryButton.dataset.state = issue ? "error" : "ready";
+    for (const button of document.querySelectorAll("[data-bookmark-section], .bookmark-current")) {
+      const record = button.classList.contains("bookmark-current") ? current
+        : records.find((entry) => entry.section === button.dataset.bookmarkSection);
+      if (!record) continue;
+      const selected = state.bookmarks.some((entry) => entry.page === config.current && entry.section === record.section);
+      button.setAttribute("aria-pressed", String(selected));
+      button.setAttribute("aria-label", `${selected ? "Remove bookmark for" : "Bookmark"} ${record.label}`);
+      button.title = `${selected ? "Remove bookmark" : "Bookmark this section"}: ${record.label}`;
+      button.disabled = Boolean(issue);
+    }
+    if (tools && current) tools.querySelector(".reading-current").textContent = current.label;
+    if (homeResume) {
+      const position = state.positions[state.lastPage];
+      homeResume.hidden = !position;
+      if (position) {
+        homeResume.querySelector("p").textContent = `${pageLabels.get(state.lastPage)} / ${position.label}`;
+        homeResume.querySelector("[data-continue-reading]").href = readingHref({ page: state.lastPage, ...position }, true);
+      }
+    }
+    if (dialog.open) renderSaved();
+  }
+
+  function bookmark(record, button) {
+    if (!record) return;
+    const enabled = button.getAttribute("aria-pressed") !== "true";
+    const entry = { page: config.current, section: record.section, label: record.label, createdAt: Date.now() };
+    if (persist((previous) => setBookmark(previous, entry, enabled))) {
+      announce(enabled ? `Bookmarked: ${record.label}` : `Bookmark removed: ${record.label}`);
+    }
+  }
+
+  dialog.addEventListener("click", (event) => {
+    const action = event.target.closest("[data-reading-action]")?.dataset.readingAction;
+    if (action === "close") dialog.close();
+    if (action === "retry" && persist((previous) => previous)) {
+      dialog.querySelector('[data-reading-action="close"]').focus();
+      announce("Reading storage is available again.");
+    }
+    if (action === "reset") dialog.querySelector(".saved-reset-confirm").hidden = false;
+    if (action === "cancel-reset") {
+      dialog.querySelector(".saved-reset-confirm").hidden = true;
+      dialog.querySelector('[data-reading-action="reset"]').focus();
+    }
+    if (action === "confirm-reset" && persist(() => emptyState(), true)) {
+      dialog.querySelector(".saved-reset-confirm").hidden = true;
+      dialog.querySelector('[data-reading-action="close"]').focus();
+      announce("Bookmarks and reading history cleared. Exam attempts were not changed.");
+    }
+  });
+
+  const visibleRecords = () => records.filter((entry) => entry.element.getClientRects().length > 0);
+  const scrollOffset = () => header.offsetHeight + (tools?.offsetHeight || 0) + 24;
+  function capture() {
+    if (!reading || restoring || dialog.open || header.dataset.menuOpen || issue) return;
+    const visible = visibleRecords();
+    if (!visible.length) return;
+    const boundary = scrollOffset();
+    const index = Math.max(0, visible.findLastIndex((entry) => entry.element.getBoundingClientRect().top <= boundary));
+    current = visible[index];
+    renderState();
+    const top = current.element.getBoundingClientRect().top;
+    const bottom = visible[index + 1]?.element.getBoundingClientRect().top ?? article.getBoundingClientRect().bottom;
+    const fraction = Math.max(0, Math.min(1, (boundary - top) / Math.max(1, bottom - top)));
+    persist((previous) => withPosition(previous, config.current, {
+      section: current.section, label: current.label, fraction, atTop: scrollY < 8, updatedAt: Date.now(),
+    }));
+  }
+
+  refresh();
+  window.addEventListener("storage", (event) => {
+    if (event.key === KEY || event.key === null) refresh();
+  });
+  window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
+  if (!reading) return;
+  for (const type of ["pointerdown", "wheel", "touchstart", "keydown"]) {
+    window.addEventListener(type, () => { interacted = true; }, { passive: true, once: true });
+  }
+  function restore() {
+    const position = state.positions[config.current];
+    let hash = location.hash.slice(1);
+    try { hash = decodeURIComponent(hash); }
+    catch (error) {
+      if (!(error instanceof URIError)) throw error;
+      announce("This link has an invalid section fragment. Choose a section from On this page.", true);
+    }
+    const requested = new URLSearchParams(location.search).get("resume") === "1";
+    const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+    if (!interacted && !back && position && (!hash || (requested && hash === position.section))) {
+      const visible = visibleRecords();
+      const index = visible.findIndex((entry) => entry.section === position.section);
+      if (index >= 0) {
+        const record = visible[index];
+        const top = record.element.getBoundingClientRect().top + scrollY;
+        const bottom = (visible[index + 1]?.element ?? article).getBoundingClientRect()[visible[index + 1] ? "top" : "bottom"] + scrollY;
+        window.scrollTo({ top: position.atTop ? 0 : Math.max(0, top + position.fraction * (bottom - top) - scrollOffset()), behavior: "instant" });
+        if (!position.atTop) {
+          record.element.tabIndex = -1;
+          record.element.focus({ preventScroll: true });
+        }
+        announce(`Resumed: ${record.label}`);
+      } else {
+        announce("The previously saved section is no longer available. You can choose a section from On this page.", true);
+      }
+    } else if (!interacted && !back && hash) {
+      const target = records.find((entry) => entry.section === hash);
+      if (target) target.element.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+    restoring = false;
+    if (document.visibilityState === "visible") capture();
+  }
+  if (document.readyState === "complete") setTimeout(restore, 0);
+  else window.addEventListener("load", () => setTimeout(restore, 0), { once: true });
+  window.addEventListener("scroll", () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(capture, 250);
+  }, { passive: true });
+  window.addEventListener("pagehide", () => { if (seen) capture(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") seen = true;
+    if (seen) capture();
+  });
+}());

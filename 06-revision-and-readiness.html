@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
+  <title>Revision, remediation, and readiness | AI-200 study pack</title>
+  <link rel="stylesheet" href="assets/study-pack.css?v=9362889a9759">
+  <script type="application/json" id="study-library-data">{"current": "06-revision-and-readiness.html", "kind": "reading", "pages": [{"path": "index.html", "label": "Overview", "kind": "home"}, {"path": "01-topic-based-plan.html", "label": "Topic-based plan", "kind": "reading"}, {"path": "02-study-guide.html", "label": "Study guide", "kind": "reading"}, {"path": "08-worked-implementation-examples.html", "label": "Worked examples", "kind": "reading"}, {"path": "03-lab-workbook.html", "label": "Lab workbook", "kind": "reading"}, {"path": "12-exam-center.html", "label": "Exam Center", "kind": "center"}, {"path": "04-practice-exam-a.html", "label": "Paper A: foundations", "kind": "exam"}, {"path": "05-practice-exam-b.html", "label": "Paper B: scenarios", "kind": "exam"}, {"path": "09-practice-exam-c.html", "label": "Paper C: challenge", "kind": "exam"}, {"path": "11-service-and-integration-scenarios.html", "label": "Integrated case studies", "kind": "exam"}, {"path": "06-revision-and-readiness.html", "label": "Revision and readiness", "kind": "reading"}, {"path": "07-reference-library.html", "label": "Reference library", "kind": "reading"}, {"path": "10-review-findings.html", "label": "Coverage review", "kind": "reading"}]}</script>
+  <script src="assets/study-library.js?v=19dc329bc092" defer></script>
+</head>
+<body id="page-top" class="page-reading">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">AI</span>AI-200</a>
+      <button class="site-menu-toggle" type="button" aria-controls="study-navigation" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="study-navigation" aria-label="Study sections">
+        <ul><li><a href="index.html" title="Overview">Overview</a></li><li><a href="01-topic-based-plan.html" title="Topic-based plan">Plan</a></li><li><a href="02-study-guide.html" title="Study guide">Guide</a></li><li><a href="08-worked-implementation-examples.html" title="Worked examples">Examples</a></li><li><a href="03-lab-workbook.html" title="Lab workbook">Labs</a></li><li><a href="06-revision-and-readiness.html" title="Revision and readiness" aria-current="page">Readiness</a></li><li><a href="07-reference-library.html" title="Reference library">References</a></li><li><a href="10-review-findings.html" title="Coverage review">Review</a></li></ul>
+      </nav>
+      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"><span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span><span class="exam-link-arrow" aria-hidden="true">&rarr;</span></a>
+      <button class="study-library-toggle" type="button" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>Saved<span class="saved-count" hidden></span></button>
+    </div>
+  </header>
+  <div class="layout">
+    <details class="page-contents">
+      <summary title="Expand or collapse page contents">
+        <svg class="contents-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M13 8h4M13 12h4M13 16h4"></path></svg>
+        <span class="contents-label">On this page</span><span class="contents-chevron" aria-hidden="true">&lsaquo;</span>
+      </summary>
+      <nav aria-label="Page contents"><div class="toc">
+<ul>
+<li><a href="#high-value-distinctions">High-value distinctions</a></li>
+<li><a href="#blank-page-implementation-prompts">Blank-page implementation prompts</a></li>
+<li><a href="#mistake-classification-and-repair">Mistake classification and repair</a></li>
+<li><a href="#readiness-gates">Readiness gates</a></li>
+<li><a href="#exam-reasoning-habits">Exam reasoning habits</a></li>
+</ul>
+</div>
+</nav>
+    </details>
+    <main id="main-content" tabindex="-1">
+      <p class="eyebrow">Revision and readiness</p>
+      
+      <article class="study-article">
+<h1 id="revision-remediation-and-readiness">Revision, remediation, and readiness</h1>
+<p><a href="index.html">Start page</a> | <a href="01-topic-based-plan.html">Objective tracker</a> | <a href="02-study-guide.html">Guide</a> | <a href="03-lab-workbook.html">Labs</a></p>
+<p>Use this after a first breadth pass, not as a substitute for the guide.</p>
+<h2 id="high-value-distinctions">High-value distinctions</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Visual distinction: queue workers compete for work, while independent matching topic subscriptions each receive their own message stream." tabindex="0"><img alt="Visual distinction: queue workers compete for work, while independent matching topic subscriptions each receive their own message stream." src="assets/diagrams/broker-topology.svg?v=5cc7495f6b13"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Visual distinction: queue workers compete for work, while independent matching topic subscriptions each receive their own message stream.</span><a href="assets/diagrams/broker-topology.svg?v=5cc7495f6b13" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Do not confuse</th>
+<th>Distinction you should explain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image tag / digest</td>
+<td>Movable name versus content identity</td>
+</tr>
+<tr>
+<td>ACR build / deployment</td>
+<td>Producing an artifact versus running a release</td>
+</tr>
+<tr>
+<td>Revision / replica</td>
+<td>Versioned app configuration versus executing instance</td>
+</tr>
+<tr>
+<td>Application identity / image-pull identity</td>
+<td>Data-service caller versus artifact-fetching principal; they may differ</td>
+</tr>
+<tr>
+<td>Readiness / liveness / startup</td>
+<td>Traffic eligibility versus restart signal versus startup allowance</td>
+</tr>
+<tr>
+<td>App Service / Container Apps / AKS</td>
+<td>Managed web hosting versus managed container apps versus Kubernetes control</td>
+</tr>
+<tr>
+<td>Cosmos point read / query</td>
+<td>ID plus partition-key lookup versus query execution</td>
+</tr>
+<tr>
+<td>Strong / session consistency</td>
+<td>Global ordering guarantees versus session-scoped guarantees with context</td>
+</tr>
+<tr>
+<td>Vector policy / vector index</td>
+<td>Data's vector contract versus search structure</td>
+</tr>
+<tr>
+<td>Exact / ANN / quantization</td>
+<td>Exhaustive baseline versus approximate candidate retrieval versus compressed representation</td>
+</tr>
+<tr>
+<td>Cosine similarity / distance</td>
+<td>Higher versus lower is closer under the corresponding convention</td>
+</tr>
+<tr>
+<td>Metadata index / vector index</td>
+<td>Scalar filtering/access path versus nearest-neighbor search</td>
+</tr>
+<tr>
+<td>HNSW / IVFFlat</td>
+<td>Graph/resource tradeoff versus trained lists/probes</td>
+</tr>
+<tr>
+<td>Redis TTL / invalidation</td>
+<td>Time-based expiry versus reacting to source changes</td>
+</tr>
+<tr>
+<td>Queue / topic subscriptions</td>
+<td>Competing work versus independent consumer streams</td>
+</tr>
+<tr>
+<td>Message TTL / lock</td>
+<td>Message lifetime versus active processing ownership</td>
+</tr>
+<tr>
+<td>Complete / abandon / defer / dead-letter</td>
+<td>Success versus release versus explicit later retrieval versus failed-work isolation</td>
+</tr>
+<tr>
+<td>Duplicate detection / idempotency</td>
+<td>Broker send-window deduplication versus safe repeated business effects</td>
+</tr>
+<tr>
+<td>Event Grid / Service Bus</td>
+<td>Event notification routing versus durable message-work processing patterns</td>
+</tr>
+<tr>
+<td>Trigger / binding</td>
+<td>Invocation source versus declarative resource input/output</td>
+</tr>
+<tr>
+<td>Key Vault / App Configuration</td>
+<td>Secrets versus centralized application settings</td>
+</tr>
+<tr>
+<td>Secret version pin / versionless lookup</td>
+<td>Fixed version versus current-version lookup, subject to caching</td>
+</tr>
+<tr>
+<td>Refresh interval / refresh invocation</td>
+<td>Eligibility to check versus actually asking the provider to check</td>
+</tr>
+<tr>
+<td>Correlation ID / trace context</td>
+<td>Business search key versus distributed parentage information</td>
+</tr>
+<tr>
+<td>KQL count() / sum(ItemCount)</td>
+<td>Stored rows versus supported sampling-weighted estimated source total</td>
+</tr>
+<tr>
+<td>Workspace / resource query schema</td>
+<td>AppRequests/DurationMs versus requests/duration; do not mix names</td>
+</tr>
+<tr>
+<td>AppMetrics / AzureMetrics</td>
+<td>Collected application aggregates versus supported exported platform metrics; check collection and aggregation semantics</td>
+</tr>
+<tr>
+<td>Subscription rules / sessions</td>
+<td>Message-property routing versus related-message ordering</td>
+</tr>
+<tr>
+<td>Processor leases / Functions retries</td>
+<td>Coordination/checkpoint state versus trigger-specific failure/retry policy</td>
+</tr>
+<tr>
+<td>Python model / Functions runtime / extension</td>
+<td>Different compatibility axes, not numbers that must match</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="blank-page-implementation-prompts">Blank-page implementation prompts</h2>
+<p>Try each without copying. Then compare with the guide and official references.</p>
+<ol>
+<li>Write a Python SDK client using required endpoint configuration and an appropriate credential. Explain what changes between local and hosted execution.</li>
+<li>Write a Dockerfile for a health API; explain every instruction and where environment-specific values go.</li>
+<li>Sketch a Kubernetes Deployment and Service with matching labels, ports, resource requests, and readiness.</li>
+<li>Describe an HTTP canary rollout and a separate queue-worker KEDA rule, including auth/min/max behavior.</li>
+<li>Write a partition-scoped Cosmos parameterized query and explain when a point read is better.</li>
+<li>Describe a Cosmos vector policy/index pair and a bounded <code>VectorDistance</code> query.</li>
+<li>Draw change-feed monitored/lease/worker/handler roles; show a replay after a crash. Explain the Python SDK caveat.</li>
+<li>Write a PostgreSQL schema and tenant-filtered cosine query with the correct vector operator/operator class.</li>
+<li>Explain a query plan that chooses a sequential scan for a tiny table; explain a different plan with actual I/O pressure.</li>
+<li>Bound total PostgreSQL connections across autoscaled replicas. Explain when built-in PgBouncer is available.</li>
+<li>Implement Redis set-with-expiry, cache-aside, and update invalidation. Identify a stale-data race.</li>
+<li>Specify a Redis vector index and correctly sized binary query vector; retain tenant scope.</li>
+<li>Draw queue/topic delivery and the Complete/Abandon/DLQ paths. Explain ambiguous settlement after commit.</li>
+<li>Write the structure of a custom CloudEvent and describe an Event Grid subscription filter/retry/dead-letter design.</li>
+<li>Create a Python v2 HTTP Function; identify trigger, optional binding, dependencies, cloud settings, and deployment requirements.</li>
+<li>Explain secret rotation across the backing system, Key Vault, and consumers, including pinned versions.</li>
+<li>Demonstrate App Configuration refresh with a sentinel; explain why an interval alone is insufficient.</li>
+<li>Trace a queued operation across producer/consumer spans without logging sensitive payloads.</li>
+<li>Write KQL for failures, p95 by time bin, and dependency correlation. Explain row multiplication and sampling.</li>
+<li>Diagnose a 403 without immediately widening roles or network access.</li>
+<li>Read W1/W2 task/scale configuration without notes; identify dependencies, identity, and application versus revision scope.</li>
+<li>Calculate a raw float32 vector footprint and a global connection budget, including replicas/processes and deployment overlap.</li>
+<li>Explain AppMetrics Sum/ItemCount and write a weighted mean; distinguish that from an exported platform metric.</li>
+<li>Reproduce the stale-repopulation cache race and distinguish Redis TTL -1/-2 and expiry replacement.</li>
+<li>Demonstrate a matching Service Bus property filter after removing a default true rule; explain session ordering and deferred receive.</li>
+<li>Explain output-binding error timing and the retry/terminal-failure plan for a Cosmos-triggered Function.</li>
+</ol>
+<p>Use <a href="08-worked-implementation-examples.html">W1-W10</a> to check implementation details, not as scripts to memorize.</p>
+<h2 id="mistake-classification-and-repair">Mistake classification and repair</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Remediation loop: use the original evidence to choose a failure layer, test one hypothesis, fix it, and verify the outcome." tabindex="0"><img alt="Remediation loop: use the original evidence to choose a failure layer, test one hypothesis, fix it, and verify the outcome." src="assets/diagrams/diagnosis-loop.svg?v=3638db7be236"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Remediation loop: use the original evidence to choose a failure layer, test one hypothesis, fix it, and verify the outcome.</span><a href="assets/diagrams/diagnosis-loop.svg?v=3638db7be236" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p>Do not label every error "needs more reading." Identify the failure mode.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Repair</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Did not know the capability</td>
+<td>Read the essential source and summarize its contract</td>
+</tr>
+<tr>
+<td>Confused two valid services/features</td>
+<td>Write the requirement that makes each correct; solve a contrasting example</td>
+</tr>
+<tr>
+<td>Knew the concept but not implementation</td>
+<td>Reproduce the smallest SDK/SQL/YAML example</td>
+</tr>
+<tr>
+<td>Missed a condition in the question</td>
+<td>Underline scope, reliability, latency, authorization, and operational constraints</td>
+</tr>
+<tr>
+<td>Chose an unsafe shortcut</td>
+<td>Identify the lost guarantee: isolation, durability, rollback, or observability</td>
+</tr>
+<tr>
+<td>Could not diagnose</td>
+<td>Name the exact evidence source, predict its result, then run the failure exercise</td>
+</tr>
+<tr>
+<td>Remembered an old SDK/tier rule</td>
+<td>Verify the live source/version; record the applicability boundary</td>
+</tr>
+<tr>
+<td>Guessed correctly</td>
+<td>Treat as a gap until you can reject the alternatives without the key</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use this reusable error log:</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Exam/item or lab</th>
+<th>Missing distinction</th>
+<th>Why my choice fails</th>
+<th>Correct requirement-to-capability reasoning</th>
+<th>Source/lab</th>
+<th>Can now demonstrate?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="readiness-gates">Readiness gates</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Readiness evidence: explanation, implementation, diagnosis, and transfer to unseen scenarios are complementary signals, not a pass guarantee." tabindex="0"><img alt="Readiness evidence: explanation, implementation, diagnosis, and transfer to unseen scenarios are complementary signals, not a pass guarantee." src="assets/diagrams/readiness-evidence.svg?v=65a6f763accc"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Readiness evidence: explanation, implementation, diagnosis, and transfer to unseen scenarios are complementary signals, not a pass guarantee.</span><a href="assets/diagrams/readiness-evidence.svg?v=65a6f763accc" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p>These are recommendations, not official eligibility rules or a guaranteed pass prediction.</p>
+<ul>
+<li>[ ] Every one of the 27 blueprint rows has been reviewed and explained.</li>
+<li>[ ] I can do the blank-page prompts for each domain rather than recognize copied code.</li>
+<li>[ ] I have hands-on evidence for identity/configuration, container deployment/diagnosis, vector retrieval, messaging settlement, Functions, and trace/KQL analysis.</li>
+<li>[ ] Any local-only substitution is recorded; I understand which Azure-specific behavior it did not validate.</li>
+<li>[ ] I have used A/B as comprehension/guided diagnostics and repaired mistakes; their easier distractors and grouping do not establish readiness.</li>
+<li>[ ] I have attempted <a href="09-practice-exam-c.html">mixed challenge C</a> unseen and can justify choices and reject the alternatives. Its suggested 34/40 and domain floors 7/9, 9/12, 8/10, 7/9 are remediation heuristics, not validated pass predictors.</li>
+<li>[ ] I have worked through the <a href="11-service-and-integration-scenarios.html">six integrated cases</a>, explaining identity, message acknowledgement/replay, cache/source correctness, configuration, and telemetry across service boundaries rather than only naming services.</li>
+<li>[ ] Every wrong or guessed answer has a written explanation and a corresponding implementation/diagnostic check where applicable.</li>
+<li>[ ] I have completed the official practice assessment and investigated remaining weak areas instead of treating its questions as the live exam.</li>
+<li>[ ] I have rechecked the current AI-200 blueprint, appointment information, and exam policies.</li>
+<li>[ ] I have used the exam sandbox to learn the interface.</li>
+</ul>
+<p>If a gate is not met, remediate that topic; do not interpret a high aggregate score as permission to ignore an entire domain.</p>
+<p>No guide can guarantee a pass. These materials have not been calibrated against live exam outcomes, and no assessment has yet established your personal readiness. Unseen reasoning, hands-on diagnosis, current official preparation, and independent official assessment are stronger combined evidence than reading completion or memorized question scores.</p>
+<h2 id="exam-reasoning-habits">Exam reasoning habits</h2>
+<p>First identify the requirement: exact versus approximate, broadcast versus competing consumers, latest versus pinned version, management access versus data access, traffic rollback versus data rollback.</p>
+<p>Then identify the failing layer. Image pull, process startup, readiness, ingress, downstream permissions, database query time, and exporter failure require different evidence and fixes.</p>
+<p>Prefer the smallest change that meets the stated requirements. Eliminate answers that promise "exactly once" without the necessary transaction/idempotency design, equate TTL with lock renewal, remove authorization to improve retrieval, or treat a retry as a permission fix.</p>
+<p>For multi-select, satisfy the requested number of choices. For code, check schema/API names, parameter binding, vector metric/order, port/selector agreement, and configuration ownership. On the real exam, follow the current on-screen instructions and review restrictions.</p>
+<p><strong>Microsoft's 700 passing score is scaled.</strong> Do not translate any paper's percentage into an asserted official result.</p>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next sections"><a class="previous" href="11-service-and-integration-scenarios.html"><small>&larr; Previous</small>Integrated case studies</a><a class="next" href="07-reference-library.html"><small>Next &rarr;</small>Reference library</a></nav>
+      <footer class="site-footer">
+        Works locally without a server. Use your browser's Find or Print commands.
+        Open a collapsed answer key before printing if you want to include it.
+        <a href="#page-top">Back to top &uarr;</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

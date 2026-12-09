@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
+  <title>Topic-based study plan and objective tracker | AI-200 study pack</title>
+  <link rel="stylesheet" href="assets/study-pack.css?v=9362889a9759">
+  <script type="application/json" id="study-library-data">{"current": "01-topic-based-plan.html", "kind": "reading", "pages": [{"path": "index.html", "label": "Overview", "kind": "home"}, {"path": "01-topic-based-plan.html", "label": "Topic-based plan", "kind": "reading"}, {"path": "02-study-guide.html", "label": "Study guide", "kind": "reading"}, {"path": "08-worked-implementation-examples.html", "label": "Worked examples", "kind": "reading"}, {"path": "03-lab-workbook.html", "label": "Lab workbook", "kind": "reading"}, {"path": "12-exam-center.html", "label": "Exam Center", "kind": "center"}, {"path": "04-practice-exam-a.html", "label": "Paper A: foundations", "kind": "exam"}, {"path": "05-practice-exam-b.html", "label": "Paper B: scenarios", "kind": "exam"}, {"path": "09-practice-exam-c.html", "label": "Paper C: challenge", "kind": "exam"}, {"path": "11-service-and-integration-scenarios.html", "label": "Integrated case studies", "kind": "exam"}, {"path": "06-revision-and-readiness.html", "label": "Revision and readiness", "kind": "reading"}, {"path": "07-reference-library.html", "label": "Reference library", "kind": "reading"}, {"path": "10-review-findings.html", "label": "Coverage review", "kind": "reading"}]}</script>
+  <script src="assets/study-library.js?v=19dc329bc092" defer></script>
+</head>
+<body id="page-top" class="page-reading">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">AI</span>AI-200</a>
+      <button class="site-menu-toggle" type="button" aria-controls="study-navigation" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="study-navigation" aria-label="Study sections">
+        <ul><li><a href="index.html" title="Overview">Overview</a></li><li><a href="01-topic-based-plan.html" title="Topic-based plan" aria-current="page">Plan</a></li><li><a href="02-study-guide.html" title="Study guide">Guide</a></li><li><a href="08-worked-implementation-examples.html" title="Worked examples">Examples</a></li><li><a href="03-lab-workbook.html" title="Lab workbook">Labs</a></li><li><a href="06-revision-and-readiness.html" title="Revision and readiness">Readiness</a></li><li><a href="07-reference-library.html" title="Reference library">References</a></li><li><a href="10-review-findings.html" title="Coverage review">Review</a></li></ul>
+      </nav>
+      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"><span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span><span class="exam-link-arrow" aria-hidden="true">&rarr;</span></a>
+      <button class="study-library-toggle" type="button" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>Saved<span class="saved-count" hidden></span></button>
+    </div>
+  </header>
+  <div class="layout">
+    <details class="page-contents">
+      <summary title="Expand or collapse page contents">
+        <svg class="contents-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M13 8h4M13 12h4M13 16h4"></path></svg>
+        <span class="contents-label">On this page</span><span class="contents-chevron" aria-hidden="true">&lsaquo;</span>
+      </summary>
+      <nav aria-label="Page contents"><div class="toc">
+<ul>
+<li><a href="#the-study-loop">The study loop</a></li>
+<li><a href="#stage-0-bridge-from-fundamentals-to-developer-skills">Stage 0 - Bridge from fundamentals to developer skills</a></li>
+<li><a href="#stage-1-identity-secrets-and-configuration">Stage 1 - Identity, secrets, and configuration</a></li>
+<li><a href="#stage-2-container-hosting-and-troubleshooting">Stage 2 - Container hosting and troubleshooting</a></li>
+<li><a href="#stage-3-messages-events-and-serverless-integration">Stage 3 - Messages, events, and serverless integration</a></li>
+<li><a href="#stage-4-ai-data-services-and-vector-retrieval">Stage 4 - AI data services and vector retrieval</a></li>
+<li><a href="#stage-5-observability-and-systematic-diagnosis">Stage 5 - Observability and systematic diagnosis</a></li>
+<li><a href="#stage-6-end-to-end-synthesis-and-examination">Stage 6 - End-to-end synthesis and examination</a></li>
+<li><a href="#complete-blueprint-coverage">Complete blueprint coverage</a><ul>
+<li><a href="#containerized-solutions-20-25">Containerized solutions - 20-25%</a></li>
+<li><a href="#ai-data-management-25-30">AI data management - 25-30%</a></li>
+<li><a href="#connecting-and-consuming-services-20-25">Connecting and consuming services - 20-25%</a></li>
+<li><a href="#security-monitoring-troubleshooting-20-25">Security, monitoring, troubleshooting - 20-25%</a></li>
+</ul>
+</li>
+<li><a href="#if-you-need-to-concentrate-your-effort">If you need to concentrate your effort</a></li>
+</ul>
+</div>
+</nav>
+    </details>
+    <main id="main-content" tabindex="-1">
+      <p class="eyebrow">Topic-based plan</p>
+      
+      <article class="study-article">
+<h1 id="topic-based-study-plan-and-objective-tracker">Topic-based study plan and objective tracker</h1>
+<p><a href="index.html">Start page</a> | <a href="02-study-guide.html">Study guide</a> | <a href="03-lab-workbook.html">Labs</a> | <a href="07-reference-library.html">References</a></p>
+<p>There are no dates, weeks, or daily quotas in this plan. Work in dependency order and use evidence to decide when to advance. All exam domains matter; a compressed preparation window is not a reason to omit one.</p>
+<h2 id="the-study-loop">The study loop</h2>
+<figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Visual-first study cycle: inspect the diagram, read the full details, build and diagnose, then explain and apply without notes." tabindex="0"><img alt="Visual-first study cycle: inspect the diagram, read the full details, build and diagnose, then explain and apply without notes." src="assets/diagrams/study-loop.svg?v=22fbaa913364"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Visual-first study cycle: inspect the diagram, read the full details, build and diagnose, then explain and apply without notes.</span><a href="assets/diagrams/study-loop.svg?v=22fbaa913364" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<p>For each stage: read the explanations and worked examples in this pack, do the exercise, explain the design without notes, and record a failure you diagnosed. External sources support deeper study and verification of changing product prerequisites; they are not a substitute for an explanation in the guide. Mark a checkbox only when you can demonstrate the objective.</p>
+<p>Track confidence with a simple notation next to each item: <strong>R</strong> = read, <strong>B</strong> = built, <strong>T</strong> = troubleshot, <strong>E</strong> = explained without notes. A completed topic should have more than R.</p>
+<h2 id="stage-0-bridge-from-fundamentals-to-developer-skills">Stage 0 - Bridge from fundamentals to developer skills</h2>
+<p><strong>Read:</strong> study guide chapter 0, including the self-contained <a href="02-study-guide.html#python-and-api-fluency">Python/API lessons P1-P16</a>. <strong>Do:</strong> its complete local API/client/retry exercise, then lab L0's smaller container-ready health endpoint. No external Python/API article is required for this foundation gate.</p>
+<p>Demonstrate Python functions, dictionaries, JSON, environment variables, context managers, exceptions, package environments, and basic async concepts. Write a parameterized SQL query, interpret an HTTP status, build a small container, and explain authentication versus authorization. Identify subscription, resource group, managed identity, role assignment, endpoint, and network boundary.</p>
+<p><strong>Exit:</strong> run the local API/client, retrieve all pages, POST valid JSON, explain the encoding and resource lifetime, and diagnose missing configuration, bad input, malformed responses, transport failures, and bounded throttling recovery. Complete P16 and its worked solutions. If Python or SQL is unfamiliar, use the explanations/examples in chapter 0 before copying SDK samples. AI-200 expects implementation proficiency.</p>
+<h2 id="stage-1-identity-secrets-and-configuration">Stage 1 - Identity, secrets, and configuration</h2>
+<p><strong>Read:</strong> chapter 4.1-4.3. <strong>Do:</strong> L1.</p>
+<p><strong>Implement:</strong> W9's labeled overlay and refresh loop; compare platform Key Vault references with direct SDK retrieval.</p>
+<p>Learn a reusable pattern: local developer identity -&gt; Azure SDK credential -&gt; Azure managed identity -&gt; service data-plane authorization. Distinguish Key Vault secret versions from App Configuration labels and snapshots of application settings.</p>
+<p><strong>Exit:</strong> explain and demonstrate why an authenticated application can still receive a 403, retrieve a secret without embedding credentials, and refresh a configuration value without rebuilding an image.</p>
+<h2 id="stage-2-container-hosting-and-troubleshooting">Stage 2 - Container hosting and troubleshooting</h2>
+<p><strong>Read:</strong> chapter 1. <strong>Do:</strong> L2-L5.</p>
+<p><strong>Implement:</strong> W1's test-gated ACR task and interpret W2's identity-based queue scale configuration.</p>
+<p>Study ACR and App Service first, then Container Apps revisions/KEDA, then Kubernetes workloads and AKS diagnosis.</p>
+<p><strong>Exit:</strong> build/tag an image, describe ACR Tasks triggers, choose the correct host from requirements, explain traffic rollback, and trace a failed request from ingress to container process. Interpret <code>ImagePullBackOff</code>, <code>CrashLoopBackOff</code>, readiness failure, and a Service with no matching endpoints.</p>
+<h2 id="stage-3-messages-events-and-serverless-integration">Stage 3 - Messages, events, and serverless integration</h2>
+<p><strong>Read:</strong> chapter 3. <strong>Do:</strong> L6-L7.</p>
+<p><strong>Implement:</strong> W6's settlement/idempotency flow, W7's actual bindings and retry boundaries, and W8's custom publisher/subscription filter.</p>
+<p>Learn Service Bus settlement before retry patterns; learn Event Grid subscriptions before custom event publishers; then connect them to Python Functions.</p>
+<p><strong>Exit:</strong> process duplicate work safely, explain when a message moves to a DLQ, choose queue versus topic versus event notification, and deploy a correctly configured Function. Demonstrate that retries cannot repair every error.</p>
+<h2 id="stage-4-ai-data-services-and-vector-retrieval">Stage 4 - AI data services and vector retrieval</h2>
+<p><strong>Read:</strong> chapter 2. <strong>Do:</strong> L8-L10.</p>
+<p><strong>Implement:</strong> W3's paged-operation RU accounting, W4's bounded driver pool/query, W5's cache race, and W7's change-trigger wiring.</p>
+<p>Study embeddings and retrieval first. Work through Cosmos DB partitioning/RUs/vector policies/change feed, PostgreSQL schema/SQL/vector indexes/pooling, and Redis operations/invalidation/vector search. Spend the greatest depth here because this is the largest weighted domain.</p>
+<p><strong>Exit:</strong> select a store from requirements, execute tenant-filtered nearest-neighbor queries, explain the metric and index tradeoff, measure latency/cost, and handle updates without returning stale or unauthorized data.</p>
+<h2 id="stage-5-observability-and-systematic-diagnosis">Stage 5 - Observability and systematic diagnosis</h2>
+<p><strong>Read:</strong> chapter 4.4-4.6. <strong>Do:</strong> L11.</p>
+<p><strong>Implement:</strong> W10's producer/consumer spans and application/platform metric KQL, including weighted aggregation.</p>
+<p>Study OpenTelemetry traces/spans/context propagation and KQL filtering/aggregation/joins. Correlate a request to downstream dependencies and a queue consumer.</p>
+<p><strong>Exit:</strong> locate the bottleneck in a distributed request, write a p95 latency query and a failed-request query from memory, and distinguish missing telemetry from an absence of errors.</p>
+<h2 id="stage-6-end-to-end-synthesis-and-examination">Stage 6 - End-to-end synthesis and examination</h2>
+<p><strong>Do:</strong> L12, foundational paper A, targeted remediation, guided paper B, the unseen mixed challenge C, the <a href="11-service-and-integration-scenarios.html">six integrated case studies</a>, and the official assessment.</p>
+<p>All W numbers refer to the <a href="08-worked-implementation-examples.html">worked companion</a>; all three papers are linked from <a href="index.html">Start page</a>.</p>
+<p><strong>Exit:</strong> meet the readiness criteria in <a href="06-revision-and-readiness.html">the revision guide</a>, including hands-on evidence. A remembered answer is not evidence that a gap has closed.</p>
+<p>Use the case-study service map to verify that you can reason both about a service alone and about its identity, retry, data-consistency, configuration, and telemetry boundaries with other services.</p>
+<h2 id="complete-blueprint-coverage">Complete blueprint coverage</h2>
+<p>The following IDs are local tracking labels, not Microsoft objective numbers. Each row paraphrases one bullet from the official skills-measured list. Source codes resolve in the <a href="07-reference-library.html">reference library</a>.</p>
+<h3 id="containerized-solutions-20-25">Containerized solutions - 20-25%</h3>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Done</th>
+<th>ID</th>
+<th>Objective</th>
+<th>Guide</th>
+<th>Lab</th>
+<th>Essential sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[ ]</td>
+<td>C1</td>
+<td>Build, store, version, and manage ACR images</td>
+<td>1.1</td>
+<td>L2</td>
+<td>C-ACR</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>C2</td>
+<td>Build and run images with ACR Tasks</td>
+<td>1.1</td>
+<td>L2</td>
+<td>C-TASKS</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>C3</td>
+<td>Deploy App Service containers; supply environment variables and secrets</td>
+<td>1.2</td>
+<td>L3</td>
+<td>C-APP</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>C4</td>
+<td>Configure Container Apps environments and manage revisions</td>
+<td>1.3</td>
+<td>L4</td>
+<td>C-REV</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>C5</td>
+<td>Implement KEDA event-driven scaling in Container Apps</td>
+<td>1.3</td>
+<td>L4</td>
+<td>C-SCALE</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>C6</td>
+<td>Deploy and manage AKS applications using manifests</td>
+<td>1.4</td>
+<td>L5</td>
+<td>C-AKS</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>C7</td>
+<td>Diagnose AKS/Container Apps logs, events, and end-to-end connectivity</td>
+<td>1.5</td>
+<td>L4-L5</td>
+<td>C-TROUBLE, C-AKS</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ai-data-management-25-30">AI data management - 25-30%</h3>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Done</th>
+<th>ID</th>
+<th>Objective</th>
+<th>Guide</th>
+<th>Lab</th>
+<th>Essential sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[ ]</td>
+<td>D1</td>
+<td>Connect/query Cosmos DB for NoSQL with its SDK</td>
+<td>2.2</td>
+<td>L8</td>
+<td>D-COSMOS-PY</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D2</td>
+<td>Optimize RUs and queries with indexing and consistency choices</td>
+<td>2.2</td>
+<td>L8</td>
+<td>D-COST, D-CONSISTENCY</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D3</td>
+<td>Store/retrieve embeddings and run Cosmos vector searches</td>
+<td>2.2</td>
+<td>L8</td>
+<td>D-COSMOS-VECTOR</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D4</td>
+<td>Detect and handle inserts/updates using change-feed processing</td>
+<td>2.2</td>
+<td>L8</td>
+<td>D-FEED</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D5</td>
+<td>Connect/query PostgreSQL through client libraries</td>
+<td>2.3</td>
+<td>L9</td>
+<td>D-PG-PATH</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D6</td>
+<td>Design PostgreSQL tables, data types, and indexes</td>
+<td>2.3</td>
+<td>L9</td>
+<td>D-PG-PATH</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D7</td>
+<td>Optimize vector-query latency and pgvector overhead</td>
+<td>2.3</td>
+<td>L9</td>
+<td>D-PG-TUNE</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D8</td>
+<td>Configure compute, memory, and storage for vector workloads</td>
+<td>2.3</td>
+<td>L9</td>
+<td>D-PG-TUNE, D-PG-PATH</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D9</td>
+<td>Store embeddings and implement metadata-filtered PostgreSQL RAG retrieval</td>
+<td>2.3</td>
+<td>L9</td>
+<td>D-PGVECTOR</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D10</td>
+<td>Optimize PostgreSQL connections and throughput</td>
+<td>2.3</td>
+<td>L9</td>
+<td>D-POOL</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D11</td>
+<td>Implement Managed Redis caching, expiry, and invalidation</td>
+<td>2.4</td>
+<td>L10</td>
+<td>D-REDIS-PY</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>D12</td>
+<td>Implement Managed Redis vector indexing and similarity search</td>
+<td>2.4</td>
+<td>L10</td>
+<td>D-REDIS-VECTOR</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="connecting-and-consuming-services-20-25">Connecting and consuming services - 20-25%</h3>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Done</th>
+<th>ID</th>
+<th>Objective</th>
+<th>Guide</th>
+<th>Lab</th>
+<th>Essential sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[ ]</td>
+<td>I1</td>
+<td>Use Service Bus queues/topics/subscriptions and DLQs</td>
+<td>3.1</td>
+<td>L6</td>
+<td>I-BUS</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>I2</td>
+<td>Implement Event Grid filters, custom events, and retry behavior</td>
+<td>3.2</td>
+<td>L7</td>
+<td>I-EVENT, I-FILTER</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>I3</td>
+<td>Build Functions APIs with triggers and bindings</td>
+<td>3.3</td>
+<td>L7</td>
+<td>I-FUNCTIONS, I-BINDINGS</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>I4</td>
+<td>Configure and deploy Function apps</td>
+<td>3.3</td>
+<td>L7</td>
+<td>I-FUNCTIONS</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="security-monitoring-troubleshooting-20-25">Security, monitoring, troubleshooting - 20-25%</h3>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Done</th>
+<th>ID</th>
+<th>Objective</th>
+<th>Guide</th>
+<th>Lab</th>
+<th>Essential sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[ ]</td>
+<td>S1</td>
+<td>Retrieve and rotate secrets through Key Vault</td>
+<td>4.2</td>
+<td>L1</td>
+<td>S-VAULT, S-ROTATE</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>S2</td>
+<td>Store/retrieve application configuration with App Configuration</td>
+<td>4.3</td>
+<td>L1</td>
+<td>S-CONFIG, S-REFRESH</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>S3</td>
+<td>Trace distributed applications with OpenTelemetry SDKs</td>
+<td>4.4</td>
+<td>L11</td>
+<td>S-OTEL</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>S4</td>
+<td>Analyze logs and metrics using KQL</td>
+<td>4.5</td>
+<td>L11</td>
+<td>S-KQL, S-SCHEMA</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Language caveat for D4:</strong> know the processor's lease/checkpoint architecture, but do not invent a Python processor SDK API. The documented processor library supports .NET and Java; Python can use the pull model or a Cosmos DB-triggered Azure Function. Both are discussed in the guide.</p>
+<h2 id="if-you-need-to-concentrate-your-effort">If you need to concentrate your effort</h2>
+<p>Do a breadth pass covering all 27 rows, then prioritize weak areas. The most useful deeper drills are vector-query/index reasoning, Service Bus lock/duplicate handling, container networking/revisions, data-plane identity, and trace/KQL diagnosis. This is a recommended study order, not a claim about unpublished exam question frequency.</p>
+      </article>
+      <nav class="page-nav" aria-label="Previous and next sections"><a class="previous" href="index.html"><small>&larr; Previous</small>Overview</a><a class="next" href="02-study-guide.html"><small>Next &rarr;</small>Study guide</a></nav>
+      <footer class="site-footer">
+        Works locally without a server. Use your browser's Find or Print commands.
+        Open a collapsed answer key before printing if you want to include it.
+        <a href="#page-top">Back to top &uarr;</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

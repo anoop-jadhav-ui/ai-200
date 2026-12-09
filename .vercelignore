@@ -1,0 +1,11 @@
+/*.md
+/tests/
+/dist/
+/.vercel/
+/.git/
+/node_modules/
+/.venv/
+/.env
+/.env.*
+/.build/
+**/__pycache__/
