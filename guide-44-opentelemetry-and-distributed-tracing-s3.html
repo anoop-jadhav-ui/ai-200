@@ -48,8 +48,87 @@
 <h1 id="44-opentelemetry-and-distributed-tracing-s3">5.4 OpenTelemetry and distributed tracing - S3</h1><p class="lesson-progress" data-learning-status role="status">Enable JavaScript to save completion.</p><section class="lesson-status" data-lesson-controls aria-label="Lesson tools"><button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true">Highlights</button></section>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Trace tree: one trace has separate API, database, producer, and consumer spans; propagated context connects the consumer to its producer." tabindex="0"><img alt="Trace tree: one trace has separate API, database, producer, and consumer spans; propagated context connects the consumer to its producer." src="assets/diagrams/trace-tree.svg?v=b91eec874db9"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Trace tree: one trace has separate API, database, producer, and consumer spans; propagated context connects the consumer to its producer.</span><a href="assets/diagrams/trace-tree.svg?v=b91eec874db9" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <figure class="study-diagram"><div class="diagram-scroll" role="region" aria-label="Cross-service tracing connects the producer, message context, worker span, and observability export pipeline." tabindex="0"><img alt="Cross-service tracing connects the producer, message context, worker span, and observability export pipeline." src="assets/diagrams/tracing-path.svg?v=f03704ec14e7"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Cross-service tracing connects the producer, message context, worker span, and observability export pipeline.</span><a href="assets/diagrams/tracing-path.svg?v=f03704ec14e7" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
-<p>Know <strong>trace</strong>, <strong>span</strong>, parent-child relationships, span attributes/status/events, resource/service identity, instrumentation, processors/exporters, sampling, logs, and metrics.</p>
-<p>A trace follows one distributed operation. Spans represent work within it. A new random trace for every hop fragments the investigation. Propagate trace context over HTTP and message boundaries using supported instrumentation/propagation.</p>
+<p><strong>OpenTelemetry</strong> helps an application describe what it is doing so you can diagnose behavior across services. It is not the monitoring database itself: the application produces telemetry, and an exporter sends it to a destination such as Azure Monitor.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Plain-language meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trace</td>
+<td>The connected record of one operation across services</td>
+<td>Follow one "answer this question" request through API, database, and worker</td>
+</tr>
+<tr>
+<td>Span</td>
+<td>One timed piece of work inside a trace</td>
+<td>A database lookup with start/end time and an outcome</td>
+</tr>
+<tr>
+<td>Parent and child spans</td>
+<td>A relationship showing which work started other work</td>
+<td>An API span is parent to the database-call span it starts</td>
+</tr>
+<tr>
+<td>Attribute</td>
+<td>A named value describing a span or resource</td>
+<td><code>app.retrieval.store = "postgresql"</code></td>
+</tr>
+<tr>
+<td>Span event / status</td>
+<td>A timestamped occurrence / the span's outcome marker</td>
+<td>Record an exception event and mark a failed operation as an error</td>
+</tr>
+<tr>
+<td>Resource / service identity</td>
+<td>Information identifying the application that produced telemetry</td>
+<td><code>service.name = "retrieval-api"</code>; not the managed identity used for authorization</td>
+</tr>
+<tr>
+<td>Instrumentation</td>
+<td>Code or a library that creates telemetry</td>
+<td>HTTP instrumentation creates spans around supported requests</td>
+</tr>
+<tr>
+<td>Processor</td>
+<td>SDK logic that handles finished spans before export</td>
+<td>A batch processor buffers spans and exports them in groups</td>
+</tr>
+<tr>
+<td>Exporter</td>
+<td>The component that sends telemetry to a destination</td>
+<td>Send spans to Azure Monitor, or print them locally with a console exporter</td>
+</tr>
+<tr>
+<td>Sampling</td>
+<td>A policy deciding which traces/spans to record or retain at a particular stage</td>
+<td>Keep a fraction of ordinary requests to control telemetry volume</td>
+</tr>
+<tr>
+<td>Log</td>
+<td>An individual recorded event/message</td>
+<td>"Request failed" with safe diagnostic fields</td>
+</tr>
+<tr>
+<td>Metric</td>
+<td>A numeric measurement, often aggregated over time</td>
+<td>Request count, queue length, or a latency distribution</td>
+</tr>
+</tbody>
+</table></div>
+<p>Traces answer "where did this operation spend time?", logs help answer "what happened?", and metrics answer "how often/how much over time?". They complement each other; one is not automatically a replacement for the others.</p>
+<p>A trace follows one distributed operation. Spans represent work within it. A new random trace for every hop fragments the investigation. <strong>Context propagation</strong> carries identifiers and trace information across a boundary so the next service can continue the same trace. Supported HTTP instrumentation can carry this in headers; a queue producer and consumer need an appropriate message-property propagation path.</p>
+<details>
+<summary>Follow one request through the tracing pipeline</summary>
+<p>Suppose API request A starts a trace. Inside its request span, the API starts a database span and then a message-producer span. The producer injects trace context into the message. Later, the worker extracts it and creates a consumer span in that context. These spans can have different span IDs while sharing the same trace ID and meaningful parent relationships.</p>
+<p>An instrumented library or your own code creates the spans. The SDK's provider controls tracing configuration, a processor handles completed spans, and an exporter sends them to the destination. A console exporter prints locally; it does not send anything to Application Insights. A batched exporter pipeline can introduce delay before a completed span appears remotely.</p>
+<p>Sampling is another reason a span may not appear. If a hypothetical policy retains only 10 of 100 request spans, counting those stored spans returns 10, not the original 100. Sampling behavior and weights depend on the configured pipeline; use suitable metrics or documented sampling-aware aggregation rather than guessing a multiplier. Keeping every error is not guaranteed merely because sampling is enabled.</p>
+<p><strong>Common mistake:</strong> adding a business field such as <code>order_id</code> to two unrelated spans helps search for both but does not connect their trace parents. Propagate the tracing context as well. W10 supplies the runnable local producer/consumer example and shows the actual trace and parent IDs.</p>
+</details>
 <p>Current documentation describes more than one supported distro path. This illustrative setup uses the existing documented Azure Monitor Python package:</p>
 <div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span></div><pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">azure.monitor.opentelemetry</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_azure_monitor</span>

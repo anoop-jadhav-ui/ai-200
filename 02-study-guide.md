@@ -843,7 +843,69 @@ Try these without opening the solution. They are a teaching checkpoint, **not ad
 
 ![Foundation comparison: relational databases own rows, constraints and transactions; containers package and run application processes.](assets/diagrams/relational-container.svg)
 
-Read `SELECT`, `WHERE`, `JOIN`, `ORDER BY`, `LIMIT`, constraints, indexes, transactions, and query plans. An index accelerates some reads but costs storage, write work, and maintenance.
+A **relational database** stores related records in tables. A table has named columns; each row is one record. For example, a `tenants` table describes customers, while a `documents` table records which customer's documents the app may retrieve.
+
+| Term | Plain-language meaning | Example |
+|---|---|---|
+| `SELECT` | Choose which columns to return | Return a document's title, not every column |
+| `WHERE` | Keep only rows that match a condition | Keep documents belonging to the authorized tenant |
+| `JOIN` | Match rows from two tables using related values | Match each document's `tenant_id` to a tenant's `id` |
+| `ORDER BY` | Put the matching rows in a specified order | Highest document ID first |
+| `LIMIT` | Return at most this many rows | Return the first two rows after sorting |
+| Constraint | A rule the database enforces when data changes | A primary key is unique; a foreign key requires a matching parent row |
+| Index | An extra lookup structure that can reduce search work | Look up a tenant's documents without checking every document |
+| Transaction | A group of changes that commits together or rolls back | Save an order and its payment record together, or save neither |
+| Query plan | The database's chosen steps for answering a query | Read the whole table, or use an index and then sort |
+
+An index accelerates some reads but costs storage, write work, and maintenance. A **primary key** identifies one row; a **foreign key** links a row to a row in another table. Neither replaces the application's authorization checks.
+
+<details>
+<summary>Walk through a two-table query with local Python</summary>
+
+Run this complete script with the Python environment from P1. It uses Python's built-in SQLite library: no Azure subscription or database server is needed.
+
+```python
+import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript("""
+        PRAGMA foreign_keys = ON;
+        CREATE TABLE tenants (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+        CREATE TABLE documents (
+            id INTEGER PRIMARY KEY,
+            tenant_id TEXT NOT NULL REFERENCES tenants(id),
+            title TEXT NOT NULL
+        );
+        INSERT INTO tenants VALUES ('tenant-a', 'Design team'), ('tenant-b', 'Other team');
+        INSERT INTO documents VALUES
+            (1, 'tenant-a', 'Introduction'),
+            (2, 'tenant-a', 'Safety guide'),
+            (3, 'tenant-b', 'Private notes');
+        CREATE INDEX documents_by_tenant ON documents(tenant_id);
+    """)
+    rows = db.execute("""
+        SELECT d.title, t.name
+        FROM documents AS d
+        JOIN tenants AS t ON d.tenant_id = t.id
+        WHERE t.id = ?
+        ORDER BY d.id DESC
+        LIMIT 2
+    """, ("tenant-a",)).fetchall()
+    print(rows)
+```
+
+Expected output: `[('Safety guide', 'Design team'), ('Introduction', 'Design team')]`.
+
+Read the query as a sequence of questions: start with documents (`FROM`); find each document's tenant (`JOIN ... ON`); keep tenant A (`WHERE`); return title and team name (`SELECT`); sort descending by document ID (`ORDER BY ... DESC`); keep at most two (`LIMIT`). This is a way to understand the result, not a promise about the database's physical execution order. `d` and `t` are short aliases for table names. The `?` is a bound value, as taught in P14.
+
+Document 3 is excluded even though it has the highest ID, because filtering happens before the final limit. Without `ORDER BY`, the database does not promise which two rows come first. A join can return several rows for one input row if several matches exist; that matters when counting results.
+
+Try changing the tenant value to `tenant-b`: the result is `[('Private notes', 'Other team')]`. An insert referring to a nonexistent tenant fails the enabled foreign-key constraint. In a real API, obtain the tenant from validated identity rather than trusting an arbitrary request value.
+
+SQLite's `EXPLAIN QUERY PLAN` and PostgreSQL's `EXPLAIN` expose the chosen access steps. A tiny table may still be read in full even when an index exists; index creation is not proof of index use. W14 provides the larger PostgreSQL plan walkthrough. P14 explains committing and rolling back changes with a connection context manager.
+
+</details>
 
 <mark class="study-highlight">An image is a packaged artifact; a container is a running instance. An image tag is a movable name; a digest identifies specific content.</mark> `EXPOSE` documents a port but does not publish it or make the process listen. The app must bind to a reachable interface, commonly `0.0.0.0`, rather than only loopback.
 
@@ -859,7 +921,59 @@ Read `SELECT`, `WHERE`, `JOIN`, `ORDER BY`, `LIMIT`, constraints, indexes, trans
 
 ![Release gate: build and test before publishing; a passing image is pushed by digest and deployed separately.](assets/diagrams/acr-gate.svg)
 
-ACR stores images and other OCI artifacts. A registry contains repositories, each with tagged manifests. Learn the difference between building, pushing, pulling, importing, retagging, and deleting an image.
+**Azure Container Registry (ACR)** stores container images and other **OCI artifacts**: packages following the Open Container Initiative's format. Think of the registry as a private image library. A **repository**, such as `study-api`, groups related images. A **tag**, such as `v1`, names a version. A **manifest** describes an image and the layers that make it up; its digest identifies its content.
+
+These six operations do different jobs:
+
+| Operation | What happens | What does not happen |
+|---|---|---|
+| Build | Read a Dockerfile and its source files to create an image, locally or through ACR Tasks | A local Docker build does not automatically upload the image |
+| Push | Upload a local image's layers and manifest to a registry | It does not start or update an application |
+| Pull | Download an image from a registry to the machine or host that needs it | It does not rebuild the image or start a container |
+| Import | Ask ACR to copy an existing image from a source registry into the destination ACR | It does not require building the image or first downloading it to your laptop |
+| Retag | Give an existing image another name/tag without rebuilding its contents | A local `docker tag` does not publish that tag; a later push does |
+| Delete | Remove a registry tag or image content, depending on the operation chosen | Removing one tag is not the same as deleting the manifest and its associated tags |
+
+An image name such as `studyregistry.azurecr.io/study-api:v1` contains the registry login server, repository, and tag. An image reference ending in `@sha256:...` uses a digest instead of a movable tag.
+
+<details>
+<summary>Worked example: build locally, name the image, push, and pull</summary>
+
+**Prerequisites:** a running Docker engine, the L2 Dockerfile and its files in the current directory, Azure CLI signed in, and an existing disposable ACR with permission to push. Replace `YOUR_EXISTING_ACR_NAME` with that registry's name. These commands use the actual login server returned by Azure rather than guessing it. Cloud resources can incur charges; this is a learner-run exercise, not a claim that the commands were executed during authoring.
+
+```bash
+registry="YOUR_EXISTING_ACR_NAME"
+server=$(az acr show --name "$registry" --query loginServer --output tsv)
+az acr login --name "$registry"
+docker build -t study-api:v1 .
+docker tag study-api:v1 "$server/study-api:v1"
+docker push "$server/study-api:v1"
+docker pull "$server/study-api:v1"
+```
+
+```powershell
+$registry = "YOUR_EXISTING_ACR_NAME"
+$server = az acr show --name $registry --query loginServer --output tsv
+az acr login --name $registry
+docker build -t study-api:v1 .
+docker tag study-api:v1 "${server}/study-api:v1"
+docker push "${server}/study-api:v1"
+docker pull "${server}/study-api:v1"
+```
+
+The build produces a local image. Tagging adds the registry-qualified name and normally prints no output. Pushing reports the uploaded image's digest. Pulling then retrieves or verifies that registry image; already-present layers can be reused. No application has been deployed by these commands.
+
+For comparison, `az acr build --registry REGISTRY_NAME --image study-api:v1 .` sends the build context to ACR Tasks and, on success, pushes its result by default. It combines work that the local example performs separately.
+
+**Import example:** `az acr import --name DESTINATION_REGISTRY --source SOURCE_SERVER/study-api:v1 --image study-api:imported` copies an existing source image into a destination repository/tag. Replace the uppercase placeholders. A private source can need additional authorization and network configuration; an existing source image is required.
+
+**Retag example:** after pulling the image, `docker tag REGISTRY_SERVER/study-api:v1 REGISTRY_SERVER/study-api:tested` adds a local alias. Push `REGISTRY_SERVER/study-api:tested` to publish that alias. Both tags can point to the same manifest digest; a new name does not imply new application code.
+
+**Deletion safety:** `az acr repository untag --name REGISTRY_NAME --image study-api:tested` removes only that tag. It does not remove the manifest or its layers. In contrast, `az acr repository delete` can remove a manifest and every tag pointing to it. Do not practise manifest deletion on an image needed for deployment or rollback. Deleting a registry image does not instantly stop an already-running container, but a later restart or scale-out may fail to pull it.
+
+**Check your understanding:** your local build succeeds, but a new cloud host cannot find `study-api:v1`. First check whether that exact repository/tag was pushed to the registry the host uses. A successful local build alone is insufficient.
+
+</details>
 
 Prefer meaningful immutable release tags, such as a build identifier, and use digests where reproducibility is required. Reusing `latest` makes rollback and audit harder: it does not identify a fixed release. <mark class="study-highlight">Do not assume changing a registry tag automatically updates all running consumers.</mark>
 
@@ -897,14 +1011,59 @@ See W1 for a **build -> run a test container -> push only after success** task, 
 
 ![App Service startup path: registry access, image pull, process startup, and HTTP routing each have their own failure conditions.](assets/diagrams/appservice-start.svg)
 
-Choose App Service for a web/API workload that fits its managed hosting model and does not require direct Kubernetes control. <mark class="study-highlight">Understand the App Service plan as the compute/billing boundary.</mark>
+Choose App Service for a web/API workload that fits its managed hosting model and does not require direct Kubernetes control. An **app** is the deployed website/API, with its own code, hostname, and settings. An **App Service plan** supplies the machines that run one or more apps. <mark class="study-highlight">The plan is the compute/billing boundary: its tier, machine size, and instance count determine the hosting capacity you pay for.</mark>
+
+**Scale up** means choosing more capable machines or a higher tier. **Scale out** means adding instances. In the usual dedicated-plan model, apps in one plan share its CPU and memory and normally scale with it. Separate plans provide separate capacity and scaling boundaries; they also have separate costs. Sharing a plan is not the same as giving every app its own reserved machine.
+
+<details>
+<summary>Example: two apps share one plan</summary>
+
+Suppose `design-api` and `admin-ui` share a dedicated plan with two instances. In the default shared-plan scaling arrangement, both apps run on those two instances. You pay for the plan's two instances, not two extra instances for every app.
+
+If `design-api` consumes most of the CPU, `admin-ui` can slow down too. Scaling the plan to three instances adds shared capacity and cost. Moving the busy app into another suitable plan separates that capacity boundary. Specialized per-app scaling settings can change placement; this example describes the ordinary arrangement, not every possible plan configuration.
+
+Stopping or deleting only an app does not necessarily remove the paid plan. For a disposable lab, review the plan as well as the app during cleanup. Exact prices and available features vary by tier and region.
+
+**Check:** two apps in the same plan show high CPU at the same time. Investigate shared plan capacity before assuming both apps have independent machine failures.
+
+</details>
 
 Deployment needs a reachable image, valid registry authentication, correct application port, and environment configuration. App settings become environment variables in the container. A Key Vault reference can keep a secret value out of a literal app setting, but the app identity still needs permission and network access to the vault.
 
 !!! note
     Port configuration is hosting-model dependent. Classic custom-container guidance may use `WEBSITES_PORT`; sidecar-enabled apps use their container target-port settings. Do not apply a memorized classic setting blindly to a different configuration model. Check the current C-APP article.
 
-Do not treat a container's writable local filesystem as durable shared application storage. Understand documented persistent paths and mounted storage behavior. A scale-out instance is not guaranteed to have another instance's local files.
+Do not treat a container's writable local filesystem as durable shared application storage. A file written to one instance's temporary disk can disappear when that instance is replaced; another instance is not guaranteed to see it.
+
+**Persistent** means data survives the relevant app restarts or instance replacement. **Shared** means multiple instances can access the same backing storage. A **mount** makes external storage appear at a directory inside the container; writing to that directory writes to the attached storage, not merely to the container's temporary disk.
+
+| Location in a Linux custom container | Suitable use | Important boundary |
+|---|---|---|
+| Ordinary local paths, such as `/tmp` | Temporary downloads and rebuildable working files | Do not depend on these files surviving or appearing on another instance |
+| App Service's `/home` with persistent app storage enabled | Files that should survive restarts and be shared across the app's instances | Linux custom containers disable this storage by default; enabling it consumes plan storage quota |
+| A configured Azure Storage mount, such as an Azure Files share mounted at `/data` | Explicitly managed shared files | The mount needs its own correct access/network configuration; a directory named `/data` alone is not a mount |
+| A database or object store accessed through its API | Application records or uploaded documents | Use the store's authorization and concurrency model; a shared directory is not a database transaction |
+
+<details>
+<summary>Try persistence safely in the Linux custom-container lab</summary>
+
+For the Linux custom-container app used in L3, replace `STUDY_RG` and `STUDY_APP` with your existing disposable resource group and app. Enable the documented App Service storage setting:
+
+```bash
+az webapp config appsettings set --resource-group STUDY_RG --name STUDY_APP --settings WEBSITES_ENABLE_APP_SERVICE_STORAGE=true
+```
+
+```powershell
+az webapp config appsettings set --resource-group STUDY_RG --name STUDY_APP --settings WEBSITES_ENABLE_APP_SERVICE_STORAGE=true
+```
+
+After the configuration takes effect, use the app's supported SSH/console access to write a harmless test file under `/home`, restart the app, reconnect, and read it again. A successful write before restart proves only that the path is writable; reading it afterward provides the persistence evidence. If testing sharing with multiple instances, verify the reads come from different instances.
+
+Keep application binaries in the image rather than relying on files baked into a mount point: mounted contents can hide image contents at that path. Do not write real secrets or personal files for this exercise. Shared storage also does not prevent two processes from overwriting each other's files.
+
+This example is for the Linux custom-container path. Windows containers use `C:\home` and different defaults. Check C-APP for the storage/mount support of your selected hosting model; the principle is to identify the actual backing store, not memorize one directory name for every host.
+
+</details>
 
 If startup fails, inspect platform/container logs, image-pull errors, startup command, missing settings, listening port, and startup time. Increasing a timeout will not fix a wrong port.
 
@@ -920,7 +1079,26 @@ Separate environment networking from app ingress. An environment can have its ow
 
 A **revision** is an immutable version of an app's revision-scoped configuration. A **replica** is an executing instance of a revision. These are not synonyms.
 
-Learn which settings are application-scoped versus revision-scoped. Changing image/template settings creates a new revision. Not every configuration change does; secret changes can require a revision restart to be reflected by an existing process.
+Settings have two scopes. **Revision-scoped** settings belong to a saved version: changing them creates a new revision. **Application-scoped** settings belong to the app across revisions: changing them does not by itself create a new revision.
+
+| Setting | Resource-template location | Effect of a change |
+|---|---|---|
+| Container image, environment variables, CPU/memory, scale rules | `properties.template` | Creates a new revision with those settings |
+| Ingress, traffic weights, revision mode, registry credentials | `properties.configuration` | Updates application-wide configuration without creating a revision |
+| Secret definitions/values | `properties.configuration.secrets` | Does not create a revision; restart an existing revision that must load the changed secret |
+
+The environment-variable **reference** to a secret belongs to the revision's container template; the named secret's **value** belongs to application configuration. This distinction explains why changing an image creates a new version while rotating the referenced secret value does not.
+
+<details>
+<summary>Example: distinguish a release, a traffic change, and a secret update</summary>
+
+Start with healthy revision `r1`, running image `v1`. Change the image to `v2`: the platform creates revision `r2`. In multiple-revision mode, changing HTTP traffic from 100% `r1` to 90% `r1` / 10% `r2` changes application configuration; it does not create `r3`.
+
+Now update the named secret `db-password`. That changes the application-level secret, not the immutable revision template. Existing processes do not automatically reread an environment variable. Restart the affected revisions, or deploy a suitable new revision, following the selected secret mechanism's behavior. Changing the environment-variable reference itself is a template change and creates a revision.
+
+**Common mistake:** moving traffic back to `r1` restores its image/template, not yesterday's application-wide secret value. A rollback needs compatible database and secret/configuration changes too. W2 provides the full YAML nesting for this distinction.
+
+</details>
 
 In single-revision mode, the platform manages the active revision transition. Multiple-revision mode enables HTTP traffic splitting and canary scenarios. Keep an older healthy revision available when planning a rollback. Traffic rollback does not roll back a database migration or external side effect.
 
@@ -1268,7 +1446,38 @@ Do not assume more vCores fix a wrong query plan or a connection leak.
 
 PostgreSQL connection setup is not free. A function/worker fleet creating one new connection per operation can overwhelm the server. Use a bounded application pool and/or supported PgBouncer. Built-in PgBouncer is documented for General Purpose and Memory Optimized tiers; do not assume the cheapest Burstable option includes it.
 
-Transaction pooling means a client may use different server sessions across transactions. Review session-state features and driver compatibility. Establish a total connection budget across replicas rather than sizing each pool independently.
+An **application pool** lets code borrow and return a limited number of client connections instead of opening one for every request. **PgBouncer** sits between those clients and PostgreSQL and can reuse a smaller set of server connections. These are related but separate layers; keeping many client connections open does not necessarily mean PgBouncer keeps the same number of database sessions assigned.
+
+In **session pooling**, a client keeps one server connection for its connected session. In **transaction pooling**, it keeps one only until its transaction ends. The next transaction can use another server session. A transaction's statements stay together, but state intended to survive *between* transactions becomes unsafe to assume.
+
+| Session-dependent behavior | Why transaction pooling needs care |
+|---|---|
+| Setting a session option with `SET` and expecting it on later transactions | The next transaction can use a different backend; use a supported transaction-local setting when appropriate |
+| Keeping a temporary table for later transactions | The next transaction may not use the session holding that table; a transaction-local, `ON COMMIT DROP` table has a different lifetime |
+| `LISTEN` notifications or session-level advisory locks | These require session continuity; do not assume transaction pooling preserves that continuity |
+| Prepared statements created by the driver | Protocol-level prepared-statement support depends on PgBouncer version/configuration and driver behavior; it is not the same as SQL `PREPARE` across transactions |
+
+<details>
+<summary>Follow two transactions through the pool</summary>
+
+Request A borrows a client connection. PgBouncer assigns server session 7 for `BEGIN ... COMMIT`. At commit, session 7 returns to the server pool. The same client connection's next transaction may use session 12.
+
+That is useful because session 7 can now serve another waiting client. It also explains why "I configured this session earlier" is not a reliable promise about the next transaction. A supported transaction-local setting keeps its intended lifetime explicit:
+
+```sql
+BEGIN;
+SET LOCAL statement_timeout = '2s';
+SELECT 1;
+COMMIT;
+```
+
+This PostgreSQL example sets a two-second statement timeout only for that transaction. It does not set a permanent option on every connection. It also does not make every session feature compatible with transaction pooling.
+
+Test the actual driver/PgBouncer combination before deployment, including automatic statement preparation. Modern protocol-level support can be enabled in suitable configurations; neither "all prepared statements always work" nor "all prepared statements must always be disabled" is a safe universal rule. See D-POOL and D-POOL-COMPAT for the version/configuration-specific feature matrix.
+
+</details>
+
+Establish a total connection budget across replicas rather than sizing each pool independently.
 
 For example, 120 allowed application connections minus 24 reserved for other users leaves 96. With at most 8 replicas, a pool of at most 12 connections per replica fits that simple budget: `8 * 12 + 24 = 120`. This is a planning ceiling, not a latency or throughput guarantee; also account for deployment overlap and admin/headroom needs.
 
@@ -1290,7 +1499,41 @@ W14 supplies the next step: inspect the Azure server/SKUs, correlate plans with 
 
 ![Redis TTL comparison: minus two means missing, minus one means no expiry, and nonnegative values are remaining seconds.](assets/diagrams/redis-ttl.svg)
 
-Learn `GET`, `SET`, `DEL`, `EXPIRE`, `TTL`, hashes, and the difference between a missing key and an empty value. <mark class="study-highlight">A cache miss is not a service error.</mark>
+Redis stores values under **keys**, such as `ai200:tenant-a:document-17`. A string key holds one value; a **hash** holds several named fields under one key, similar to a small dictionary. Commands are the operations sent to Redis; a Python client exposes methods that send those commands.
+
+| Command | What it does | Example |
+|---|---|---|
+| `SET` | Store or replace a string value | `SET ai200:demo:title "Introduction" EX 60` also expires it after 60 seconds |
+| `GET` | Read a string value | `GET ai200:demo:title` returns the text, or a missing-value reply if absent |
+| `DEL` | Remove the specified key if present | `DEL ai200:demo:title` returns the number of keys removed |
+| `EXPIRE` | Attach/change a key's expiry | `EXPIRE ai200:demo:title 30` expires an existing key in 30 seconds; it does not create a missing key |
+| `TTL` | Inspect the remaining expiry in seconds | `TTL ai200:demo:title` distinguishes an expiring key, a persistent key, and a missing key |
+| `HSET` / `HGET` | Write/read a named field inside a hash | `HSET ai200:demo:doc title "Introduction"` then `HGET ai200:demo:doc title` |
+
+A **missing key** has no stored value. An **empty string** is a value that exists but contains zero characters. With a decoded Python client, `None` represents a missing string key and `""` represents an existing empty string. Test `value is None`, not just `if not value`, when that distinction matters. <mark class="study-highlight">A cache miss is not a service error.</mark>
+
+<details>
+<summary>Read a Redis transcript: missing, empty, expired, and hash values</summary>
+
+These are Redis commands, not Bash/PowerShell commands or Python statements. Enter them into `redis-cli` connected to the disposable local Redis instance from L10. Use only these demonstration keys.
+
+```text
+SET ai200:demo:empty ""
+GET ai200:demo:empty
+GET ai200:demo:missing
+SET ai200:demo:short "hello" EX 60
+TTL ai200:demo:short
+EXPIRE ai200:demo:short 30
+HSET ai200:demo:doc title "Introduction" tenant "tenant-a"
+HGET ai200:demo:doc title
+DEL ai200:demo:empty ai200:demo:short ai200:demo:doc
+```
+
+On a fresh run, the first `SET` returns `OK`; its `GET` returns `""`. The missing key returns `(nil)`, not `""`. The second `SET` returns `OK`; an immediate `TTL` is between 0 and 60, depending on elapsed time. `EXPIRE` returns 1 if that key still exists, or 0 if it has already expired. The fresh `HSET` creates two fields and returns 2; `HGET` returns `"Introduction"`. `DEL` reports how many of the named keys still existed, so its result can change if the short-lived key has expired.
+
+A hash is not a JSON document automatically, and `GET` is not the right command for reading a hash field. Use the command matching the stored type; otherwise Redis can report a wrong-type error. Python uses methods such as `cache.get(key)`, `cache.set(key, value, ex=60)`, and `cache.hget(key, "title")`. Binary vector values need the binary-safe client handling shown in L10 rather than the decoded text client below.
+
+</details>
 
 `TTL` returns remaining seconds, **-1** for an existing key without expiry, and **-2** for a missing key. Overwriting a value with ordinary `SET` normally removes the old expiry unless a relevant option preserves/replaces it. A `SET ... EX ...` keeps value and expiry assignment atomic.
 
@@ -1570,9 +1813,39 @@ The example assumes `retrieval:k` and `sentinel` already exist and the identity 
 
 ![Cross-service tracing connects the producer, message context, worker span, and observability export pipeline.](assets/diagrams/tracing-path.svg)
 
-Know **trace**, **span**, parent-child relationships, span attributes/status/events, resource/service identity, instrumentation, processors/exporters, sampling, logs, and metrics.
+**OpenTelemetry** helps an application describe what it is doing so you can diagnose behavior across services. It is not the monitoring database itself: the application produces telemetry, and an exporter sends it to a destination such as Azure Monitor.
 
-A trace follows one distributed operation. Spans represent work within it. A new random trace for every hop fragments the investigation. Propagate trace context over HTTP and message boundaries using supported instrumentation/propagation.
+| Term | Plain-language meaning | Example |
+|---|---|---|
+| Trace | The connected record of one operation across services | Follow one "answer this question" request through API, database, and worker |
+| Span | One timed piece of work inside a trace | A database lookup with start/end time and an outcome |
+| Parent and child spans | A relationship showing which work started other work | An API span is parent to the database-call span it starts |
+| Attribute | A named value describing a span or resource | `app.retrieval.store = "postgresql"` |
+| Span event / status | A timestamped occurrence / the span's outcome marker | Record an exception event and mark a failed operation as an error |
+| Resource / service identity | Information identifying the application that produced telemetry | `service.name = "retrieval-api"`; not the managed identity used for authorization |
+| Instrumentation | Code or a library that creates telemetry | HTTP instrumentation creates spans around supported requests |
+| Processor | SDK logic that handles finished spans before export | A batch processor buffers spans and exports them in groups |
+| Exporter | The component that sends telemetry to a destination | Send spans to Azure Monitor, or print them locally with a console exporter |
+| Sampling | A policy deciding which traces/spans to record or retain at a particular stage | Keep a fraction of ordinary requests to control telemetry volume |
+| Log | An individual recorded event/message | "Request failed" with safe diagnostic fields |
+| Metric | A numeric measurement, often aggregated over time | Request count, queue length, or a latency distribution |
+
+Traces answer "where did this operation spend time?", logs help answer "what happened?", and metrics answer "how often/how much over time?". They complement each other; one is not automatically a replacement for the others.
+
+A trace follows one distributed operation. Spans represent work within it. A new random trace for every hop fragments the investigation. **Context propagation** carries identifiers and trace information across a boundary so the next service can continue the same trace. Supported HTTP instrumentation can carry this in headers; a queue producer and consumer need an appropriate message-property propagation path.
+
+<details>
+<summary>Follow one request through the tracing pipeline</summary>
+
+Suppose API request A starts a trace. Inside its request span, the API starts a database span and then a message-producer span. The producer injects trace context into the message. Later, the worker extracts it and creates a consumer span in that context. These spans can have different span IDs while sharing the same trace ID and meaningful parent relationships.
+
+An instrumented library or your own code creates the spans. The SDK's provider controls tracing configuration, a processor handles completed spans, and an exporter sends them to the destination. A console exporter prints locally; it does not send anything to Application Insights. A batched exporter pipeline can introduce delay before a completed span appears remotely.
+
+Sampling is another reason a span may not appear. If a hypothetical policy retains only 10 of 100 request spans, counting those stored spans returns 10, not the original 100. Sampling behavior and weights depend on the configured pipeline; use suitable metrics or documented sampling-aware aggregation rather than guessing a multiplier. Keeping every error is not guaranteed merely because sampling is enabled.
+
+**Common mistake:** adding a business field such as `order_id` to two unrelated spans helps search for both but does not connect their trace parents. Propagate the tracing context as well. W10 supplies the runnable local producer/consumer example and shows the actual trace and parent IDs.
+
+</details>
 
 Current documentation describes more than one supported distro path. This illustrative setup uses the existing documented Azure Monitor Python package:
 

@@ -49,7 +49,40 @@
 <p><mark class="study-highlight">Container Apps provides managed container execution and scaling without exposing a full cluster administration model.</mark> An environment groups apps with shared infrastructure/networking characteristics.</p>
 <p>Separate environment networking from app ingress. An environment can have its own virtual network/access configuration; an app can use external/internal ingress or no ingress. A queue-only worker does not need a public HTTP endpoint. Correct RBAC cannot repair a private DNS name resolving incorrectly or a blocked outbound path to a dependency. Do not turn on public access before establishing which layer is failing.</p>
 <p>A <strong>revision</strong> is an immutable version of an app's revision-scoped configuration. A <strong>replica</strong> is an executing instance of a revision. These are not synonyms.</p>
-<p>Learn which settings are application-scoped versus revision-scoped. Changing image/template settings creates a new revision. Not every configuration change does; secret changes can require a revision restart to be reflected by an existing process.</p>
+<p>Settings have two scopes. <strong>Revision-scoped</strong> settings belong to a saved version: changing them creates a new revision. <strong>Application-scoped</strong> settings belong to the app across revisions: changing them does not by itself create a new revision.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Resource-template location</th>
+<th>Effect of a change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Container image, environment variables, CPU/memory, scale rules</td>
+<td><code>properties.template</code></td>
+<td>Creates a new revision with those settings</td>
+</tr>
+<tr>
+<td>Ingress, traffic weights, revision mode, registry credentials</td>
+<td><code>properties.configuration</code></td>
+<td>Updates application-wide configuration without creating a revision</td>
+</tr>
+<tr>
+<td>Secret definitions/values</td>
+<td><code>properties.configuration.secrets</code></td>
+<td>Does not create a revision; restart an existing revision that must load the changed secret</td>
+</tr>
+</tbody>
+</table></div>
+<p>The environment-variable <strong>reference</strong> to a secret belongs to the revision's container template; the named secret's <strong>value</strong> belongs to application configuration. This distinction explains why changing an image creates a new version while rotating the referenced secret value does not.</p>
+<details>
+<summary>Example: distinguish a release, a traffic change, and a secret update</summary>
+<p>Start with healthy revision <code>r1</code>, running image <code>v1</code>. Change the image to <code>v2</code>: the platform creates revision <code>r2</code>. In multiple-revision mode, changing HTTP traffic from 100% <code>r1</code> to 90% <code>r1</code> / 10% <code>r2</code> changes application configuration; it does not create <code>r3</code>.</p>
+<p>Now update the named secret <code>db-password</code>. That changes the application-level secret, not the immutable revision template. Existing processes do not automatically reread an environment variable. Restart the affected revisions, or deploy a suitable new revision, following the selected secret mechanism's behavior. Changing the environment-variable reference itself is a template change and creates a revision.</p>
+<p><strong>Common mistake:</strong> moving traffic back to <code>r1</code> restores its image/template, not yesterday's application-wide secret value. A rollback needs compatible database and secret/configuration changes too. W2 provides the full YAML nesting for this distinction.</p>
+</details>
 <p>In single-revision mode, the platform manages the active revision transition. Multiple-revision mode enables HTTP traffic splitting and canary scenarios. Keep an older healthy revision available when planning a rollback. Traffic rollback does not roll back a database migration or external side effect.</p>
 <p><strong>KEDA</strong> drives scaling from HTTP concurrency or supported event sources such as Service Bus queue length. A useful queue-backed scaling configuration needs the correct event source, authentication/identity, metadata, threshold, and min/max replicas.</p>
 <p>Scaling a worker and authorizing the worker to receive messages are separate concerns. Even a scaler that can read queue metrics does not prove that the application has the permissions it needs.</p>

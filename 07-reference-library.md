@@ -66,6 +66,7 @@ The official course organizes learning around container hosting, Container Apps,
 | D-PG-DISKANN | [Use pg_diskann on Azure PostgreSQL](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgdiskann) | Azure-specific extension prerequisites, DiskANN build/query tuning, iterative ordering and Preview quantization |
 | D-PG-CLI | [PostgreSQL Flexible Server CLI](https://learn.microsoft.com/en-us/cli/azure/postgres/flexible-server?view=azure-cli-latest) | Server/SKU inspection, compute/storage update commands and operational constraints |
 | D-POOL | [Built-in PgBouncer](https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer) | Essential: connection reuse, transaction pooling, tier support, configuration |
+| D-POOL-COMPAT | [PgBouncer pooling modes and SQL feature compatibility](https://www.pgbouncer.org/features.html) | Verification: session state, temporary tables, advisory locks, and version/configuration-dependent prepared-statement support |
 | D-PSYCOPG | [Psycopg 3 connection pools](https://www.psycopg.org/psycopg3/docs/advanced/pool.html) | Essential: configure callbacks, transaction state, acquisition timeout, connection contexts |
 | D-REDIS-PY | [Azure Managed Redis Python quickstart](https://learn.microsoft.com/en-us/azure/redis/python-get-started) | Essential: `redis-py`, TLS, endpoint/port, Entra credential provider, user authorization |
 | D-REDIS-TTL | [Redis TTL command](https://redis.io/docs/latest/commands/ttl/) | Essential: remaining expiry, -1 versus -2 |

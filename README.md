@@ -80,6 +80,8 @@ Curated **yellow highlighter marks** call out key definitions, service-selection
 
 Selected tricky explanations also use **Note**, **Tip**, **Important**, and **Warning** callouts, with visible labels and decorative icons rather than color alone. They clarify environment mistakes, retry/settlement ambiguity, identity, vector filtering, cache races, secret handling, and telemetry. Callouts remain readable without JavaScript and in print; they are not dismissible pop-ups and are not hidden by the highlighting toggle. Authors can use Python-Markdown's `!!! note`, `!!! tip`, `!!! important`, or `!!! warning`, followed by the body indented four spaces. Keep callouts separated and to one or two per lesson; ordinary explanations should stay in the main text.
 
+Core definitions stay visible in the lesson. Expandable worked explanations add SQL joins, the ACR image lifecycle, App Service plans/storage, Container Apps setting scopes, transaction-pooling compatibility, Redis command basics, and the OpenTelemetry pipeline without requiring an external article. Open them with a click, tap, or keyboard; they do not depend on hover-only tooltips. Code prerequisites and expected results distinguish runnable local examples from learner-run Azure exercises.
+
 Completion and highlighting preferences stay in this browser on this site's origin, separately from bookmarks and exam attempts. They do not sync across devices. Storage failures are explicit; retry when access is restored. Damaged progress is preserved until you confirm **Reset damaged progress**; that reset does not delete bookmarks or exams. Without JavaScript, the lessons, original content, and navigation remain readable, but completion cannot be saved.
 
 ## Bookmarks and continue reading

@@ -50,7 +50,65 @@
 <h2 id="cache-operations-and-correctness">Cache operations and correctness</h2>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Cache race timeline: a reader fetches v1, a writer commits v2 and invalidates, then the reader repopulates stale v1." tabindex="0"><img alt="Cache race timeline: a reader fetches v1, a writer commits v2 and invalidates, then the reader repopulates stale v1." src="assets/diagrams/cache-race.svg?v=9d3780c7102b"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Cache race timeline: a reader fetches v1, a writer commits v2 and invalidates, then the reader repopulates stale v1.</span><a href="assets/diagrams/cache-race.svg?v=9d3780c7102b" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Redis TTL comparison: minus two means missing, minus one means no expiry, and nonnegative values are remaining seconds." tabindex="0"><img alt="Redis TTL comparison: minus two means missing, minus one means no expiry, and nonnegative values are remaining seconds." src="assets/diagrams/redis-ttl.svg?v=b4d306817298"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Redis TTL comparison: minus two means missing, minus one means no expiry, and nonnegative values are remaining seconds.</span><a href="assets/diagrams/redis-ttl.svg?v=b4d306817298" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
-<p>Learn <code>GET</code>, <code>SET</code>, <code>DEL</code>, <code>EXPIRE</code>, <code>TTL</code>, hashes, and the difference between a missing key and an empty value. <mark class="study-highlight">A cache miss is not a service error.</mark></p>
+<p>Redis stores values under <strong>keys</strong>, such as <code>ai200:tenant-a:document-17</code>. A string key holds one value; a <strong>hash</strong> holds several named fields under one key, similar to a small dictionary. Commands are the operations sent to Redis; a Python client exposes methods that send those commands.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SET</code></td>
+<td>Store or replace a string value</td>
+<td><code>SET ai200:demo:title "Introduction" EX 60</code> also expires it after 60 seconds</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td>Read a string value</td>
+<td><code>GET ai200:demo:title</code> returns the text, or a missing-value reply if absent</td>
+</tr>
+<tr>
+<td><code>DEL</code></td>
+<td>Remove the specified key if present</td>
+<td><code>DEL ai200:demo:title</code> returns the number of keys removed</td>
+</tr>
+<tr>
+<td><code>EXPIRE</code></td>
+<td>Attach/change a key's expiry</td>
+<td><code>EXPIRE ai200:demo:title 30</code> expires an existing key in 30 seconds; it does not create a missing key</td>
+</tr>
+<tr>
+<td><code>TTL</code></td>
+<td>Inspect the remaining expiry in seconds</td>
+<td><code>TTL ai200:demo:title</code> distinguishes an expiring key, a persistent key, and a missing key</td>
+</tr>
+<tr>
+<td><code>HSET</code> / <code>HGET</code></td>
+<td>Write/read a named field inside a hash</td>
+<td><code>HSET ai200:demo:doc title "Introduction"</code> then <code>HGET ai200:demo:doc title</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A <strong>missing key</strong> has no stored value. An <strong>empty string</strong> is a value that exists but contains zero characters. With a decoded Python client, <code>None</code> represents a missing string key and <code>""</code> represents an existing empty string. Test <code>value is None</code>, not just <code>if not value</code>, when that distinction matters. <mark class="study-highlight">A cache miss is not a service error.</mark></p>
+<details>
+<summary>Read a Redis transcript: missing, empty, expired, and hash values</summary>
+<p>These are Redis commands, not Bash/PowerShell commands or Python statements. Enter them into <code>redis-cli</code> connected to the disposable local Redis instance from L10. Use only these demonstration keys.</p>
+<div class="code-block" data-language="text"><div class="code-toolbar"><span class="code-language">Plain text</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Plain text code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Plain text code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div><pre><code class="language-text">SET ai200:demo:empty &quot;&quot;
+GET ai200:demo:empty
+GET ai200:demo:missing
+SET ai200:demo:short &quot;hello&quot; EX 60
+TTL ai200:demo:short
+EXPIRE ai200:demo:short 30
+HSET ai200:demo:doc title &quot;Introduction&quot; tenant &quot;tenant-a&quot;
+HGET ai200:demo:doc title
+DEL ai200:demo:empty ai200:demo:short ai200:demo:doc
+</code></pre></div></div></div>
+<p>On a fresh run, the first <code>SET</code> returns <code>OK</code>; its <code>GET</code> returns <code>""</code>. The missing key returns <code>(nil)</code>, not <code>""</code>. The second <code>SET</code> returns <code>OK</code>; an immediate <code>TTL</code> is between 0 and 60, depending on elapsed time. <code>EXPIRE</code> returns 1 if that key still exists, or 0 if it has already expired. The fresh <code>HSET</code> creates two fields and returns 2; <code>HGET</code> returns <code>"Introduction"</code>. <code>DEL</code> reports how many of the named keys still existed, so its result can change if the short-lived key has expired.</p>
+<p>A hash is not a JSON document automatically, and <code>GET</code> is not the right command for reading a hash field. Use the command matching the stored type; otherwise Redis can report a wrong-type error. Python uses methods such as <code>cache.get(key)</code>, <code>cache.set(key, value, ex=60)</code>, and <code>cache.hget(key, "title")</code>. Binary vector values need the binary-safe client handling shown in L10 rather than the decoded text client below.</p>
+</details>
 <p><code>TTL</code> returns remaining seconds, <strong>-1</strong> for an existing key without expiry, and <strong>-2</strong> for a missing key. Overwriting a value with ordinary <code>SET</code> normally removes the old expiry unless a relevant option preserves/replaces it. A <code>SET ... EX ...</code> keeps value and expiry assignment atomic.</p>
 <p><strong>Cache-aside:</strong> read cache -&gt; on miss read source -&gt; populate with a suitable TTL. On a committed source update, invalidate or update the relevant cache entry according to the design. TTL limits staleness; it does not make cache/source updates atomic.</p>
 <p>Use namespaced keys such as tenant/document/version, not one global key for different users. Semantic-cache keys/search filters must account for tenant/access policy, model version, and relevant request settings. Similar prompts are not necessarily authorized to share an answer.</p>

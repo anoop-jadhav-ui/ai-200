@@ -1045,7 +1045,102 @@ curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--request<sp
 <p><strong>Completion evidence:</strong> <mark class="study-highlight">explain the code and expected outputs, write a small variation without copying, diagnose at least three intentional failures, and justify why your retry is safe.</mark> None of this requires an external article. F-PYTHON is optional for broader language study; F-IDENTITY is optional for deeper/current Azure credential-chain details. The rest of this guide applies these skills to the exam's services.</p>
 <h3 id="relational-and-container-basics">Relational and container basics</h3>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Foundation comparison: relational databases own rows, constraints and transactions; containers package and run application processes." tabindex="0"><img alt="Foundation comparison: relational databases own rows, constraints and transactions; containers package and run application processes." src="assets/diagrams/relational-container.svg?v=1f586d6d1c08"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Foundation comparison: relational databases own rows, constraints and transactions; containers package and run application processes.</span><a href="assets/diagrams/relational-container.svg?v=1f586d6d1c08" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
-<p>Read <code>SELECT</code>, <code>WHERE</code>, <code>JOIN</code>, <code>ORDER BY</code>, <code>LIMIT</code>, constraints, indexes, transactions, and query plans. An index accelerates some reads but costs storage, write work, and maintenance.</p>
+<p>A <strong>relational database</strong> stores related records in tables. A table has named columns; each row is one record. For example, a <code>tenants</code> table describes customers, while a <code>documents</code> table records which customer's documents the app may retrieve.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Plain-language meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SELECT</code></td>
+<td>Choose which columns to return</td>
+<td>Return a document's title, not every column</td>
+</tr>
+<tr>
+<td><code>WHERE</code></td>
+<td>Keep only rows that match a condition</td>
+<td>Keep documents belonging to the authorized tenant</td>
+</tr>
+<tr>
+<td><code>JOIN</code></td>
+<td>Match rows from two tables using related values</td>
+<td>Match each document's <code>tenant_id</code> to a tenant's <code>id</code></td>
+</tr>
+<tr>
+<td><code>ORDER BY</code></td>
+<td>Put the matching rows in a specified order</td>
+<td>Highest document ID first</td>
+</tr>
+<tr>
+<td><code>LIMIT</code></td>
+<td>Return at most this many rows</td>
+<td>Return the first two rows after sorting</td>
+</tr>
+<tr>
+<td>Constraint</td>
+<td>A rule the database enforces when data changes</td>
+<td>A primary key is unique; a foreign key requires a matching parent row</td>
+</tr>
+<tr>
+<td>Index</td>
+<td>An extra lookup structure that can reduce search work</td>
+<td>Look up a tenant's documents without checking every document</td>
+</tr>
+<tr>
+<td>Transaction</td>
+<td>A group of changes that commits together or rolls back</td>
+<td>Save an order and its payment record together, or save neither</td>
+</tr>
+<tr>
+<td>Query plan</td>
+<td>The database's chosen steps for answering a query</td>
+<td>Read the whole table, or use an index and then sort</td>
+</tr>
+</tbody>
+</table></div>
+<p>An index accelerates some reads but costs storage, write work, and maintenance. A <strong>primary key</strong> identifies one row; a <strong>foreign key</strong> links a row to a row in another table. Neither replaces the application's authorization checks.</p>
+<details>
+<summary>Walk through a two-table query with local Python</summary>
+<p>Run this complete script with the Python environment from P1. It uses Python's built-in SQLite library: no Azure subscription or database server is needed.</p>
+<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span></div><pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">closing</span>
+
+<span class="k">with</span> <span class="n">closing</span><span class="p">(</span><span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&quot;:memory:&quot;</span><span class="p">))</span> <span class="k">as</span> <span class="n">db</span><span class="p">:</span>
+    <span class="n">db</span><span class="o">.</span><span class="n">executescript</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">        PRAGMA foreign_keys = ON;</span>
+<span class="s2">        CREATE TABLE tenants (id TEXT PRIMARY KEY, name TEXT NOT NULL);</span>
+<span class="s2">        CREATE TABLE documents (</span>
+<span class="s2">            id INTEGER PRIMARY KEY,</span>
+<span class="s2">            tenant_id TEXT NOT NULL REFERENCES tenants(id),</span>
+<span class="s2">            title TEXT NOT NULL</span>
+<span class="s2">        );</span>
+<span class="s2">        INSERT INTO tenants VALUES (&#39;tenant-a&#39;, &#39;Design team&#39;), (&#39;tenant-b&#39;, &#39;Other team&#39;);</span>
+<span class="s2">        INSERT INTO documents VALUES</span>
+<span class="s2">            (1, &#39;tenant-a&#39;, &#39;Introduction&#39;),</span>
+<span class="s2">            (2, &#39;tenant-a&#39;, &#39;Safety guide&#39;),</span>
+<span class="s2">            (3, &#39;tenant-b&#39;, &#39;Private notes&#39;);</span>
+<span class="s2">        CREATE INDEX documents_by_tenant ON documents(tenant_id);</span>
+<span class="s2">    &quot;&quot;&quot;</span><span class="p">)</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">        SELECT d.title, t.name</span>
+<span class="s2">        FROM documents AS d</span>
+<span class="s2">        JOIN tenants AS t ON d.tenant_id = t.id</span>
+<span class="s2">        WHERE t.id = ?</span>
+<span class="s2">        ORDER BY d.id DESC</span>
+<span class="s2">        LIMIT 2</span>
+<span class="s2">    &quot;&quot;&quot;</span><span class="p">,</span> <span class="p">(</span><span class="s2">&quot;tenant-a&quot;</span><span class="p">,))</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</code></pre></div></div></div>
+<p>Expected output: <code>[('Safety guide', 'Design team'), ('Introduction', 'Design team')]</code>.</p>
+<p>Read the query as a sequence of questions: start with documents (<code>FROM</code>); find each document's tenant (<code>JOIN ... ON</code>); keep tenant A (<code>WHERE</code>); return title and team name (<code>SELECT</code>); sort descending by document ID (<code>ORDER BY ... DESC</code>); keep at most two (<code>LIMIT</code>). This is a way to understand the result, not a promise about the database's physical execution order. <code>d</code> and <code>t</code> are short aliases for table names. The <code>?</code> is a bound value, as taught in P14.</p>
+<p>Document 3 is excluded even though it has the highest ID, because filtering happens before the final limit. Without <code>ORDER BY</code>, the database does not promise which two rows come first. A join can return several rows for one input row if several matches exist; that matters when counting results.</p>
+<p>Try changing the tenant value to <code>tenant-b</code>: the result is <code>[('Private notes', 'Other team')]</code>. An insert referring to a nonexistent tenant fails the enabled foreign-key constraint. In a real API, obtain the tenant from validated identity rather than trusting an arbitrary request value.</p>
+<p>SQLite's <code>EXPLAIN QUERY PLAN</code> and PostgreSQL's <code>EXPLAIN</code> expose the chosen access steps. A tiny table may still be read in full even when an index exists; index creation is not proof of index use. W14 provides the larger PostgreSQL plan walkthrough. P14 explains committing and rolling back changes with a connection context manager.</p>
+</details>
 <p><mark class="study-highlight">An image is a packaged artifact; a container is a running instance. An image tag is a movable name; a digest identifies specific content.</mark> <code>EXPOSE</code> documents a port but does not publish it or make the process listen. The app must bind to a reachable interface, commonly <code>0.0.0.0</code>, rather than only loopback.</p>
 <p><strong>Explain without notes:</strong> why can a container run locally yet fail behind cloud ingress? Consider port, listening address, environment, filesystem, registry credentials, platform architecture, and startup behavior.</p>
 <p><strong>References:</strong> F-PYTHON, F-DOCKER, F-IDENTITY.</p>
@@ -1053,7 +1148,75 @@ curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--request<sp
 <figure class="study-diagram"><div class="diagram-scroll" role="region" aria-label="Container release flow: source code, ACR Tasks, an image identified by digest, and its application host." tabindex="0"><img alt="Container release flow: source code, ACR Tasks, an image identified by digest, and its application host." src="assets/diagrams/container-release.svg?v=3d3a8da9c329"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Container release flow: source code, ACR Tasks, an image identified by digest, and its application host.</span><a href="assets/diagrams/container-release.svg?v=3d3a8da9c329" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <h3 id="11-azure-container-registry-and-acr-tasks-c1-c2">2.1 Azure Container Registry and ACR Tasks - C1, C2</h3>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Release gate: build and test before publishing; a passing image is pushed by digest and deployed separately." tabindex="0"><img alt="Release gate: build and test before publishing; a passing image is pushed by digest and deployed separately." src="assets/diagrams/acr-gate.svg?v=e4cdb08b5c7c"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Release gate: build and test before publishing; a passing image is pushed by digest and deployed separately.</span><a href="assets/diagrams/acr-gate.svg?v=e4cdb08b5c7c" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
-<p>ACR stores images and other OCI artifacts. A registry contains repositories, each with tagged manifests. Learn the difference between building, pushing, pulling, importing, retagging, and deleting an image.</p>
+<p><strong>Azure Container Registry (ACR)</strong> stores container images and other <strong>OCI artifacts</strong>: packages following the Open Container Initiative's format. Think of the registry as a private image library. A <strong>repository</strong>, such as <code>study-api</code>, groups related images. A <strong>tag</strong>, such as <code>v1</code>, names a version. A <strong>manifest</strong> describes an image and the layers that make it up; its digest identifies its content.</p>
+<p>These six operations do different jobs:</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What happens</th>
+<th>What does not happen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build</td>
+<td>Read a Dockerfile and its source files to create an image, locally or through ACR Tasks</td>
+<td>A local Docker build does not automatically upload the image</td>
+</tr>
+<tr>
+<td>Push</td>
+<td>Upload a local image's layers and manifest to a registry</td>
+<td>It does not start or update an application</td>
+</tr>
+<tr>
+<td>Pull</td>
+<td>Download an image from a registry to the machine or host that needs it</td>
+<td>It does not rebuild the image or start a container</td>
+</tr>
+<tr>
+<td>Import</td>
+<td>Ask ACR to copy an existing image from a source registry into the destination ACR</td>
+<td>It does not require building the image or first downloading it to your laptop</td>
+</tr>
+<tr>
+<td>Retag</td>
+<td>Give an existing image another name/tag without rebuilding its contents</td>
+<td>A local <code>docker tag</code> does not publish that tag; a later push does</td>
+</tr>
+<tr>
+<td>Delete</td>
+<td>Remove a registry tag or image content, depending on the operation chosen</td>
+<td>Removing one tag is not the same as deleting the manifest and its associated tags</td>
+</tr>
+</tbody>
+</table></div>
+<p>An image name such as <code>studyregistry.azurecr.io/study-api:v1</code> contains the registry login server, repository, and tag. An image reference ending in <code>@sha256:...</code> uses a digest instead of a movable tag.</p>
+<details>
+<summary>Worked example: build locally, name the image, push, and pull</summary>
+<p><strong>Prerequisites:</strong> a running Docker engine, the L2 Dockerfile and its files in the current directory, Azure CLI signed in, and an existing disposable ACR with permission to push. Replace <code>YOUR_EXISTING_ACR_NAME</code> with that registry's name. These commands use the actual login server returned by Azure rather than guessing it. Cloud resources can incur charges; this is a learner-run exercise, not a claim that the commands were executed during authoring.</p>
+<div class="shell-tabs" data-shell-tabs><div class="code-toolbar shell-toolbar" hidden><div class="shell-tablist" aria-label="Shell language"><button type="button" class="shell-tab" data-shell-tab="bash" id="code-shell-6-bash-tab" aria-controls="code-shell-6-bash">Bash</button><button type="button" class="shell-tab" data-shell-tab="powershell" id="code-shell-6-powershell-tab" aria-controls="code-shell-6-powershell">PowerShell</button></div><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Bash code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="shell-panel" id="code-shell-6-bash" data-shell-panel="bash"><div class="code-block" data-language="bash"><div class="code-toolbar"><span class="code-language">Bash</span></div><div class="code-scroll" role="region" aria-label="Bash code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div><pre><code class="language-bash"><span class="nv">registry</span><span class="o">=</span><span class="s2">&quot;YOUR_EXISTING_ACR_NAME&quot;</span>
+<span class="nv">server</span><span class="o">=</span><span class="k">$(</span>az<span class="w"> </span>acr<span class="w"> </span>show<span class="w"> </span>--name<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$registry</span><span class="s2">&quot;</span><span class="w"> </span>--query<span class="w"> </span>loginServer<span class="w"> </span>--output<span class="w"> </span>tsv<span class="k">)</span>
+az<span class="w"> </span>acr<span class="w"> </span>login<span class="w"> </span>--name<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$registry</span><span class="s2">&quot;</span>
+docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>study-api:v1<span class="w"> </span>.
+docker<span class="w"> </span>tag<span class="w"> </span>study-api:v1<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$server</span><span class="s2">/study-api:v1&quot;</span>
+docker<span class="w"> </span>push<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$server</span><span class="s2">/study-api:v1&quot;</span>
+docker<span class="w"> </span>pull<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$server</span><span class="s2">/study-api:v1&quot;</span>
+</code></pre></div></div></div></div><div class="shell-panel" id="code-shell-6-powershell" data-shell-panel="powershell"><div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div><pre><code class="language-powershell"><span class="nv">$registry</span> <span class="p">=</span> <span class="s2">&quot;YOUR_EXISTING_ACR_NAME&quot;</span>
+<span class="nv">$server</span> <span class="p">=</span> <span class="n">az</span> <span class="n">acr</span> <span class="n">show</span> <span class="p">-</span><span class="n">-name</span> <span class="nv">$registry</span> <span class="p">-</span><span class="n">-query</span> <span class="n">loginServer</span> <span class="p">-</span><span class="n">-output</span> <span class="n">tsv</span>
+<span class="n">az</span> <span class="n">acr</span> <span class="n">login</span> <span class="p">-</span><span class="n">-name</span> <span class="nv">$registry</span>
+<span class="n">docker</span> <span class="n">build</span> <span class="n">-t</span> <span class="n">study-api</span><span class="p">:</span><span class="n">v1</span> <span class="p">.</span>
+<span class="n">docker</span> <span class="n">tag</span> <span class="n">study-api</span><span class="p">:</span><span class="n">v1</span> <span class="s2">&quot;${server}/study-api:v1&quot;</span>
+<span class="n">docker</span> <span class="n">push</span> <span class="s2">&quot;${server}/study-api:v1&quot;</span>
+<span class="n">docker</span> <span class="n">pull</span> <span class="s2">&quot;${server}/study-api:v1&quot;</span>
+</code></pre></div></div></div></div></div>
+<p>The build produces a local image. Tagging adds the registry-qualified name and normally prints no output. Pushing reports the uploaded image's digest. Pulling then retrieves or verifies that registry image; already-present layers can be reused. No application has been deployed by these commands.</p>
+<p>For comparison, <code>az acr build --registry REGISTRY_NAME --image study-api:v1 .</code> sends the build context to ACR Tasks and, on success, pushes its result by default. It combines work that the local example performs separately.</p>
+<p><strong>Import example:</strong> <code>az acr import --name DESTINATION_REGISTRY --source SOURCE_SERVER/study-api:v1 --image study-api:imported</code> copies an existing source image into a destination repository/tag. Replace the uppercase placeholders. A private source can need additional authorization and network configuration; an existing source image is required.</p>
+<p><strong>Retag example:</strong> after pulling the image, <code>docker tag REGISTRY_SERVER/study-api:v1 REGISTRY_SERVER/study-api:tested</code> adds a local alias. Push <code>REGISTRY_SERVER/study-api:tested</code> to publish that alias. Both tags can point to the same manifest digest; a new name does not imply new application code.</p>
+<p><strong>Deletion safety:</strong> <code>az acr repository untag --name REGISTRY_NAME --image study-api:tested</code> removes only that tag. It does not remove the manifest or its layers. In contrast, <code>az acr repository delete</code> can remove a manifest and every tag pointing to it. Do not practise manifest deletion on an image needed for deployment or rollback. Deleting a registry image does not instantly stop an already-running container, but a later restart or scale-out may fail to pull it.</p>
+<p><strong>Check your understanding:</strong> your local build succeeds, but a new cloud host cannot find <code>study-api:v1</code>. First check whether that exact repository/tag was pushed to the registry the host uses. A successful local build alone is insufficient.</p>
+</details>
 <p>Prefer meaningful immutable release tags, such as a build identifier, and use digests where reproducibility is required. Reusing <code>latest</code> makes rollback and audit harder: it does not identify a fixed release. <mark class="study-highlight">Do not assume changing a registry tag automatically updates all running consumers.</mark></p>
 <p>An image should contain application code and dependencies, not environment-specific secrets. Reduce attack surface and size with an appropriate base image, a non-root runtime where feasible, and a <code>.dockerignore</code> that excludes credentials and unnecessary files. Multi-stage builds separate build tools from runtime contents.</p>
 <p><strong>ACR Tasks</strong> move builds and containerized workflow steps into Azure:</p>
@@ -1116,13 +1279,63 @@ curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--request<sp
 <p><strong>References:</strong> C-ACR, C-TASKS, C-ACR-AUTH, C-TASK-YAML.</p>
 <h3 id="12-containerized-azure-app-service-c3">2.2 Containerized Azure App Service - C3</h3>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="App Service startup path: registry access, image pull, process startup, and HTTP routing each have their own failure conditions." tabindex="0"><img alt="App Service startup path: registry access, image pull, process startup, and HTTP routing each have their own failure conditions." src="assets/diagrams/appservice-start.svg?v=34cb02f6388f"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>App Service startup path: registry access, image pull, process startup, and HTTP routing each have their own failure conditions.</span><a href="assets/diagrams/appservice-start.svg?v=34cb02f6388f" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
-<p>Choose App Service for a web/API workload that fits its managed hosting model and does not require direct Kubernetes control. <mark class="study-highlight">Understand the App Service plan as the compute/billing boundary.</mark></p>
+<p>Choose App Service for a web/API workload that fits its managed hosting model and does not require direct Kubernetes control. An <strong>app</strong> is the deployed website/API, with its own code, hostname, and settings. An <strong>App Service plan</strong> supplies the machines that run one or more apps. <mark class="study-highlight">The plan is the compute/billing boundary: its tier, machine size, and instance count determine the hosting capacity you pay for.</mark></p>
+<p><strong>Scale up</strong> means choosing more capable machines or a higher tier. <strong>Scale out</strong> means adding instances. In the usual dedicated-plan model, apps in one plan share its CPU and memory and normally scale with it. Separate plans provide separate capacity and scaling boundaries; they also have separate costs. Sharing a plan is not the same as giving every app its own reserved machine.</p>
+<details>
+<summary>Example: two apps share one plan</summary>
+<p>Suppose <code>design-api</code> and <code>admin-ui</code> share a dedicated plan with two instances. In the default shared-plan scaling arrangement, both apps run on those two instances. You pay for the plan's two instances, not two extra instances for every app.</p>
+<p>If <code>design-api</code> consumes most of the CPU, <code>admin-ui</code> can slow down too. Scaling the plan to three instances adds shared capacity and cost. Moving the busy app into another suitable plan separates that capacity boundary. Specialized per-app scaling settings can change placement; this example describes the ordinary arrangement, not every possible plan configuration.</p>
+<p>Stopping or deleting only an app does not necessarily remove the paid plan. For a disposable lab, review the plan as well as the app during cleanup. Exact prices and available features vary by tier and region.</p>
+<p><strong>Check:</strong> two apps in the same plan show high CPU at the same time. Investigate shared plan capacity before assuming both apps have independent machine failures.</p>
+</details>
 <p>Deployment needs a reachable image, valid registry authentication, correct application port, and environment configuration. App settings become environment variables in the container. A Key Vault reference can keep a secret value out of a literal app setting, but the app identity still needs permission and network access to the vault.</p>
 <div class="admonition note">
 <p class="admonition-title"><svg class="action-icon " aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7h.01"></path></svg>Note</p>
 <p>Port configuration is hosting-model dependent. Classic custom-container guidance may use <code>WEBSITES_PORT</code>; sidecar-enabled apps use their container target-port settings. Do not apply a memorized classic setting blindly to a different configuration model. Check the current C-APP article.</p>
 </div>
-<p>Do not treat a container's writable local filesystem as durable shared application storage. Understand documented persistent paths and mounted storage behavior. A scale-out instance is not guaranteed to have another instance's local files.</p>
+<p>Do not treat a container's writable local filesystem as durable shared application storage. A file written to one instance's temporary disk can disappear when that instance is replaced; another instance is not guaranteed to see it.</p>
+<p><strong>Persistent</strong> means data survives the relevant app restarts or instance replacement. <strong>Shared</strong> means multiple instances can access the same backing storage. A <strong>mount</strong> makes external storage appear at a directory inside the container; writing to that directory writes to the attached storage, not merely to the container's temporary disk.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Location in a Linux custom container</th>
+<th>Suitable use</th>
+<th>Important boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ordinary local paths, such as <code>/tmp</code></td>
+<td>Temporary downloads and rebuildable working files</td>
+<td>Do not depend on these files surviving or appearing on another instance</td>
+</tr>
+<tr>
+<td>App Service's <code>/home</code> with persistent app storage enabled</td>
+<td>Files that should survive restarts and be shared across the app's instances</td>
+<td>Linux custom containers disable this storage by default; enabling it consumes plan storage quota</td>
+</tr>
+<tr>
+<td>A configured Azure Storage mount, such as an Azure Files share mounted at <code>/data</code></td>
+<td>Explicitly managed shared files</td>
+<td>The mount needs its own correct access/network configuration; a directory named <code>/data</code> alone is not a mount</td>
+</tr>
+<tr>
+<td>A database or object store accessed through its API</td>
+<td>Application records or uploaded documents</td>
+<td>Use the store's authorization and concurrency model; a shared directory is not a database transaction</td>
+</tr>
+</tbody>
+</table></div>
+<details>
+<summary>Try persistence safely in the Linux custom-container lab</summary>
+<p>For the Linux custom-container app used in L3, replace <code>STUDY_RG</code> and <code>STUDY_APP</code> with your existing disposable resource group and app. Enable the documented App Service storage setting:</p>
+<div class="shell-tabs" data-shell-tabs><div class="code-toolbar shell-toolbar" hidden><div class="shell-tablist" aria-label="Shell language"><button type="button" class="shell-tab" data-shell-tab="bash" id="code-shell-7-bash-tab" aria-controls="code-shell-7-bash">Bash</button><button type="button" class="shell-tab" data-shell-tab="powershell" id="code-shell-7-powershell-tab" aria-controls="code-shell-7-powershell">PowerShell</button></div><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Bash code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="shell-panel" id="code-shell-7-bash" data-shell-panel="bash"><div class="code-block" data-language="bash"><div class="code-toolbar"><span class="code-language">Bash</span></div><div class="code-scroll" role="region" aria-label="Bash code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-bash">az<span class="w"> </span>webapp<span class="w"> </span>config<span class="w"> </span>appsettings<span class="w"> </span><span class="nb">set</span><span class="w"> </span>--resource-group<span class="w"> </span>STUDY_RG<span class="w"> </span>--name<span class="w"> </span>STUDY_APP<span class="w"> </span>--settings<span class="w"> </span><span class="nv">WEBSITES_ENABLE_APP_SERVICE_STORAGE</span><span class="o">=</span><span class="nb">true</span>
+</code></pre></div></div></div></div><div class="shell-panel" id="code-shell-7-powershell" data-shell-panel="powershell"><div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-powershell"><span class="n">az</span> <span class="n">webapp</span> <span class="n">config</span> <span class="n">appsettings</span> <span class="nb">set </span><span class="p">-</span><span class="n">-resource-group</span> <span class="n">STUDY_RG</span> <span class="p">-</span><span class="n">-name</span> <span class="n">STUDY_APP</span> <span class="p">-</span><span class="n">-settings</span> <span class="n">WEBSITES_ENABLE_APP_SERVICE_STORAGE</span><span class="p">=</span><span class="n">true</span>
+</code></pre></div></div></div></div></div>
+<p>After the configuration takes effect, use the app's supported SSH/console access to write a harmless test file under <code>/home</code>, restart the app, reconnect, and read it again. A successful write before restart proves only that the path is writable; reading it afterward provides the persistence evidence. If testing sharing with multiple instances, verify the reads come from different instances.</p>
+<p>Keep application binaries in the image rather than relying on files baked into a mount point: mounted contents can hide image contents at that path. Do not write real secrets or personal files for this exercise. Shared storage also does not prevent two processes from overwriting each other's files.</p>
+<p>This example is for the Linux custom-container path. Windows containers use <code>C:\home</code> and different defaults. Check C-APP for the storage/mount support of your selected hosting model; the principle is to identify the actual backing store, not memorize one directory name for every host.</p>
+</details>
 <p>If startup fails, inspect platform/container logs, image-pull errors, startup command, missing settings, listening port, and startup time. Increasing a timeout will not fix a wrong port.</p>
 <p><strong>References:</strong> C-APP, S-VAULT.</p>
 <h3 id="13-container-apps-environments-revisions-and-keda-c4-c5">2.3 Container Apps environments, revisions, and KEDA - C4, C5</h3>
@@ -1130,7 +1343,40 @@ curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--request<sp
 <p><mark class="study-highlight">Container Apps provides managed container execution and scaling without exposing a full cluster administration model.</mark> An environment groups apps with shared infrastructure/networking characteristics.</p>
 <p>Separate environment networking from app ingress. An environment can have its own virtual network/access configuration; an app can use external/internal ingress or no ingress. A queue-only worker does not need a public HTTP endpoint. Correct RBAC cannot repair a private DNS name resolving incorrectly or a blocked outbound path to a dependency. Do not turn on public access before establishing which layer is failing.</p>
 <p>A <strong>revision</strong> is an immutable version of an app's revision-scoped configuration. A <strong>replica</strong> is an executing instance of a revision. These are not synonyms.</p>
-<p>Learn which settings are application-scoped versus revision-scoped. Changing image/template settings creates a new revision. Not every configuration change does; secret changes can require a revision restart to be reflected by an existing process.</p>
+<p>Settings have two scopes. <strong>Revision-scoped</strong> settings belong to a saved version: changing them creates a new revision. <strong>Application-scoped</strong> settings belong to the app across revisions: changing them does not by itself create a new revision.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Resource-template location</th>
+<th>Effect of a change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Container image, environment variables, CPU/memory, scale rules</td>
+<td><code>properties.template</code></td>
+<td>Creates a new revision with those settings</td>
+</tr>
+<tr>
+<td>Ingress, traffic weights, revision mode, registry credentials</td>
+<td><code>properties.configuration</code></td>
+<td>Updates application-wide configuration without creating a revision</td>
+</tr>
+<tr>
+<td>Secret definitions/values</td>
+<td><code>properties.configuration.secrets</code></td>
+<td>Does not create a revision; restart an existing revision that must load the changed secret</td>
+</tr>
+</tbody>
+</table></div>
+<p>The environment-variable <strong>reference</strong> to a secret belongs to the revision's container template; the named secret's <strong>value</strong> belongs to application configuration. This distinction explains why changing an image creates a new version while rotating the referenced secret value does not.</p>
+<details>
+<summary>Example: distinguish a release, a traffic change, and a secret update</summary>
+<p>Start with healthy revision <code>r1</code>, running image <code>v1</code>. Change the image to <code>v2</code>: the platform creates revision <code>r2</code>. In multiple-revision mode, changing HTTP traffic from 100% <code>r1</code> to 90% <code>r1</code> / 10% <code>r2</code> changes application configuration; it does not create <code>r3</code>.</p>
+<p>Now update the named secret <code>db-password</code>. That changes the application-level secret, not the immutable revision template. Existing processes do not automatically reread an environment variable. Restart the affected revisions, or deploy a suitable new revision, following the selected secret mechanism's behavior. Changing the environment-variable reference itself is a template change and creates a revision.</p>
+<p><strong>Common mistake:</strong> moving traffic back to <code>r1</code> restores its image/template, not yesterday's application-wide secret value. A rollback needs compatible database and secret/configuration changes too. W2 provides the full YAML nesting for this distinction.</p>
+</details>
 <p>In single-revision mode, the platform manages the active revision transition. Multiple-revision mode enables HTTP traffic splitting and canary scenarios. Keep an older healthy revision available when planning a rollback. Traffic rollback does not roll back a database migration or external side effect.</p>
 <p><strong>KEDA</strong> drives scaling from HTTP concurrency or supported event sources such as Service Bus queue length. A useful queue-backed scaling configuration needs the correct event source, authentication/identity, metadata, threshold, and min/max replicas.</p>
 <p>Scaling a worker and authorizing the worker to receive messages are separate concerns. Even a scaler that can read queue metrics does not prove that the application has the permissions it needs.</p>
@@ -1193,13 +1439,13 @@ curl<span class="w"> </span>--fail-with-body<span class="w"> </span>--request<sp
 <p><mark class="study-highlight">Follow the request path rather than randomly restarting components</mark>:</p>
 <p><strong>Client -&gt; DNS -&gt; network/TLS -&gt; ingress -&gt; service/routing -&gt; ready endpoint -&gt; container port -&gt; process -&gt; dependency.</strong></p>
 <p>Read-only Kubernetes commands worth recognizing:</p>
-<div class="shell-tabs" data-shell-tabs><div class="code-toolbar shell-toolbar" hidden><div class="shell-tablist" aria-label="Shell language"><button type="button" class="shell-tab" data-shell-tab="bash" id="code-shell-6-bash-tab" aria-controls="code-shell-6-bash">Bash</button><button type="button" class="shell-tab" data-shell-tab="powershell" id="code-shell-6-powershell-tab" aria-controls="code-shell-6-powershell">PowerShell</button></div><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Bash code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="shell-panel" id="code-shell-6-bash" data-shell-panel="bash"><div class="code-block" data-language="bash"><div class="code-toolbar"><span class="code-language">Bash</span></div><div class="code-scroll" role="region" aria-label="Bash code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><pre><code class="language-bash">kubectl<span class="w"> </span>get<span class="w"> </span>deployments,pods,services<span class="w"> </span>-n<span class="w"> </span>ai200-lab
+<div class="shell-tabs" data-shell-tabs><div class="code-toolbar shell-toolbar" hidden><div class="shell-tablist" aria-label="Shell language"><button type="button" class="shell-tab" data-shell-tab="bash" id="code-shell-8-bash-tab" aria-controls="code-shell-8-bash">Bash</button><button type="button" class="shell-tab" data-shell-tab="powershell" id="code-shell-8-powershell-tab" aria-controls="code-shell-8-powershell">PowerShell</button></div><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Bash code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="shell-panel" id="code-shell-8-bash" data-shell-panel="bash"><div class="code-block" data-language="bash"><div class="code-toolbar"><span class="code-language">Bash</span></div><div class="code-scroll" role="region" aria-label="Bash code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><pre><code class="language-bash">kubectl<span class="w"> </span>get<span class="w"> </span>deployments,pods,services<span class="w"> </span>-n<span class="w"> </span>ai200-lab
 kubectl<span class="w"> </span>describe<span class="w"> </span>pod<span class="w"> </span>YOUR_POD_NAME<span class="w"> </span>-n<span class="w"> </span>ai200-lab
 kubectl<span class="w"> </span>logs<span class="w"> </span>YOUR_POD_NAME<span class="w"> </span>-n<span class="w"> </span>ai200-lab
 kubectl<span class="w"> </span>logs<span class="w"> </span>YOUR_POD_NAME<span class="w"> </span>-n<span class="w"> </span>ai200-lab<span class="w"> </span>--previous
 kubectl<span class="w"> </span>get<span class="w"> </span>events<span class="w"> </span>-n<span class="w"> </span>ai200-lab<span class="w"> </span>--sort-by<span class="o">=</span>.metadata.creationTimestamp
 kubectl<span class="w"> </span>get<span class="w"> </span>endpointslices<span class="w"> </span>-n<span class="w"> </span>ai200-lab
-</code></pre></div></div></div></div><div class="shell-panel" id="code-shell-6-powershell" data-shell-panel="powershell"><div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><pre><code class="language-powershell"><span class="n">kubectl</span> <span class="n">get</span> <span class="n">deployments</span><span class="p">,</span><span class="n">pods</span><span class="p">,</span><span class="n">services</span> <span class="n">-n</span> <span class="n">ai200-lab</span>
+</code></pre></div></div></div></div><div class="shell-panel" id="code-shell-8-powershell" data-shell-panel="powershell"><div class="code-block" data-language="powershell"><div class="code-toolbar"><span class="code-language">PowerShell</span></div><div class="code-scroll" role="region" aria-label="PowerShell code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><pre><code class="language-powershell"><span class="n">kubectl</span> <span class="n">get</span> <span class="n">deployments</span><span class="p">,</span><span class="n">pods</span><span class="p">,</span><span class="n">services</span> <span class="n">-n</span> <span class="n">ai200-lab</span>
 <span class="n">kubectl</span> <span class="n">describe</span> <span class="n">pod</span> <span class="p">&lt;</span><span class="n">pod-name</span><span class="p">&gt;</span> <span class="n">-n</span> <span class="n">ai200-lab</span>
 <span class="n">kubectl</span> <span class="n">logs</span> <span class="p">&lt;</span><span class="n">pod-name</span><span class="p">&gt;</span> <span class="n">-n</span> <span class="n">ai200-lab</span>
 <span class="n">kubectl</span> <span class="n">logs</span> <span class="p">&lt;</span><span class="n">pod-name</span><span class="p">&gt;</span> <span class="n">-n</span> <span class="n">ai200-lab</span> <span class="p">-</span><span class="n">-previous</span>
@@ -1542,7 +1788,47 @@ kubectl<span class="w"> </span>get<span class="w"> </span>endpointslices<span cl
 </table></div>
 <p>Do not assume more vCores fix a wrong query plan or a connection leak.</p>
 <p>PostgreSQL connection setup is not free. A function/worker fleet creating one new connection per operation can overwhelm the server. Use a bounded application pool and/or supported PgBouncer. Built-in PgBouncer is documented for General Purpose and Memory Optimized tiers; do not assume the cheapest Burstable option includes it.</p>
-<p>Transaction pooling means a client may use different server sessions across transactions. Review session-state features and driver compatibility. Establish a total connection budget across replicas rather than sizing each pool independently.</p>
+<p>An <strong>application pool</strong> lets code borrow and return a limited number of client connections instead of opening one for every request. <strong>PgBouncer</strong> sits between those clients and PostgreSQL and can reuse a smaller set of server connections. These are related but separate layers; keeping many client connections open does not necessarily mean PgBouncer keeps the same number of database sessions assigned.</p>
+<p>In <strong>session pooling</strong>, a client keeps one server connection for its connected session. In <strong>transaction pooling</strong>, it keeps one only until its transaction ends. The next transaction can use another server session. A transaction's statements stay together, but state intended to survive <em>between</em> transactions becomes unsafe to assume.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Session-dependent behavior</th>
+<th>Why transaction pooling needs care</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Setting a session option with <code>SET</code> and expecting it on later transactions</td>
+<td>The next transaction can use a different backend; use a supported transaction-local setting when appropriate</td>
+</tr>
+<tr>
+<td>Keeping a temporary table for later transactions</td>
+<td>The next transaction may not use the session holding that table; a transaction-local, <code>ON COMMIT DROP</code> table has a different lifetime</td>
+</tr>
+<tr>
+<td><code>LISTEN</code> notifications or session-level advisory locks</td>
+<td>These require session continuity; do not assume transaction pooling preserves that continuity</td>
+</tr>
+<tr>
+<td>Prepared statements created by the driver</td>
+<td>Protocol-level prepared-statement support depends on PgBouncer version/configuration and driver behavior; it is not the same as SQL <code>PREPARE</code> across transactions</td>
+</tr>
+</tbody>
+</table></div>
+<details>
+<summary>Follow two transactions through the pool</summary>
+<p>Request A borrows a client connection. PgBouncer assigns server session 7 for <code>BEGIN ... COMMIT</code>. At commit, session 7 returns to the server pool. The same client connection's next transaction may use session 12.</p>
+<p>That is useful because session 7 can now serve another waiting client. It also explains why "I configured this session earlier" is not a reliable promise about the next transaction. A supported transaction-local setting keeps its intended lifetime explicit:</p>
+<div class="code-block" data-language="sql"><div class="code-toolbar"><span class="code-language">SQL</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy SQL code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="SQL code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">LOCAL</span><span class="w"> </span><span class="n">statement_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;2s&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+</code></pre></div></div></div>
+<p>This PostgreSQL example sets a two-second statement timeout only for that transaction. It does not set a permanent option on every connection. It also does not make every session feature compatible with transaction pooling.</p>
+<p>Test the actual driver/PgBouncer combination before deployment, including automatic statement preparation. Modern protocol-level support can be enabled in suitable configurations; neither "all prepared statements always work" nor "all prepared statements must always be disabled" is a safe universal rule. See D-POOL and D-POOL-COMPAT for the version/configuration-specific feature matrix.</p>
+</details>
+<p>Establish a total connection budget across replicas rather than sizing each pool independently.</p>
 <p>For example, 120 allowed application connections minus 24 reserved for other users leaves 96. With at most 8 replicas, a pool of at most 12 connections per replica fits that simple budget: <code>8 * 12 + 24 = 120</code>. This is a planning ceiling, not a latency or throughput guarantee; also account for deployment overlap and admin/headroom needs.</p>
 <p>Estimate raw vector payload as <code>rows * dimensions * bytes_per_element</code>. One million 1,536-dimensional float32 vectors alone require 6,144,000,000 bytes, before rows, metadata, indexes, replicas, and headroom. It is a lower bound, not a recommended database memory/storage size. Higher dimensionality increases distance-computation and storage work; reduce it only with a model-supported, quality-validated strategy.</p>
 <p>W4 supplies a real Python parameterized query with vector adaptation and a bounded pool. Know which values are parameters, which names are schema identifiers, when a transaction commits/rolls back, and when a borrowed connection returns to the pool.</p>
@@ -1553,7 +1839,65 @@ kubectl<span class="w"> </span>get<span class="w"> </span>endpointslices<span cl
 <h4 id="cache-operations-and-correctness">Cache operations and correctness</h4>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Cache race timeline: a reader fetches v1, a writer commits v2 and invalidates, then the reader repopulates stale v1." tabindex="0"><img alt="Cache race timeline: a reader fetches v1, a writer commits v2 and invalidates, then the reader repopulates stale v1." src="assets/diagrams/cache-race.svg?v=9d3780c7102b"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Cache race timeline: a reader fetches v1, a writer commits v2 and invalidates, then the reader repopulates stale v1.</span><a href="assets/diagrams/cache-race.svg?v=9d3780c7102b" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Redis TTL comparison: minus two means missing, minus one means no expiry, and nonnegative values are remaining seconds." tabindex="0"><img alt="Redis TTL comparison: minus two means missing, minus one means no expiry, and nonnegative values are remaining seconds." src="assets/diagrams/redis-ttl.svg?v=b4d306817298"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Redis TTL comparison: minus two means missing, minus one means no expiry, and nonnegative values are remaining seconds.</span><a href="assets/diagrams/redis-ttl.svg?v=b4d306817298" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
-<p>Learn <code>GET</code>, <code>SET</code>, <code>DEL</code>, <code>EXPIRE</code>, <code>TTL</code>, hashes, and the difference between a missing key and an empty value. <mark class="study-highlight">A cache miss is not a service error.</mark></p>
+<p>Redis stores values under <strong>keys</strong>, such as <code>ai200:tenant-a:document-17</code>. A string key holds one value; a <strong>hash</strong> holds several named fields under one key, similar to a small dictionary. Commands are the operations sent to Redis; a Python client exposes methods that send those commands.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SET</code></td>
+<td>Store or replace a string value</td>
+<td><code>SET ai200:demo:title "Introduction" EX 60</code> also expires it after 60 seconds</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td>Read a string value</td>
+<td><code>GET ai200:demo:title</code> returns the text, or a missing-value reply if absent</td>
+</tr>
+<tr>
+<td><code>DEL</code></td>
+<td>Remove the specified key if present</td>
+<td><code>DEL ai200:demo:title</code> returns the number of keys removed</td>
+</tr>
+<tr>
+<td><code>EXPIRE</code></td>
+<td>Attach/change a key's expiry</td>
+<td><code>EXPIRE ai200:demo:title 30</code> expires an existing key in 30 seconds; it does not create a missing key</td>
+</tr>
+<tr>
+<td><code>TTL</code></td>
+<td>Inspect the remaining expiry in seconds</td>
+<td><code>TTL ai200:demo:title</code> distinguishes an expiring key, a persistent key, and a missing key</td>
+</tr>
+<tr>
+<td><code>HSET</code> / <code>HGET</code></td>
+<td>Write/read a named field inside a hash</td>
+<td><code>HSET ai200:demo:doc title "Introduction"</code> then <code>HGET ai200:demo:doc title</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A <strong>missing key</strong> has no stored value. An <strong>empty string</strong> is a value that exists but contains zero characters. With a decoded Python client, <code>None</code> represents a missing string key and <code>""</code> represents an existing empty string. Test <code>value is None</code>, not just <code>if not value</code>, when that distinction matters. <mark class="study-highlight">A cache miss is not a service error.</mark></p>
+<details>
+<summary>Read a Redis transcript: missing, empty, expired, and hash values</summary>
+<p>These are Redis commands, not Bash/PowerShell commands or Python statements. Enter them into <code>redis-cli</code> connected to the disposable local Redis instance from L10. Use only these demonstration keys.</p>
+<div class="code-block" data-language="text"><div class="code-toolbar"><span class="code-language">Plain text</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Plain text code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Plain text code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div><pre><code class="language-text">SET ai200:demo:empty &quot;&quot;
+GET ai200:demo:empty
+GET ai200:demo:missing
+SET ai200:demo:short &quot;hello&quot; EX 60
+TTL ai200:demo:short
+EXPIRE ai200:demo:short 30
+HSET ai200:demo:doc title &quot;Introduction&quot; tenant &quot;tenant-a&quot;
+HGET ai200:demo:doc title
+DEL ai200:demo:empty ai200:demo:short ai200:demo:doc
+</code></pre></div></div></div>
+<p>On a fresh run, the first <code>SET</code> returns <code>OK</code>; its <code>GET</code> returns <code>""</code>. The missing key returns <code>(nil)</code>, not <code>""</code>. The second <code>SET</code> returns <code>OK</code>; an immediate <code>TTL</code> is between 0 and 60, depending on elapsed time. <code>EXPIRE</code> returns 1 if that key still exists, or 0 if it has already expired. The fresh <code>HSET</code> creates two fields and returns 2; <code>HGET</code> returns <code>"Introduction"</code>. <code>DEL</code> reports how many of the named keys still existed, so its result can change if the short-lived key has expired.</p>
+<p>A hash is not a JSON document automatically, and <code>GET</code> is not the right command for reading a hash field. Use the command matching the stored type; otherwise Redis can report a wrong-type error. Python uses methods such as <code>cache.get(key)</code>, <code>cache.set(key, value, ex=60)</code>, and <code>cache.hget(key, "title")</code>. Binary vector values need the binary-safe client handling shown in L10 rather than the decoded text client below.</p>
+</details>
 <p><code>TTL</code> returns remaining seconds, <strong>-1</strong> for an existing key without expiry, and <strong>-2</strong> for a missing key. Overwriting a value with ordinary <code>SET</code> normally removes the old expiry unless a relevant option preserves/replaces it. A <code>SET ... EX ...</code> keeps value and expiry assignment atomic.</p>
 <p><strong>Cache-aside:</strong> read cache -&gt; on miss read source -&gt; populate with a suitable TTL. On a committed source update, invalidate or update the relevant cache entry according to the design. TTL limits staleness; it does not make cache/source updates atomic.</p>
 <p>Use namespaced keys such as tenant/document/version, not one global key for different users. Semantic-cache keys/search filters must account for tenant/access policy, model version, and relevant request settings. Similar prompts are not necessarily authorized to share an answer.</p>
@@ -1806,8 +2150,87 @@ kubectl<span class="w"> </span>get<span class="w"> </span>endpointslices<span cl
 <h3 id="44-opentelemetry-and-distributed-tracing-s3">5.4 OpenTelemetry and distributed tracing - S3</h3>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Trace tree: one trace has separate API, database, producer, and consumer spans; propagated context connects the consumer to its producer." tabindex="0"><img alt="Trace tree: one trace has separate API, database, producer, and consumer spans; propagated context connects the consumer to its producer." src="assets/diagrams/trace-tree.svg?v=b91eec874db9"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Trace tree: one trace has separate API, database, producer, and consumer spans; propagated context connects the consumer to its producer.</span><a href="assets/diagrams/trace-tree.svg?v=b91eec874db9" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <figure class="study-diagram"><div class="diagram-scroll" role="region" aria-label="Cross-service tracing connects the producer, message context, worker span, and observability export pipeline." tabindex="0"><img alt="Cross-service tracing connects the producer, message context, worker span, and observability export pipeline." src="assets/diagrams/tracing-path.svg?v=f03704ec14e7"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Cross-service tracing connects the producer, message context, worker span, and observability export pipeline.</span><a href="assets/diagrams/tracing-path.svg?v=f03704ec14e7" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
-<p>Know <strong>trace</strong>, <strong>span</strong>, parent-child relationships, span attributes/status/events, resource/service identity, instrumentation, processors/exporters, sampling, logs, and metrics.</p>
-<p>A trace follows one distributed operation. Spans represent work within it. A new random trace for every hop fragments the investigation. Propagate trace context over HTTP and message boundaries using supported instrumentation/propagation.</p>
+<p><strong>OpenTelemetry</strong> helps an application describe what it is doing so you can diagnose behavior across services. It is not the monitoring database itself: the application produces telemetry, and an exporter sends it to a destination such as Azure Monitor.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Plain-language meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trace</td>
+<td>The connected record of one operation across services</td>
+<td>Follow one "answer this question" request through API, database, and worker</td>
+</tr>
+<tr>
+<td>Span</td>
+<td>One timed piece of work inside a trace</td>
+<td>A database lookup with start/end time and an outcome</td>
+</tr>
+<tr>
+<td>Parent and child spans</td>
+<td>A relationship showing which work started other work</td>
+<td>An API span is parent to the database-call span it starts</td>
+</tr>
+<tr>
+<td>Attribute</td>
+<td>A named value describing a span or resource</td>
+<td><code>app.retrieval.store = "postgresql"</code></td>
+</tr>
+<tr>
+<td>Span event / status</td>
+<td>A timestamped occurrence / the span's outcome marker</td>
+<td>Record an exception event and mark a failed operation as an error</td>
+</tr>
+<tr>
+<td>Resource / service identity</td>
+<td>Information identifying the application that produced telemetry</td>
+<td><code>service.name = "retrieval-api"</code>; not the managed identity used for authorization</td>
+</tr>
+<tr>
+<td>Instrumentation</td>
+<td>Code or a library that creates telemetry</td>
+<td>HTTP instrumentation creates spans around supported requests</td>
+</tr>
+<tr>
+<td>Processor</td>
+<td>SDK logic that handles finished spans before export</td>
+<td>A batch processor buffers spans and exports them in groups</td>
+</tr>
+<tr>
+<td>Exporter</td>
+<td>The component that sends telemetry to a destination</td>
+<td>Send spans to Azure Monitor, or print them locally with a console exporter</td>
+</tr>
+<tr>
+<td>Sampling</td>
+<td>A policy deciding which traces/spans to record or retain at a particular stage</td>
+<td>Keep a fraction of ordinary requests to control telemetry volume</td>
+</tr>
+<tr>
+<td>Log</td>
+<td>An individual recorded event/message</td>
+<td>"Request failed" with safe diagnostic fields</td>
+</tr>
+<tr>
+<td>Metric</td>
+<td>A numeric measurement, often aggregated over time</td>
+<td>Request count, queue length, or a latency distribution</td>
+</tr>
+</tbody>
+</table></div>
+<p>Traces answer "where did this operation spend time?", logs help answer "what happened?", and metrics answer "how often/how much over time?". They complement each other; one is not automatically a replacement for the others.</p>
+<p>A trace follows one distributed operation. Spans represent work within it. A new random trace for every hop fragments the investigation. <strong>Context propagation</strong> carries identifiers and trace information across a boundary so the next service can continue the same trace. Supported HTTP instrumentation can carry this in headers; a queue producer and consumer need an appropriate message-property propagation path.</p>
+<details>
+<summary>Follow one request through the tracing pipeline</summary>
+<p>Suppose API request A starts a trace. Inside its request span, the API starts a database span and then a message-producer span. The producer injects trace context into the message. Later, the worker extracts it and creates a consumer span in that context. These spans can have different span IDs while sharing the same trace ID and meaningful parent relationships.</p>
+<p>An instrumented library or your own code creates the spans. The SDK's provider controls tracing configuration, a processor handles completed spans, and an exporter sends them to the destination. A console exporter prints locally; it does not send anything to Application Insights. A batched exporter pipeline can introduce delay before a completed span appears remotely.</p>
+<p>Sampling is another reason a span may not appear. If a hypothetical policy retains only 10 of 100 request spans, counting those stored spans returns 10, not the original 100. Sampling behavior and weights depend on the configured pipeline; use suitable metrics or documented sampling-aware aggregation rather than guessing a multiplier. Keeping every error is not guaranteed merely because sampling is enabled.</p>
+<p><strong>Common mistake:</strong> adding a business field such as <code>order_id</code> to two unrelated spans helps search for both but does not connect their trace parents. Propagate the tracing context as well. W10 supplies the runnable local producer/consumer example and shows the actual trace and parent IDs.</p>
+</details>
 <p>Current documentation describes more than one supported distro path. This illustrative setup uses the existing documented Azure Monitor Python package:</p>
 <div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span></div><pre><code class="language-python"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">azure.monitor.opentelemetry</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_azure_monitor</span>

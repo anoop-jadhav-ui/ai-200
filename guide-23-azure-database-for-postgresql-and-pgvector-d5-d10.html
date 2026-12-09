@@ -151,7 +151,47 @@
 </table></div>
 <p>Do not assume more vCores fix a wrong query plan or a connection leak.</p>
 <p>PostgreSQL connection setup is not free. A function/worker fleet creating one new connection per operation can overwhelm the server. Use a bounded application pool and/or supported PgBouncer. Built-in PgBouncer is documented for General Purpose and Memory Optimized tiers; do not assume the cheapest Burstable option includes it.</p>
-<p>Transaction pooling means a client may use different server sessions across transactions. Review session-state features and driver compatibility. Establish a total connection budget across replicas rather than sizing each pool independently.</p>
+<p>An <strong>application pool</strong> lets code borrow and return a limited number of client connections instead of opening one for every request. <strong>PgBouncer</strong> sits between those clients and PostgreSQL and can reuse a smaller set of server connections. These are related but separate layers; keeping many client connections open does not necessarily mean PgBouncer keeps the same number of database sessions assigned.</p>
+<p>In <strong>session pooling</strong>, a client keeps one server connection for its connected session. In <strong>transaction pooling</strong>, it keeps one only until its transaction ends. The next transaction can use another server session. A transaction's statements stay together, but state intended to survive <em>between</em> transactions becomes unsafe to assume.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Session-dependent behavior</th>
+<th>Why transaction pooling needs care</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Setting a session option with <code>SET</code> and expecting it on later transactions</td>
+<td>The next transaction can use a different backend; use a supported transaction-local setting when appropriate</td>
+</tr>
+<tr>
+<td>Keeping a temporary table for later transactions</td>
+<td>The next transaction may not use the session holding that table; a transaction-local, <code>ON COMMIT DROP</code> table has a different lifetime</td>
+</tr>
+<tr>
+<td><code>LISTEN</code> notifications or session-level advisory locks</td>
+<td>These require session continuity; do not assume transaction pooling preserves that continuity</td>
+</tr>
+<tr>
+<td>Prepared statements created by the driver</td>
+<td>Protocol-level prepared-statement support depends on PgBouncer version/configuration and driver behavior; it is not the same as SQL <code>PREPARE</code> across transactions</td>
+</tr>
+</tbody>
+</table></div>
+<details>
+<summary>Follow two transactions through the pool</summary>
+<p>Request A borrows a client connection. PgBouncer assigns server session 7 for <code>BEGIN ... COMMIT</code>. At commit, session 7 returns to the server pool. The same client connection's next transaction may use session 12.</p>
+<p>That is useful because session 7 can now serve another waiting client. It also explains why "I configured this session earlier" is not a reliable promise about the next transaction. A supported transaction-local setting keeps its intended lifetime explicit:</p>
+<div class="code-block" data-language="sql"><div class="code-toolbar"><span class="code-language">SQL</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy SQL code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="SQL code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">LOCAL</span><span class="w"> </span><span class="n">statement_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;2s&#39;</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+</code></pre></div></div></div>
+<p>This PostgreSQL example sets a two-second statement timeout only for that transaction. It does not set a permanent option on every connection. It also does not make every session feature compatible with transaction pooling.</p>
+<p>Test the actual driver/PgBouncer combination before deployment, including automatic statement preparation. Modern protocol-level support can be enabled in suitable configurations; neither "all prepared statements always work" nor "all prepared statements must always be disabled" is a safe universal rule. See D-POOL and D-POOL-COMPAT for the version/configuration-specific feature matrix.</p>
+</details>
+<p>Establish a total connection budget across replicas rather than sizing each pool independently.</p>
 <p>For example, 120 allowed application connections minus 24 reserved for other users leaves 96. With at most 8 replicas, a pool of at most 12 connections per replica fits that simple budget: <code>8 * 12 + 24 = 120</code>. This is a planning ceiling, not a latency or throughput guarantee; also account for deployment overlap and admin/headroom needs.</p>
 <p>Estimate raw vector payload as <code>rows * dimensions * bytes_per_element</code>. One million 1,536-dimensional float32 vectors alone require 6,144,000,000 bytes, before rows, metadata, indexes, replicas, and headroom. It is a lower bound, not a recommended database memory/storage size. Higher dimensionality increases distance-computation and storage work; reduce it only with a model-supported, quality-validated strategy.</p>
 <p>W4 supplies a real Python parameterized query with vector adaptation and a bounded pool. Know which values are parameters, which names are schema identifiers, when a transaction commits/rolls back, and when a borrowed connection returns to the pool.</p>
