@@ -3,6 +3,8 @@ from pathlib import Path
 from textwrap import wrap
 
 
+CORNER_RADIUS = 4
+
 STYLE = """
 svg { --bg:#f8f0df; --panel:#fffaf0; --ink:#402a29; --muted:#725c50; --line:#d9c3a5; --accent:#802c40; --tint:#f2dedc; font-family:Segoe UI,Arial,sans-serif; }
 @media (prefers-color-scheme:dark) { svg { --bg:#24191c; --panel:#302126; --ink:#f6ead7; --muted:#cfb8a4; --line:#6b4c52; --accent:#f1b3bd; --tint:#522f3b; } }
@@ -26,7 +28,7 @@ def node(label, detail, x, y, width, index):
     titles = wrap(label, width=22 if width >= 200 else 19)
     title_y = y + (38 if len(titles) == 1 else 28)
     return (
-        f'<rect class="node{" primary" if index == 0 else ""}" x="{x}" y="{y}" width="{width}" height="96" rx="13"/>'
+        f'<rect class="node{" primary" if index == 0 else ""}" x="{x}" y="{y}" width="{width}" height="96" rx="{CORNER_RADIUS}"/>'
         f'<text class="step" x="{x + 15}" y="{y - 12}">{index + 1:02}</text>'
         + "".join(
             f'<text class="label" text-anchor="middle" x="{x + width / 2}" y="{title_y + row * 21}">{escape(line)}</text>'
@@ -46,7 +48,7 @@ def svg(title, description, body, height=330, width=1000, compact=False):
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"{layout} role="img" aria-labelledby="diagram-title diagram-description">'
         f'<title id="diagram-title">{escape(title)}</title><desc id="diagram-description">{escape(description)}</desc>'
         f'<style>{STYLE}{LEARNING_STYLE if compact else ""}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--accent)" stroke-width="1.5"/></marker></defs>'
-        f'<rect class="backdrop" width="{width}" height="{height}" rx="16"/>'
+        f'<rect class="backdrop" width="{width}" height="{height}" rx="{CORNER_RADIUS}"/>'
         f'{heading}{body}</svg>\n'
     )
 
@@ -193,7 +195,7 @@ def learning_card(heading, lines, x, y, width=592, height=None, primary=False):
     height = max(minimum, height or 0)
     body = (
         f'<g class="learning-card"><rect class="node{" primary" if primary else ""}" '
-        f'x="{x}" y="{y}" width="{width}" height="{height}" rx="12"/>'
+        f'x="{x}" y="{y}" width="{width}" height="{height}" rx="{CORNER_RADIUS}"/>'
     )
     for index, line in enumerate(headings):
         body += f'<text class="learning-heading" x="{x + 18}" y="{y + 32 + index * 28}">{escape(line)}</text>'
@@ -554,7 +556,7 @@ def async_timeline():
             y = base + index * 52
             body += f'<text class="learning-body" x="30" y="{y + 27}">{label}</text>'
             body += f'<path class="learning-line" d="M90 {y + 16}H594"/>'
-            body += f'<rect class="node primary" x="{90 + start * 168}" y="{y}" width="{(end - start) * 168}" height="34" rx="6"/>'
+            body += f'<rect class="node primary" x="{90 + start * 168}" y="{y}" width="{(end - start) * 168}" height="34" rx="{CORNER_RADIUS}"/>'
         body += f'<text class="learning-small" x="90" y="{base + 164}">time progresses to the right</text>'
     return finish_learning(
         "Async overlaps waits; it is not CPU parallelism",
@@ -614,8 +616,8 @@ def index_structures():
 
 def capacity_budget():
     body = text_lines("120 total connections = 96 for app pools + 24 reserved.", 24, 128, "learning-heading", 39, 30)
-    body += '<rect class="learning-bar" x="24" y="222" width="473.6" height="70" rx="6" data-value="96"/>'
-    body += '<rect class="learning-other" x="497.6" y="222" width="118.4" height="70" rx="6" data-value="24"/>'
+    body += f'<rect class="learning-bar" x="24" y="222" width="473.6" height="70" rx="{CORNER_RADIUS}" data-value="96"/>'
+    body += f'<rect class="learning-other" x="497.6" y="222" width="118.4" height="70" rx="{CORNER_RADIUS}" data-value="24"/>'
     body += '<text class="learning-heading" text-anchor="middle" x="557" y="267">24</text>'
     body += '<text class="learning-body" x="24" y="337">App budget: 8 replicas x 12 = 96</text>'
     body += '<text class="learning-body" x="24" y="375">Other users and reserve: 24</text>'
@@ -641,7 +643,7 @@ def weighted_mean():
         ("CORRECT: weighted mean = 280", 280, "learning-bar"),
     ):
         body += f'<text class="learning-heading" x="24" y="{y}">{label}</text>'
-        body += f'<rect class="{css}" x="24" y="{y + 20}" width="{592 * value / 300}" height="42" rx="5" data-value="{value}"/>'
+        body += f'<rect class="{css}" x="24" y="{y + 20}" width="{592 * value / 300}" height="42" rx="{CORNER_RADIUS}" data-value="{value}"/>'
         y += 132
     body += text_lines("(100 + 2,700) / (1 + 9) = 280", 24, y, "learning-heading", 39, 30)
     return finish_learning(

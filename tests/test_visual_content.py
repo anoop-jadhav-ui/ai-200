@@ -84,6 +84,16 @@ class VisualTeachingTests(unittest.TestCase):
         self.assertIn(f"{1_000_000 * 1536 * 4:,}", text)
         self.assertIn("not a throughput guarantee", text)
 
+    def test_diagram_rectangles_share_the_apps_sharp_corners(self):
+        for path in (ROOT / "assets" / "diagrams").glob("*.svg"):
+            svg = ElementTree.parse(path)
+            rectangles = svg.findall(".//svg:rect", SVG_NS)
+            self.assertTrue(rectangles, path.name)
+            for rectangle in rectangles:
+                with self.subTest(diagram=path.name, shape=rectangle.get("class")):
+                    self.assertEqual(float(rectangle.get("rx", "0")), 4)
+                    self.assertEqual(float(rectangle.get("ry", rectangle.get("rx", "0"))), 4)
+
     def test_metric_chart_uses_counts_not_an_average_of_row_means(self):
         svg = ElementTree.parse(ROOT / "assets" / "diagrams" / "weighted-mean.svg")
         bars = [node for node in svg.iter() if node.get("data-value")]
