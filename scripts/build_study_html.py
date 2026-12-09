@@ -72,6 +72,9 @@ ICONS = {
     "labs": '<path d="M9 3h6M10 3v6L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3M7 15h10"></path>',
     "check": '<path d="m4 12 5 5L20 6"></path>',
     "review": '<circle cx="10" cy="10" r="6"></circle><path d="m15 15 6 6"></path>',
+    "info": '<circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7h.01"></path>',
+    "tip": '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 4H9c0-2 0-3-1-4"></path>',
+    "warning": '<path d="m12 3 10 18H2zM12 9v5M12 17h.01"></path>',
 }
 
 
@@ -254,7 +257,7 @@ def render_content(source_name, content):
 
     prepared = content.replace("<details>", '<details markdown="1">')
     renderer = markdown.Markdown(
-        extensions=["fenced_code", "tables", "md_in_html", "toc", "sane_lists"],
+        extensions=["fenced_code", "tables", "md_in_html", "toc", "sane_lists", "admonition"],
         extension_configs={"toc": {
             "toc_depth": "2-4" if source_name == "02-study-guide.md" else "2-3",
             "slugify": legacy_heading_slug,
@@ -262,6 +265,12 @@ def render_content(source_name, content):
         output_format="html",
     )
     converted = renderer.convert(prepared)
+    callout_icons = {"note": "info", "tip": "tip", "important": "info", "warning": "warning"}
+    converted = re.sub(
+        r'(<div class="admonition (note|tip|important|warning)">\s*<p class="admonition-title">)',
+        lambda match: match[1] + action_icon(callout_icons[match[2]]),
+        converted,
+    )
     converted = render_code_samples(converted)
     converted = re.sub(
         r'<p>(<img\b[^>]*src="assets/diagrams/[^"]+\.svg"[^>]*>)</p>',
@@ -423,7 +432,10 @@ def render_page(source_name, label, content, position, *, output_name=None,
         if is_exam else f'<p class="eyebrow">{escape(label)}</p>'
     )
     if lesson:
-        page_label = f'<p class="eyebrow">Study guide / Lesson {GUIDE["lessons"].index(lesson) + 1} of {len(GUIDE["lessons"])}</p>'
+        page_label = (
+            f'<p class="eyebrow lesson-context">{escape(lesson["groupTitle"])}'
+            f' <span aria-hidden="true">/</span> Lesson {GUIDE["lessons"].index(lesson) + 1} of {len(GUIDE["lessons"])}</p>'
+        )
     document_title = title if page_kind == "home" else f"{title} | AI-200 learning materials"
     learning_script = ""
     if source_name in ("README.md", "02-study-guide.md"):

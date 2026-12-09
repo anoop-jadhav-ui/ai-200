@@ -146,7 +146,7 @@
       const group = config.lessons.filter((lesson) => lesson.group === current.group);
       const count = group.filter((lesson) => state.completed.includes(lesson.id)).length;
       document.querySelector("[data-learning-status]").textContent = issue ? "Saved completion is unavailable. Recover storage before changing it."
-        : `${done ? "Marked complete" : "Not marked complete"}. ${state.completed.length}/${config.lessons.length} overall; ${count}/${group.length} chapter.`;
+        : `${done ? "Complete" : "Not complete"} - Chapter ${count}/${group.length} complete`;
       complete.querySelector("[data-learning-label]").textContent = done ? "Mark incomplete" : "Mark complete";
       complete.setAttribute("aria-pressed", String(done));
       complete.disabled = Boolean(issue);

@@ -75,7 +75,6 @@ class GuideLessonsTests(unittest.TestCase):
                 snippets.extend(parsed.code)
                 teaching = re.search(r'<article class="study-article"[^>]*>(.*?)</article>', page, re.S)[1]
                 teaching = re.sub(r'<section class="lesson-(?:status|finish)".*?</section>', "", teaching, flags=re.S)
-                teaching = teaching.replace('<p><a href="02-study-guide.html">All lessons and progress</a></p>', "", 1)
                 rendered_content, original_content = CodeAndHighlights(), CodeAndHighlights()
                 rendered_content.feed(teaching)
                 original_content.feed(lesson["body"])
@@ -125,6 +124,34 @@ class GuideLessonsTests(unittest.TestCase):
         self.assertEqual(exam_version(current), sha256(old.encode("utf-8")).hexdigest())
         self.assertNotEqual(exam_version(current.replace("| C |", "| B |")), exam_version(current))
         self.assertNotEqual(exam_version(current.replace("Correct answer.", "Changed rationale.")), exam_version(current))
+
+    def test_callouts_stay_in_their_lessons_without_overloading_the_page(self):
+        counts = []
+        for lesson in self.plan["lessons"]:
+            count = lesson["body"].count('class="admonition ')
+            counts.append(count)
+            self.assertLessEqual(count, 2, lesson["path"])
+            self.assertNotRegex(lesson["body"], r'</div>\s*<div class="admonition ')
+        self.assertGreater(sum(counts), 0)
+
+    def test_callouts_preserve_rich_text_and_use_static_accessible_labels(self):
+        source = "\n\n".join(
+            f"!!! {kind}\n    Keep **{kind} guidance** with `code` and [references](07-reference-library.md)."
+            for kind in ("note", "tip", "important", "warning")
+        ) + "\n\n> An ordinary quotation.\n"
+        html, _ = render_content("02-study-guide.md", source)
+        for kind in ("note", "tip", "important", "warning"):
+            self.assertIn(f'class="admonition {kind}"', html)
+            self.assertIn(f'{kind.title()}</p>', html)
+            self.assertIn(f"<strong>{kind} guidance</strong>", html)
+        self.assertEqual(html.count('class="admonition-title"'), 4)
+        self.assertEqual(html.count('aria-hidden="true"'), 4)
+        self.assertEqual(html.count("</svg>"), 4)
+        self.assertIn('<code>code</code>', html)
+        self.assertIn('href="07-reference-library.html"', html)
+        self.assertIn("<blockquote>", html)
+        self.assertNotIn('role="alert"', html)
+        self.assertNotIn('aria-live=', html)
 
 
 class ShellExamplesTests(unittest.TestCase):

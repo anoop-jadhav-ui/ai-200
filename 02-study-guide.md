@@ -71,7 +71,8 @@ The standard library ships with Python: `json`, `os`, `asyncio`, `sqlite3`, and 
 
 `requirements.txt` records the external dependencies a project needs. A virtual environment you happen to have locally is not a deployment artifact or a replacement for declaring dependencies. Record tested compatible versions for a reproducible project; do not infer them from an unrelated example. `pip freeze` reports installed distributions, including transitive dependencies; it does not explain which ones your application actually needs.
 
-If `ModuleNotFoundError` occurs, check the exact interpreter, whether the distribution is installed there, and the import spelling. Do not immediately install a package named after an unknown import. Do not name your own files `json.py`, `asyncio.py`, or `azure.py`: they can hide the intended modules. Run Python snippets in this chapter as scripts or in a Python interactive prompt, not as Bash or PowerShell syntax.
+!!! tip
+    If `ModuleNotFoundError` occurs, check the exact interpreter, whether the distribution is installed there, and the import spelling. Do not immediately install a package named after an unknown import. Do not name your own files `json.py`, `asyncio.py`, or `azure.py`: they can hide the intended modules. Run Python snippets in this chapter as scripts or in a Python interactive prompt, not as Bash or PowerShell syntax.
 
 If Windows does not recognize `python` but has the Python launcher, try `py -3 --version` and `py -3 -m venv .venv`; use the environment's full interpreter path afterward. If neither command exists, install a supported Python interpreter before this lesson. To run a short snippet, save it in the exercise folder as `practice.py` and use `.venv/bin/python practice.py` (Bash) or `.\.venv\Scripts\python.exe .\practice.py` (PowerShell); replace only that disposable file when moving to the next independent example.
 
@@ -378,7 +379,10 @@ An Azure **token credential object**, such as `DefaultAzureCredential`, is not i
 
 Keep TLS certificate verification enabled. Check the hostname, certificate chain/trust, DNS, firewall, private endpoint, proxy configuration, and port when a request cannot reach the service. Disabling verification or making a private service public is not a general troubleshooting fix. Set both the intended data permissions and the intended network access.
 
-Our P12 server has **no authentication and binds only to loopback** for synthetic local study. It is not a production server or a demonstration of Azure identity. Do not place real secrets in it or bind it to a public interface. Do not put credentials in query strings: URLs commonly appear in access logs/history. Do not forward authorization headers to an arbitrary host supplied in a pagination URL.
+!!! warning
+    Our P12 server has **no authentication and binds only to loopback** for synthetic local study. It is not a production server or a demonstration of Azure identity. Do not place real secrets in it or bind it to a public interface.
+
+Do not put credentials in query strings: URLs commonly appear in access logs/history. Do not forward authorization headers to an arbitrary host supplied in a pagination URL.
 
 #### P12. Complete local API and client
 
@@ -678,7 +682,10 @@ In order, expect HTTP 404, HTTP 400, `JSONDecodeError` despite HTTP 200, and HTT
 
 ![Retry decision: retry only when the operation is safe to repeat and the failure is transient, with bounded attempts and delays.](assets/diagrams/py-retry.svg)
 
-A timeout means the caller stopped waiting or a particular I/O stage timed out. <mark class="study-highlight">It **does not prove the server did nothing**. A write may commit before its response is lost.</mark> Connect, socket/read, per-attempt, and overall-operation time budgets are distinct. Our `urlopen(..., timeout=3.0)` supplies a socket timeout, not a strict three-second wall-clock deadline for an entire multi-page job.
+!!! important
+    A timeout means the caller stopped waiting or a particular I/O stage timed out. <mark class="study-highlight">It **does not prove the server did nothing**. A write may commit before its response is lost.</mark>
+
+Connect, socket/read, per-attempt, and overall-operation time budgets are distinct. Our `urlopen(..., timeout=3.0)` supplies a socket timeout, not a strict three-second wall-clock deadline for an entire multi-page job.
 
 Use a finite number of attempts, a delay/backoff policy, and a retryable operation/status. **Exponential backoff** increases waits after repeated failures; **jitter** randomizes waits so many clients do not retry in lockstep. Honor a service's `Retry-After` guidance, expressed as seconds or an HTTP date. If the required wait exceeds your operation's budget, stop/defer rather than retrying earlier than instructed.
 
@@ -870,7 +877,8 @@ An image should contain application code and dependencies, not environment-speci
 
 ACR Tasks build/run workflow steps; they are not a replacement for a long-running application host. Rebuilding an image and rolling out that image are separate operations.
 
-Image pulling requires authorization for the **runtime's** identity. A developer successfully pushing an image does not establish that App Service, Container Apps, or AKS can pull it. ACR supports different authorization modes; use the repository/registry role appropriate to that mode instead of assuming one role name always applies.
+!!! important
+    Image pulling requires authorization for the **runtime's** identity. A developer successfully pushing an image does not establish that App Service, Container Apps, or AKS can pull it. ACR supports different authorization modes; use the repository/registry role appropriate to that mode instead of assuming one role name always applies.
 
 | Registry permissions mode | Pull-access distinction |
 |---|---|
@@ -893,7 +901,8 @@ Choose App Service for a web/API workload that fits its managed hosting model an
 
 Deployment needs a reachable image, valid registry authentication, correct application port, and environment configuration. App settings become environment variables in the container. A Key Vault reference can keep a secret value out of a literal app setting, but the app identity still needs permission and network access to the vault.
 
-Port configuration is hosting-model dependent. Classic custom-container guidance may use `WEBSITES_PORT`; sidecar-enabled apps use their container target-port settings. Do not apply a memorized classic setting blindly to a different configuration model. Check the current C-APP article.
+!!! note
+    Port configuration is hosting-model dependent. Classic custom-container guidance may use `WEBSITES_PORT`; sidecar-enabled apps use their container target-port settings. Do not apply a memorized classic setting blindly to a different configuration model. Check the current C-APP article.
 
 Do not treat a container's writable local filesystem as durable shared application storage. Understand documented persistent paths and mounted storage behavior. A scale-out instance is not guaranteed to have another instance's local files.
 
@@ -1020,7 +1029,8 @@ Keep the embedding model/version, dimensions, preprocessing, and distance metric
 
 Measure recall@k against exact results on a representative dataset, along with p95 latency, throughput, memory, and cost. A fast query returning unauthorized documents or irrelevant chunks is not a successful retrieval system.
 
-For tenant isolation, derive the tenant/access filter from trusted authorization context. Do not trust a caller-supplied tenant ID by itself. Keep access filters in retrieval; fetching globally and hiding forbidden results afterward risks leakage and poor recall.
+!!! warning
+    For tenant isolation, derive the tenant/access filter from trusted authorization context. Do not trust a caller-supplied tenant ID by itself. Keep access filters in retrieval; fetching globally and hiding forbidden results afterward risks leakage and poor recall.
 
 **References:** D-COSMOS-VECTOR, D-PGVECTOR, D-REDIS-VECTOR.
 
@@ -1155,7 +1165,8 @@ Know the processor architecture: **monitored container + lease container + compu
 
 Delivery is at least once. Make the handler idempotent and checkpoint only after the durable side effect succeeds. A crash after the side effect but before checkpointing can replay the batch.
 
-**Python caveat:** the processor library is documented for .NET/Java, not Python. For Python, study the pull model with your own continuation/checkpoint management or use the Azure Functions Cosmos DB trigger, which manages processor integration for you. Recognize the processor concepts even when your implementation language uses a different entry point.
+!!! note
+    **Python caveat:** the processor library is documented for .NET/Java, not Python. For Python, study the pull model with your own continuation/checkpoint management or use the Azure Functions Cosmos DB trigger, which manages processor integration for you. Recognize the processor concepts even when your implementation language uses a different entry point.
 
 For the Functions alternative, configure the supported retry policy and plan for exhausted retries/terminal failures. An uncaught exception is not proof of indefinite replay. W7 explains trigger ownership; **W12 implements** the bounded retry decorator, durable Blob batch journal, PostgreSQL version-aware projection, pending-batch recovery, and source reconciliation when an outage prevented journaling. Retained versioned tombstones prevent stale replay from resurrecting deleted content.
 
@@ -1232,7 +1243,8 @@ ON ai200_chunks USING hnsw (embedding vector_cosine_ops);
 
 Increasing `hnsw.ef_search` or `ivfflat.probes` can improve recall at additional work/latency. Do not increase every parameter without a measured target. Settings and newer iterative-scan support depend on installed extension versions.
 
-A metadata `WHERE` clause does not mean every ANN plan will efficiently search only authorized rows first. With selective filters, ANN candidate retrieval can return too few matching rows. Investigate query plans, candidate/search settings, supported iterative scans, partial indexes, partitioning, or exact search for small filtered sets. Never remove the access filter just to obtain k results.
+!!! important
+    A metadata `WHERE` clause does not mean every ANN plan will efficiently search only authorized rows first. With selective filters, ANN candidate retrieval can return too few matching rows. Investigate query plans, candidate/search settings, supported iterative scans, partial indexes, partitioning, or exact search for small filtered sets. Never remove the access filter just to obtain k results.
 
 **Run the tuning exercise:** W14 contains the complete 12,000-row/30-query generator and exact-versus-HNSW/IVFFlat recall@10 and p50/p95 benchmark. It checks the actual plan, includes a 1%-selective tenant, prints exact result IDs, and supplies annotated scan/filter/buffer interpretation. A lower latency with poor authorized-result recall is not a successful optimization.
 
@@ -1288,7 +1300,8 @@ Use namespaced keys such as tenant/document/version, not one global key for diff
 
 Use atomic expiry where appropriate, for example `SET key value EX seconds`, rather than a failure-prone gap between setting a value and attaching its expiry. Add TTL jitter for large populations and control concurrent cache fills to avoid a stampede.
 
-Invalidation has concurrency limits. A reader can fetch an old source value, a writer can commit and delete the cache key, then that reader can repopulate the old value. Deleting after commit alone does not prove linearizable freshness. Versioned keys/validated versions, coordinated writes, or bypassing the cache for strict reads are options depending on the requirement. W5 demonstrates the race locally and explains the guarantees a proposed repair must have.
+!!! important
+    Invalidation has concurrency limits. A reader can fetch an old source value, a writer can commit and delete the cache key, then that reader can repopulate the old value. Deleting after commit alone does not prove linearizable freshness. Versioned keys/validated versions, coordinated writes, or bypassing the cache for strict reads are options depending on the requirement. W5 demonstrates the race locally and explains the guarantees a proposed repair must have.
 
 Expiry is policy-based removal; **eviction** is removal under memory pressure according to the configured policy. Inspect memory/eviction evidence when cache misses suddenly rise. A cache miss is expected; a Redis connection failure should not silently be counted as a healthy hit/miss.
 
@@ -1369,7 +1382,8 @@ Important fields include message ID, correlation ID, content type, application p
 
 Lock duration and message TTL are different. A long-running processor may need lock renewal; giving the message a long TTL does not renew its processing lock. Excessive prefetch can cause locks to expire before work begins.
 
-Process a durable business side effect, then complete. Even then, if completion fails after the side effect succeeded, the message can return. Use stable operation IDs and an idempotency strategy. Broker duplicate detection concerns duplicate sends within its configured window; it does not remove all consumer replay scenarios.
+!!! important
+    Process a durable business side effect, then complete. Even then, if completion fails after the side effect succeeded, the message can return. Use stable operation IDs and an idempotency strategy. Broker duplicate detection concerns duplicate sends within its configured window; it does not remove all consumer replay scenarios.
 
 Repeated failures/abandonment or lock expiry can reach the maximum delivery count and move the message to its DLQ. Inspect reason and data, repair the cause, and deliberately replay or dispose of work. Do not blindly loop every DLQ message back into a broken handler.
 
@@ -1417,7 +1431,8 @@ W8 gives a concrete custom-event publisher and filter configuration. Distinguish
 
 For Python, understand the recommended v2 decorator model and distinguish it from older `function.json` examples. A typical project has `function_app.py`, `host.json`, `requirements.txt`, and local configuration in `local.settings.json`. Local settings are not automatically your cloud app settings and must not be committed with secrets.
 
-**Do not mix version systems:** Python programming model v2 is not Azure Functions runtime v2. Runtime version, Python language version, programming model, and binding extension/bundle version are separate compatibility choices.
+!!! note
+    **Do not mix version systems:** Python programming model v2 is not Azure Functions runtime v2. Runtime version, Python language version, programming model, and binding extension/bundle version are separate compatibility choices.
 
 Complete small HTTP function file:
 
@@ -1471,7 +1486,8 @@ Separate these questions:
 3. Does that principal have the required **data-plane** access at the right scope?
 4. Can the network path reach the service?
 
-Subscription Contributor is not a universal grant to read every service's data or secret. Least-privilege data roles and service-specific authorization remain necessary.
+!!! important
+    Subscription Contributor is not a universal grant to read every service's data or secret. Least-privilege data roles and service-specific authorization remain necessary.
 
 Examples to recognize: **Key Vault Secrets User** reads secret contents in the vault RBAC model; **App Configuration Data Reader** reads configuration data; **Azure Service Bus Data Sender/Receiver** grant the corresponding messaging operations. Cosmos DB for NoSQL has its own native data-plane role assignments; PostgreSQL and Redis also require their service-specific user/database/data permissions. Do not mechanically apply an Azure management role name to every service.
 
@@ -1482,6 +1498,9 @@ Examples to recognize: **Key Vault Secrets User** reads secret contents in the v
 ![Credential-rotation timeline: prepare the backing credential, publish a vault version, refresh and verify consumers, then safely retire the old credential.](assets/diagrams/keyvault-rotation.svg)
 
 Use Key Vault for secrets, not as a substitute for every configuration setting. A secret can have multiple versions. <mark class="study-highlight">A version-pinned reference intentionally stays on that version; a versionless retrieval can obtain the current version, subject to client/platform caching.</mark>
+
+!!! warning
+    Do not print `value`. The executing principal needs permission to read secrets and a permitted network path.
 
 ```python
 import os
@@ -1495,8 +1514,6 @@ with SecretClient(
     secret = client.get_secret("ai200-demo")
     value = secret.value
 ```
-
-Do not print `value`. The executing principal needs permission to read secrets and a permitted network path.
 
 Rotation is a workflow, not merely writing a new random value to Key Vault. Coordinate the real backing credential, the vault version, application refresh, overlap/rollback where supported, and verification. A database password stored in Key Vault is useless if it does not match the database's actual password.
 
@@ -1573,7 +1590,10 @@ with tracer.start_as_current_span("retrieve-chunks") as span:
     span.set_attribute("app.retrieval.store", "postgresql")
 ```
 
-Initialize once early in the process. Review framework/library instrumentation support; installing a package does not prove that all downstream calls are captured. Use bounded, non-sensitive attributes. Never put secrets, raw prompts, or customer document content into telemetry by default.
+Initialize once early in the process. Review framework/library instrumentation support; installing a package does not prove that all downstream calls are captured.
+
+!!! warning
+    Use bounded, non-sensitive attributes. Never put secrets, raw prompts, or customer document content into telemetry by default.
 
 For asynchronous workers, propagate/extract context in message properties using the supported framework/SDK path, then create the consumer span in that context. <mark class="study-highlight">A business correlation ID is useful, but by itself does not establish OpenTelemetry parentage.</mark>
 
@@ -1591,7 +1611,8 @@ W10 demonstrates a local producer/consumer trace with real inject/extract calls,
 
 KQL is a pipeline language, not SQL. Filter early, select useful columns, aggregate with `summarize`, and use time bins for trends.
 
-These examples use **Log Analytics workspace tables** such as `AppRequests` and `AppDependencies`. Application Insights resource-context queries may use `requests`/`dependencies` with different column names. Do not mix schemas.
+!!! note
+    These examples use **Log Analytics workspace tables** such as `AppRequests` and `AppDependencies`. Application Insights resource-context queries may use `requests`/`dependencies` with different column names. Do not mix schemas.
 
 Failed requests:
 

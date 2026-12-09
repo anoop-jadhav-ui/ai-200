@@ -62,10 +62,9 @@ def lesson_body(lesson):
     body = re.sub(r"<(/?)h4\b", r"<\1h2", body)
     title, closing, content = body.partition("</h1>")
     return (
-        '<p><a href="02-study-guide.html">All lessons and progress</a></p>' + title + closing +
-        f'<section class="lesson-status" data-lesson-controls aria-label="Lesson progress">'
-        f'<p class="lesson-chapter">{escape(lesson["groupTitle"])}</p>'
-        '<p data-learning-status role="status">Completion is saved in this browser when JavaScript is available.</p>'
+        title + closing +
+        '<section class="lesson-status" data-lesson-controls aria-label="Lesson tools and progress">'
+        '<p data-learning-status role="status">Enable JavaScript to save completion.</p>'
         '<button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true">Highlights on</button>'
         '</section>' + content +
         '<section class="lesson-finish" aria-label="Complete this lesson">'

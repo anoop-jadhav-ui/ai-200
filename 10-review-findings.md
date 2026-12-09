@@ -199,6 +199,14 @@ All PowerShell code examples retain their original commands and now have adjacen
 
 Tab groups support keyboard navigation and copy only the active language, with visible clipboard recovery. Both versions remain labelled and readable without JavaScript and when printing. Selecting a shell does not change saved learning, reading, theme, or exam data. Bash examples target Linux/macOS/WSL, not a Windows Python environment inside Git Bash. These remain learner-run recipes; adding tabs does not execute cloud commands or prove a live Azure deployment.
 
+## Quieter lesson headers and contextual callouts
+
+Lesson pages now show one chapter/lesson context line, one main title, and one compact sticky action/progress row. The repeated toolbar title, duplicate heading bookmark, extra all-lessons link, and three stacked divider lines are removed. Save remains available for the current section, including previously bookmarked lesson titles; subsection bookmark icons remain. Chapter completion stays near the content, while overall totals remain on the dashboard.
+
+The callout design follows [Microsoft Learn's guidance](https://learn.microsoft.com/en-us/contribute/content/markdown-reference#alerts-note-tip-important-caution-warning) to favor ordinary prose and use at most one or two separated notices per lesson. Fifteen existing explanations are promoted in place to Note, Tip, Important, or Warning; they are not duplicated summaries. They target concrete implementation mistakes, including uncertain writes, runtime identities, tenant filtering, stale caches, message settlement, and sensitive output.
+
+Visible type labels and decorative icons communicate meaning without relying on color. Warm, theme-aware accents retain the existing palette. These are persistent, static reading aids without `role="alert"`, dismissal controls, or live announcements: [W3C's alert pattern](https://www.w3.org/WAI/ARIA/apg/patterns/alert/) is for important, potentially time-sensitive messages, and warns against frequent interruptions. Reading aids remain available with highlighting disabled, without JavaScript, and in print. Actual storage failures retain their separate alert/recovery behavior.
+
 ## Remaining limits and how to address them
 
 **Your implementation evidence is still required.** Worked Azure examples depend on real service configuration, current SDK versions, identity/network access, and supported capabilities. No Azure service was provisioned or exercised by creating these materials. Local examples do not establish that managed identity, managed scaling, Azure networking, or cloud telemetry works in your subscription.

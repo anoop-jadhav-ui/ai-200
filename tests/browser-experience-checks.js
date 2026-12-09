@@ -619,6 +619,24 @@ window.runAI200ExperienceChecks = async function () {
               "Guide dashboard introduction pushes the lesson list beyond a full phone screen");
           }
         }
+        if (file.startsWith("guide-")) {
+          const tools = root.querySelector(".lesson-tools");
+          const style = frame.contentWindow.getComputedStyle(tools);
+          assert(tools && tools.contains(doc.querySelector(".bookmark-current"))
+            && tools.contains(doc.querySelector("[data-highlight-toggle]"))
+            && doc.querySelectorAll(".reading-tools").length === 1
+            && doc.querySelectorAll(".bookmark-current").length === 1,
+          "Lesson actions and progress are not consolidated into a single toolbar");
+          assert(!root.querySelector("h1 .section-bookmark") && !doc.querySelector(".reading-current")
+            && !doc.querySelector(".lesson-chapter")
+            && ![...root.querySelectorAll("a")].some((link) => link.textContent === "All lessons and progress"),
+          "Lesson header repeats its title, Save control, chapter, or redundant dashboard link");
+          assert(parseFloat(style.borderTopWidth) === 0 && parseFloat(style.borderBottomWidth) === 0,
+            "Lesson header still stacks unnecessary horizontal divider lines");
+          for (const control of tools.querySelectorAll("button:not([hidden])")) {
+            if (control.checkVisibility()) assert(control.getBoundingClientRect().height >= 44, "Lesson action is not touch-sized");
+          }
+        }
         if (file.startsWith("guide-") && width < 700) {
           doc.documentElement.style.fontSize = "32px";
           try { checkViewport("200% lesson text size"); }
@@ -1051,7 +1069,7 @@ window.runAI200ExperienceChecks = async function () {
             const style = (element) => win.getComputedStyle(element);
             for (const [element, background, label] of [
               [doc.body, style(doc.body).backgroundColor, "reading text"],
-              [doc.querySelector(".lesson-chapter"), style(doc.querySelector("main")).backgroundColor, "secondary text"],
+              [doc.querySelector(".lesson-context"), style(doc.querySelector("main")).backgroundColor, "secondary text"],
               [mark, style(mark).backgroundColor, "highlighter"],
               [complete, style(complete).backgroundColor, "primary button"],
               [doc.querySelector(".header-exams"), style(doc.querySelector(".header-exams")).backgroundColor, "header action"],
@@ -1127,7 +1145,7 @@ window.runAI200ExperienceChecks = async function () {
       assert(JSON.parse(win.__store.get(learningKey)).completed.includes(first.id)
         && complete.getAttribute("aria-pressed") === "true"
         && complete.querySelector('svg[aria-hidden="true"]')
-        && doc.querySelector("[data-learning-status]").textContent.includes("1/36 overall"), "Completion was not saved and announced or lost its icon");
+        && doc.querySelector("[data-learning-status]").textContent.includes("Chapter 1/17 complete"), "Completion was not saved and announced or lost its icon");
       snapshot = win.__store.get(learningKey);
       const newer = { ...JSON.parse(snapshot), completed: [second.id] };
       win.__store.set(learningKey, JSON.stringify(newer));
@@ -1211,7 +1229,7 @@ window.runAI200ExperienceChecks = async function () {
       const expected = heading.getBoundingClientRect().top + win.scrollY
         + .42 * (doc.querySelector("article").getBoundingClientRect().bottom - heading.getBoundingClientRect().top) - offset;
       assert(Math.abs(win.scrollY - expected) < 4 && doc.activeElement === heading, "Legacy fractional position was not restored in its lesson");
-      const bookmark = heading.querySelector(".section-bookmark");
+      const bookmark = doc.querySelector(".bookmark-current");
       assert(bookmark.getAttribute("aria-pressed") === "true", "Legacy bookmark is not selected on the new lesson");
       doc.querySelector(".study-library-toggle").click();
       assert(doc.querySelector(".saved-bookmark-row a").getAttribute("href") === `${first.path}#${first.id}`, "Old Saved link still points to the long guide");
@@ -1233,7 +1251,7 @@ window.runAI200ExperienceChecks = async function () {
       let saved = JSON.parse(win.__store.get(readingKey));
       assert(Object.keys(saved.positions).length === 1 && saved.positions[first.path]
         && Math.abs(saved.positions[first.path].fraction - .42) < .002
-        && doc.getElementById(first.id).querySelector(".section-bookmark").getAttribute("aria-pressed") === "true",
+        && doc.querySelector(".bookmark-current").getAttribute("aria-pressed") === "true",
       "A lesson duplicated or failed to restore the full reference's saved content");
       saved.positions["02-study-guide-full.html"] = saved.positions[first.path];
       saved.lastPage = "02-study-guide-full.html";
@@ -1283,11 +1301,43 @@ window.runAI200ExperienceChecks = async function () {
     try {
       const doc = noScript.contentDocument;
       assert(doc.querySelector("h1") && doc.querySelector("mark.study-highlight")
-        && doc.querySelector(".page-nav .next") && doc.querySelector("[data-complete-lesson]").hidden,
+        && doc.querySelector(".page-nav .next") && doc.querySelector("[data-complete-lesson]").hidden
+        && doc.querySelector(".admonition.tip").checkVisibility(),
       "A lesson cannot be read and navigated without JavaScript");
     } finally { noScript.remove(); }
   }
   await checkLearning();
+  const calloutFrame = await mount(await load("02-study-guide-full.html"), { width: 390 });
+  try {
+    const doc = calloutFrame.contentDocument;
+    const win = calloutFrame.contentWindow;
+    const boxes = [...doc.querySelectorAll(".admonition")];
+    for (const kind of ["note", "tip", "important", "warning"]) {
+      assert(boxes.some((box) => box.classList.contains(kind)), `Missing ${kind} study callouts`);
+    }
+    for (const theme of ["light", "dark"]) {
+      doc.documentElement.dataset.theme = theme;
+      for (const box of boxes) {
+        const title = box.querySelector(".admonition-title");
+        const background = win.getComputedStyle(box).backgroundColor;
+        assert(title.querySelector('svg[aria-hidden="true"]') && /Note|Tip|Important|Warning/.test(title.textContent)
+          && !box.matches('[role="alert"], [aria-live]') && !box.querySelector('[role="alert"], [aria-live]'),
+        "A static study callout lacks a text label or interrupts assistive technology");
+        assert(contrastRatio(win.getComputedStyle(box).color, background) >= 4.5
+          && contrastRatio(win.getComputedStyle(title).color, background) >= 4.5,
+        `${theme} callout text contrast is too low`);
+      }
+    }
+    doc.documentElement.style.fontSize = "32px";
+    assert(boxes.every((box) => box.scrollWidth <= box.clientWidth + 1), "Enlarged callout text overflows on phones");
+    doc.documentElement.style.removeProperty("font-size");
+    const print = [...doc.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((rule) => rule.media?.mediaText === "print");
+    print.media.mediaText = "all";
+    assert(boxes.every((box) => win.getComputedStyle(box).backgroundColor === "rgba(0, 0, 0, 0)"
+      && luminance(win.getComputedStyle(box.querySelector(".admonition-title")).color) < .1),
+    "Dark-theme print callouts retain dark fills or unreadable labels");
+    assert(win.__errors.length === 0, win.__errors.join("; "));
+  } finally { calloutFrame.remove(); }
   assert(expectedDiagrams.size > 0 && diagrams.size === expectedDiagrams.size
     && [...expectedDiagrams].every((source) => diagrams.has(source)), "Not every referenced diagram was decoded");
   let svgTextBoundsChecked = 0;

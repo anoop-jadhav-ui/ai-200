@@ -222,16 +222,27 @@
 
   let tools;
   if (reading) {
-    tools = document.createElement("div");
-    tools.className = "reading-tools";
-    tools.setAttribute("aria-label", "Reading controls");
-    tools.innerHTML = `<span class="reading-current"></span><button type="button" class="bookmark-current">${icon}<span>Save</span></button><button type="button" data-reading-top>${upIcon}<span>Top</span></button>`;
-    article.before(tools);
+    const lessonTools = article.querySelector("[data-lesson-controls]");
+    const actions = document.createElement("div");
+    actions.className = "reading-actions";
+    actions.innerHTML = `<button type="button" class="bookmark-current">${icon}<span>Save</span></button><button type="button" data-reading-top>${upIcon}<span>Top</span></button>`;
+    if (lessonTools) {
+      tools = lessonTools;
+      tools.classList.add("reading-tools", "lesson-tools");
+      actions.append(tools.querySelector("[data-highlight-toggle]"));
+    } else {
+      tools = document.createElement("div");
+      tools.className = "reading-tools";
+      tools.setAttribute("aria-label", "Reading controls");
+      tools.innerHTML = '<span class="reading-current"></span>';
+      article.before(tools);
+    }
+    tools.append(actions);
     tools.querySelector("[data-reading-top]").addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "instant" });
       capture();
     });
-    for (const record of records.filter((entry) => entry.element.tagName !== "H1" || config.current.startsWith("guide-"))) {
+    for (const record of records.filter((entry) => entry.element.tagName !== "H1")) {
       const label = document.createElement("span");
       label.className = "heading-label";
       label.append(...record.element.childNodes);
@@ -392,7 +403,8 @@
       button.title = `${selected ? "Remove bookmark" : "Bookmark this section"}: ${record.label}`;
       button.disabled = Boolean(issue);
     }
-    if (tools && current) tools.querySelector(".reading-current").textContent = current.label;
+    const currentLabel = tools?.querySelector(".reading-current");
+    if (currentLabel && current) currentLabel.textContent = current.label;
     if (homeResume) {
       const position = state.positions[state.lastPage];
       homeResume.hidden = !position;
