@@ -69,7 +69,7 @@ Measurement strips Markdown emphasis/code markers, counts visible option charact
 
 Local executable checks cover malformed worker input, atomic claim/effect rollback, duplicate/conflicting operations, stale projection versions, tenant boundaries, tombstones, equal-version conflicts, pending-journal recovery, journal failure, and persistent staged rotation. The worker/projection DML runs against a **SQLite SQL-compatible harness**, not a PostgreSQL emulator; this checks the documented transaction/version invariants but does not validate psycopg concurrency, Azure bindings, or Blob SDK behavior. Complete Python files are also syntax-checked.
 
-After regeneration, the browser suite again exercised all **138 questions** with submission-only explanations, intentional wrong/incomplete answers, locked submissions, and isolated save/recovery flows. It checked **91 page/viewport combinations**, decoded all **64 diagrams**, and retained the phone typography/200%-text and bookmark/resume behavior without changing real saved progress. Local regression suites pass with **32 Python checks** and **17 Node checks**. These are authoring/app checks, not live exam or cloud-service validation.
+At that curriculum-repair stage, the browser suite again exercised all **138 questions** with submission-only explanations, intentional wrong/incomplete answers, locked submissions, and isolated save/recovery flows. It checked **91 page/viewport combinations**, decoded all **64 diagrams**, and retained the phone typography/200%-text and bookmark/resume behavior without changing real saved progress. That stage passed **32 Python checks** and **17 Node checks**. These are authoring/app checks, not live exam or cloud-service validation.
 
 **Remaining execution boundary:** no Azure resources were provisioned for these repairs. Docker is installed on the authoring machine but its Linux engine was not running; neither a PostgreSQL/pgvector performance run nor live cloud deployment was performed. The benchmark reports real measurements **when the learner runs it**, not prefilled speedups. Azure command/identity recipes were checked against linked Microsoft documentation, not executed in a subscription. Actual region/SKU availability, SDK versions, role propagation, network paths, costs, and operational restart/rollback behavior still require your lab evidence.
 
@@ -126,6 +126,46 @@ The built site's browser review repeated the 91 page/viewport checks, all 138 qu
 The authoring scripts are now repository-relative, with pinned Python dependencies and an ignored `.build` conversion manifest. Vercel still uses only the dependency-free Node build and committed HTML. The production build refreshes public asset hashes and leaves source files unchanged, so an asset edit cannot retain an obsolete deployment cache key.
 
 These are local browser/build checks, not a published Vercel deployment or cross-device synchronization. Progress remains browser/origin-local.
+
+## Topic-sized lessons and explicit learning progress
+
+The guide's HTML entry point is now a dashboard linking **36 lessons** across the foundation and four exam domains. Python P1-P16 have individual pages; each Azure service/topic keeps its related subsections together. All explanations, code, diagrams, tables, and checkpoint solutions remain available, including a full-guide reference/print version. Chapter overviews preserve the original introductory context.
+
+Completion is an explicit, reversible learner action, not an inference from scrolling. Overall/chapter totals, lesson-card status, and Continue learning share separate browser-local learning state. Curated highlighter marks identify selected key points in every lesson, with a persistent visibility toggle; no text is hidden. Storage errors show unavailable progress rather than invented zero completion, and damaged-state replacement requires confirmation without touching bookmarks or exam attempts.
+
+Legacy guide-section links and Saved links resolve to the new lessons. Old bookmarks remain selected/removable there, and old fractional reading positions can resume within the corresponding lesson. The dashboard does not overwrite a saved guide position. This is local/origin-bound persistence, not account sync, a mastery estimate, or a published deployment.
+
+The expanded browser review covers **50 pages at seven widths: 350 page/viewport combinations**, plus 200%-text checks for the full guide and each lesson on phones. It repeats all 138 questions, 64 diagrams, and 1,000 SVG text-bound checks. New isolated checks cover reversible completion, chapter/overall totals, continuation, reload, cross-tab updates, highlighter visibility and light/dark contrast, explicit storage failures and reset isolation, legacy lesson/chapter-introduction resume, and script-free lesson reading. Real saved progress and the system clipboard are unchanged by these tests.
+
+The current suites pass **34 Python checks** and **22 Node checks**. Preservation checks reconstruct the original rendered guide in order, retain its code samples, and require a curated key point in each lesson. HTML validation covers all 50 pages, local links/anchors, original code/tables, and assessment counts. The Node-only static build includes all 36 lessons and the full reference; all 1,375 built local references resolve, and authoring sources/tests are not published.
+
+## Quiet resume and mobile visual rhythm
+
+Automatic reading restoration no longer displays the repeated **Resumed** notification. It still restores the fractional position and keyboard focus; bookmark confirmations and actionable storage/invalid-link warnings remain available.
+
+The visual refinement uses the linked [UI UX Pro Max guidance](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), specifically its mobile-web Quick Reference: clear hierarchy, consistent spacing, restrained surfaces, readable line length, reflowing labels, touch targets, theme contrast, and reduced motion. The skill documentation was reviewed as a reference, not installed or executed; no external design engine, fonts, UI framework, or runtime dependency was added.
+
+Shared spacing tokens now organize the reading pages, lesson dashboard, exam entry cards, and controls. Narrow screens have wider usable reading columns, a compact inline lesson-status area instead of a large padded box, and less redundant framing around the sticky reading toolbar. Status cards, chapter lists, and progress bars share a quieter visual hierarchy; lesson cards become a two-column grid on larger screens. Existing learning content, bookmarks, completion, highlighting, and exam behavior are retained.
+
+On the 390-pixel lesson preview, the first visual moved from approximately **619 to 471 pixels** below the page top, the status area shrank from **230 to 101 pixels**, and usable lesson width grew from **327 to 341 pixels**, with the **17-pixel reading font unchanged**. These measurements describe that preview, not a universal device size. The dashboard keeps brief privacy guidance visible and moves its longer explanation into the existing study-instructions disclosure.
+
+The expanded browser checks cover **400 page/viewport combinations** across all 50 pages, now including 375-pixel phones. They retain the 138-question, 64-diagram, bookmarks, completion, storage-recovery, and 200%-text checks, and explicitly verify quiet resume, compact lesson/dashboard spacing, light/dark reading contrast, and reduced motion. The existing 34 Python and 22 Node checks also pass. These checks validate app behavior locally; they do not establish that a production deployment has completed.
+
+## Learning-focused color palette
+
+The color refresh follows the **Online Course/E-learning** and **LMS** entries in [UI UX Pro Max's published palette data](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/src/ui-ux-pro-max/data/colors.csv): teal for learning actions and restrained amber emphasis. It adapts the recommendations to a reading-heavy app instead of copying their saturated backgrounds and borders. Light mode uses mint-neutral surfaces and a darker `#0f766e` teal so white button labels have sufficient contrast; dark mode uses charcoal-teal surfaces, lighter mint links, and mint buttons with dark labels.
+
+Shared tokens now cover primary actions, challenge-paper emphasis, completion, warnings, rose error states, highlighter marks, and the modal scrim. Brand marks no longer retain a hard-coded blue in dark mode. Code syntax colors remain distinct from interface branding, and print styles keep dark text and readable yellow highlights. Existing labels, icons, and pressed/selected states continue to identify meaning without relying on color alone.
+
+The browser checks measure actual rendered buttons, selected navigation, reading text, and highlights in both themes, plus semantic and code-syntax token pairs. Normal-text pairs must reach **4.5:1**, and the progress fill/track pair **3:1**. This is a focused contrast regression check, not a claim of a complete accessibility audit. The palette data was read as a public reference; the skill is not installed and its scripts were not executed.
+
+Verified **23 color pairs per theme**: minimum checked normal-text contrast was **4.67:1 in light mode** and **6.31:1 in dark mode**; progress fill/track contrast was **3.84:1** and **4.97:1** respectively. Print styles retained light paper and readable highlights with dark-mode preferences. Mobile light/dark previews, all **400 page/viewport checks**, all **138 questions**, all **64 diagrams**, and the **22 JavaScript tests** passed. The static build contains **50 pages**, with **1,375 local references** resolving and no authoring sources published. Learning content and existing saved-state formats were not changed by this color refresh.
+
+## Remembered light/dark mode
+
+The header's sun/moon switch saves an explicit light/dark preference separately under `ai200.theme.v1`. Without a saved choice, the app follows the system theme. Restoration runs before styles load, updates other open tabs, and keeps bookmarks, learning progress, and exams independent. Storage restrictions leave the current-page switch usable with an explicit unsaved-choice warning. Print output remains light even when dark mode is selected.
+
+Review reproduced and fixed an outdated theme after restoring a cached page through Back/Forward navigation: the theme now reloads the preference on persisted `pageshow`, like the reading and learning controls. A focused regression checks that case. Small-phone checks also require a single header row at 320 pixels with a three-digit Saved count while retaining 44-pixel theme controls.
 
 ## Remaining limits and how to address them
 

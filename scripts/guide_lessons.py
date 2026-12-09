@@ -1,0 +1,130 @@
+from html import escape, unescape
+import re
+
+
+H2_TO_H4 = re.compile(r'<h([234]) id="([^"]+)">(.*?)</h\1>', re.S)
+GROUPS = ("foundation", "containers", "data", "integration", "security")
+
+
+def plain(value):
+    return unescape(re.sub(r"<[^>]+>", "", value)).strip()
+
+
+def split_guide(body):
+    headings = list(H2_TO_H4.finditer(body))
+    prefix = body[:headings[0].start()]
+    groups, lessons = [], []
+    current = None
+    for index, heading in enumerate(headings):
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(body)
+        block = body[heading.start():end]
+        level, section, label = heading.groups()
+        if level == "2":
+            groups.append({
+                "id": GROUPS[len(groups)], "section": section,
+                "title": plain(label), "heading": heading[0],
+                "intro": block[len(heading[0]):],
+            })
+            current = None
+        elif level == "3" and section == "python-and-api-fluency":
+            groups[-1]["intro"] += block
+        elif level == "3" or (level == "4" and re.match(r"P\d+\.", plain(label))):
+            current = {
+                "id": section, "path": f"guide-{section}.html",
+                "title": plain(label), "group": groups[-1]["id"],
+                "groupTitle": groups[-1]["title"], "body": block,
+            }
+            lessons.append(current)
+        elif current is not None:
+            current["body"] += block
+        else:
+            raise ValueError(f"Unassigned guide section: {section}")
+    if len(groups) != 5 or not lessons:
+        raise ValueError("Expected foundation and four exam-domain lesson groups")
+    sections = {}
+    for lesson in lessons:
+        lesson["sections"] = [
+            match[1] for match in re.finditer(r'<h[1-4] id="([^"]+)"', lesson["body"])
+        ]
+        sections.update({section: lesson["path"] for section in lesson["sections"]})
+    for group in groups:
+        sections[group["section"]] = "02-study-guide.html"
+    sections["python-and-api-fluency"] = "02-study-guide.html"
+    return {"prefix": prefix, "groups": groups, "lessons": lessons, "sections": sections}
+
+
+def lesson_body(lesson):
+    body = lesson["body"]
+    first = re.match(r"<h([34])", body)
+    if first is None:
+        raise ValueError("Lesson must start at its original heading")
+    body = body.replace(f"<h{first[1]} ", "<h1 ", 1).replace(f"</h{first[1]}>", "</h1>", 1)
+    body = re.sub(r"<(/?)h4\b", r"<\1h2", body)
+    title, closing, content = body.partition("</h1>")
+    return (
+        '<p><a href="02-study-guide.html">All lessons and progress</a></p>' + title + closing +
+        f'<section class="lesson-status" data-lesson-controls aria-label="Lesson progress">'
+        f'<p class="lesson-chapter">{escape(lesson["groupTitle"])}</p>'
+        '<p data-learning-status role="status">Completion is saved in this browser when JavaScript is available.</p>'
+        '<button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true">Highlights on</button>'
+        '</section>' + content +
+        '<section class="lesson-finish" aria-label="Complete this lesson">'
+        '<h2>Ready to move on?</h2>'
+        '<p>Explain the key idea without notes and try the example or related lab before marking complete. '
+        'Completion records your own assessment, not an exam-readiness score.</p>'
+        '<button type="button" class="ui-button ui-primary" data-complete-lesson hidden aria-pressed="false">Mark complete</button>'
+        '</section>'
+    )
+
+
+def dashboard_body(plan):
+    cards = []
+    for group in plan["groups"]:
+        lessons = [lesson for lesson in plan["lessons"] if lesson["group"] == group["id"]]
+        intro = (
+            '<details class="guide-context"><summary>Chapter overview and prerequisites</summary>'
+            f'{group["intro"]}</details>' if group["intro"].strip() else ""
+        )
+        entries = "".join(
+            '<li class="lesson-card">'
+            f'<a href="{lesson["path"]}"><span class="lesson-number">Lesson {plan["lessons"].index(lesson) + 1}</span>'
+            f'<strong>{escape(lesson["title"])}</strong><span data-lesson-badge="{lesson["id"]}">Not marked complete</span></a>'
+            '</li>' for lesson in lessons
+        )
+        cards.append(
+            f'<section class="guide-group" data-learning-group="{group["id"]}">'
+            f'{group["heading"]}<p data-group-progress>0 of {len(lessons)} lessons marked complete</p>'
+            f'<progress max="{len(lessons)}" value="0" aria-label="{escape(group["title"], quote=True)} completion" hidden></progress>'
+            f'{intro}<ol class="lesson-list">{entries}</ol></section>'
+        )
+    title = re.match(r"<h1.*?</h1>", plan["prefix"], re.S)
+    if title is None:
+        raise ValueError("Guide overview is missing its title")
+    return (
+        title[0] + learning_panel() +
+        '<p class="guide-summary">Learn one topic at a time. Progress stays in this browser.</p>'
+        '<details class="guide-context"><summary>How to study with this guide</summary>'
+        '<p>Your explicit lesson completion is separate from bookmarks, reading position, and exam attempts. '
+        'It does not sync across devices.</p>'
+        + plan["prefix"][title.end():] + '</details>' + "".join(cards) +
+        '<p><a href="02-study-guide-full.html">Open the full guide for reference or printing</a>. '
+        'All explanations, diagrams, code, and checkpoint solutions remain available.</p>'
+    )
+
+
+def learning_panel():
+    return (
+        '<section class="learning-dashboard" data-learning-panel aria-label="Your learning progress">'
+        '<span class="section-pill">YOUR LEARNING</span><h2>One lesson at a time</h2>'
+        '<p data-overall-progress role="status">Enable JavaScript to save lesson completion in this browser.</p>'
+        '<progress max="100" value="0" aria-label="Overall lesson completion" hidden></progress>'
+        '<a class="ui-button ui-primary" data-continue-learning href="guide-p1-environment-packages-and-imports.html">Start learning</a>'
+        '<p class="learning-issue" role="alert" hidden></p>'
+        '<button type="button" class="ui-button" data-learning-retry hidden>Retry progress storage</button>'
+        '<button type="button" class="ui-button" data-learning-reset hidden>Reset damaged progress</button>'
+        '<div data-learning-confirm hidden><p>Delete lesson completion and highlighting preferences in this browser? '
+        'Bookmarks and exam attempts will not be changed.</p>'
+        '<button type="button" data-learning-confirm-reset>Delete learning progress</button>'
+        '<button type="button" data-learning-cancel-reset>Cancel</button></div>'
+        '</section>'
+    )

@@ -43,7 +43,7 @@ Use Python **3.12 or later** for this local lesson. A version that runs these ex
 
 ![Python environments: run the interpreter that owns the installed packages, then resolve imports from that environment.](assets/diagrams/py-environment.svg)
 
-An **interpreter** runs Python code. A **module** is an importable unit, often one `.py` file. A **package** groups modules. A **virtual environment** gives a project its own interpreter entry point and installed-package directory; it does not create a virtual machine or isolate the operating system.
+An **interpreter** runs Python code. A **module** is an importable unit, often one `.py` file. A **package** groups modules. <mark class="study-highlight">A **virtual environment** gives a project its own interpreter entry point and installed-package directory</mark>; it does not create a virtual machine or isolate the operating system.
 
 In PowerShell, create a new, disposable exercise folder. Choose a different name if this one already exists:
 
@@ -72,7 +72,7 @@ If Windows does not recognize `python` but has the Python launcher, try `py -3 -
 
 Python values have types. `"5"` is a string, `5` an integer, `0.5` a float, `True` a Boolean, and `None` represents an absent value. `"5" + "2"` produces `"52"`; `int("5") + 2` produces `7`. Converting `"five"` to an integer raises `ValueError` rather than guessing.
 
-A **dictionary** maps keys to values; a **list** is an ordered collection. JSON objects commonly become dictionaries and JSON arrays commonly become lists:
+<mark class="study-highlight">A **dictionary** maps keys to values; a **list** is an ordered collection.</mark> JSON objects commonly become dictionaries and JSON arrays commonly become lists:
 
 ```python
 documents = [
@@ -101,7 +101,7 @@ Dictionaries and lists are **mutable**. `second = documents` makes another refer
 
 ![Function calls: arguments enter named parameters, the function runs, and its return value goes back to the caller.](assets/diagrams/py-functions.svg)
 
-A function names a reusable operation. Parameters receive inputs; `return` gives its result to the caller. `print` displays something but does not replace a return value:
+A function names a reusable operation. <mark class="study-highlight">Parameters receive inputs; `return` gives its result to the caller. `print` displays something but does not replace a return value</mark>:
 
 ```python
 def select_ids(rows: list[dict], *, minimum_score: float = 0.8) -> list[str]:
@@ -134,7 +134,7 @@ Running this file prints the message. Importing it defines `main` without runnin
 
 ![Serialization boundaries: Python values become JSON text and UTF-8 bytes; received data must be decoded, parsed, and validated.](assets/diagrams/py-json.svg)
 
-**Serialization** converts a Python value into a transferable representation. **Deserialization** converts that representation back. JSON is a text format, not a Python dictionary:
+**Serialization** converts a Python value into a transferable representation. **Deserialization** converts that representation back. <mark class="study-highlight">JSON is a text format, not a Python dictionary</mark>:
 
 ```python
 import json
@@ -159,7 +159,7 @@ Parsing succeeds only if the syntax is valid; it does not prove that the expecte
 
 ![Configuration decision: stop clearly for missing or invalid required settings; use only values that pass validation.](assets/diagrams/py-config.svg)
 
-Configuration changes by environment; application code should not contain a production endpoint or credentials as a convenient fallback. Environment variables arrive as **strings**, not integers or Booleans:
+Configuration changes by environment; application code should not contain a production endpoint or credentials as a convenient fallback. <mark class="study-highlight">Environment variables arrive as **strings**, not integers or Booleans</mark>:
 
 ```python
 import os
@@ -186,7 +186,7 @@ An endpoint is not a secret, but it can still be environment-specific. Passwords
 
 ![Failure classification: code, input, network, and HTTP failures need different handling and safe diagnostic evidence.](assets/diagrams/py-errors.svg)
 
-An exception interrupts normal control flow. A traceback shows the calls leading to the failure; read the final exception type/message, then the relevant frames in your own code. Do not replace every failure with `None`, `[]`, or `"success"`: that hides broken configuration and unavailable dependencies.
+An exception interrupts normal control flow. A traceback shows the calls leading to the failure; read the final exception type/message, then the relevant frames in your own code. <mark class="study-highlight">Do not replace every failure with `None`, `[]`, or `"success"`</mark>: that hides broken configuration and unavailable dependencies.
 
 ```python
 def parse_limit(raw: str) -> int:
@@ -220,7 +220,7 @@ Use Python's `logging` module for diagnostics; include operation name, status, d
 
 ![Resource lifetime: acquire a resource, use or reuse it within its intended scope, then release it even when an exception occurs.](assets/diagrams/py-lifetime.svg)
 
-Resources such as files, sockets, and connection pools need deliberate cleanup. A **context manager** implements enter/exit behavior:
+<mark class="study-highlight">Resources such as files, sockets, and connection pools need deliberate cleanup.</mark> A **context manager** implements enter/exit behavior:
 
 ```python
 from pathlib import Path
@@ -259,7 +259,7 @@ print(list(ids))
 print(list(ids))
 ```
 
-Expected output: `created`, `fetch starts`, `d1`, `['d2']`, then `[]`. A function containing `yield` is a **generator function**. Its body does not run when the generator is created; it runs as the caller requests values.
+Expected output: `created`, `fetch starts`, `d1`, `['d2']`, then `[]`. A function containing `yield` is a **generator function**. <mark class="study-highlight">Its body does not run when the generator is created; it runs as the caller requests values.</mark>
 
 This explains a common SDK surprise: `results = container.query_items(...)` can succeed, but a permission, query, throttling, or network error may occur **while iterating**, when the first or a later service page is fetched. Put the relevant error boundary around consumption, not just iterator creation. `list(results)` forces consumption and loads all returned items into memory; it is not free pagination.
 
@@ -271,7 +271,7 @@ P12 implements the full loop, validates every page, detects repeated tokens, and
 
 ![Schematic I/O timeline: three tasks run serially or overlap their waits with a semaphore limit of two; this is not measured latency or CPU parallelism.](assets/diagrams/py-async.svg)
 
-A synchronous call finishes or raises before that thread continues. An `async def` call creates a **coroutine**; the async code must be awaited or scheduled on an event loop to run. At an `await`, the task can yield while an asynchronous operation waits, allowing other tasks to run.
+A synchronous call finishes or raises before that thread continues. <mark class="study-highlight">An `async def` call creates a **coroutine**; the async code must be awaited or scheduled on an event loop to run.</mark> At an `await`, the task can yield while an asynchronous operation waits, allowing other tasks to run.
 
 ```python
 import asyncio
@@ -312,7 +312,7 @@ Do not mix sync and async package variants. For example, `azure.cosmos.CosmosCli
 
 ![HTTP comparison: requests have a method and URL; responses have a status; both can carry headers and an encoded body.](assets/diagrams/py-http.svg)
 
-An **API contract** specifies what a caller sends and what the service promises to return. For an HTTP API:
+<mark class="study-highlight">An **API contract** specifies what a caller sends and what the service promises to return.</mark> For an HTTP API:
 
 | Part | Example | Meaning |
 |---|---|---|
@@ -361,7 +361,7 @@ An **ETag** is an opaque representation/version validator. Sending the previousl
 
 ![Access gates: runtime identity, token audience, data-plane permission, and network reachability must be checked separately.](assets/diagrams/identity-gates.svg)
 
-**Authentication** establishes an identity. **Authorization** decides whether that identity can perform this operation on this resource. **Network reachability** and TLS are additional checks, not permissions.
+<mark class="study-highlight">**Authentication** establishes an identity. **Authorization** decides whether that identity can perform this operation on this resource.</mark> **Network reachability** and TLS are additional checks, not permissions.
 
 For a token-authenticated service, a caller obtains a token for the intended service/audience and sends it through the service's supported mechanism, commonly the `Authorization: Bearer ...` header over HTTPS. A token for one audience is not a universal Azure password. API keys use the service-defined header/mechanism; do not guess that every service uses the same header.
 
@@ -618,7 +618,7 @@ Expected client output:
 {'echo': 'study'}
 ```
 
-These are printed Python values, not the literal JSON wire representation. The server terminal also logs the requests. You should see two document-page GETs, including an encoded cursor, not just the first two documents.
+These are printed Python values, not the literal JSON wire representation. The server terminal also logs the requests. <mark class="study-highlight">You should see two document-page GETs, including an encoded cursor, not just the first two documents.</mark>
 
 Try a request without Python as a comparison:
 
@@ -647,7 +647,7 @@ In order, expect HTTP 404, HTTP 400, `JSONDecodeError` despite HTTP 200, and HTT
 
 ![Retry decision: retry only when the operation is safe to repeat and the failure is transient, with bounded attempts and delays.](assets/diagrams/py-retry.svg)
 
-A timeout means the caller stopped waiting or a particular I/O stage timed out. It **does not prove the server did nothing**. A write may commit before its response is lost. Connect, socket/read, per-attempt, and overall-operation time budgets are distinct. Our `urlopen(..., timeout=3.0)` supplies a socket timeout, not a strict three-second wall-clock deadline for an entire multi-page job.
+A timeout means the caller stopped waiting or a particular I/O stage timed out. <mark class="study-highlight">It **does not prove the server did nothing**. A write may commit before its response is lost.</mark> Connect, socket/read, per-attempt, and overall-operation time budgets are distinct. Our `urlopen(..., timeout=3.0)` supplies a socket timeout, not a strict three-second wall-clock deadline for an entire multi-page job.
 
 Use a finite number of attempts, a delay/backoff policy, and a retryable operation/status. **Exponential backoff** increases waits after repeated failures; **jitter** randomizes waits so many clients do not retry in lockstep. Honor a service's `Retry-After` guidance, expressed as seconds or an HTTP date. If the required wait exceeds your operation's budget, stop/defer rather than retrying earlier than instructed.
 
@@ -738,7 +738,7 @@ with closing(sqlite3.connect(":memory:")) as connection:
     print(rows)
 ```
 
-Expected output: `[('d1',)]`. The `?` is a **value placeholder**; `(tenant,)` is a one-element tuple. The driver binds the value instead of interpreting it as SQL syntax. The inner `with connection` commits on success or rolls back on an exception; `closing` closes the connection when the outer scope exits. The database disappears when this in-memory connection closes.
+Expected output: `[('d1',)]`. The `?` is a **value placeholder**; `(tenant,)` is a one-element tuple. <mark class="study-highlight">The driver binds the value instead of interpreting it as SQL syntax.</mark> The inner `with connection` commits on success or rolls back on an exception; `closing` closes the connection when the outer scope exits. The database disappears when this in-memory connection closes.
 
 Driver placeholder syntax differs: SQLite uses `?`, `psycopg` commonly uses `%s` with a separate argument tuple, and Cosmos SQL uses named parameters such as `@tenant`. Do not substitute Python's `%` operator or f-strings for the driver's binding API. Values and schema identifiers are different: binding a value does not let you safely substitute an arbitrary table name. Use fixed/allowlisted identifiers or the driver's identifier-composition facility when required.
 
@@ -748,7 +748,7 @@ A tenant filter is not authentication. In a real API, derive the authorized tena
 
 ![Diagnostic boundaries: local execution, network connection, service response, and application contract are different failure layers.](assets/diagrams/py-diagnosis.svg)
 
-Work in this order; preserve safe status/request-ID evidence rather than changing several settings at once:
+<mark class="study-highlight">Work in this order; preserve safe status/request-ID evidence rather than changing several settings at once</mark>:
 
 | Observation | Likely layer | Deliberate action |
 |---|---|---|
@@ -799,7 +799,7 @@ Try these without opening the solution. They are a teaching checkpoint, **not ad
 
 </details>
 
-**Completion evidence:** explain the code and expected outputs, write a small variation without copying, diagnose at least three intentional failures, and justify why your retry is safe. None of this requires an external article. F-PYTHON is optional for broader language study; F-IDENTITY is optional for deeper/current Azure credential-chain details. The rest of this guide applies these skills to the exam's services.
+**Completion evidence:** <mark class="study-highlight">explain the code and expected outputs, write a small variation without copying, diagnose at least three intentional failures, and justify why your retry is safe.</mark> None of this requires an external article. F-PYTHON is optional for broader language study; F-IDENTITY is optional for deeper/current Azure credential-chain details. The rest of this guide applies these skills to the exam's services.
 
 ### Relational and container basics
 
@@ -807,7 +807,7 @@ Try these without opening the solution. They are a teaching checkpoint, **not ad
 
 Read `SELECT`, `WHERE`, `JOIN`, `ORDER BY`, `LIMIT`, constraints, indexes, transactions, and query plans. An index accelerates some reads but costs storage, write work, and maintenance.
 
-An image is a packaged artifact; a container is a running instance. An image tag is a movable name; a digest identifies specific content. `EXPOSE` documents a port but does not publish it or make the process listen. The app must bind to a reachable interface, commonly `0.0.0.0`, rather than only loopback.
+<mark class="study-highlight">An image is a packaged artifact; a container is a running instance. An image tag is a movable name; a digest identifies specific content.</mark> `EXPOSE` documents a port but does not publish it or make the process listen. The app must bind to a reachable interface, commonly `0.0.0.0`, rather than only loopback.
 
 **Explain without notes:** why can a container run locally yet fail behind cloud ingress? Consider port, listening address, environment, filesystem, registry credentials, platform architecture, and startup behavior.
 
@@ -823,7 +823,7 @@ An image is a packaged artifact; a container is a running instance. An image tag
 
 ACR stores images and other OCI artifacts. A registry contains repositories, each with tagged manifests. Learn the difference between building, pushing, pulling, importing, retagging, and deleting an image.
 
-Prefer meaningful immutable release tags, such as a build identifier, and use digests where reproducibility is required. Reusing `latest` makes rollback and audit harder: it does not identify a fixed release. Do not assume changing a registry tag automatically updates all running consumers.
+Prefer meaningful immutable release tags, such as a build identifier, and use digests where reproducibility is required. Reusing `latest` makes rollback and audit harder: it does not identify a fixed release. <mark class="study-highlight">Do not assume changing a registry tag automatically updates all running consumers.</mark>
 
 An image should contain application code and dependencies, not environment-specific secrets. Reduce attack surface and size with an appropriate base image, a non-root runtime where feasible, and a `.dockerignore` that excludes credentials and unnecessary files. Multi-stage builds separate build tools from runtime contents.
 
@@ -858,7 +858,7 @@ See W1 for a **build -> run a test container -> push only after success** task, 
 
 ![App Service startup path: registry access, image pull, process startup, and HTTP routing each have their own failure conditions.](assets/diagrams/appservice-start.svg)
 
-Choose App Service for a web/API workload that fits its managed hosting model and does not require direct Kubernetes control. Understand the App Service plan as the compute/billing boundary.
+Choose App Service for a web/API workload that fits its managed hosting model and does not require direct Kubernetes control. <mark class="study-highlight">Understand the App Service plan as the compute/billing boundary.</mark>
 
 Deployment needs a reachable image, valid registry authentication, correct application port, and environment configuration. App settings become environment variables in the container. A Key Vault reference can keep a secret value out of a literal app setting, but the app identity still needs permission and network access to the vault.
 
@@ -874,7 +874,7 @@ If startup fails, inspect platform/container logs, image-pull errors, startup co
 
 ![Container Apps concept map: environment, revision, replica, and scale rule describe different parts of hosting and deployment.](assets/diagrams/aca-concepts.svg)
 
-Container Apps provides managed container execution and scaling without exposing a full cluster administration model. An environment groups apps with shared infrastructure/networking characteristics.
+<mark class="study-highlight">Container Apps provides managed container execution and scaling without exposing a full cluster administration model.</mark> An environment groups apps with shared infrastructure/networking characteristics.
 
 Separate environment networking from app ingress. An environment can have its own virtual network/access configuration; an app can use external/internal ingress or no ingress. A queue-only worker does not need a public HTTP endpoint. Correct RBAC cannot repair a private DNS name resolving incorrectly or a blocked outbound path to a dependency. Do not turn on public access before establishing which layer is failing.
 
@@ -902,7 +902,7 @@ W2 shows the actual `configuration`/`template` nesting, a Service Bus scaler's q
 
 ![AKS request path: client through optional ingress and a Service to the application pod.](assets/diagrams/aks-routing.svg)
 
-Choose AKS when the scenario requires Kubernetes APIs, custom controllers, or cluster-level control. That control comes with operational responsibilities beyond Container Apps.
+<mark class="study-highlight">Choose AKS when the scenario requires Kubernetes APIs, custom controllers, or cluster-level control.</mark> That control comes with operational responsibilities beyond Container Apps.
 
 Know these resources:
 
@@ -927,7 +927,7 @@ Image-pull permission belongs to the identity used for pulling images, which is 
 
 ![Connectivity ladder: trace DNS and routing, TCP and TLS, ingress and Service routing, then application and dependency access.](assets/diagrams/container-connectivity.svg)
 
-Follow the request path rather than randomly restarting components:
+<mark class="study-highlight">Follow the request path rather than randomly restarting components</mark>:
 
 **Client -> DNS -> network/TLS -> ingress -> service/routing -> ready endpoint -> container port -> process -> dependency.**
 
@@ -963,7 +963,7 @@ Do not start by widening firewalls or granting broad roles. First distinguish ne
 
 ![Synthetic 2D vector geometry: query is 1,0; A is 0.8,0.6; B is 0,1; C is -1,0. Their cosine distances are 0.2, 1, and 2, respectively.](assets/diagrams/vector-geometry.svg)
 
-An embedding is a numeric representation produced by a model. Semantically related inputs should occupy nearby positions in that model's vector space. A vector index accelerates finding neighbors; it does not create embeddings or generate an answer.
+An embedding is a numeric representation produced by a model. Semantically related inputs should occupy nearby positions in that model's vector space. <mark class="study-highlight">A vector index accelerates finding neighbors; it does not create embeddings or generate an answer.</mark>
 
 The ingestion pipeline is usually **parse -> chunk -> embed -> store text/vector/metadata**. The query pipeline is **authorize -> embed query -> retrieve filtered candidates -> assemble context -> optionally generate -> cite sources**.
 
@@ -990,7 +990,7 @@ For tenant isolation, derive the tenant/access filter from trusted authorization
 
 ![Cosmos DB hierarchy: account, database, container, item; a point read requires both item ID and partition key.](assets/diagrams/cosmos-model.svg)
 
-Understand account -> database -> container -> item. The partition-key choice affects distribution, request routing, and hot-partition risk. A point read identifies an item by both its ID and partition-key value; `id` alone is not a global lookup mechanism.
+Understand account -> database -> container -> item. The partition-key choice affects distribution, request routing, and hot-partition risk. <mark class="study-highlight">A point read identifies an item by both its ID and partition-key value</mark>; `id` alone is not a global lookup mechanism.
 
 Illustrative Python against an existing container partitioned by `/tenantId`:
 
@@ -1053,7 +1053,7 @@ SDK queries are lazy and paged. Constructing an iterator is not the same as exec
 
 ![Vector-policy comparison: the vector contract defines representation and similarity; the index policy defines the search structure.](assets/diagrams/vector-policy-index.svg)
 
-The vector embedding policy states vector path, type, dimension count, and distance function. The vector index policy states how that path is indexed. They must agree with the stored vectors.
+<mark class="study-highlight">The vector embedding policy states vector path, type, dimension count, and distance function. The vector index policy states how that path is indexed.</mark> They must agree with the stored vectors.
 
 For a tiny three-dimensional mechanics exercise:
 
@@ -1175,7 +1175,7 @@ Use parameter binding for tenant/vector values in application code. The literal 
 | `<=>` | Cosine distance | `vector_cosine_ops` |
 | `<#>` | Negative inner product | `vector_ip_ops` |
 
-An index with the wrong operator class does not automatically accelerate another distance metric. Keep the nearest-neighbor distance expression directly in ascending `ORDER BY` with `LIMIT` when expecting an index-compatible query.
+<mark class="study-highlight">An index with the wrong operator class does not automatically accelerate another distance metric.</mark> Keep the nearest-neighbor distance expression directly in ascending `ORDER BY` with `LIMIT` when expecting an index-compatible query.
 
 #### Index tradeoffs and filtered retrieval
 
@@ -1238,7 +1238,7 @@ W14 supplies the next step: inspect the Azure server/SKUs, correlate plans with 
 
 ![Redis TTL comparison: minus two means missing, minus one means no expiry, and nonnegative values are remaining seconds.](assets/diagrams/redis-ttl.svg)
 
-Learn `GET`, `SET`, `DEL`, `EXPIRE`, `TTL`, hashes, and the difference between a missing key and an empty value. A cache miss is not a service error.
+Learn `GET`, `SET`, `DEL`, `EXPIRE`, `TTL`, hashes, and the difference between a missing key and an empty value. <mark class="study-highlight">A cache miss is not a service error.</mark>
 
 `TTL` returns remaining seconds, **-1** for an existing key without expiry, and **-2** for a missing key. Overwriting a value with ordinary `SET` normally removes the old expiry unless a relevant option preserves/replaces it. A `SET ... EX ...` keeps value and expiry assignment atomic.
 
@@ -1282,7 +1282,7 @@ Use the port/endpoint supplied by the actual resource. Entra authentication also
 
 ![Redis vector contract: define the schema, encode the required binary vector, apply authorized metadata filters, and interpret the returned distance.](assets/diagrams/redis-vectors.svg)
 
-RediSearch indexes vector fields and metadata over hashes/JSON. You need a vector schema specifying algorithm, numeric type, dimensions, and distance metric. Merely storing an array does not create a vector index.
+RediSearch indexes vector fields and metadata over hashes/JSON. You need a vector schema specifying algorithm, numeric type, dimensions, and distance metric. <mark class="study-highlight">Merely storing an array does not create a vector index.</mark>
 
 **FLAT** is exact; **HNSW** is approximate. Query top-k nearest vectors with metadata filters. Ensure stored/query float buffers match the declared type and dimensions. For a `FLOAT32` vector of dimension d, the raw payload contains 4d bytes.
 
@@ -1302,7 +1302,7 @@ Memory sizing must include vector payload, metadata, index structure, and headro
 | Relational data, transactions/joins, SQL, vectors | PostgreSQL with supported vector extension | Query plan, memory/I/O, pools, extension version |
 | Very low-latency cache/session/semantic lookup | Azure Managed Redis | Memory, expiry, durability needs, RediSearch prerequisites |
 
-No service wins every workload. The exam-relevant skill is connecting a requirement to a capability and recognizing its operational costs.
+<mark class="study-highlight">No service wins every workload.</mark> The exam-relevant skill is connecting a requirement to a capability and recognizing its operational costs.
 
 ## 3. Connect to and consume Azure services
 
@@ -1314,7 +1314,7 @@ No service wins every workload. The exam-relevant skill is connecting a requirem
 
 ![Service Bus settlement choices: complete, abandon, defer, and dead-letter have different effects under a temporary PeekLock.](assets/diagrams/servicebus-settlement.svg)
 
-Use a **queue** for competing consumers processing work. Use a **topic with subscriptions** when independent consumer groups each need their own copy. Workers on the same subscription compete for its messages; they do not each receive a separate broadcast copy.
+<mark class="study-highlight">Use a **queue** for competing consumers processing work. Use a **topic with subscriptions** when independent consumer groups each need their own copy.</mark> Workers on the same subscription compete for its messages; they do not each receive a separate broadcast copy.
 
 Important fields include message ID, correlation ID, content type, application properties, session ID when used, and time-to-live.
 
@@ -1351,7 +1351,7 @@ Deferred messages are retrieved explicitly using their sequence numbers. A DLQ i
 
 ![Event Grid delivery lifecycle: publish an envelope, filter a subscription, invoke an idempotent handler, and apply bounded retry or dead-letter policy.](assets/diagrams/eventgrid-delivery.svg)
 
-Event Grid routes notifications that something happened, such as a new document becoming available. An event producer publishes to a topic; subscriptions select events and route them to handlers.
+Event Grid routes notifications that something happened, such as a new document becoming available. <mark class="study-highlight">An event producer publishes to a topic; subscriptions select events and route them to handlers.</mark>
 
 Use event-type filters for kinds of events, subject prefix/suffix filters for resource paths, and advanced filters for supported data/metadata fields. Apply filters at the subscription rather than forcing every handler to receive everything.
 
@@ -1373,7 +1373,7 @@ W8 gives a concrete custom-event publisher and filter configuration. Distinguish
 
 ![Function send ownership: output bindings may send after a handler returns, while an explicit awaited SDK send exposes its outcome inside the handler.](assets/diagrams/functions-ownership.svg)
 
-A function has exactly **one trigger**. It can have zero or more input/output bindings. A trigger initiates execution; an output binding writes data as part of the function's binding behavior.
+<mark class="study-highlight">A function has exactly **one trigger**. It can have zero or more input/output bindings.</mark> A trigger initiates execution; an output binding writes data as part of the function's binding behavior.
 
 For Python, understand the recommended v2 decorator model and distinguish it from older `function.json` examples. A typical project has `function_app.py`, `host.json`, `requirements.txt`, and local configuration in `local.settings.json`. Local settings are not automatically your cloud app settings and must not be committed with secrets.
 
@@ -1420,7 +1420,7 @@ Retries depend on trigger and extension behavior; an HTTP error, Service Bus red
 
 ![Independent access gates: identify the principal, target the correct audience, authorize the data action, and verify reachability.](assets/diagrams/identity-gates.svg)
 
-Prefer secretless connections with managed identities where supported. `DefaultAzureCredential` is a credential chain, not a promise that the same principal is selected everywhere. A local Azure CLI identity differs from a deployed managed identity.
+Prefer secretless connections with managed identities where supported. <mark class="study-highlight">`DefaultAzureCredential` is a credential chain, not a promise that the same principal is selected everywhere.</mark> A local Azure CLI identity differs from a deployed managed identity.
 
 For a user-assigned managed identity, configure the intended identity explicitly using the supported client-ID settings. Avoid accidentally testing with a more privileged developer principal.
 
@@ -1441,7 +1441,7 @@ Examples to recognize: **Key Vault Secrets User** reads secret contents in the v
 
 ![Credential-rotation timeline: prepare the backing credential, publish a vault version, refresh and verify consumers, then safely retire the old credential.](assets/diagrams/keyvault-rotation.svg)
 
-Use Key Vault for secrets, not as a substitute for every configuration setting. A secret can have multiple versions. A version-pinned reference intentionally stays on that version; a versionless retrieval can obtain the current version, subject to client/platform caching.
+Use Key Vault for secrets, not as a substitute for every configuration setting. A secret can have multiple versions. <mark class="study-highlight">A version-pinned reference intentionally stays on that version; a versionless retrieval can obtain the current version, subject to client/platform caching.</mark>
 
 ```python
 import os
@@ -1503,7 +1503,7 @@ with load(
 
 The example assumes `retrieval:k` and `sentinel` already exist and the identity has App Configuration Data Reader access. In a long-running application, perform supported refresh checks at request/work boundaries rather than constructing the provider for each request.
 
-A sentinel key is changed **after** related configuration updates. Watching it can trigger a coherent refresh of the loaded collection. A refresh interval controls how often a check can reach the service; it is not a guarantee of an autonomous background poll.
+<mark class="study-highlight">A sentinel key is changed **after** related configuration updates.</mark> Watching it can trigger a coherent refresh of the loaded collection. A refresh interval controls how often a check can reach the service; it is not a guarantee of an autonomous background poll.
 
 **References:** S-CONFIG, S-REFRESH.
 
@@ -1535,7 +1535,7 @@ with tracer.start_as_current_span("retrieve-chunks") as span:
 
 Initialize once early in the process. Review framework/library instrumentation support; installing a package does not prove that all downstream calls are captured. Use bounded, non-sensitive attributes. Never put secrets, raw prompts, or customer document content into telemetry by default.
 
-For asynchronous workers, propagate/extract context in message properties using the supported framework/SDK path, then create the consumer span in that context. A business correlation ID is useful, but by itself does not establish OpenTelemetry parentage.
+For asynchronous workers, propagate/extract context in message properties using the supported framework/SDK path, then create the consumer span in that context. <mark class="study-highlight">A business correlation ID is useful, but by itself does not establish OpenTelemetry parentage.</mark>
 
 Sampling and ingestion delay affect what is visible. Duplicate instrumentation/export pipelines can duplicate telemetry. Missing spans can mean broken propagation, sampling, unsupported instrumentation, exporter configuration, or network/auth problems.
 
@@ -1603,7 +1603,7 @@ AppRequests
           RequestDurationMs, DependencyDurationMs
 ```
 
-A join can return several dependency rows per request. Do not count those rows as unique requests without aggregation/deduplication. Use narrower time/resource filters when needed.
+A join can return several dependency rows per request. <mark class="study-highlight">Do not count those rows as unique requests without aggregation/deduplication.</mark> Use narrower time/resource filters when needed.
 
 Log-based metric analysis requires the relevant metrics/telemetry to have been exported or collected into queryable tables. Not every Azure platform metric appears automatically in `AppRequests`.
 
@@ -1615,7 +1615,7 @@ Use **AppMetrics** for collected application metric aggregates, with fields such
 
 ![Evidence-led diagnosis loop: observe, test a hypothesis, make one controlled change, and verify the original symptom.](assets/diagrams/diagnosis-loop.svg)
 
-State the symptom and scope. Check recent changes. Trace one affected operation. Compare platform health, application logs, dependency telemetry, and service metrics. Form a specific hypothesis, make the smallest justified correction, and verify both recovery and the absence of a new failure.
+State the symptom and scope. Check recent changes. Trace one affected operation. Compare platform health, application logs, dependency telemetry, and service metrics. <mark class="study-highlight">Form a specific hypothesis, make the smallest justified correction, and verify both recovery and the absence of a new failure.</mark>
 
 | Symptom | Distinguish before fixing |
 |---|---|

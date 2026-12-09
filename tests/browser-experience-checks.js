@@ -12,10 +12,15 @@ window.runAI200ExperienceChecks = async function () {
     return [key, localStorage.getItem(key)];
   });
   const readingKey = "ai200.reading.v1";
+  const learningKey = "ai200.learning.v1";
+  const themeKey = "ai200.theme.v1";
   originals.push([readingKey, localStorage.getItem(readingKey)]);
+  originals.push([learningKey, localStorage.getItem(learningKey)]);
+  originals.push([themeKey, localStorage.getItem(themeKey)]);
   const diagrams = new Set();
   const expectedDiagrams = new Set();
   const reports = [];
+  const paletteContrasts = [];
   let firstAttempt;
 
   async function load(file) {
@@ -28,7 +33,7 @@ window.runAI200ExperienceChecks = async function () {
     return html;
   }
 
-  async function mount(html, { width = 1100, height = 850, seed = null, seeds = [], storage = "ok", clipboard = "ok", noScripts = false, hash = "" } = {}) {
+  async function mount(html, { width = 1100, height = 850, seed = null, seeds = [], storage = "ok", clipboard = "ok", noScripts = false, hash = "", systemDark = null } = {}) {
     const frame = document.createElement("iframe");
     frame.dataset.experienceTest = "true";
     frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;height:${height}px;border:0;`;
@@ -40,6 +45,13 @@ window.runAI200ExperienceChecks = async function () {
       window.__storageMode = ${JSON.stringify(storage)};
       window.__clipboardMode = ${JSON.stringify(clipboard)};
       window.__copied = [];
+      ${systemDark === null ? "" : `
+      const nativeMatchMedia = window.matchMedia.bind(window);
+      const themeMedia = new EventTarget();
+      themeMedia.matches = ${JSON.stringify(systemDark)};
+      window.matchMedia = query => query === "(prefers-color-scheme: dark)" ? themeMedia : nativeMatchMedia(query);
+      window.__setSystemDark = dark => { themeMedia.matches = dark; themeMedia.dispatchEvent(new Event("change")); };
+      `}
       Object.defineProperty(window, "localStorage", { value: {
         getItem(key) { if (window.__storageMode === "read-denied") throw new DOMException("Test denied", "SecurityError"); return window.__store.get(key) ?? null; },
         setItem(key, value) { if (window.__storageMode === "write-denied") throw new DOMException("Test quota", "QuotaExceededError"); window.__store.set(key, value); }
@@ -62,6 +74,126 @@ window.runAI200ExperienceChecks = async function () {
     await ready;
     return frame;
   }
+
+  async function checkTheme() {
+    const home = await load("index.html");
+    const probedHome = home.replace(/(<script\b[^>]*src="assets\/theme\.js[^"]*"[^>]*><\/script>)/,
+      '$1<script>window.__themeBeforeStyles = document.documentElement.dataset.theme ?? null;</script>');
+    assert(probedHome !== home, "Theme restoration script is missing");
+    const retained = [
+      [readingKey, JSON.stringify({ schema: 1, bookmarks: [], positions: {}, lastPage: null })],
+      [learningKey, JSON.stringify({ schema: 1, completed: [], lastLesson: null, highlights: true })],
+      ["ai200.practice.v1:untouched", "existing attempt"],
+    ];
+    function setSystem(frame, dark) {
+      for (const sheet of frame.contentDocument.styleSheets) {
+        for (const rule of sheet.cssRules) {
+          if (rule.media?.mediaText.includes("prefers-color-scheme: dark") || rule === frame.__darkRule) {
+            frame.__darkRule = rule;
+            rule.media.mediaText = dark ? "all" : "not all";
+          }
+        }
+      }
+      frame.contentWindow.__setSystemDark(dark);
+    }
+    function palette(frame) {
+      const style = frame.contentWindow.getComputedStyle(frame.contentDocument.documentElement);
+      return JSON.stringify(Array.from(style).filter((name) => name.startsWith("--") && name !== "--site-header-height")
+        .sort().map((name) => [name, style.getPropertyValue(name).trim()]));
+    }
+    const automatic = await mount(probedHome, { width: 390, systemDark: false, seeds: retained });
+    const palettes = {};
+    let saved;
+    try {
+      const win = automatic.contentWindow;
+      const doc = automatic.contentDocument;
+      const button = doc.querySelector(".theme-toggle");
+      for (const dark of [false, true]) {
+        setSystem(automatic, dark);
+        const theme = dark ? "dark" : "light";
+        assert(button.dataset.mode === theme && !doc.documentElement.hasAttribute("data-theme")
+          && !win.__store.has(themeKey), "Default theme does not follow system changes without saving an override");
+        palettes[theme] = palette(automatic);
+      }
+      button.focus();
+      button.click();
+      assert(doc.documentElement.dataset.theme === "light" && win.__store.get(themeKey) === "light"
+        && doc.activeElement === button && button.getAttribute("aria-label") === "Switch to dark mode",
+      "Light mode was not applied, saved, or keyboard accessible");
+      saved = [...win.__store];
+      setSystem(automatic, false);
+      setSystem(automatic, true);
+      assert(palette(automatic) === palettes.light, "System preference overrode the selected light mode");
+      assert(retained.every(([key, value]) => win.__store.get(key) === value), "Theme switching changed existing saved study data");
+      win.__store.set(themeKey, "dark");
+      win.dispatchEvent(new win.StorageEvent("storage", { key: themeKey, newValue: "dark" }));
+      assert(doc.documentElement.dataset.theme === "dark" && button.dataset.mode === "dark",
+        "Theme choice did not synchronize from another tab");
+      win.__store.set(themeKey, "light");
+      win.dispatchEvent(new win.PageTransitionEvent("pageshow", { persisted: true }));
+      assert(doc.documentElement.dataset.theme === "light" && button.dataset.mode === "light",
+        "Returning to a cached page did not refresh the saved theme");
+      setSystem(automatic, false);
+      win.__store.delete(themeKey);
+      win.dispatchEvent(new win.StorageEvent("storage", { key: null }));
+      assert(!doc.documentElement.hasAttribute("data-theme") && button.dataset.mode === "light"
+        && palette(automatic) === palettes.light, "Clearing the saved preference did not restore the system theme");
+    } finally { automatic.remove(); }
+    for (const theme of ["light", "dark"]) {
+      const frame = await mount(probedHome, { width: 390, systemDark: theme !== "dark", seeds: [[themeKey, theme]] });
+      try {
+        setSystem(frame, theme !== "dark");
+        const doc = frame.contentDocument;
+        const win = frame.contentWindow;
+        assert(win.__themeBeforeStyles === theme && palette(frame) === palettes[theme]
+          && win.getComputedStyle(doc.documentElement).colorScheme === theme,
+        `Saved ${theme} mode was not restored before styles or does not override the opposite system preference`);
+        if (theme === "dark") {
+          const print = Array.from(doc.styleSheets).flatMap((sheet) => Array.from(sheet.cssRules))
+            .find((rule) => rule.media?.mediaText === "print");
+          print.media.mediaText = "all";
+          assert(win.getComputedStyle(doc.documentElement).colorScheme === "light"
+            && win.getComputedStyle(doc.body).color === "rgb(0, 0, 0)", "Explicit dark mode overrides print colors");
+          print.media.mediaText = "print";
+        }
+        doc.querySelector(".theme-toggle").click();
+        assert(win.__store.get(themeKey) === (theme === "light" ? "dark" : "light"),
+          "Theme switch cannot save the opposite mode");
+      } finally { frame.remove(); }
+    }
+    for (const html of [probedHome, await load("01-topic-based-plan.html")]) {
+      const frame = await mount(html, { width: 390, seeds: saved });
+      try {
+        assert(frame.contentDocument.documentElement.dataset.theme === "light" && palette(frame) === palettes.light,
+          "Saved theme was lost after reload or page navigation");
+      } finally { frame.remove(); }
+    }
+    for (const storage of ["read-denied", "write-denied", "invalid"]) {
+      const frame = await mount(home, { width: 390, systemDark: true, storage,
+        seeds: storage === "invalid" ? [[themeKey, "sepia"]] : [] });
+      try {
+        const doc = frame.contentDocument;
+        const win = frame.contentWindow;
+        const button = doc.querySelector(".theme-toggle");
+        const issue = doc.getElementById("theme-storage-issue");
+        if (storage === "write-denied") {
+          button.click();
+          assert(doc.documentElement.dataset.theme === "light" && !win.__store.has(themeKey)
+            && issue.textContent.includes("this page only"), "Unsaved theme was not usable or was presented as saved");
+        }
+        assert(!button.hidden && !issue.hidden && win.__errors.length === 0, "Theme storage failure was hidden or broke the controls");
+        if (storage !== "read-denied") {
+          win.__storageMode = "ok";
+          button.click();
+          assert(issue.hidden && ["light", "dark"].includes(win.__store.get(themeKey)), "Theme storage cannot recover on the next choice");
+        }
+      } finally { frame.remove(); }
+    }
+    const noScript = await mount(home, { noScripts: true });
+    try { assert(noScript.contentDocument.querySelector(".theme-toggle").hidden, "Nonfunctional theme control appears without JavaScript"); }
+    finally { noScript.remove(); }
+  }
+  await checkTheme();
 
   async function checkImages(root) {
     for (const image of root.querySelectorAll(".study-diagram img")) {
@@ -232,7 +364,9 @@ window.runAI200ExperienceChecks = async function () {
     } finally { noJS.remove(); }
   }
 
-  const guide = await load("02-study-guide.html");
+  const guide = await load("02-study-guide-full.html");
+  const hub = await load("02-study-guide.html");
+  const learningConfig = JSON.parse(new DOMParser().parseFromString(hub, "text/html").querySelector("#guide-learning-data").textContent);
   for (const clipboard of ["missing", "denied"]) {
     const frame = await mount(guide, { clipboard });
     try {
@@ -266,14 +400,15 @@ window.runAI200ExperienceChecks = async function () {
   const invalidBank = await mount(firstPaper.replace('data-exam-count="40"', 'data-exam-count="41"'));
   try {
     const doc = invalidBank.contentDocument;
-    assert(doc.querySelector('[role="alert"]').textContent.includes("could not start")
+    assert(doc.querySelector('.exam-warning[role="alert"]').textContent.includes("could not start")
       && !doc.querySelector(".study-article h3") && !doc.querySelector(".study-article table"), "Broken bank exposes keys or fails silently");
   } finally { invalidBank.remove(); }
-  const viewports = [320, 390, 768, 900, 1024, 1280, 1440];
+  const viewports = [320, 375, 390, 768, 900, 1024, 1280, 1440];
   const responsiveFiles = [
     "index.html", "01-topic-based-plan.html", "02-study-guide.html", "03-lab-workbook.html",
     "06-revision-and-readiness.html", "07-reference-library.html", "08-worked-implementation-examples.html",
-    "10-review-findings.html", "12-exam-center.html", ...files,
+    "10-review-findings.html", "12-exam-center.html", "02-study-guide-full.html", ...files,
+    ...learningConfig.lessons.map((lesson) => lesson.path),
   ];
   for (const width of viewports) {
     for (const file of responsiveFiles) {
@@ -323,6 +458,20 @@ window.runAI200ExperienceChecks = async function () {
           assert(contents.bottom <= figure.getBoundingClientRect().top, "Mobile contents covers the visual explanation");
         }
         assert(doc.querySelector(".header-exams").getBoundingClientRect().right <= width, "Exam entry point is not visible");
+        const themeButton = doc.querySelector(".theme-toggle");
+        const themeBounds = themeButton.getBoundingClientRect();
+        assert(themeButton.checkVisibility() && themeBounds.width >= 44 && themeBounds.height >= 44
+          && themeBounds.left >= 0 && themeBounds.right <= width, "Theme switch is hidden, too small, or outside the viewport");
+        if (width === 320) {
+          const badge = doc.querySelector(".saved-count");
+          const original = { hidden: badge.hidden, text: badge.textContent };
+          badge.hidden = false;
+          badge.textContent = "999";
+          assert(doc.querySelector(".site-header").offsetHeight <= 70,
+            "Theme switch or saved count forces a second header row on small phones");
+          badge.hidden = original.hidden;
+          badge.textContent = original.text;
+        }
         if (width >= 1280) {
           const nav = doc.querySelector(".site-nav");
           assert(nav.scrollWidth <= nav.clientWidth, "Desktop top navigation requires sideways scrolling");
@@ -340,6 +489,25 @@ window.runAI200ExperienceChecks = async function () {
         assert(doc.querySelector(".study-library-toggle").getBoundingClientRect().height >= 44, "Saved touch target is too small");
         if (file === "12-exam-center.html") assert(doc.querySelectorAll(".exam-card").length === 4, "Exam Center omits a set");
         if (file === "02-study-guide.html") {
+          assert(root.querySelectorAll(".lesson-card").length === 36 && root.querySelectorAll("[data-learning-group]").length === 5,
+            "Guide dashboard omits a lesson or chapter");
+          if (width === 390) {
+            assert(root.querySelector(".lesson-card").getBoundingClientRect().top + frame.contentWindow.scrollY <= 780,
+              "Guide dashboard introduction pushes the lesson list beyond a full phone screen");
+          }
+        }
+        if (file.startsWith("guide-") && width < 700) {
+          doc.documentElement.style.fontSize = "32px";
+          try { checkViewport("200% lesson text size"); }
+          finally { doc.documentElement.style.removeProperty("font-size"); }
+        }
+        if (file === learningConfig.lessons[0].path && width === 390) {
+          assert(root.getBoundingClientRect().width >= 340, "Nested mobile gutters consume too much lesson width");
+          assert(root.querySelector(".lesson-status").getBoundingClientRect().height <= 120, "Mobile progress controls waste vertical space");
+          assert(root.querySelector(".study-diagram").getBoundingClientRect().top + frame.contentWindow.scrollY <= 500,
+            "Lesson chrome pushes the first explanation too far down the phone screen");
+        }
+        if (file === "02-study-guide-full.html") {
           const lessons = [...root.querySelectorAll("h4")].filter((heading) => /^p\d+-/.test(heading.id));
           assert(lessons.length === 16, "Foundation lessons are missing");
           assert(lessons.every((heading) => doc.querySelector(`.page-contents a[href="#${heading.id}"]`)), "Foundation lessons missing from contents sidebar");
@@ -375,7 +543,7 @@ window.runAI200ExperienceChecks = async function () {
   }
   async function checkReadingLibrary() {
     const pointHeading = "p12-complete-local-api-and-client";
-    const guideName = "02-study-guide.html";
+    const guideName = "02-study-guide-full.html";
     let readingSnapshot;
     const readingFrame = await mount(guide, { width: 390 });
     try {
@@ -446,6 +614,7 @@ window.runAI200ExperienceChecks = async function () {
       const offset = doc.querySelector(".site-header").offsetHeight + doc.querySelector(".reading-tools").offsetHeight + 24;
       assert(Math.abs(win.scrollY - (top + .42 * (bottom - top) - offset)) < 4, "Reload did not restore the fractional reading position");
       assert(doc.activeElement === heading, "Resumed reading did not focus the restored section");
+      assert(doc.querySelector(".study-notice").hidden, "Automatic reading resume displayed an intrusive banner");
       assert(doc.querySelector('h4[id^="p4-"] .section-bookmark').getAttribute("aria-pressed") === "true",
         "Reload did not restore a saved bookmark");
     } finally { resumedReading.remove(); }
@@ -513,6 +682,242 @@ window.runAI200ExperienceChecks = async function () {
     } finally { malformedLink.remove(); }
   }
   await checkReadingLibrary();
+  async function checkLearning() {
+    const [first, second] = learningConfig.lessons;
+    const firstHTML = await load(first.path);
+    let snapshot;
+    const frame = await mount(firstHTML, { width: 390 });
+    try {
+      await tick(); await tick();
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const complete = doc.querySelector("[data-complete-lesson]");
+      const highlight = doc.querySelector("[data-highlight-toggle]");
+      const code = doc.querySelector("pre code").textContent;
+      const mark = doc.querySelector("mark.study-highlight");
+      assert(mark && win.getComputedStyle(mark).backgroundColor !== "rgba(0, 0, 0, 0)", "Curated key point is not highlighted");
+      const luminance = (color) => {
+        const values = color.startsWith("#")
+          ? [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16) / 255)
+          : color.match(/[\d.]+/g).slice(0, 3).map((value) => Number(value) / (color.startsWith("color(srgb") ? 1 : 255));
+        assert(values.length === 3 && values.every((value) => Number.isFinite(value) && value >= 0 && value <= 1),
+          `Unsupported color in contrast check: ${color}`);
+        const channels = values.map((value) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+        return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
+      };
+      for (const sheet of doc.styleSheets) {
+        for (const rule of sheet.cssRules) {
+          if (!rule.media?.mediaText.includes("prefers-color-scheme: dark")) continue;
+          const original = rule.media.mediaText;
+          for (const mode of ["not all", "all"]) {
+            rule.media.mediaText = mode;
+            // Finish theme transitions before measuring the rendered colors.
+            win.getComputedStyle(complete).backgroundColor;
+            await new Promise((resolve) => setTimeout(resolve, 160));
+            const checks = [];
+            const contrast = (foreground, background, label, minimum = 4.5) => {
+              const pair = [luminance(foreground), luminance(background)].sort((a, b) => a - b);
+              const ratio = (pair[1] + .05) / (pair[0] + .05);
+              assert(ratio >= minimum, `${mode === "all" ? "Dark" : "Light"} ${label} contrast is ${ratio.toFixed(2)}:1, below ${minimum}:1`);
+              checks.push({ label, ratio, minimum });
+            };
+            const style = (element) => win.getComputedStyle(element);
+            for (const [element, background, label] of [
+              [doc.body, style(doc.body).backgroundColor, "reading text"],
+              [doc.querySelector(".lesson-chapter"), style(doc.querySelector("main")).backgroundColor, "secondary text"],
+              [mark, style(mark).backgroundColor, "highlighter"],
+              [complete, style(complete).backgroundColor, "primary button"],
+              [doc.querySelector(".header-exams"), style(doc.querySelector(".header-exams")).backgroundColor, "header action"],
+              [highlight, style(highlight).backgroundColor, "secondary button"],
+              [doc.querySelector('.site-nav [aria-current="page"]'), style(doc.querySelector('.site-nav [aria-current="page"]')).backgroundColor, "selected navigation"],
+            ]) {
+              contrast(style(element).color, background, label);
+            }
+            const tokens = style(doc.documentElement);
+            const token = (name) => tokens.getPropertyValue(`--${name}`).trim();
+            for (const [foreground, background] of [
+              ["muted", "soft"], ["accent", "surface"], ["accent", "accent-soft"],
+              ["emphasis", "emphasis-soft"], ["success", "soft"], ["warning", "soft"],
+              ["danger", "danger-soft"], ["text", "danger-soft"],
+              ["syntax-keyword", "code"], ["syntax-string", "code"], ["syntax-comment", "code"],
+              ["syntax-number", "code"], ["syntax-function", "code"], ["syntax-type", "code"], ["syntax-variable", "code"],
+            ]) {
+              contrast(token(foreground), token(background), `${foreground}/${background}`);
+            }
+            contrast(token("primary-bg"), token("border"), "progress fill/track", 3);
+            const textChecks = checks.filter((entry) => entry.minimum === 4.5);
+            paletteContrasts.push({
+              theme: mode === "all" ? "dark" : "light", checkedPairs: checks.length,
+              minimumTextRatio: Number(Math.min(...textChecks.map((entry) => entry.ratio)).toFixed(2)),
+              progressRatio: Number(checks.at(-1).ratio.toFixed(2)),
+            });
+          }
+          rule.media.mediaText = original;
+        }
+        for (const rule of sheet.cssRules) {
+          if (!rule.media?.mediaText.includes("prefers-reduced-motion")) continue;
+          const original = rule.media.mediaText;
+          rule.media.mediaText = "all";
+          assert(win.getComputedStyle(doc.documentElement).scrollBehavior === "auto"
+            && win.getComputedStyle(highlight).transitionDuration.split(",").every((duration) => parseFloat(duration) === 0),
+          "Reduced-motion mode retains decorative transitions or smooth scrolling");
+          rule.media.mediaText = original;
+        }
+      }
+      assert(paletteContrasts.length === 2, "Both light and dark palettes must be checked");
+      const mediaRules = Array.from(doc.styleSheets).flatMap((sheet) => Array.from(sheet.cssRules)).filter((rule) => rule.media);
+      const darkRule = mediaRules.find((rule) => rule.media.mediaText.includes("prefers-color-scheme: dark"));
+      const printRule = mediaRules.find((rule) => rule.media.mediaText === "print");
+      assert(darkRule && printRule, "Dark and print styles are required");
+      const originalDark = darkRule.media.mediaText;
+      const originalPrint = printRule.media.mediaText;
+      try {
+        darkRule.media.mediaText = "all";
+        printRule.media.mediaText = "all";
+        const printedMark = win.getComputedStyle(mark);
+        assert(luminance(printedMark.backgroundColor) > .75 && luminance(printedMark.color) < .1
+          && luminance(win.getComputedStyle(doc.body).backgroundColor) > .95,
+        "Printing with a dark theme must retain light paper and readable highlighter text");
+      } finally {
+        darkRule.media.mediaText = originalDark;
+        printRule.media.mediaText = originalPrint;
+      }
+      assert(doc.querySelector(".page-nav .previous").getAttribute("href") === "02-study-guide.html"
+        && doc.querySelector(".page-nav .next").getAttribute("href") === second.path, "Lesson navigation skips its neighbor");
+      win.scrollTo({ top: doc.body.scrollHeight, behavior: "instant" });
+      win.dispatchEvent(new win.Event("pagehide"));
+      assert(JSON.parse(win.__store.get(learningKey)).completed.length === 0, "Reading automatically completed a lesson");
+      highlight.click();
+      assert(doc.documentElement.classList.contains("highlights-off")
+        && win.getComputedStyle(mark).backgroundColor === "rgba(0, 0, 0, 0)"
+        && doc.querySelector("pre code").textContent === code, "Highlight toggle changed code or left the highlighter active");
+      complete.click();
+      assert(JSON.parse(win.__store.get(learningKey)).completed.includes(first.id)
+        && complete.getAttribute("aria-pressed") === "true"
+        && doc.querySelector("[data-learning-status]").textContent.includes("1/36 overall"), "Completion was not saved and announced");
+      snapshot = win.__store.get(learningKey);
+      const newer = { ...JSON.parse(snapshot), completed: [second.id] };
+      win.__store.set(learningKey, JSON.stringify(newer));
+      complete.click();
+      assert(JSON.parse(win.__store.get(learningKey)).completed.length === 2, "Completion overwrote a newer tab's progress");
+      win.__store.set(learningKey, JSON.stringify(newer));
+      win.dispatchEvent(new win.StorageEvent("storage", { key: learningKey }));
+      assert(complete.getAttribute("aria-pressed") === "false", "Another tab's completion update was ignored");
+      assert(win.__errors.length === 0, win.__errors.join("; "));
+    } finally { frame.remove(); }
+    const reloaded = await mount(firstHTML, { seed: [learningKey, snapshot] });
+    try {
+      const doc = reloaded.contentDocument;
+      assert(doc.documentElement.classList.contains("highlights-off")
+        && doc.querySelector("[data-complete-lesson]").getAttribute("aria-pressed") === "true",
+      "Reload lost completion or the highlighting preference");
+      doc.querySelector("[data-complete-lesson]").click();
+      assert(JSON.parse(reloaded.contentWindow.__store.get(learningKey)).completed.length === 0, "Completion cannot be reversed");
+    } finally { reloaded.remove(); }
+    const dashboard = await mount(hub, { seed: [learningKey, snapshot], width: 320 });
+    try {
+      const doc = dashboard.contentDocument;
+      assert(doc.querySelector("[data-overall-progress]").textContent.includes("1 of 36")
+        && doc.querySelector('[data-learning-group="foundation"] [data-group-progress]').textContent.includes("1 of 17")
+        && doc.querySelector("[data-continue-learning]").getAttribute("href") === second.path,
+      "Dashboard totals or continue-learning destination disagree");
+      assert(doc.querySelector(`[data-lesson-badge="${first.id}"]`).textContent === "Marked complete", "Lesson card omitted completion");
+    } finally { dashboard.remove(); }
+    const allComplete = { ...JSON.parse(snapshot), completed: learningConfig.lessons.map((lesson) => lesson.id) };
+    const completedDashboard = await mount(hub, { seed: [learningKey, JSON.stringify(allComplete)] });
+    try {
+      assert(completedDashboard.contentDocument.querySelector("[data-overall-progress]").textContent.includes("(100%)")
+        && completedDashboard.contentDocument.querySelector("[data-continue-learning]").textContent.startsWith("Review:"),
+      "All-complete learning dashboard offers the wrong action");
+    } finally { completedDashboard.remove(); }
+    for (const storage of ["read-denied", "write-denied"]) {
+      const blocked = await mount(firstHTML, { storage });
+      try {
+        const doc = blocked.contentDocument;
+        assert(doc.querySelector("[data-complete-lesson]").disabled
+          && doc.querySelector(".learning-issue").checkVisibility()
+          && doc.querySelector("[data-learning-status]").textContent.includes("unavailable"), "Learning storage failure looks like saved progress");
+        blocked.contentWindow.__storageMode = "ok";
+        doc.querySelector("[data-learning-retry]").click();
+        assert(!doc.querySelector("[data-complete-lesson]").disabled
+          && !doc.querySelector(".learning-issue").checkVisibility(), "Learning storage retry did not recover");
+      } finally { blocked.remove(); }
+    }
+    const damaged = await mount(firstHTML, { seeds: [[learningKey, "{"], [originals[0][0], "existing-exam"]] });
+    try {
+      await tick(); await tick();
+      const doc = damaged.contentDocument;
+      const store = damaged.contentWindow.__store;
+      const reading = store.get(readingKey);
+      assert(store.get(learningKey) === "{", "Damaged learning progress was silently replaced");
+      doc.querySelector("[data-learning-reset]").click();
+      assert(store.get(learningKey) === "{" && doc.querySelector("[data-learning-confirm]").checkVisibility(), "Learning reset lacks confirmation");
+      doc.querySelector("[data-learning-cancel-reset]").click();
+      assert(store.get(learningKey) === "{", "Cancelled reset changed learning progress");
+      doc.querySelector("[data-learning-reset]").click();
+      doc.querySelector("[data-learning-confirm-reset]").click();
+      assert(JSON.parse(store.get(learningKey)).completed.length === 0
+        && store.get(readingKey) === reading && store.get(originals[0][0]) === "existing-exam",
+      "Learning recovery changed bookmarks or exams");
+      assert(doc.activeElement === doc.querySelector("[data-complete-lesson]"), "Learning reset lost keyboard focus");
+    } finally { damaged.remove(); }
+    const oldPosition = {
+      section: first.id, label: first.title, fraction: .42, atTop: false, updatedAt: 1,
+    };
+    const oldReading = JSON.stringify({
+      schema: 1, bookmarks: [{ page: "02-study-guide.html", section: first.id, label: first.title, createdAt: 1 }],
+      positions: { "02-study-guide.html": oldPosition }, lastPage: "02-study-guide.html",
+    });
+    const legacy = await mount(firstHTML, { seed: [readingKey, oldReading], width: 390 });
+    try {
+      await tick(); await tick();
+      const doc = legacy.contentDocument;
+      const win = legacy.contentWindow;
+      const heading = doc.getElementById(first.id);
+      const offset = doc.querySelector(".site-header").offsetHeight + doc.querySelector(".reading-tools").offsetHeight + 24;
+      const expected = heading.getBoundingClientRect().top + win.scrollY
+        + .42 * (doc.querySelector("article").getBoundingClientRect().bottom - heading.getBoundingClientRect().top) - offset;
+      assert(Math.abs(win.scrollY - expected) < 4 && doc.activeElement === heading, "Legacy fractional position was not restored in its lesson");
+      const bookmark = heading.querySelector(".section-bookmark");
+      assert(bookmark.getAttribute("aria-pressed") === "true", "Legacy bookmark is not selected on the new lesson");
+      doc.querySelector(".study-library-toggle").click();
+      assert(doc.querySelector(".saved-bookmark-row a").getAttribute("href") === `${first.path}#${first.id}`, "Old Saved link still points to the long guide");
+      doc.querySelector('[data-reading-action="close"]').click();
+      bookmark.click();
+      assert(JSON.parse(win.__store.get(readingKey)).bookmarks.length === 0, "Legacy bookmark could not be removed from its lesson");
+      assert(win.__errors.length === 0, win.__errors.join("; "));
+    } finally { legacy.remove(); }
+    const legacyDashboard = await mount(hub, { seed: [readingKey, oldReading] });
+    try {
+      await tick(); await tick();
+      assert(legacyDashboard.contentWindow.__store.get(readingKey) === oldReading, "Dashboard overwrote the old guide reading position");
+    } finally { legacyDashboard.remove(); }
+    const introId = new DOMParser().parseFromString(guide, "text/html").querySelector("article h2").id;
+    const introReading = JSON.stringify({
+      schema: 1, bookmarks: [],
+      positions: { "02-study-guide.html": { ...oldPosition, section: introId } }, lastPage: "02-study-guide.html",
+    });
+    const legacyIntro = await mount(guide, { seed: [readingKey, introReading], width: 390 });
+    try {
+      await tick(); await tick();
+      const doc = legacyIntro.contentDocument;
+      const win = legacyIntro.contentWindow;
+      const heading = doc.getElementById(introId);
+      const next = doc.getElementById("python-and-api-fluency");
+      const offset = doc.querySelector(".site-header").offsetHeight + doc.querySelector(".reading-tools").offsetHeight + 24;
+      const expected = heading.getBoundingClientRect().top + win.scrollY
+        + .42 * (next.getBoundingClientRect().top - heading.getBoundingClientRect().top) - offset;
+      assert(Math.abs(win.scrollY - expected) < 4, "Old chapter-introduction reading position was lost");
+    } finally { legacyIntro.remove(); }
+    const noScript = await mount(firstHTML, { noScripts: true, width: 320 });
+    try {
+      const doc = noScript.contentDocument;
+      assert(doc.querySelector("h1") && doc.querySelector("mark.study-highlight")
+        && doc.querySelector(".page-nav .next") && doc.querySelector("[data-complete-lesson]").hidden,
+      "A lesson cannot be read and navigated without JavaScript");
+    } finally { noScript.remove(); }
+  }
+  await checkLearning();
   assert(expectedDiagrams.size > 0 && diagrams.size === expectedDiagrams.size
     && [...expectedDiagrams].every((source) => diagrams.has(source)), "Not every referenced diagram was decoded");
   let svgTextBoundsChecked = 0;
@@ -549,7 +954,16 @@ window.runAI200ExperienceChecks = async function () {
     responsiveExamStates: ["start", "question", "review", "confirm", "results"],
     readingBookmarks: "add, toggle, remove, and cross-tab updates",
     readingResume: "fractional position, overview link, and explicit-anchor priority",
+    quietResume: "restores reading without an automatic banner; actionable error notices remain",
     readingStorage: "visible failures and confirmed recovery without changing exam attempts",
+    learningProgress: "explicit reversible completion, chapter/overall totals, continuation, reload and cross-tab updates",
+    learningHighlights: "curated marks and persistent toggle without code changes",
+    visualRefinement: "compact mobile lesson chrome, wider reading column, light/dark text contrast and reduced motion",
+    paletteContrasts,
+    printHighlights: "light paper and readable highlights with a dark system theme",
+    themePreference: "early light/dark restoration, system default, reload/navigation, cached history restoration, cross-tab updates, isolated saved data and visible storage failures",
+    learningRecovery: "visible storage failures and confirmed isolated reset",
+    legacyGuide: "mapped Saved links, selected/removable bookmarks, fractional resume and dashboard preservation",
     noScriptAnswerKeys: "inert and hidden", resumeWithStaleHash: "saved cursor retained",
     clipboardFallbacks: true, storageFailures: "visible", realClipboardUsed: false,
     realSavedAttemptsUntouched: true, corruptSaves: "confirmed replacement", invalidBank: "visible failure without exposed keys" };

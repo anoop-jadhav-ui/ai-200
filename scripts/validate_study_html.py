@@ -256,6 +256,23 @@ def main():
         summary["interactive_exams"] += int(page.exam_count is not None)
         summary["editor_style_code_blocks"] += len(page.code_languages)
         summary["inert_exam_banks"] += page.exam_templates
+    summary["lesson_pages"] = 0
+    for output_name in MANIFEST.get("extra_outputs", []):
+        page = InspectPage()
+        page.feed((ROOT / output_name).read_text(encoding="utf-8"))
+        page.close()
+        pages[output_name] = page
+        errors.extend(f"{output_name}: {error}" for error in page.errors)
+        if page.stack or page.current_pages != 1 or page.article_count != 1:
+            errors.append(f"{output_name}: invalid lesson/page structure")
+        if page.top_navigation != 1 or page.contents_sidebars != 1:
+            errors.append(f"{output_name}: missing navigation")
+        if page.copy_buttons != len(page.code_blocks):
+            errors.append(f"{output_name}: missing lesson copy controls")
+        summary["pages"] += 1
+        summary["lesson_pages"] += int(output_name.startswith("guide-"))
+        summary["top_navigation_pages"] += page.top_navigation
+        summary["contents_sidebars"] += page.contents_sidebars
     diagrams = set()
     for name, page in pages.items():
         for href in page.links + page.assets:

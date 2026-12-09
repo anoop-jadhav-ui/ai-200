@@ -6,7 +6,6 @@
   const sectionId = (value) => typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/.test(value);
   const labelText = (value) => typeof value === "string" && value.trim().length > 0 && value.length <= 500;
   const timestamp = (value) => Number.isFinite(value) && value >= 0 && value <= 8640000000000000;
-  const sameSection = (a, b) => a.page === b.page && a.section === b.section;
 
   class SavedDataError extends Error {}
 
@@ -31,9 +30,10 @@
     return value;
   }
 
-  function setBookmark(state, bookmark, enabled) {
-    const existing = state.bookmarks.find((entry) => sameSection(entry, bookmark));
-    const bookmarks = state.bookmarks.filter((entry) => !sameSection(entry, bookmark));
+  function setBookmark(state, bookmark, enabled, sections = {}) {
+    const matches = (entry) => readingHref(entry, false, sections) === readingHref(bookmark, false, sections);
+    const existing = state.bookmarks.find(matches);
+    const bookmarks = state.bookmarks.filter((entry) => !matches(entry));
     if (enabled) bookmarks.push(existing || bookmark);
     return { ...state, bookmarks };
   }
@@ -42,14 +42,20 @@
     return { ...state, positions: { ...state.positions, [page]: position }, lastPage: page };
   }
 
-  function readingHref(record, resume = false) {
-    return `${record.page}${resume ? "?resume=1" : ""}#${encodeURIComponent(record.section)}`;
+  function readingHref(record, resume = false, sections = {}) {
+    let page = record.page === "02-study-guide.html" && Object.hasOwn(sections, record.section)
+      ? sections[record.section] : record.page;
+    if (resume && record.page === "02-study-guide.html" && page === record.page && Object.keys(sections).length) {
+      page = "02-study-guide-full.html";
+    }
+    return `${page}${resume ? "?resume=1" : ""}#${encodeURIComponent(record.section)}`;
   }
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { KEY, emptyState, decodeState, setBookmark, withPosition, readingHref, SavedDataError };
   }
   if (typeof document === "undefined") return;
+  if (document.documentElement.dataset.guideRedirecting) return;
 
   const icon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
   const header = document.querySelector(".site-header");
@@ -119,7 +125,7 @@
   const pageLabels = new Map(config.pages.map((page) => [page.path, page.label]));
   const article = document.querySelector(".study-article");
   const libraryButton = document.querySelector(".study-library-toggle");
-  const reading = config.kind === "reading";
+  const reading = config.kind === "reading" && !config.guideHub;
   const records = reading ? [...article.querySelectorAll("h1[id], h2[id], h3[id], h4[id]")]
     .map((element) => ({ element, section: element.id, label: element.textContent.replace(/\s+/g, " ").trim() })) : [];
   let current = records[0];
@@ -177,7 +183,7 @@
       window.scrollTo({ top: 0, behavior: "instant" });
       capture();
     });
-    for (const record of records.filter((entry) => entry.element.tagName !== "H1")) {
+    for (const record of records.filter((entry) => entry.element.tagName !== "H1" || config.current.startsWith("guide-"))) {
       const label = document.createElement("span");
       label.className = "heading-label";
       label.append(...record.element.childNodes);
@@ -244,7 +250,7 @@
 
   function savedLink(entry, resume) {
     const link = document.createElement("a");
-    link.href = readingHref(entry, resume);
+    link.href = readingHref(entry, resume, config.guideSections);
     link.className = "saved-section-link";
     const label = document.createElement("strong");
     label.textContent = entry.label;
@@ -277,7 +283,7 @@
       remove.setAttribute("aria-label", `Remove bookmark for ${entry.label}`);
       remove.disabled = Boolean(issue);
       remove.addEventListener("click", () => {
-        if (persist((previous) => setBookmark(previous, entry, false))) {
+        if (persist((previous) => setBookmark(previous, entry, false, config.guideSections))) {
           renderSaved();
           dialog.querySelector("button").focus();
           announce("Bookmark removed.");
@@ -299,7 +305,8 @@
       const record = button.classList.contains("bookmark-current") ? current
         : records.find((entry) => entry.section === button.dataset.bookmarkSection);
       if (!record) continue;
-      const selected = state.bookmarks.some((entry) => entry.page === config.current && entry.section === record.section);
+      const selected = state.bookmarks.some((entry) =>
+        readingHref(entry, false, config.guideSections) === readingHref({ page: config.current, section: record.section }, false, config.guideSections));
       button.setAttribute("aria-pressed", String(selected));
       button.setAttribute("aria-label", `${selected ? "Remove bookmark for" : "Bookmark"} ${record.label}`);
       button.title = `${selected ? "Remove bookmark" : "Bookmark this section"}: ${record.label}`;
@@ -311,7 +318,7 @@
       homeResume.hidden = !position;
       if (position) {
         homeResume.querySelector("p").textContent = `${pageLabels.get(state.lastPage)} / ${position.label}`;
-        homeResume.querySelector("[data-continue-reading]").href = readingHref({ page: state.lastPage, ...position }, true);
+        homeResume.querySelector("[data-continue-reading]").href = readingHref({ page: state.lastPage, ...position }, true, config.guideSections);
       }
     }
     if (dialog.open) renderSaved();
@@ -321,7 +328,7 @@
     if (!record) return;
     const enabled = button.getAttribute("aria-pressed") !== "true";
     const entry = { page: config.current, section: record.section, label: record.label, createdAt: Date.now() };
-    if (persist((previous) => setBookmark(previous, entry, enabled))) {
+    if (persist((previous) => setBookmark(previous, entry, enabled, config.guideSections))) {
       announce(enabled ? `Bookmarked: ${record.label}` : `Bookmark removed: ${record.label}`);
     }
   }
@@ -373,7 +380,11 @@
     window.addEventListener(type, () => { interacted = true; }, { passive: true, once: true });
   }
   function restore() {
-    const position = state.positions[config.current];
+    const legacy = state.positions["02-study-guide.html"];
+    const legacyTarget = legacy && config.guideSections?.[legacy.section];
+    const position = state.positions[config.current]
+      || (legacy && (legacyTarget === config.current
+        || (config.current === "02-study-guide-full.html" && (!legacyTarget || legacyTarget === "02-study-guide.html"))) ? legacy : undefined);
     let hash = location.hash.slice(1);
     try { hash = decodeURIComponent(hash); }
     catch (error) {
@@ -394,7 +405,6 @@
           record.element.tabIndex = -1;
           record.element.focus({ preventScroll: true });
         }
-        announce(`Resumed: ${record.label}`);
       } else {
         announce("The previously saved section is no longer available. You can choose a section from On this page.", true);
       }

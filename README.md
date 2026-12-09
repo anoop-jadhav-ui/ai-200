@@ -13,8 +13,8 @@ This is a topic-based plan, not a calendar. Advance by demonstrating the exit cr
 
 **Looking for the interactive exam? Open [Exam Center](12-exam-center.md) in HTML and choose a paper.** Your answers stay unrevealed until you finish and confirm submission.
 
-1. Follow [the topic-based study plan](01-topic-based-plan.md). Use its objective checklist as your progress tracker.
-2. Read the corresponding chapter in [the study guide](02-study-guide.md), then its linked Microsoft documentation and [worked implementation examples W1-W14](08-worked-implementation-examples.md).
+1. Follow [the topic-based study plan](01-topic-based-plan.md). Use its objective checklist to record practical evidence.
+2. Open [the study guide](02-study-guide.md) and follow its topic-sized HTML lessons, then the linked Microsoft documentation and [worked implementation examples W1-W14](08-worked-implementation-examples.md).
 3. Complete the matching exercise in [the low-cost lab workbook](03-lab-workbook.md). Capture evidence before marking a topic complete.
 4. Use [paper A](04-practice-exam-a.md) for foundational comprehension and [paper B](05-practice-exam-b.md) for guided scenarios. Remediate, then attempt the harder, mixed-order [challenge paper C](09-practice-exam-c.md) unseen. Work through the [six integrated case studies and service coverage map](11-service-and-integration-scenarios.md) to practice services working together.
 5. Use [the revision and readiness guide](06-revision-and-readiness.md) to close gaps, then take Microsoft's official practice assessment.
@@ -64,11 +64,23 @@ Multi-select questions use all-or-nothing scoring in these practice exams; unans
 
 The certification page currently states **120 minutes** for the actual assessment. The official study guide states a **passing scaled score of 700**; that does not mean 70% of raw questions. Confirm your appointment's duration and policies rather than relying on these materials.
 
+## Lessons, completion, and important points
+
+The HTML guide opens as **36 topic-sized lessons**: 16 Python/API lessons, relational/container basics, and 19 Azure service/topic lessons across the four exam domains. The guide dashboard lists every lesson under its chapter, shows overall and chapter completion, and offers **Continue learning**. Previous/next links follow the lesson order. Chapter overviews retain the prerequisites and context; the **full guide for reference or printing** retains the single-page version.
+
+Select **Mark complete** after explaining the idea and trying its example or related lab. Select **Mark incomplete** to reverse it. Reading or scrolling never automatically completes a lesson, and completion is your own assessment, not an exam-readiness score. Continue learning returns to your last unfinished lesson or the next incomplete one; once all are complete, it offers review instead.
+
+Curated **yellow highlighter marks** call out key definitions, service-selection rules, and common mistakes in every lesson. Use **Highlights on/off** near the lesson's top to change their visibility; your choice persists across lessons. This is separate from code syntax coloring, and it does not hide any text or change examples. Highlights remain readable in light/dark mode and work offline.
+
+Completion and highlighting preferences stay in this browser on this site's origin, separately from bookmarks and exam attempts. They do not sync across devices. Storage failures are explicit; retry when access is restored. Damaged progress is preserved until you confirm **Reset damaged progress**; that reset does not delete bookmarks or exams. Without JavaScript, the lessons, original content, and navigation remain readable, but completion cannot be saved.
+
 ## Bookmarks and continue reading
 
 Use the **bookmark icon beside a section heading**, or **Save** in the sticky reading toolbar, to keep a section. A filled icon means it is saved; select it again to remove it. **Saved** in the top bar opens your bookmarked sections and each document's latest reading position. Removing a bookmark does not erase your reading history or exam attempts.
 
-The app automatically remembers your section and approximate position within it. Reopen a reading document without a section fragment to resume; the overview's **Continue reading** card returns to your latest document. A bookmark or ordinary section link opens that heading instead of overriding it with an old position. Reading positions are separate for the plan, guide, labs, worked examples, readiness, references, and review. Exams retain their own Start/Resume and Flag for review controls.
+The app automatically remembers your section and approximate position within it. Reopen a reading document without a section fragment to resume quietly, without a resumed banner; the overview's **Continue reading** card returns to your latest document. This differs from **Continue learning**, which follows lesson completion. A bookmark or ordinary section link opens that heading instead of overriding it with an old position. Reading positions are separate for individual lessons, the full guide, plan, labs, worked examples, readiness, references, and review. Exams retain their own Start/Resume and Flag for review controls.
+
+Old guide section links route to their corresponding lessons when JavaScript is available. Existing bookmarks and saved guide positions are recognized there without resetting the saved data. Opening the dashboard does not overwrite your old reading position.
 
 **Storage is local, not an account:** bookmarks, reading positions, and exam attempts stay in this browser for this site's origin. They do not sync across devices, browsers, preview URLs, or domains. Private browsing, blocked storage, or clearing site data can prevent or remove saves. Storage problems are shown explicitly; **Saved** provides a retry action. Damaged reading data is preserved until you explicitly confirm its reset, which does not delete exam attempts.
 
@@ -77,6 +89,10 @@ The app automatically remembers your section and approximate position within it.
 This is a static HTML/CSS/JavaScript app: study pages, diagrams, and exam scoring do not need a backend or an Azure subscription. The default layout is a single reading column with collapsed contents, an expandable Menu, and touch-friendly controls. Tablet enhancements start at 700 pixels; the sticky PDF-style contents sidebar and two-column exam workspace appear at 1100 pixels; full top navigation appears at 1280 pixels. Saved opens as a bottom sheet on phones and a centered dialog on larger screens. Wide tables, code samples, and original architecture diagrams scroll inside their own panels rather than widening the page. Compact concept diagrams fit the reading column and have full-size links.
 
 On phones, reading text uses a 17-pixel equivalent with 1.65 line spacing, exam answers use 16 pixels, code and diagram captions use 14 pixels, and table text uses 15 pixels at the default browser font setting. Relative font sizes respect larger browser text settings. Reduced outer and nested padding leaves more room for content; navigation and reading controls wrap when necessary without shrinking touch targets. Tablet and desktop typography is unchanged at the default font setting.
+
+The visual layout uses a shared 4/8-pixel spacing scale, quieter light/dark surfaces, compact lesson-progress controls, and consistent cards and buttons. Phone layouts prioritize reading width rather than stacking large padded boxes; lesson lists use two columns when space permits. Larger screens retain a bounded reading measure. Keyboard focus stays visible, primary controls remain touch-friendly, and reduced-motion preferences disable decorative transitions and smooth scrolling. Storage and recovery errors still appear explicitly; removing the automatic resumed notice does not hide failures.
+
+The learning palette uses **teal actions and links**, subtle mint-neutral reading surfaces, and restrained **amber emphasis** for the challenge paper. Completion stays green, warnings amber, errors rose, and important teaching points retain yellow highlighter marks. Colors initially follow your system's light/dark preference. Use the **sun/moon button in the header** to switch modes; your explicit choice is saved in `localStorage` under `ai200.theme.v1` and restored before styles load on every page. It persists across reloads, cached Back/Forward navigation, and browser sessions on the same origin and updates other open tabs, without changing bookmarks, completion, or exams. Clearing the preference restores the system default. If browser storage is blocked, the switch still works for the current page and shows that the choice could not be saved. Button labels, selected navigation, code, and highlights use contrasting foreground/background pairs rather than applying the same accent everywhere; status text remains available so color is not the only signal.
 
 The checked-in HTML is already generated. Vercel builds do **not** need Python, Markdown, Pygments, or the authoring tools from this session. With Node.js installed, build the deployment bundle from this folder:
 

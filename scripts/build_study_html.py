@@ -13,6 +13,7 @@ from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from study_visuals import write_diagrams
+from guide_lessons import dashboard_body, learning_panel, lesson_body, split_guide
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
@@ -55,6 +56,7 @@ EXAM_NAMES = {
     "09-practice-exam-c.md": "Paper C / Challenge",
     "11-service-and-integration-scenarios.md": "Integrated case practice",
 }
+GUIDE = None
 
 
 def asset_url(name):
@@ -121,6 +123,9 @@ class StudyHTML(HTMLParser):
                     if parts.path not in OUTPUTS:
                         raise ValueError(f"Unknown Markdown target: {value}")
                     value = urlunsplit(("", "", OUTPUTS[parts.path], parts.query, parts.fragment))
+                parts = urlsplit(value)
+                if GUIDE and not parts.scheme and not parts.netloc and parts.path == "02-study-guide.html" and parts.fragment in GUIDE["sections"]:
+                    value = urlunsplit(("", "", GUIDE["sections"][parts.fragment], parts.query, parts.fragment))
             updated.append((key, value))
         attributes = "".join(
             f" {key}" if value is None else f' {key}="{escape(value, quote=True)}"'
@@ -157,7 +162,7 @@ def page_kind_for(source_name):
     return "center" if source_name == "12-exam-center.md" else "reading"
 
 
-def render_page(source_name, label, content, position):
+def render_content(source_name, content):
     prepared = content.replace("<details>", '<details markdown="1">')
     renderer = markdown.Markdown(
         extensions=["fenced_code", "tables", "md_in_html", "toc", "sane_lists"],
@@ -179,6 +184,33 @@ def render_page(source_name, label, content, position):
     transformed.feed(converted)
     transformed.close()
     body = "".join(transformed.output)
+    return body, renderer.toc
+
+
+def guide_links(body, current):
+    def replace(match):
+        target = unescape(match[1])
+        parts = urlsplit(target)
+        if not parts.scheme and not parts.netloc and parts.path in ("", "02-study-guide.html"):
+            page = GUIDE["sections"].get(parts.fragment)
+            if page:
+                target = urlunsplit(("", "", "" if page == current else page, parts.query, parts.fragment))
+        return f'href="{escape(target, quote=True)}"'
+    return re.sub(r'href="([^"]+)"', replace, body)
+
+
+def render_page(source_name, label, content, position, *, output_name=None,
+                body_override=None, lesson=None, guide_hub=False):
+    output_name = output_name or OUTPUTS[source_name]
+    if body_override is None:
+        body, toc = render_content(source_name, content)
+    else:
+        body = guide_links(body_override, output_name)
+        headings = re.findall(r'<h[1-4] id="([^"]+)">(.*?)</h[1-4]>', body, re.S)
+        toc = '<ul>' + "".join(
+            f'<li><a href="#{escape(section, quote=True)}">{title}</a></li>'
+            for section, title in headings
+        ) + '</ul>'
     code_script = (
         f'\n  <script src="{asset_url("assets/code-snippets.js")}" defer></script>'
         if 'class="code-block"' in body else ""
@@ -186,12 +218,17 @@ def render_page(source_name, label, content, position):
     is_exam = source_name in EXAMS
     page_kind = page_kind_for(source_name)
     library_data = json.dumps({
-        "current": OUTPUTS[source_name],
+        "current": output_name,
         "kind": page_kind,
+        "guideHub": guide_hub,
+        "guideSections": GUIDE["sections"] if GUIDE else {},
         "pages": [
             {"path": OUTPUTS[name], "label": page_label, "kind": page_kind_for(name)}
             for name, page_label in SECTIONS
-        ],
+        ] + [
+            {"path": entry["path"], "label": entry["title"], "kind": "reading"}
+            for entry in (GUIDE["lessons"] if GUIDE else [])
+        ] + [{"path": "02-study-guide-full.html", "label": "Full guide (reference)", "kind": "reading"}],
     }).replace("<", "\\u003c")
     if page_kind == "home":
         home_panel = """
@@ -207,11 +244,12 @@ def render_page(source_name, label, content, position):
   <a href="12-exam-center.html"><span>03 / PRACTICE</span><strong>Answers after submission</strong><small>Four interactive practice sets.</small></a>
 </div>"""
         body = body.replace("</h1>", f"</h1>{home_panel}", 1)
+        body = body.replace("</h1>", f"</h1>{learning_panel()}", 1)
     toc = (
         '<p class="contents-hint"><a href="#main-content">Practice exam</a></p>'
         '<p class="contents-hint">Use the numbered question navigator inside the exam. '
         'Explanations unlock after submission.</p>'
-        if is_exam else renderer.toc
+        if is_exam else toc
     )
     contents = f"""<details class="page-contents">
       <summary title="Expand or collapse page contents">
@@ -223,7 +261,7 @@ def render_page(source_name, label, content, position):
     title_match = re.search(r"^# (.+)$", content, re.M)
     if title_match is None:
         raise ValueError(f"{source_name}: missing page title")
-    title = escape(title_match[1].strip())
+    title = escape(lesson["title"] if lesson else title_match[1].strip())
     nav_items = []
     for (nav_source, nav_label), short_label in zip(SECTIONS, SHORT_LABELS, strict=True):
         if nav_source == "12-exam-center.md" or nav_source in EXAMS:
@@ -248,6 +286,12 @@ def render_page(source_name, label, content, position):
         f'<a class="next" href="{OUTPUTS[next_source]}">'
         f"<small>Next &rarr;</small>{escape(next_label)}</a>"
     )
+    if lesson:
+        index = GUIDE["lessons"].index(lesson)
+        previous_lesson = GUIDE["lessons"][index - 1] if index else {"path": "02-study-guide.html", "title": "All lessons"}
+        next_lesson = GUIDE["lessons"][index + 1] if index + 1 < len(GUIDE["lessons"]) else {"path": "06-revision-and-readiness.html", "title": "Revision and readiness"}
+        previous = f'<a class="previous" href="{previous_lesson["path"]}"><small>&larr; Previous lesson</small>{escape(previous_lesson["title"])}</a>'
+        following = f'<a class="next" href="{next_lesson["path"]}"><small>Next lesson &rarr;</small>{escape(next_lesson["title"])}</a>'
     exam_attributes = ""
     exam_script = ""
     no_script = ""
@@ -281,7 +325,20 @@ def render_page(source_name, label, content, position):
         f'<nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">{escape(label)}</span></nav>'
         if is_exam else f'<p class="eyebrow">{escape(label)}</p>'
     )
+    if lesson:
+        page_label = f'<p class="eyebrow">Study guide / Lesson {GUIDE["lessons"].index(lesson) + 1} of {len(GUIDE["lessons"])}</p>'
     document_title = title if page_kind == "home" else f"{title} | AI-200 learning materials"
+    learning_script = ""
+    if source_name in ("README.md", "02-study-guide.md"):
+        learning_data = json.dumps({
+            "current": output_name, "lesson": lesson["id"] if lesson else None,
+            "sections": GUIDE["sections"],
+            "lessons": [{key: entry[key] for key in ("id", "path", "title", "group", "groupTitle")} for entry in GUIDE["lessons"]],
+        }).replace("<", "\\u003c")
+        learning_script = (
+            f'<script type="application/json" id="guide-learning-data">{learning_data}</script>\n'
+            f'  <script src="{asset_url("assets/guide-learning.js")}" defer></script>\n  '
+        )
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -290,9 +347,10 @@ def render_page(source_name, label, content, position):
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
   <title>{document_title}</title>
+  <script src="{asset_url("assets/theme.js")}"></script>
   <link rel="stylesheet" href="{asset_url("assets/study-pack.css")}">
   <script type="application/json" id="study-library-data">{library_data}</script>
-  <script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}
+  {learning_script}<script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}
 </head>
 <body id="page-top" class="page-{page_kind}">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -305,7 +363,12 @@ def render_page(source_name, label, content, position):
       </nav>
       <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}><span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span><span class="exam-link-arrow" aria-hidden="true">&rarr;</span></a>
       <button class="study-library-toggle" type="button" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>Saved<span class="saved-count" hidden></span></button>
+      <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
+        <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>
+      </button>
     </div>
+    <p class="theme-storage-issue" id="theme-storage-issue" role="alert" hidden></p>
   </header>
   <div class="layout">
     {contents}
@@ -329,20 +392,40 @@ def render_page(source_name, label, content, position):
 
 
 def main():
+    global GUIDE
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     write_diagrams(ROOT)
     actual = {path.name for path in ROOT.glob("*.md")}
     if actual != set(OUTPUTS):
         raise ValueError(f"Update the navigation for changed sources: {actual ^ set(OUTPUTS)}")
     sources = {name: (ROOT / name).read_bytes() for name, _ in SECTIONS}
+    full_guide, _ = render_content("02-study-guide.md", sources["02-study-guide.md"].decode("utf-8"))
+    GUIDE = split_guide(full_guide)
+    manifest_outputs = dict(OUTPUTS)
+    manifest_outputs["02-study-guide.md"] = "02-study-guide-full.html"
     manifest = {
         "renderer": f"Python-Markdown {markdown.__version__}",
         "syntax_highlighter": f"Pygments {pygments.__version__}",
         "source_hashes": {name: sha256(value).hexdigest() for name, value in sources.items()},
-        "outputs": OUTPUTS,
+        "outputs": manifest_outputs,
+        "extra_outputs": ["02-study-guide.html"] + [entry["path"] for entry in GUIDE["lessons"]],
     }
     for position, (source_name, label) in enumerate(SECTIONS):
-        page = render_page(source_name, label, sources[source_name].decode("utf-8"), position)
+        content = sources[source_name].decode("utf-8")
+        if source_name == "02-study-guide.md":
+            page = render_page(source_name, label, content, position,
+                               output_name="02-study-guide-full.html")
+            (ROOT / "02-study-guide-full.html").write_text(page, encoding="utf-8")
+            page = render_page(source_name, label, content, position,
+                               body_override=dashboard_body(GUIDE), guide_hub=True)
+            for lesson in GUIDE["lessons"]:
+                rendered = render_page(
+                    source_name, lesson["title"], content, position,
+                    output_name=lesson["path"], body_override=lesson_body(lesson), lesson=lesson,
+                )
+                (ROOT / lesson["path"]).write_text(rendered, encoding="utf-8")
+        else:
+            page = render_page(source_name, label, content, position)
         (ROOT / OUTPUTS[source_name]).write_text(page, encoding="utf-8")
     for name, original in sources.items():
         if (ROOT / name).read_bytes() != original:
@@ -350,7 +433,7 @@ def main():
     (ARTIFACTS / "html-conversion-manifest.json").write_text(
         json.dumps(manifest, indent=2), encoding="utf-8"
     )
-    print(json.dumps({"pages": len(OUTPUTS), "entry_point": str(ROOT / "index.html"),
+    print(json.dumps({"pages": len(OUTPUTS) + len(GUIDE["lessons"]) + 1, "lessons": len(GUIDE["lessons"]), "entry_point": str(ROOT / "index.html"),
                       "renderer": manifest["renderer"], "markdown_originals": "unchanged"}, indent=2))
 
 
