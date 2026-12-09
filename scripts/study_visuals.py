@@ -4,14 +4,14 @@ from textwrap import wrap
 
 
 STYLE = """
-svg { --bg:#f4f7fc; --panel:#fff; --ink:#17263d; --muted:#52647c; --line:#cbd8e9; --blue:#335dce; --tint:#eaf0ff; font-family:Segoe UI,Arial,sans-serif; }
-@media (prefers-color-scheme:dark) { svg { --bg:#101c2c; --panel:#182a40; --ink:#edf4ff; --muted:#b1c2d8; --line:#35506e; --blue:#91b6ff; --tint:#233c60; } }
-@media print { svg { --bg:#fff; --panel:#fff; --ink:#111; --muted:#333; --line:#777; --blue:#234ca0; --tint:#eef2fa; } }
+svg { --bg:#faf6f0; --panel:#fffdf9; --ink:#3d2c25; --muted:#756052; --line:#ddc9b8; --accent:#9a4528; --tint:#f6e3d6; font-family:Segoe UI,Arial,sans-serif; }
+@media (prefers-color-scheme:dark) { svg { --bg:#211915; --panel:#2d221c; --ink:#f4e7d8; --muted:#ceb5a0; --line:#655043; --accent:#f1b18c; --tint:#523529; } }
+@media print { svg { --bg:#ffffff; --panel:#ffffff; --ink:#111111; --muted:#333333; --line:#777777; --accent:#7c3d21; --tint:#f8eee3; } }
 .backdrop { fill:var(--bg); } .node { fill:var(--panel); stroke:var(--line); stroke-width:1.5; }
-.node.primary { fill:var(--tint); stroke:var(--blue); } .title { fill:var(--ink); font-size:23px; font-weight:650; }
+.node.primary { fill:var(--tint); stroke:var(--accent); } .title { fill:var(--ink); font-size:23px; font-weight:650; }
 .label { fill:var(--ink); font-size:16px; font-weight:600; } .detail { fill:var(--muted); font-size:12px; }
-.note { fill:var(--muted); font-size:13px; } .edge { fill:none; stroke:var(--blue); stroke-width:2; marker-end:url(#arrow); }
-.branch { stroke-dasharray:6 4; } .step { fill:var(--blue); font-size:11px; font-weight:700; letter-spacing:1px; }
+.note { fill:var(--muted); font-size:13px; } .edge { fill:none; stroke:var(--accent); stroke-width:2; marker-end:url(#arrow); }
+.branch { stroke-dasharray:6 4; } .step { fill:var(--accent); font-size:11px; font-weight:700; letter-spacing:1px; }
 """
 
 
@@ -45,7 +45,7 @@ def svg(title, description, body, height=330, width=1000, compact=False):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"{layout} role="img" aria-labelledby="diagram-title diagram-description">'
         f'<title id="diagram-title">{escape(title)}</title><desc id="diagram-description">{escape(description)}</desc>'
-        f'<style>{STYLE}{LEARNING_STYLE if compact else ""}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--blue)" stroke-width="1.5"/></marker></defs>'
+        f'<style>{STYLE}{LEARNING_STYLE if compact else ""}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--accent)" stroke-width="1.5"/></marker></defs>'
         f'<rect class="backdrop" width="{width}" height="{height}" rx="16"/>'
         f'{heading}{body}</svg>\n'
     )
@@ -173,12 +173,12 @@ LEARNING_STYLE = """
 .learning-heading { fill:var(--ink); font-size:24px; font-weight:650; }
 .learning-body { fill:var(--muted); font-size:22px; }
 .learning-small { fill:var(--muted); font-size:20px; }
-.learning-number { fill:var(--blue); font-size:24px; font-weight:700; }
+.learning-number { fill:var(--accent); font-size:24px; font-weight:700; }
 .learning-line { fill:none; stroke:var(--line); stroke-width:2; }
-.learning-dot { fill:var(--tint); stroke:var(--blue); stroke-width:2; }
-.learning-bar { fill:var(--blue); }
+.learning-dot { fill:var(--tint); stroke:var(--accent); stroke-width:2; }
+.learning-bar { fill:var(--accent); }
 .learning-other { fill:var(--line); }
-.learning-outline { fill:none; stroke:var(--blue); stroke-width:2; }
+.learning-outline { fill:none; stroke:var(--accent); stroke-width:2; }
 """
 
 

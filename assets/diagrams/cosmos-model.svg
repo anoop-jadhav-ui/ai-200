@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="732" viewBox="0 0 640 732" data-layout="compact" role="img" aria-labelledby="diagram-title diagram-description"><title id="diagram-title">Cosmos identity includes the partition</title><desc id="diagram-description">A filtered query is not automatically a point read. A good partition key distributes work and supports important access patterns.</desc><style>
-svg { --bg:#f4f7fc; --panel:#fff; --ink:#17263d; --muted:#52647c; --line:#cbd8e9; --blue:#335dce; --tint:#eaf0ff; font-family:Segoe UI,Arial,sans-serif; }
-@media (prefers-color-scheme:dark) { svg { --bg:#101c2c; --panel:#182a40; --ink:#edf4ff; --muted:#b1c2d8; --line:#35506e; --blue:#91b6ff; --tint:#233c60; } }
-@media print { svg { --bg:#fff; --panel:#fff; --ink:#111; --muted:#333; --line:#777; --blue:#234ca0; --tint:#eef2fa; } }
+svg { --bg:#faf6f0; --panel:#fffdf9; --ink:#3d2c25; --muted:#756052; --line:#ddc9b8; --accent:#9a4528; --tint:#f6e3d6; font-family:Segoe UI,Arial,sans-serif; }
+@media (prefers-color-scheme:dark) { svg { --bg:#211915; --panel:#2d221c; --ink:#f4e7d8; --muted:#ceb5a0; --line:#655043; --accent:#f1b18c; --tint:#523529; } }
+@media print { svg { --bg:#ffffff; --panel:#ffffff; --ink:#111111; --muted:#333333; --line:#777777; --accent:#7c3d21; --tint:#f8eee3; } }
 .backdrop { fill:var(--bg); } .node { fill:var(--panel); stroke:var(--line); stroke-width:1.5; }
-.node.primary { fill:var(--tint); stroke:var(--blue); } .title { fill:var(--ink); font-size:23px; font-weight:650; }
+.node.primary { fill:var(--tint); stroke:var(--accent); } .title { fill:var(--ink); font-size:23px; font-weight:650; }
 .label { fill:var(--ink); font-size:16px; font-weight:600; } .detail { fill:var(--muted); font-size:12px; }
-.note { fill:var(--muted); font-size:13px; } .edge { fill:none; stroke:var(--blue); stroke-width:2; marker-end:url(#arrow); }
-.branch { stroke-dasharray:6 4; } .step { fill:var(--blue); font-size:11px; font-weight:700; letter-spacing:1px; }
+.note { fill:var(--muted); font-size:13px; } .edge { fill:none; stroke:var(--accent); stroke-width:2; marker-end:url(#arrow); }
+.branch { stroke-dasharray:6 4; } .step { fill:var(--accent); font-size:11px; font-weight:700; letter-spacing:1px; }
 
 .learning-title { fill:var(--ink); font-size:26px; font-weight:650; }
 .learning-heading { fill:var(--ink); font-size:24px; font-weight:650; }
 .learning-body { fill:var(--muted); font-size:22px; }
 .learning-small { fill:var(--muted); font-size:20px; }
-.learning-number { fill:var(--blue); font-size:24px; font-weight:700; }
+.learning-number { fill:var(--accent); font-size:24px; font-weight:700; }
 .learning-line { fill:none; stroke:var(--line); stroke-width:2; }
-.learning-dot { fill:var(--tint); stroke:var(--blue); stroke-width:2; }
-.learning-bar { fill:var(--blue); }
+.learning-dot { fill:var(--tint); stroke:var(--accent); stroke-width:2; }
+.learning-bar { fill:var(--accent); }
 .learning-other { fill:var(--line); }
-.learning-outline { fill:none; stroke:var(--blue); stroke-width:2; }
-</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--blue)" stroke-width="1.5"/></marker></defs><rect class="backdrop" width="640" height="732" rx="16"/><text class="learning-title" x="24" y="40">Cosmos identity includes the partition</text><g class="learning-card"><rect class="node primary" x="24" y="116" width="592" height="94" rx="12"/><text class="learning-heading" x="42" y="148">Account</text><text class="learning-body" x="42" y="176">Contains databases</text></g><path class="edge" d="M320 212V233"/><g class="learning-card"><rect class="node" x="24" y="240" width="592" height="94" rx="12"/><text class="learning-heading" x="42" y="272">Database</text><text class="learning-body" x="42" y="300">Contains containers</text></g><path class="edge" d="M320 336V357"/><g class="learning-card"><rect class="node" x="24" y="364" width="592" height="94" rx="12"/><text class="learning-heading" x="42" y="396">Container</text><text class="learning-body" x="42" y="424">Partition-key and indexing policies</text></g><path class="edge" d="M320 460V481"/><g class="learning-card"><rect class="node" x="24" y="488" width="592" height="94" rx="12"/><text class="learning-heading" x="42" y="520">Item</text><text class="learning-body" x="42" y="548">A point read supplies BOTH id and partition key</text></g><text class="learning-body" x="24" y="624">A filtered query is not automatically a point</text><text class="learning-body" x="24" y="652">read. A good partition key distributes work and</text><text class="learning-body" x="24" y="680">supports important access patterns.</text></svg>
+.learning-outline { fill:none; stroke:var(--accent); stroke-width:2; }
+</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--accent)" stroke-width="1.5"/></marker></defs><rect class="backdrop" width="640" height="732" rx="16"/><text class="learning-title" x="24" y="40">Cosmos identity includes the partition</text><g class="learning-card"><rect class="node primary" x="24" y="116" width="592" height="94" rx="12"/><text class="learning-heading" x="42" y="148">Account</text><text class="learning-body" x="42" y="176">Contains databases</text></g><path class="edge" d="M320 212V233"/><g class="learning-card"><rect class="node" x="24" y="240" width="592" height="94" rx="12"/><text class="learning-heading" x="42" y="272">Database</text><text class="learning-body" x="42" y="300">Contains containers</text></g><path class="edge" d="M320 336V357"/><g class="learning-card"><rect class="node" x="24" y="364" width="592" height="94" rx="12"/><text class="learning-heading" x="42" y="396">Container</text><text class="learning-body" x="42" y="424">Partition-key and indexing policies</text></g><path class="edge" d="M320 460V481"/><g class="learning-card"><rect class="node" x="24" y="488" width="592" height="94" rx="12"/><text class="learning-heading" x="42" y="520">Item</text><text class="learning-body" x="42" y="548">A point read supplies BOTH id and partition key</text></g><text class="learning-body" x="24" y="624">A filtered query is not automatically a point</text><text class="learning-body" x="24" y="652">read. A good partition key distributes work and</text><text class="learning-body" x="24" y="680">supports important access patterns.</text></svg>

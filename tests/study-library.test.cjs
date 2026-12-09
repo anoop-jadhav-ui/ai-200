@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { emptyState, decodeState, setBookmark, withPosition, readingHref, SavedDataError } = require(
+const { emptyState, decodeState, setBookmark, withPosition, removePosition, readingHref, SavedDataError } = require(
   path.join(__dirname, "..", "assets", "study-library.js"),
 );
 const pages = [
@@ -37,6 +37,25 @@ test("valid saved data round-trips, while absent storage starts empty", () => {
   const state = setBookmark(withPosition(emptyState(), bookmark.page, position), bookmark, true);
   assert.deepEqual(decodeState(JSON.stringify(state), pages), state);
   assert.deepEqual(decodeState(null, pages), emptyState());
+});
+
+test("removing reading history preserves bookmarks and picks the newest remaining position", () => {
+  const first = withPosition(emptyState(), pages[0].path, position);
+  const both = setBookmark(withPosition(first, pages[1].path, { ...position, updatedAt: 3000 }), bookmark, true);
+  const third = withPosition(both, "01-topic-based-plan.html", { ...position, updatedAt: 4000 });
+  assert.equal(removePosition(third, "01-topic-based-plan.html").lastPage, pages[1].path);
+  const olderRemoved = removePosition(both, pages[0].path);
+  assert.equal(olderRemoved.lastPage, pages[1].path);
+  const latestRemoved = removePosition(both, pages[1].path);
+  assert.equal(latestRemoved.lastPage, pages[0].path);
+  assert.deepEqual(latestRemoved.bookmarks, [bookmark]);
+  assert.deepEqual(decodeState(JSON.stringify(latestRemoved), pages), latestRemoved);
+  const empty = removePosition(latestRemoved, pages[0].path);
+  assert.equal(empty.lastPage, null);
+  assert.deepEqual(empty.positions, {});
+  assert.deepEqual(empty.bookmarks, [bookmark]);
+  assert.deepEqual(removePosition(empty, pages[1].path), empty);
+  assert.equal(Object.keys(both.positions).length, 2);
 });
 
 test("rejects malformed, incompatible, duplicated or unsafe saved records instead of discarding them silently", () => {

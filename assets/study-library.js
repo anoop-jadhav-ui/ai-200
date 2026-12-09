@@ -42,6 +42,15 @@
     return { ...state, positions: { ...state.positions, [page]: position }, lastPage: page };
   }
 
+  function removePosition(state, page) {
+    const positions = { ...state.positions };
+    delete positions[page];
+    const lastPage = state.lastPage === page
+      ? Object.keys(positions).sort((a, b) => positions[b].updatedAt - positions[a].updatedAt)[0] || null
+      : state.lastPage;
+    return { ...state, positions, lastPage };
+  }
+
   function readingHref(record, resume = false, sections = {}) {
     let page = record.page === "02-study-guide.html" && Object.hasOwn(sections, record.section)
       ? sections[record.section] : record.page;
@@ -52,12 +61,18 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { KEY, emptyState, decodeState, setBookmark, withPosition, readingHref, SavedDataError };
+    module.exports = { KEY, emptyState, decodeState, setBookmark, withPosition, removePosition, readingHref, SavedDataError };
   }
   if (typeof document === "undefined") return;
   if (document.documentElement.dataset.guideRedirecting) return;
 
-  const icon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+  const actionIcon = (paths) => `<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+  const icon = actionIcon('<path d="M6 3h12v18l-6-4-6 4z"/>');
+  const closeIcon = actionIcon('<path d="m6 6 12 12M18 6 6 18"/>');
+  const removeIcon = actionIcon('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>');
+  const upIcon = actionIcon('<path d="m6 10 6-6 6 6M12 4v16"/>');
+  const nextIcon = actionIcon('<path d="M4 12h16m-6-6 6 6-6 6"/>');
+  const historyIcon = actionIcon('<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>');
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
   const navigation = document.querySelector(".site-nav");
@@ -98,7 +113,7 @@
   notice.className = "study-notice";
   notice.hidden = true;
   notice.setAttribute("role", "status");
-  notice.innerHTML = '<span></span><button type="button" aria-label="Dismiss reading notice">Dismiss</button>';
+  notice.innerHTML = `<span></span><button type="button" class="icon-button" aria-label="Dismiss reading notice" title="Dismiss reading notice">${closeIcon}</button>`;
   document.body.append(notice);
   notice.querySelector("button").addEventListener("click", () => { notice.hidden = true; });
   let noticeTimer;
@@ -136,14 +151,16 @@
   let interacted = false;
   let seen = document.visibilityState === "visible";
   let saveTimer;
+  let historyRemoved = false;
 
   const dialog = document.createElement("dialog");
   dialog.id = "study-saved-dialog";
   dialog.className = "study-saved-dialog";
   dialog.setAttribute("aria-labelledby", "study-saved-title");
   dialog.innerHTML = `
-    <div class="saved-dialog-heading"><h2 id="study-saved-title">Your study library</h2><button type="button" data-reading-action="close" autofocus>Close</button></div>
+    <div class="saved-dialog-heading"><h2 id="study-saved-title">Your study library</h2><button type="button" class="icon-button" data-reading-action="close" aria-label="Close study library" title="Close study library" autofocus>${closeIcon}</button></div>
     <p class="saved-privacy">Bookmarks and reading history stay in this browser on this site's domain. They do not sync to another device.</p>
+    <p class="visually-hidden" data-saved-status role="status"></p>
     <p class="saved-issue" role="alert" hidden></p>
     <div class="saved-recovery" hidden>
       <button type="button" data-reading-action="retry">Retry storage</button>
@@ -154,14 +171,15 @@
         <button type="button" data-reading-action="cancel-reset">Cancel</button>
       </div>
     </div>
-    <section><h3>Continue reading</h3><div data-reading-history></div></section>
-    <section><h3>Bookmarked sections</h3><div data-reading-bookmarks></div></section>`;
+    <section><h3>${historyIcon}Continue reading</h3><div data-reading-history></div></section>
+    <section><h3>${icon}Bookmarked sections</h3><div data-reading-bookmarks></div></section>`;
   document.body.append(dialog);
   libraryButton.hidden = false;
   libraryButton.addEventListener("click", () => {
     closeMenu();
     refresh();
     renderSaved();
+    dialog.querySelector("[data-saved-status]").textContent = "";
     dialog.showModal();
   });
   dialog.addEventListener("close", () => { libraryButton.focus({ preventScroll: true }); });
@@ -177,7 +195,7 @@
     tools = document.createElement("div");
     tools.className = "reading-tools";
     tools.setAttribute("aria-label", "Reading controls");
-    tools.innerHTML = `<span class="reading-current"></span><button type="button" class="bookmark-current">${icon}<span>Save</span></button><button type="button" data-reading-top>Top</button>`;
+    tools.innerHTML = `<span class="reading-current"></span><button type="button" class="bookmark-current">${icon}<span>Save</span></button><button type="button" data-reading-top>${upIcon}<span>Top</span></button>`;
     article.before(tools);
     tools.querySelector("[data-reading-top]").addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -208,7 +226,7 @@
   if (homeResume) {
     homeResume.className = "continue-reading";
     homeResume.hidden = true;
-    homeResume.innerHTML = '<div><span class="section-pill">YOUR READING</span><h2>Continue where you left off</h2><p></p></div><div class="hero-actions"><a class="ui-button ui-primary" data-continue-reading>Continue reading</a><button type="button" class="ui-button" data-open-saved>Open Saved</button></div>';
+    homeResume.innerHTML = `<div><span class="section-pill">YOUR READING</span><h2>Continue where you left off</h2><p></p></div><div class="hero-actions"><a class="ui-button ui-primary" data-continue-reading>${nextIcon}<span>Continue reading</span></a><button type="button" class="ui-button" data-open-saved>${icon}<span>Open Saved</span></button></div>`;
     article.querySelector("h1").after(homeResume);
     homeResume.querySelector("[data-open-saved]").addEventListener("click", () => libraryButton.click());
   }
@@ -228,7 +246,9 @@
 
   function refresh() {
     try {
-      state = decodeState(localStorage.getItem(KEY), config.pages);
+      const next = decodeState(localStorage.getItem(KEY), config.pages);
+      if (state.positions[config.current] && !next.positions[config.current]) historyRemoved = true;
+      state = next;
       if (corrupt) { corrupt = false; issue = ""; }
       renderState();
       return true;
@@ -256,8 +276,31 @@
     label.textContent = entry.label;
     const page = document.createElement("span");
     page.textContent = pageLabels.get(entry.page);
-    link.append(label, page);
+    link.append(label);
+    if (page.textContent !== entry.label) link.append(page);
     return link;
+  }
+
+  function removalButton(label, container, change, onRemoved) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "icon-button saved-remove";
+    button.innerHTML = removeIcon;
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.disabled = Boolean(issue);
+    button.addEventListener("click", () => {
+      const index = [...container.querySelectorAll(".saved-remove")].indexOf(button);
+      if (!persist(change)) {
+        dialog.querySelector(`[data-reading-action="${corrupt ? "reset" : "retry"}"]`).focus();
+        return;
+      }
+      onRemoved?.();
+      const remaining = container.querySelectorAll(".saved-remove");
+      (remaining[Math.min(index, remaining.length - 1)] || dialog.querySelector('[data-reading-action="close"]')).focus();
+      dialog.querySelector("[data-saved-status]").textContent = label.replace(/^Remove /, "Removed ");
+    });
+    return button;
   }
 
   function renderSaved() {
@@ -271,24 +314,21 @@
     history.replaceChildren();
     bookmarks.replaceChildren();
     for (const [page, position] of Object.entries(state.positions).sort((a, b) => b[1].updatedAt - a[1].updatedAt)) {
-      history.append(savedLink({ page, ...position }, true));
+      const row = document.createElement("div");
+      row.className = "saved-entry saved-history-row";
+      row.append(savedLink({ page, ...position }, true),
+        removalButton(`Remove reading history for ${position.label}`, history,
+          (previous) => removePosition(previous, page), () => {
+            if (page === config.current) historyRemoved = true;
+          }));
+      history.append(row);
     }
     if (!history.childElementCount) history.textContent = "Reading positions are saved automatically as you use the guide, labs and other study documents.";
     for (const entry of [...state.bookmarks].sort((a, b) => b.createdAt - a.createdAt)) {
       const row = document.createElement("div");
-      row.className = "saved-bookmark-row";
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "Remove";
-      remove.setAttribute("aria-label", `Remove bookmark for ${entry.label}`);
-      remove.disabled = Boolean(issue);
-      remove.addEventListener("click", () => {
-        if (persist((previous) => setBookmark(previous, entry, false, config.guideSections))) {
-          renderSaved();
-          dialog.querySelector("button").focus();
-          announce("Bookmark removed.");
-        }
-      });
+      row.className = "saved-entry saved-bookmark-row";
+      const remove = removalButton(`Remove bookmark for ${entry.label}`, bookmarks,
+        (previous) => setBookmark(previous, entry, false, config.guideSections));
       row.append(savedLink(entry, false), remove);
       bookmarks.append(row);
     }
@@ -346,6 +386,7 @@
       dialog.querySelector('[data-reading-action="reset"]').focus();
     }
     if (action === "confirm-reset" && persist(() => emptyState(), true)) {
+      historyRemoved = true;
       dialog.querySelector(".saved-reset-confirm").hidden = true;
       dialog.querySelector('[data-reading-action="close"]').focus();
       announce("Bookmarks and reading history cleared. Exam attempts were not changed.");
@@ -362,6 +403,7 @@
     const index = Math.max(0, visible.findLastIndex((entry) => entry.element.getBoundingClientRect().top <= boundary));
     current = visible[index];
     renderState();
+    if (historyRemoved) return;
     const top = current.element.getBoundingClientRect().top;
     const bottom = visible[index + 1]?.element.getBoundingClientRect().top ?? article.getBoundingClientRect().bottom;
     const fraction = Math.max(0, Math.min(1, (boundary - top) / Math.max(1, bottom - top)));
