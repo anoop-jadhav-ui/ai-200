@@ -74,7 +74,10 @@ class GuideLessonsTests(unittest.TestCase):
                 self.assertGreater(parsed.highlights, 0)
                 snippets.extend(parsed.code)
                 teaching = re.search(r'<article class="study-article"[^>]*>(.*?)</article>', page, re.S)[1]
-                teaching = re.sub(r'<section class="lesson-(?:status|finish)".*?</section>', "", teaching, flags=re.S)
+                teaching = re.sub(
+                    r'<section class="lesson-(?:status|finish)".*?</section>|<p class="lesson-progress".*?</p>',
+                    "", teaching, flags=re.S,
+                )
                 rendered_content, original_content = CodeAndHighlights(), CodeAndHighlights()
                 rendered_content.feed(teaching)
                 original_content.feed(lesson["body"])

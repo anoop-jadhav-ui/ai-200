@@ -63,8 +63,8 @@ def lesson_body(lesson):
     title, closing, content = body.partition("</h1>")
     return (
         title + closing +
-        '<section class="lesson-status" data-lesson-controls aria-label="Lesson tools and progress">'
-        '<p data-learning-status role="status">Enable JavaScript to save completion.</p>'
+        '<p class="lesson-progress" data-learning-status role="status">Enable JavaScript to save completion.</p>'
+        '<section class="lesson-status" data-lesson-controls aria-label="Lesson tools">'
         '<button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true">Highlights</button>'
         '</section>' + content +
         '<section class="lesson-finish" aria-label="Complete this lesson">'

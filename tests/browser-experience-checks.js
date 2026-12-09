@@ -578,6 +578,7 @@ window.runAI200ExperienceChecks = async function () {
           for (const right of headerBounds.slice(index + 1)) assert(left.right <= right.left || right.right <= left.left
             || left.bottom <= right.top || right.bottom <= left.top, "Header controls overlap");
         });
+        assert(doc.querySelector(".site-header").offsetHeight <= 54, "Closed site header wastes vertical space");
         if (width === 320) {
           const badge = doc.querySelector(".saved-count");
           const original = { hidden: badge.hidden, text: badge.textContent };
@@ -626,7 +627,14 @@ window.runAI200ExperienceChecks = async function () {
             && tools.contains(doc.querySelector("[data-highlight-toggle]"))
             && doc.querySelectorAll(".reading-tools").length === 1
             && doc.querySelectorAll(".bookmark-current").length === 1,
-          "Lesson actions and progress are not consolidated into a single toolbar");
+          "Lesson actions are not consolidated into a single toolbar");
+          assert(!tools.contains(doc.querySelector("[data-learning-status]"))
+            && doc.querySelector("[data-learning-status]").checkVisibility(),
+          "Chapter progress should remain in the lesson header rather than consume sticky reading space");
+          assert(tools.offsetHeight <= 48, "Lesson action toolbar is not a compact single row");
+          frame.contentWindow.scrollTo({ top: 1200, behavior: "instant" });
+          assert(tools.getBoundingClientRect().bottom <= 102, "Sticky lesson chrome leaves too little room for content");
+          frame.contentWindow.scrollTo({ top: 0, behavior: "instant" });
           assert(!root.querySelector("h1 .section-bookmark") && !doc.querySelector(".reading-current")
             && !doc.querySelector(".lesson-chapter")
             && ![...root.querySelectorAll("a")].some((link) => link.textContent === "All lessons and progress"),
