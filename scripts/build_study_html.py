@@ -8,12 +8,13 @@ from urllib.parse import urlsplit, urlunsplit
 from xml.etree import ElementTree
 
 import markdown
+from markdown.extensions.toc import slugify
 import pygments
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from study_visuals import write_diagrams
-from guide_lessons import dashboard_body, learning_panel, lesson_body, split_guide
+from guide_lessons import H2_TO_H4, dashboard_body, learning_panel, lesson_body, plain, split_guide
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
@@ -57,6 +58,7 @@ EXAM_NAMES = {
     "11-service-and-integration-scenarios.md": "Integrated case practice",
 }
 GUIDE = None
+SECTION_LABELS = {}
 
 ICONS = {
     "guide": '<path d="M12 5v15M3 4h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"></path>',
@@ -231,11 +233,32 @@ def page_kind_for(source_name):
     return "center" if source_name == "12-exam-center.md" else "reading"
 
 
+def exam_version(content):
+    # Display-only guide renumbering must not invalidate existing exam attempts.
+    canonical = re.sub(
+        r"\bGuide [1-5]\.\d+(?:[-/][1-5]\.\d+)*",
+        lambda citation: re.sub(r"[1-5](?=\.)", lambda number: str(int(number[0]) - 1), citation[0]),
+        content,
+    )
+    return sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def render_content(source_name, content):
+    def legacy_heading_slug(value, separator):
+        # Keep published anchors and saved lesson IDs while displaying one-based numbering.
+        if source_name == "02-study-guide.md":
+            value = re.sub(r"^([1-5])(?=\.)", lambda match: str(int(match[1]) - 1), value)
+        elif source_name == "01-topic-based-plan.md":
+            value = re.sub(r"^Stage ([1-7])(?= - )", lambda match: f"Stage {int(match[1]) - 1}", value)
+        return slugify(value, separator)
+
     prepared = content.replace("<details>", '<details markdown="1">')
     renderer = markdown.Markdown(
         extensions=["fenced_code", "tables", "md_in_html", "toc", "sane_lists"],
-        extension_configs={"toc": {"toc_depth": "2-4" if source_name == "02-study-guide.md" else "2-3"}},
+        extension_configs={"toc": {
+            "toc_depth": "2-4" if source_name == "02-study-guide.md" else "2-3",
+            "slugify": legacy_heading_slug,
+        }},
         output_format="html",
     )
     converted = renderer.convert(prepared)
@@ -287,6 +310,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
         "kind": page_kind,
         "guideHub": guide_hub,
         "guideSections": GUIDE["sections"] if GUIDE else {},
+        "sectionLabels": SECTION_LABELS,
         "pages": [
             {"path": OUTPUTS[name], "label": page_label, "kind": page_kind_for(name)}
             for name, page_label in SECTIONS
@@ -368,7 +392,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
     exam_script = ""
     no_script = ""
     if is_exam:
-        version = sha256(content.encode("utf-8")).hexdigest()
+        version = exam_version(content)
         kind = "cases" if EXAMS[source_name] == 18 else "paper"
         exam_attributes = (
             f' data-exam-id="{Path(source_name).stem}" data-exam-count="{EXAMS[source_name]}"'
@@ -430,11 +454,11 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="index.html">AI-200</a>
-      <a class="header-guide" href="02-study-guide.html" aria-label="Study guide"{guide_current}>{action_icon("guide")}<span class="header-guide-short">Guide</span><span class="header-guide-long">Study guide</span></a>
       <button class="site-menu-toggle" type="button" aria-label="Menu" title="Navigation menu" aria-controls="study-navigation" aria-expanded="false" hidden>{action_icon("menu", "menu-open-icon")}{action_icon("close", "menu-close-icon")}<span class="header-secondary-label">Menu</span></button>
       <nav class="site-nav" id="study-navigation" aria-label="Study sections">
         <ul>{"".join(nav_items)}</ul>
       </nav>
+      <a class="header-guide" href="02-study-guide.html" aria-label="Study guide"{guide_current}>{action_icon("guide")}<span class="header-guide-short">Guide</span><span class="header-guide-long">Study guide</span></a>
       <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams", "header-exams-icon")}<span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span></a>
       <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span class="header-secondary-label">Saved</span><span class="saved-count" hidden></span></button>
       <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
@@ -466,7 +490,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
 
 
 def main():
-    global GUIDE
+    global GUIDE, SECTION_LABELS
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     write_diagrams(ROOT)
     actual = {path.name for path in ROOT.glob("*.md")}
@@ -475,6 +499,15 @@ def main():
     sources = {name: (ROOT / name).read_bytes() for name, _ in SECTIONS}
     full_guide, _ = render_content("02-study-guide.md", sources["02-study-guide.md"].decode("utf-8"))
     GUIDE = split_guide(full_guide)
+    plan_body, _ = render_content("01-topic-based-plan.md", sources["01-topic-based-plan.md"].decode("utf-8"))
+    SECTION_LABELS = {}
+    for body, page in ((full_guide, "02-study-guide-full.html"), (plan_body, "01-topic-based-plan.html")):
+        for heading in H2_TO_H4.finditer(body):
+            section, title = heading[2], plain(heading[3])
+            target = GUIDE["sections"].get(section, page) if page == "02-study-guide-full.html" else page
+            if target == "02-study-guide.html":
+                target = "02-study-guide-full.html"
+            SECTION_LABELS[f"{target}#{section}"] = title
     manifest_outputs = dict(OUTPUTS)
     manifest_outputs["02-study-guide.md"] = "02-study-guide-full.html"
     manifest = {

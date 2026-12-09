@@ -302,16 +302,20 @@
     } catch (error) { storageFailure(error); return false; }
   }
 
+  function savedLabel(entry) {
+    return config.sectionLabels?.[bookmarkKey(entry, config.guideSections)] || entry.label;
+  }
+
   function savedLink(entry, resume) {
     const link = document.createElement("a");
     link.href = readingHref(entry, resume, config.guideSections);
     link.className = "saved-section-link";
     const label = document.createElement("strong");
-    label.textContent = entry.label;
+    label.textContent = savedLabel(entry);
     const page = document.createElement("span");
     page.textContent = pageLabels.get(entry.page);
     link.append(label);
-    if (page.textContent !== entry.label) link.append(page);
+    if (page.textContent !== label.textContent) link.append(page);
     return link;
   }
 
@@ -351,7 +355,7 @@
       const row = document.createElement("div");
       row.className = "saved-entry saved-history-row";
       row.append(savedLink({ page, ...position }, true),
-        removalButton(`Remove reading history for ${position.label}`, history,
+        removalButton(`Remove reading history for ${savedLabel({ page, ...position })}`, history,
           (previous) => removePosition(previous, page, config.guideSections, position.section), () => {
             if (page === config.current || (reading && current
               && readingPage({ page, ...position }, config.guideSections)
@@ -363,7 +367,7 @@
     for (const entry of [...state.bookmarks].sort((a, b) => b.createdAt - a.createdAt)) {
       const row = document.createElement("div");
       row.className = "saved-entry saved-bookmark-row";
-      const remove = removalButton(`Remove bookmark for ${entry.label}`, bookmarks,
+      const remove = removalButton(`Remove bookmark for ${savedLabel(entry)}`, bookmarks,
         (previous) => setBookmark(previous, entry, false, config.guideSections));
       row.append(savedLink(entry, false), remove);
       bookmarks.append(row);
@@ -393,7 +397,7 @@
       const position = state.positions[state.lastPage];
       homeResume.hidden = !position;
       if (position) {
-        homeResume.querySelector("p").textContent = `${pageLabels.get(state.lastPage)} / ${position.label}`;
+        homeResume.querySelector("p").textContent = `${pageLabels.get(state.lastPage)} / ${savedLabel({ page: state.lastPage, ...position })}`;
         homeResume.querySelector("[data-continue-reading]").href = readingHref({ page: state.lastPage, ...position }, true, config.guideSections);
       }
     }

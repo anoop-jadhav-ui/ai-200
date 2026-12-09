@@ -1,3 +1,4 @@
+from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -8,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from guide_lessons import split_guide
-from build_study_html import render_content
+from build_study_html import exam_version, render_content
 
 
 class CodeAndHighlights(HTMLParser):
@@ -85,6 +86,45 @@ class GuideLessonsTests(unittest.TestCase):
                     self.assertIn(f'id="{section}"', page)
                     self.assertEqual(self.plan["sections"][section], lesson["path"])
         self.assertEqual(snippets, original.code)
+
+    def test_one_based_chapters_and_references_keep_published_lesson_paths(self):
+        self.assertEqual([group["title"].split(".")[0] for group in self.plan["groups"]], ["1", "2", "3", "4", "5"])
+        for lesson in self.plan["lessons"]:
+            number = re.match(r"(\d+)\.\d+", lesson["title"])
+            if number:
+                self.assertTrue(lesson["groupTitle"].startswith(f"{number[1]}. "))
+        titles = {lesson["path"]: lesson["title"] for lesson in self.plan["lessons"]}
+        self.assertTrue(titles["guide-11-azure-container-registry-and-acr-tasks-c1-c2.html"].startswith("2.1 "))
+        self.assertTrue(titles["guide-46-a-reusable-troubleshooting-method.html"].startswith("5.6 "))
+        guide = (ROOT / "02-study-guide.md").read_text(encoding="utf-8")
+        plan = (ROOT / "01-topic-based-plan.md").read_text(encoding="utf-8")
+        sections = set(re.findall(r"^### (\d+\.\d+) ", guide, re.M))
+        references = re.findall(r"^\| \[ \] \| [CDIS]\d+ \| .*? \| (\d+\.\d+) \|", plan, re.M)
+        self.assertTrue(references)
+        self.assertTrue(set(references).issubset(sections))
+        self.assertEqual(re.findall(r"^## Stage (\d+) ", plan, re.M), [str(number) for number in range(1, 8)])
+
+    def test_renumbering_keeps_legacy_anchors_and_contents_links(self):
+        cases = [
+            ("02-study-guide.md", "1. Developer foundation", "0-developer-foundation"),
+            ("02-study-guide.md", "2.1 Azure Container Registry and ACR Tasks - C1, C2", "11-azure-container-registry-and-acr-tasks-c1-c2"),
+            ("02-study-guide.md", "5.6 A reusable troubleshooting method", "46-a-reusable-troubleshooting-method"),
+            ("01-topic-based-plan.md", "Stage 1 - Bridge from fundamentals to developer skills", "stage-0-bridge-from-fundamentals-to-developer-skills"),
+            ("01-topic-based-plan.md", "Stage 7 - End-to-end synthesis and examination", "stage-6-end-to-end-synthesis-and-examination"),
+            ("03-lab-workbook.md", "1. A separate numbered heading", "1-a-separate-numbered-heading"),
+        ]
+        for source, title, section in cases:
+            with self.subTest(source=source, title=title):
+                html, toc = render_content(source, f"## {title}\n")
+                self.assertIn(f'id="{section}">{title}</h2>', html)
+                self.assertIn(f'href="#{section}">{title}</a>', toc)
+
+    def test_citation_renumbering_preserves_attempts_but_answer_changes_do_not(self):
+        old = "| 1.1 | C | Correct answer. | Guide 1.1-1.2; Guide 4.2; Guide 2.1/2.4 |\r\n"
+        current = "| 1.1 | C | Correct answer. | Guide 2.1-2.2; Guide 5.2; Guide 3.1/3.4 |\r\n"
+        self.assertEqual(exam_version(current), sha256(old.encode("utf-8")).hexdigest())
+        self.assertNotEqual(exam_version(current.replace("| C |", "| B |")), exam_version(current))
+        self.assertNotEqual(exam_version(current.replace("Correct answer.", "Changed rationale.")), exam_version(current))
 
 
 class ShellExamplesTests(unittest.TestCase):

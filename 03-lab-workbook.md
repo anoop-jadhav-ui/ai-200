@@ -24,7 +24,7 @@ Use the [worked examples](08-worked-implementation-examples.md) instead of stopp
 
 | Lab | Worked starting point | Evidence to add |
 |---|---|---|
-| L1 | W9, W13; guide 4.2 | Labeled refresh, secret resolution, and crash/restart rotation |
+| L1 | W9, W13; guide 5.2 | Labeled refresh, secret resolution, and crash/restart rotation |
 | L2 | W1 | Build/test/push dependency gate, including failed test |
 | L4 | W2, W11 | Deploy the continuous worker; observe real processing and scale-to-zero |
 | L6 | W6 | Durable local idempotency, lock/settlement paths and DLQ selection |
@@ -114,7 +114,7 @@ $env:KEY_VAULT_URL = 'https://<your-vault>.vault.azure.net/'
 $env:APPCONFIG_ENDPOINT = 'https://<your-store>.azconfig.io'
 ```
 
-5. Adapt the chapter 4 `SecretClient` and App Configuration examples. Report only secret metadata/version or whether retrieval succeeded; never print the secret value.
+5. Adapt the chapter 5 `SecretClient` and App Configuration examples. Report only secret metadata/version or whether retrieval succeeded; never print the secret value.
 6. Keep the provider alive in a loop that calls `config.refresh()` and prints only `retrieval:k`. Change that key to 5, then change `sentinel` to 2. Wait for the refresh interval and invoke another refresh check.
 7. Create a new secret version with a second synthetic value. Compare a version-pinned read with a versionless read. Explain why an application that cached the old value can remain stale.
 8. Run W13's complete synthetic rotation exercise. Inject a crash after the backing credential changes, resume with consumer refresh disabled, and verify that retirement is blocked. Resume normally and verify authentication with the new version. Explain the real service's overlap/mismatch/rollback contract before applying this to Azure; do not rotate a shared real credential for practice.
@@ -512,7 +512,7 @@ kubectl port-forward service/ai200-api 8081:80 -n ai200-lab
 
 **Covers:** I2, I3, I4. **Cost:** local development first; Azure execution/storage/logging may incur charges.
 
-1. Install/use a supported Python runtime and Azure Functions Core Tools. Create a Python v2 project and add the chapter 3 HTTP function.
+1. Install/use a supported Python runtime and Azure Functions Core Tools. Create a Python v2 project and add the chapter 4 HTTP function.
 2. Run locally with `func start`. Verify `/api/health`. Inspect `host.json`, `requirements.txt`, and local settings.
 3. Create a dedicated Function app using a currently supported Python/plan combination. Configure its cloud settings explicitly, publish with the supported tooling, and verify the deployed route.
 4. Add an Event Grid-triggered function using the current Functions template. Keep the body simple: validate a synthetic event and log its ID/type, not arbitrary event contents.
@@ -674,7 +674,7 @@ Inspect Function invocation/monitoring logs: only `Study.Ready` should arrive. N
 **Covers:** D1-D4. **Cost:** use a reviewed small configuration; confirm vector support for the chosen account. An emulator is not proof of every managed vector capability.
 
 1. Create a NoSQL account/database and `chunks` container partitioned by `/tenantId`. Review cost/throughput and vector prerequisites in the current article before creating it.
-2. At container creation, supply matching vector/index policies from chapter 2. Use three-dimensional `flat` vectors for mechanics, not performance conclusions.
+2. At container creation, supply matching vector/index policies from chapter 3. Use three-dimensional `flat` vectors for mechanics, not performance conclusions.
 3. Insert at least three tenant-a items and one tenant-b item, each with a unique ID, text, tenant ID, and nonzero three-number vector. Choose tenant-b's vector to be the nearest match to test isolation.
 4. Run the SDK point read with ID/partition key. Compare with a SQL query and record total RU charges/query metrics using the current SDK diagnostics options.
 5. Run the parameterized `VectorDistance` query with a trusted tenant-a scope and `TOP 3`. Confirm tenant-b is never returned even if it is globally closest.
@@ -748,7 +748,7 @@ docker run --name ai200-pg-lab -d -e POSTGRES_PASSWORD=$env:PGPASSWORD -p 127.0.
 
 Bash uses a silent `read`; the PowerShell tab requires PowerShell 7's `-MaskInput`. Neither echoes the password while you enter it. Remove the disposable value with `unset PGPASSWORD` (Bash) or `Remove-Item Env:PGPASSWORD` (PowerShell) when finished. The image tag is a convenient lab example, not an immutable production pin. Confirm container readiness from logs before connecting.
 
-2. Connect with a PostgreSQL client. On Azure, first allowlist `vector`; enable it in the target database. Create the chapter 2 table.
+2. Connect with a PostgreSQL client. On Azure, first allowlist `vector`; enable it in the target database. Create the chapter 3 table.
 3. Insert this synthetic dataset:
 
 ```sql
@@ -860,7 +860,7 @@ This assumes the usual platform where `array('f')` is four-byte float; confirm `
 
 **Covers:** S3, S4. **Cost:** local traces first; Azure ingestion/retention can incur charges.
 
-1. Add supported OpenTelemetry instrumentation/export to your API and one downstream caller/worker. Use chapter 4's documented Azure Monitor setup or the current Microsoft-recommended alternative; do not enable two equivalent exporters.
+1. Add supported OpenTelemetry instrumentation/export to your API and one downstream caller/worker. Use chapter 5's documented Azure Monitor setup or the current Microsoft-recommended alternative; do not enable two equivalent exporters.
 2. Configure an Application Insights resource/workspace and the application's connection setting. Initialize instrumentation once.
 3. Add a custom retrieval span and a non-sensitive store-name attribute. Propagate context over the HTTP/message hop.
 4. Make a successful request and an intentionally failed downstream request. Locate both in telemetry and inspect parent/child relationships.

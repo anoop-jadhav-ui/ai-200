@@ -175,7 +175,7 @@ button:not(:disabled), summary { cursor: pointer; }
 }
 .header-guide {
   grid-area: guide; display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
-  flex: 0 0 auto; min-height: 2.75rem; padding: .4rem .6rem;
+  flex: 0 0 auto; min-height: 2.75rem; margin-left: auto; padding: .4rem .6rem;
   border: 1px solid var(--border); border-radius: var(--control-radius);
   color: var(--accent); font-size: .78rem; font-weight: 650; text-decoration: none; white-space: nowrap;
 }
@@ -187,7 +187,6 @@ button:not(:disabled), summary { cursor: pointer; }
   align-items: center;
   gap: .4rem;
   flex: 0 0 auto;
-  margin-left: auto;
   min-height: 2.75rem;
   padding: .4rem .6rem;
   border: 1px solid transparent;
@@ -849,7 +848,7 @@ mark.study-highlight {
   .site-nav { order: 6; flex: 1 0 100%; }
   .header-guide, .header-exams, .study-library-toggle, .site-menu-toggle { font-size: .8125rem; }
   .header-guide, .header-exams { padding-inline: var(--space-1); }
-  .header-guide-long, .header-exams-icon, .header-secondary-label { display: none; }
+  .header-guide-long, .header-guide .action-icon, .header-exams-icon, .header-secondary-label { display: none; }
   .header-guide-short { display: inline; }
   .study-library-toggle, .site-menu-toggle { flex: 0 0 2.75rem; width: 2.75rem; padding: .5rem; }
   .saved-count { position: absolute; top: .05rem; right: .05rem; padding: 0 .15rem; font-size: .5625rem; }
@@ -905,7 +904,6 @@ mark.study-highlight {
   .header-inner { column-gap: var(--space-1); padding-inline: max(.25rem, env(safe-area-inset-left)) max(.25rem, env(safe-area-inset-right)); }
   .brand { font-size: 1rem; }
   .header-guide, .header-exams, .study-library-toggle, .site-menu-toggle { min-width: 2.75rem; padding-inline: var(--space-1); }
-  .header-guide .action-icon { display: none; }
   .header-guide, .header-exams { font-size: .75rem; }
 }
 

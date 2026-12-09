@@ -13,14 +13,14 @@ The materials now include **14 worked sections**, deeper service explanations, t
 | Finding | Repair | Where to demonstrate it |
 |---|---|---|
 | ACR Tasks and KEDA were easier to describe than configure | Build/test/push dependencies and actual event-scaling configuration nesting/identity | W1-W2; L2/L4 |
-| Cosmos coverage needed more SDK execution/cost detail | Upsert, point read, parameterized vector query, lazy iteration and per-response RU accounting; all five consistency levels clarified | W3; guide 2.2; L8 |
-| PostgreSQL client/pool lifecycle and sizing needed concrete reasoning | Real vector adapter/driver query, configure callback cleanup, bounded pool, replica-wide connection and float32 memory arithmetic | W4; guide 2.3; L9 |
-| Sequential invalidation examples understated cache races | Deterministic stale-repopulation example, version-pointer limitation, expiry replacement and TTL -1/-2 | W5; guide 2.4; L10 |
-| Messaging needed actual settlement and routing mechanics | Send/receive/renew/complete, transactional local ledger/effect, DLQ selection; property filters/default rule, sessions and deferral | W6; guide 3.1; L6 |
-| Functions needed binding configuration and correct retry boundaries | HTTP output binding, identity-setting prefix, Cosmos trigger/lease wiring; programming-model/runtime/extension distinction; retry ownership and output-binding error timing | W7; guide 3.3; L7/L8 |
-| Event Grid needed a custom publisher and validation distinction | CloudEvent SDK send, subscription advanced filter and CloudEvents versus Event Grid schema webhook validation | W8; guide 3.2; L7 |
-| Configuration and rotation needed platform-specific detail | Ordered label overlay and repeated sentinel checks; separate vault resolution/access; App Service reference caching distinguished from direct SDK reads | W9; guide 4.2-4.3; L1 |
-| Observability covered request logs more deeply than metric aggregates | Real local inject/extract/error spans; AppMetrics/AzureMetrics queries and weighted-mean exercise | W10; guide 4.4-4.5; L11 |
+| Cosmos coverage needed more SDK execution/cost detail | Upsert, point read, parameterized vector query, lazy iteration and per-response RU accounting; all five consistency levels clarified | W3; guide 3.2; L8 |
+| PostgreSQL client/pool lifecycle and sizing needed concrete reasoning | Real vector adapter/driver query, configure callback cleanup, bounded pool, replica-wide connection and float32 memory arithmetic | W4; guide 3.3; L9 |
+| Sequential invalidation examples understated cache races | Deterministic stale-repopulation example, version-pointer limitation, expiry replacement and TTL -1/-2 | W5; guide 3.4; L10 |
+| Messaging needed actual settlement and routing mechanics | Send/receive/renew/complete, transactional local ledger/effect, DLQ selection; property filters/default rule, sessions and deferral | W6; guide 4.1; L6 |
+| Functions needed binding configuration and correct retry boundaries | HTTP output binding, identity-setting prefix, Cosmos trigger/lease wiring; programming-model/runtime/extension distinction; retry ownership and output-binding error timing | W7; guide 4.3; L7/L8 |
+| Event Grid needed a custom publisher and validation distinction | CloudEvent SDK send, subscription advanced filter and CloudEvents versus Event Grid schema webhook validation | W8; guide 4.2; L7 |
+| Configuration and rotation needed platform-specific detail | Ordered label overlay and repeated sentinel checks; separate vault resolution/access; App Service reference caching distinguished from direct SDK reads | W9; guide 5.2-5.3; L1 |
+| Observability covered request logs more deeply than metric aggregates | Real local inject/extract/error spans; AppMetrics/AzureMetrics queries and weighted-mean exercise | W10; guide 5.4-5.5; L11 |
 | Many A/B distractors were trivially unrelated | Reclassified A/B as foundation/guided diagnostics; added mixed C with closer alternatives, numerical reasoning and implementation/failure boundaries | A/B introductions; challenge C |
 | A/B score thresholds could be mistaken for proof of readiness | Separated comprehension from unseen reasoning, practical evidence and official assessment; removed unsupported actual-question-count comparison | README; readiness guide |
 
@@ -35,7 +35,7 @@ The [objective tracker](01-topic-based-plan.md) contains one row per locally lab
 | Containers: C1-C7 | 7 | W1-W2; image permissions, ingress/network layers and release limits |
 | Data services: D1-D12 | 12 | W3-W5, W7; SDKs, vector metrics, sizing, cache and feed failure behavior |
 | Integration: I1-I4 | 4 | W6-W8; settlement, events, bindings and deployment configuration |
-| Security/observability: S1-S4 | 4 | W9-W10 and guide 4; authorization, refresh, propagation and metrics |
+| Security/observability: S1-S4 | 4 | W9-W10 and guide 5; authorization, refresh, propagation and metrics |
 
 Each paper has 9 container, 12 data, 10 integration and 9 security/observability items. The new mixed paper also maps all 27 objectives at least once, counting secondary mappings. Question coverage is not a measurement of depth by itself.
 
@@ -54,7 +54,7 @@ The later independent audit found no missing headline domain, but four real weak
 | Correct answers were often conspicuously longer | Rewrote options using related service mechanisms; kept 138 questions and objective mappings; aligned rationales; added ACR YAML, pool code, and query-plan interpretation within C | A/B/C and all six cases |
 | Hosting exercises delegated essential construction/configuration | Complete continuous worker/requirements/Dockerfile; shared PostgreSQL ledger/effect; App Service classic route; ACA HTTP revisions and event-scaled worker; local Function project and Flex/UAMI publish/event-filter recipe | W11; L3/L4/L7 |
 | Change handling only logged batches; rotation was a sketch | Retry-enabled Cosmos trigger, durable Blob batch journal, atomic source-version projection, pending-batch recovery and source reconciliation; persistent synthetic rotation with crash/resume and blocked early retirement | W12/W13; L1/L8 |
-| Four rows could not teach performance tuning; DiskANN/sizing were thin | Deterministic 12,000-row/30-query exact-versus-ANN benchmark, filtered recall@10, p50/p95, actual plan checks, annotated buffer/filter reasoning, Azure SKU/resource-change exercise, version-qualified pg_diskann comparison | W14; guide 2.3; L9 |
+| Four rows could not teach performance tuning; DiskANN/sizing were thin | Deterministic 12,000-row/30-query exact-versus-ANN benchmark, filtered recall@10, p50/p95, actual plan checks, annotated buffer/filter reasoning, Azure SKU/resource-change exercise, version-qualified pg_diskann comparison | W14; guide 3.3; L9 |
 
 The audit's original length-only strategy selected the longest option, or the two longest for Choose TWO. The same strategy now yields:
 
@@ -181,11 +181,17 @@ Review reproduced and fixed an outdated theme after restoring a cached page thro
 
 ## Navigation and interface polish
 
-Study guide is now a dedicated header link on every page, rather than a destination hidden inside the small-screen menu. Phones display Guide and Exams alongside compact theme, Saved, and hamburger controls. The menu icon becomes an X when expanded; its accessible name, expanded state, Escape handling, and keyboard focus remain intact. The direct guide link replaces the duplicate menu entry and retains the current-guide state.
+Study guide is now a dedicated header link on every page, rather than a destination hidden inside the small-screen menu. Guide sits directly beside Exams at every width, with text-only labels for both on phones. Theme, Saved, and Menu retain their compact icons and 44-pixel targets. The menu icon becomes an X when expanded; its accessible name, expanded state, Escape handling, and keyboard focus remain intact. The direct guide link replaces the duplicate menu entry and retains the current-guide state.
 
 Shared 4/3/2-pixel card, control, and badge radii replace inconsistent large rounding. Consistent outline icons cover header/navigation actions, home learning paths, lesson completion/highlights, and primary exam actions without adding icons to question numbers or every paragraph. Dynamic label changes preserve their icons and readable names. Exam surfaces are flat instead of decorative gradients and raised hover shadows; actual circular score charts remain circular.
 
 Browser regressions require an always-visible, labelled Guide link, functional hamburger/X states, sharp corners, persistent action icons, and a single header row at 320 pixels even with a three-digit Saved count. Existing reflow, enlarged-text, saved-state, and exam behavior checks remain in place.
+
+## One-based numbering and existing saves
+
+Guide chapters now run from 1 through 5, their numbered subsections follow those chapters, and the topic-based plan starts at Stage 1. Objective, lab, and exam-remediation references use the updated chapter numbers. Established P/L/W/objective identifiers remain unchanged.
+
+Published heading anchors and lesson filenames retain their original identities, preserving bookmarks, fractional reading positions, and explicit completion. Saved and Continue reading display current section labels without rewriting saved records. Exam fingerprints normalize only the display-number change in guide citations, so existing attempts remain compatible; question, option, answer, and rationale changes still change the fingerprint.
 
 ## Bash and PowerShell alternatives
 

@@ -548,10 +548,21 @@ window.runAI200ExperienceChecks = async function () {
           && brand.getBoundingClientRect().height >= 44, "Wordmark is too small to read or tap");
         const guideEntry = doc.querySelector(".header-guide");
         const guideBounds = guideEntry.getBoundingClientRect();
+        const examBounds = doc.querySelector(".header-exams").getBoundingClientRect();
         assert(guideEntry.checkVisibility() && guideEntry.getAttribute("href") === "02-study-guide.html"
           && guideEntry.innerText.toLowerCase().includes("guide") && guideBounds.height >= 44 && guideBounds.width >= 44
           && guideBounds.left >= 0 && guideBounds.right <= width,
         "Study guide is hidden in the menu, unlabelled, too small, or outside the header");
+        assert(Math.abs(guideBounds.top - examBounds.top) < 1
+          && examBounds.left - guideBounds.right >= 0 && examBounds.left - guideBounds.right <= 16,
+        "Study guide is separated from Exams rather than grouped beside it");
+        if (width < 700) {
+          assert(!guideEntry.querySelector("svg").checkVisibility() && !doc.querySelector(".header-exams svg").checkVisibility(),
+            "Phone Guide and Exams links are not consistently text-only");
+          assert(doc.querySelector(".study-library-toggle svg").checkVisibility()
+            && [...doc.querySelectorAll(".theme-toggle svg")].some((icon) => icon.checkVisibility()),
+          "Compact phone utility icons are missing");
+        }
         for (const selector of [".header-guide", ".header-exams", ".page-contents", "main", ".exam-question"]) {
           const element = doc.querySelector(selector);
           if (element) assert(parseFloat(frame.contentWindow.getComputedStyle(element).borderTopLeftRadius) <= 4,
@@ -600,6 +611,9 @@ window.runAI200ExperienceChecks = async function () {
         if (file === "02-study-guide.html") {
           assert(root.querySelectorAll(".lesson-card").length === 36 && root.querySelectorAll("[data-learning-group]").length === 5,
             "Guide dashboard omits a lesson or chapter");
+          assert([...root.querySelectorAll(".guide-group > h2")]
+            .every((heading, index) => heading.textContent.startsWith(`${index + 1}. `)),
+          "Guide chapters do not start at one or follow sequential numbering");
           if (width === 390) {
             assert(root.querySelector(".lesson-card").getBoundingClientRect().top + frame.contentWindow.scrollY <= 780,
               "Guide dashboard introduction pushes the lesson list beyond a full phone screen");
@@ -809,6 +823,55 @@ window.runAI200ExperienceChecks = async function () {
       assert(removedHome.contentDocument.querySelector(".continue-reading").hidden,
         "Reloading the overview restored removed reading history");
     } finally { removedHome.remove(); }
+    const numberedLesson = learningConfig.lessons.find((entry) => entry.id === "11-azure-container-registry-and-acr-tasks-c1-c2");
+    const numberedEntries = [
+      { page: "02-study-guide.html", section: numberedLesson.id,
+        label: "1.1 Azure Container Registry and ACR Tasks - C1, C2", prefix: "2.1 " },
+      { page: "guide-46-a-reusable-troubleshooting-method.html", section: "46-a-reusable-troubleshooting-method",
+        label: "4.6 A reusable troubleshooting method", prefix: "5.6 " },
+      { page: guideName, section: "0-developer-foundation", label: "0. Developer foundation", prefix: "1. " },
+      { page: "01-topic-based-plan.html", section: "stage-0-bridge-from-fundamentals-to-developer-skills",
+        label: "Stage 0 - Bridge from fundamentals to developer skills", prefix: "Stage 1 - " },
+    ];
+    const numberedReading = JSON.stringify({
+      schema: 1,
+      bookmarks: numberedEntries.map(({ page, section, label }, index) => ({ page, section, label, createdAt: index })),
+      positions: Object.fromEntries(numberedEntries.map(({ page, section, label }, index) =>
+        [page, { section, label, fraction: .42, atTop: false, updatedAt: index }])),
+      lastPage: "01-topic-based-plan.html",
+    });
+    const numberedLearning = JSON.stringify({
+      schema: 1, completed: [numberedLesson.id], lastLesson: numberedLesson.id, highlights: true,
+    });
+    const numberedHome = await mount(await load("index.html"), {
+      width: 390, seeds: [[readingKey, numberedReading], [learningKey, numberedLearning],
+        ...protectedSaves.filter(([key]) => key !== learningKey)],
+    });
+    try {
+      const doc = numberedHome.contentDocument;
+      const win = numberedHome.contentWindow;
+      assert(doc.querySelector(".continue-reading p").textContent.includes("Stage 1 - ")
+        && doc.querySelector("[data-overall-progress]").textContent.includes("1 of 36"),
+      "Renumbering did not refresh Continue reading or retain existing lesson completion");
+      doc.querySelector(".study-library-toggle").click();
+      const dialog = doc.querySelector(".study-saved-dialog");
+      for (const [selector, resume] of [[".saved-bookmark-row", false], [".saved-history-row", true]]) {
+        const rows = [...dialog.querySelectorAll(selector)];
+        assert(rows.length === numberedEntries.length, "Renumbering lost a previously saved entry");
+        for (const entry of numberedEntries) {
+          const target = entry.page === "02-study-guide.html" ? numberedLesson.path : entry.page;
+          const href = `${target}${resume ? "?resume=1" : ""}#${entry.section}`;
+          const row = rows.find((element) => element.querySelector("a").getAttribute("href") === href);
+          assert(row?.querySelector("strong").textContent.startsWith(entry.prefix)
+            && row.querySelector(".saved-remove").getAttribute("aria-label").includes(entry.prefix),
+          "A saved label, accessible removal name, or published section link uses stale numbering");
+        }
+      }
+      assert(win.__store.get(readingKey) === numberedReading && win.__store.get(learningKey) === numberedLearning
+        && protectedSaves.filter(([key]) => key !== learningKey).every(([key, value]) => win.__store.get(key) === value),
+      "Refreshing saved labels rewrote reading, completion, theme, or exam data");
+      assert(win.__errors.length === 0, win.__errors.join("; "));
+    } finally { numberedHome.remove(); }
     const lesson = learningConfig.lessons[0];
     const oldGuide = "02-study-guide.html";
     const rootSection = new DOMParser().parseFromString(guide, "text/html").querySelector("article h1").id;

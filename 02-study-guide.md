@@ -8,7 +8,7 @@
 
 **Required implementation companion:** work through [W1-W14 in the worked examples](08-worked-implementation-examples.md). They bridge the explanations and implementation: SDKs, task/scaling configuration, bindings, propagation, shared idempotency, durable change recovery, rotation, and measured vector tuning. Reading this document alone is not evidence of exam readiness.
 
-## 0. Developer foundation
+## 1. Developer foundation
 
 AZ-900/AI-900 establish useful vocabulary. AI-200 asks what you would implement, configure, and investigate when that implementation fails.
 
@@ -844,11 +844,11 @@ Read `SELECT`, `WHERE`, `JOIN`, `ORDER BY`, `LIMIT`, constraints, indexes, trans
 
 **References:** F-PYTHON, F-DOCKER, F-IDENTITY.
 
-## 1. Develop containerized solutions
+## 2. Develop containerized solutions
 
 ![Container release flow: source code, ACR Tasks, an image identified by digest, and its application host.](assets/diagrams/container-release.svg)
 
-### 1.1 Azure Container Registry and ACR Tasks - C1, C2
+### 2.1 Azure Container Registry and ACR Tasks - C1, C2
 
 ![Release gate: build and test before publishing; a passing image is pushed by digest and deployed separately.](assets/diagrams/acr-gate.svg)
 
@@ -885,7 +885,7 @@ See W1 for a **build -> run a test container -> push only after success** task, 
 
 **References:** C-ACR, C-TASKS, C-ACR-AUTH, C-TASK-YAML.
 
-### 1.2 Containerized Azure App Service - C3
+### 2.2 Containerized Azure App Service - C3
 
 ![App Service startup path: registry access, image pull, process startup, and HTTP routing each have their own failure conditions.](assets/diagrams/appservice-start.svg)
 
@@ -901,7 +901,7 @@ If startup fails, inspect platform/container logs, image-pull errors, startup co
 
 **References:** C-APP, S-VAULT.
 
-### 1.3 Container Apps environments, revisions, and KEDA - C4, C5
+### 2.3 Container Apps environments, revisions, and KEDA - C4, C5
 
 ![Container Apps concept map: environment, revision, replica, and scale rule describe different parts of hosting and deployment.](assets/diagrams/aca-concepts.svg)
 
@@ -927,7 +927,7 @@ W2 shows the actual `configuration`/`template` nesting, a Service Bus scaler's q
 
 **References:** C-REV, C-SCALE, C-TROUBLE.
 
-### 1.4 AKS manifests and application management - C6
+### 2.4 AKS manifests and application management - C6
 
 ![Probe comparison: startup allows initialization; readiness controls traffic eligibility; liveness can restart an unhealthy container.](assets/diagrams/aks-probes.svg)
 
@@ -954,7 +954,7 @@ Image-pull permission belongs to the identity used for pulling images, which is 
 
 **References:** C-MANIFEST, C-SERVICE, C-AKS.
 
-### 1.5 Diagnose end-to-end connectivity - C7
+### 2.5 Diagnose end-to-end connectivity - C7
 
 ![Connectivity ladder: trace DNS and routing, TCP and TLS, ingress and Service routing, then application and dependency access.](assets/diagrams/container-connectivity.svg)
 
@@ -993,11 +993,11 @@ kubectl get endpointslices -n ai200-lab
 
 Do not start by widening firewalls or granting broad roles. First distinguish networking, identity, routing, and process errors.
 
-## 2. Develop AI solutions with data management services
+## 3. Develop AI solutions with data management services
 
 ![Vector retrieval combines an authorized request, a compatible embedding, scoped filters, and a vector store.](assets/diagrams/vector-retrieval.svg)
 
-### 2.1 Embeddings, similarity, and retrieval
+### 3.1 Embeddings, similarity, and retrieval
 
 ![Parallel retrieval paths: ingestion stores scoped compatible embeddings; retrieval authorizes scope, embeds the query, and performs filtered search.](assets/diagrams/retrieval-lanes.svg)
 
@@ -1024,7 +1024,7 @@ For tenant isolation, derive the tenant/access filter from trusted authorization
 
 **References:** D-COSMOS-VECTOR, D-PGVECTOR, D-REDIS-VECTOR.
 
-### 2.2 Cosmos DB for NoSQL - D1-D4
+### 3.2 Cosmos DB for NoSQL - D1-D4
 
 #### Data model, SDK, and partition-aware queries
 
@@ -1163,7 +1163,7 @@ The default/latest-version feed concerns inserts and updates, not a complete aud
 
 **References:** D-COSMOS-PY, D-COST, D-CONSISTENCY, D-COSMOS-VECTOR, D-FEED, D-PULL, I-FUNC-FEED, I-RETRIES.
 
-### 2.3 Azure Database for PostgreSQL and pgvector - D5-D10
+### 3.3 Azure Database for PostgreSQL and pgvector - D5-D10
 
 #### Schema and secure client access
 
@@ -1268,7 +1268,7 @@ W14 supplies the next step: inspect the Azure server/SKUs, correlate plans with 
 
 **References:** D-PG-PATH, D-PGVECTOR, D-PG-TUNE, D-PG-UPSTREAM, D-PG-DISKANN, D-PG-CLI, D-POOL.
 
-### 2.4 Azure Managed Redis - D11, D12
+### 3.4 Azure Managed Redis - D11, D12
 
 ![Cache-aside read paths: cache hits bypass the database; misses read the authoritative source.](assets/diagrams/cache-aside.svg)
 
@@ -1332,7 +1332,7 @@ Memory sizing must include vector payload, metadata, index structure, and headro
 
 **References:** D-REDIS-PY, D-REDIS-VECTOR, D-REDIS-MEMORY.
 
-### 2.5 Choose a data service from requirements
+### 3.5 Choose a data service from requirements
 
 ![Data-service comparison: choose Cosmos DB, PostgreSQL, or Managed Redis from application contracts, not merely their ability to store vectors.](assets/diagrams/data-service-choice.svg)
 
@@ -1344,11 +1344,11 @@ Memory sizing must include vector payload, metadata, index structure, and headro
 
 <mark class="study-highlight">No service wins every workload.</mark> The exam-relevant skill is connecting a requirement to a capability and recognizing its operational costs.
 
-## 3. Connect to and consume Azure services
+## 4. Connect to and consume Azure services
 
 ![Asynchronous processing separates HTTP acceptance, Service Bus buffering, worker execution, and a durable database effect.](assets/diagrams/messaging-path.svg)
 
-### 3.1 Service Bus - I1
+### 4.1 Service Bus - I1
 
 ![Broker topology: queue workers compete for messages; independent topic subscriptions each receive matching messages.](assets/diagrams/broker-topology.svg)
 
@@ -1387,7 +1387,7 @@ Deferred messages are retrieved explicitly using their sequence numbers. A DLQ i
 
 **References:** I-BUS, I-BUS-PY, I-BUS-SDK, I-BUS-FILTER, I-BUS-SESSIONS.
 
-### 3.2 Event Grid - I2
+### 4.2 Event Grid - I2
 
 ![Event Grid delivery lifecycle: publish an envelope, filter a subscription, invoke an idempotent handler, and apply bounded retry or dead-letter policy.](assets/diagrams/eventgrid-delivery.svg)
 
@@ -1409,7 +1409,7 @@ W8 gives a concrete custom-event publisher and filter configuration. Distinguish
 
 **References:** I-EVENT, I-FILTER, I-EVENT-PY, I-VALIDATE, I-VALIDATE-CLASSIC.
 
-### 3.3 Azure Functions - I3, I4
+### 4.3 Azure Functions - I3, I4
 
 ![Function send ownership: output bindings may send after a handler returns, while an explicit awaited SDK send exposes its outcome inside the handler.](assets/diagrams/functions-ownership.svg)
 
@@ -1452,11 +1452,11 @@ Retries depend on trigger and extension behavior; an HTTP error, Service Bus red
 
 **References:** I-FUNCTIONS, I-BINDINGS, I-FUNC-OUTPUT, I-FUNC-FEED.
 
-## 4. Secure, monitor, and troubleshoot
+## 5. Secure, monitor, and troubleshoot
 
 ![Diagnose the runtime identity, token audience, data-plane permissions, and network path as separate checks.](assets/diagrams/identity-path.svg)
 
-### 4.1 Identity and authorization
+### 5.1 Identity and authorization
 
 ![Independent access gates: identify the principal, target the correct audience, authorize the data action, and verify reachability.](assets/diagrams/identity-gates.svg)
 
@@ -1477,7 +1477,7 @@ Examples to recognize: **Key Vault Secrets User** reads secret contents in the v
 
 **Reference:** F-IDENTITY.
 
-### 4.2 Key Vault retrieval and rotation - S1
+### 5.2 Key Vault retrieval and rotation - S1
 
 ![Credential-rotation timeline: prepare the backing credential, publish a vault version, refresh and verify consumers, then safely retire the old credential.](assets/diagrams/keyvault-rotation.svg)
 
@@ -1514,7 +1514,7 @@ Current App Service documentation says versionless references are cached/refetch
 
 **References:** S-VAULT, S-ROTATE, S-KV-REF.
 
-### 4.3 App Configuration - S2
+### 5.3 App Configuration - S2
 
 ![Configuration overlay timeline: load defaults, apply the chosen label, update the sentinel last, then invoke refresh before reading the new view.](assets/diagrams/config-overlay.svg)
 
@@ -1547,7 +1547,7 @@ The example assumes `retrieval:k` and `sentinel` already exist and the identity 
 
 **References:** S-CONFIG, S-REFRESH.
 
-### 4.4 OpenTelemetry and distributed tracing - S3
+### 5.4 OpenTelemetry and distributed tracing - S3
 
 ![Trace tree: one trace has separate API, database, producer, and consumer spans; propagated context connects the consumer to its producer.](assets/diagrams/trace-tree.svg)
 
@@ -1583,7 +1583,7 @@ W10 demonstrates a local producer/consumer trace with real inject/extract calls,
 
 **References:** S-OTEL, S-OTEL-PY, S-PROPAGATION.
 
-### 4.5 KQL for logs and metrics - S4
+### 5.5 KQL for logs and metrics - S4
 
 ![KQL interpretation pipeline: select the correct table, filter time and resource, transform with known cardinality, and interpret sampling and aggregation weights.](assets/diagrams/kql-pipeline.svg)
 
@@ -1651,7 +1651,7 @@ Use **AppMetrics** for collected application metric aggregates, with fields such
 
 **References:** S-KQL, S-SCHEMA, S-APPMETRICS, S-AZUREMETRICS.
 
-### 4.6 A reusable troubleshooting method
+### 5.6 A reusable troubleshooting method
 
 ![Evidence-led diagnosis loop: observe, test a hypothesis, make one controlled change, and verify the original symptom.](assets/diagrams/diagnosis-loop.svg)
 
