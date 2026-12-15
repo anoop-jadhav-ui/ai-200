@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from guide_lessons import split_guide
-from build_study_html import LESSON_NOTES, exam_version, render_content, supplementary_plan
+from build_study_html import LESSON_NOTES, OUTPUTS, exam_version, render_content, supplementary_plan
 from source_lessons import DROP, SourceHTML, load_sources, validate_source
 from study_annotations import PILOT_ID, annotation_tools
 
@@ -414,7 +414,8 @@ class ShellExamplesTests(unittest.TestCase):
 
     def test_every_powershell_example_keeps_an_adjacent_bash_alternative(self):
         examples = 0
-        for path in ROOT.glob("*.md"):
+        for name in OUTPUTS:
+            path = ROOT / name
             source = path.read_text(encoding="utf-8")
             blocks = list(re.finditer(r"```([^\n]*)\n(.*?)```", source, re.S))
             for index, block in enumerate(blocks):

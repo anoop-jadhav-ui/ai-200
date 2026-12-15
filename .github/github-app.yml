@@ -1,0 +1,13 @@
+instructions: |
+  Read AGENTS.md before working in this repository. Follow its source-of-truth
+  map and the relevant task skill in .github/skills. Preserve official-source
+  attribution and browser-local study data. Edit sources rather than generated
+  HTML; keep reviews read-only when implementation was not requested.
+
+scripts:
+  - name: Validate study HTML
+    command: npm run check:html
+  - name: Run JavaScript tests
+    command: npm test
+  - name: Build static site locally
+    command: npm run build

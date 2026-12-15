@@ -58,6 +58,20 @@ npm run build
 
 Rendering preserves source Markdown and writes conversion records to the ignored `.build` directory. When saving a source change in Git, include its regenerated HTML. Source manifests under `assets/source-lessons` identify the selected official teaching; do not edit pinned originals or remove their licenses.
 
+## Agent workflows
+
+[AGENTS.md](AGENTS.md) maps source files, content and saved-data invariants,
+validation, and delivery boundaries. Repository skills provide focused workflows
+for [content and labs](.github/skills/ai200-content-authoring/SKILL.md),
+[assessments](.github/skills/ai200-assessment-authoring/SKILL.md), and
+[UI and browser validation](.github/skills/ai200-ui-validation/SKILL.md).
+
+[GitHub Copilot app configuration](.github/github-app.yml) adds the instruction
+pointer and manual HTML validation, JavaScript test, and local build commands.
+Review and accept the configuration in the app before it takes effect. There are
+no automatic setup/archive hooks or publishing commands; these files do not
+grant permission to commit, push, deploy, or run cloud labs.
+
 ## Static hosting
 
 `npm run build` recreates `dist` from root HTML and public assets, updating asset-version hashes. It does not publish the site, run Python examples, or provision Azure. Node.js is sufficient to build the already-generated app; Python is only needed for authoring.

@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -13,6 +14,23 @@ from validate_study_html import InspectPage
 
 
 class NavigationTests(unittest.TestCase):
+    def test_source_inventory_excludes_project_docs_but_rejects_unknown_study_pages(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in (*renderer.OUTPUTS, "README.md", "AGENTS.md"):
+                (root / name).write_text("# Document\n", encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "learning-improvements.md").write_text(
+                "# Proposals\n", encoding="utf-8",
+            )
+            with patch.object(renderer, "ROOT", root):
+                renderer.validate_study_sources()
+                (root / "unregistered-study-page.md").write_text(
+                    "# New lesson\n", encoding="utf-8",
+                )
+                with self.assertRaisesRegex(ValueError, "unregistered-study-page.md"):
+                    renderer.validate_study_sources()
+
     def render(self, source, **kwargs):
         labels = dict(renderer.SECTIONS)
         position = [name for name, _ in renderer.SECTIONS].index(source)

@@ -1,0 +1,139 @@
+# Agent guide
+
+## Project and scope
+
+This repository is a static, mobile-first AI-200 study app. It uses Python to
+render Markdown into checked-in HTML and vanilla JavaScript/CSS for browser
+features. Node.js packages the existing HTML for hosting; there is no application
+server, frontend framework, database, or required Microsoft sign-in.
+
+Read `README.md` for the learner experience, authoring commands, and lab safety.
+Inspect the current Git status before editing and preserve unrelated changes.
+For reviews or idea requests, stay read-only. Do not treat proposed learning
+improvements as an approved implementation backlog.
+
+## Project documents
+
+Maintain project documents in `docs/`, including reviews, improvement proposals,
+design decisions, and implementation plans requested by the user. Update a
+relevant existing document rather than creating duplicate or conflicting notes.
+Keep temporary scratch work and task tracking out of the repository.
+The renderer excludes `README.md` and `AGENTS.md` from study-source discovery;
+keep other project documents under `docs/`, not alongside root study Markdown.
+
+The [learning improvement proposals](docs/learning-improvements.md) record the
+review findings and suggested priorities. They are proposals, not implemented
+features or permission to start work. Update their status when an approved
+change is delivered or a decision changes.
+
+## Edit the source, not its output
+
+| Change | Source of truth |
+| --- | --- |
+| Individual lessons' extra explanations and practice | `assets/lesson-notes.md` |
+| Main guide structure and full reference export | `02-study-guide.md` |
+| Hands-on labs and implementation disclosures | `03-lab-workbook.md` |
+| Practice papers | `04-practice-exam-a.md`, `05-practice-exam-b.md`, `09-practice-exam-c.md` |
+| Integrated case questions | `11-service-and-integration-scenarios.md` |
+| Exam Center introduction | `12-exam-center.md` |
+| Official teaching selections and composition | `assets/source-lessons/`, `scripts/source_lessons.py` |
+| Page rendering and lesson layout | `scripts/build_study_html.py`, `scripts/guide_lessons.py` |
+| Annotation markup and generated diagrams | `scripts/study_annotations.py`, `scripts/study_visuals.py` |
+| Browser behavior and shared styling | JavaScript/CSS under `assets/` |
+| Hosting output | `scripts/build-static.cjs`, `vercel.json` |
+| Project reviews, proposals, decisions, and plans | `docs/` |
+
+- Do not manually edit root HTML, generated SVGs, or `dist/`.
+- `npm run render` regenerates checked-in pages and generated assets. Include
+  the affected generated files with their source changes.
+- `npm run build` only packages existing HTML/assets into ignored `dist/`; it
+  does not render Markdown, deploy the site, or execute Azure lab commands.
+- `README.md`, this file, `docs/`, and `.github/` agent guidance are not study pages.
+  Documentation/configuration-only edits do not require rendering the app.
+- Supplementary notes do not automatically update the full reference source,
+  labs, exams, or pinned Microsoft Learn content. Change only requested surfaces.
+
+## Learning and content invariants
+
+- Write plain, beginner-friendly explanations. Compare additions with the
+  official teaching already displayed; add an example, decision, failure
+  diagnosis, or exercise rather than repeating definitions in harder language.
+- Preserve lesson identities, heading/anchor alignment, routes, old links, source
+  attributions, and source/license disclosures. Their structure supports saved
+  positions, bookmarks, completion, and source-integrity checks.
+- Official teaching remains before the closed supplementary disclosure. Do not
+  reintroduce generic editorial introductions or prominent annotation help.
+- Do not rewrite pinned official originals to simplify them. An explicitly
+  requested source update must preserve provenance, licenses, and integrity
+  validation; put app-authored clarification outside the official instruction.
+- Use original practice scenarios with reasoned answers and relevant official
+  references. Do not use exam dumps, promise a pass, or present local scores or
+  self-reported completion as validated mastery.
+- Lab commands are learner-run examples, not permission to deploy resources.
+  Use synthetic data, retain prerequisites, verification and cleanup, and never
+  expose credentials or run billable/destructive cloud operations implicitly.
+
+## Browser and saved-data invariants
+
+- Preserve the minimal Guide/Labs/Exam Center navigation, keyboard access,
+  responsive layouts, theme support, and enlarged-text behavior.
+- Finished lessons show a green checked `Complete` chip; unfinished lessons have
+  no badge. Keep completion-storage errors explicit.
+- Highlights stay visible. The Highlights action opens the per-lesson dialog
+  and retains its counter; help belongs in that dialog. Preserve existing saved
+  annotations, including the original ACR lesson key.
+- Saved attempts, preferences, reading positions, bookmarks, completion, and
+  annotations are browser/origin-local. Do not silently clear, reset, migrate,
+  or upload them. Use isolated synthetic storage for browser verification.
+- Inspect compatibility/versioning before changing question data, lesson IDs,
+  storage schemas, or selection anchors. Report storage failures rather than
+  substituting success-shaped defaults.
+- Preserve Bash/PowerShell alternatives; they are not duplicate teaching.
+
+## Validation
+
+Run commands from the repository root. Start with the focused tests identified
+by the relevant skill; expand when changes cross features or shared generators.
+Do not install packages merely to inspect the repository. Python authoring
+requirements are pinned in `scripts/requirements.txt`; use a virtual environment
+if setup is needed. There are no npm dependencies to install for the current
+Node test/build workflow.
+
+```powershell
+npm run render
+python -B -W error::ResourceWarning -m unittest discover -s tests -p "test_*.py"
+npm test
+npm run check:html
+npm run build
+git -c core.whitespace=cr-at-eol,-blank-at-eol diff --check
+```
+
+The sequence above is the comprehensive local check, not a requirement for every
+small change. For guidance-only changes, check metadata, links, paths, commands,
+and scope without regenerating unchanged pages. Browser regressions require
+browser checks in addition to unit tests; use `ai200-ui-validation`. Report
+exactly what was exercised and any limitations, especially native iPad Safari
+versus desktop touch emulation. Never weaken a test invariant to hide a failure.
+
+## Task-specific skills
+
+- `.github/skills/ai200-content-authoring/SKILL.md`: lessons, official-source
+  composition, supplementary notes, labs, and generated diagrams.
+- `.github/skills/ai200-assessment-authoring/SKILL.md`: questions, explanations,
+  objective mappings, assessment rendering, scoring, and attempt compatibility.
+- `.github/skills/ai200-ui-validation/SKILL.md`: reading tools, navigation,
+  progress, annotations, responsive CSS, accessibility, and browser validation.
+
+Use the relevant workflow without loading unrelated material. If delegating,
+assign non-overlapping source files; serialize shared rendering and browser
+runs so agents do not overwrite output or invalidate each other's checks.
+
+## Repository automation and delivery
+
+`.github/github-app.yml` supplies a short instruction pointer and manual checks.
+There are deliberately no automatic setup/archive hooks, dependency installs,
+page regeneration, cloud provisioning, or publishing commands.
+
+Do not create/switch branches, stash, reset, rebase, commit, push, deploy, or open
+a pull request unless the user requests the corresponding action. Never claim
+that a build or Git push is a production deployment.

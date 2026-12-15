@@ -650,13 +650,17 @@ def write_page(path, content):
         staged.unlink(missing_ok=True)
 
 
+def validate_study_sources():
+    actual = {path.name for path in ROOT.glob("*.md")} - {"README.md", "AGENTS.md"}
+    if actual != set(OUTPUTS):
+        raise ValueError(f"Update the navigation for changed sources: {actual ^ set(OUTPUTS)}")
+
+
 def main():
     global GUIDE, SECTION_LABELS
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     write_diagrams(ROOT)
-    actual = {path.name for path in ROOT.glob("*.md")} - {"README.md"}
-    if actual != set(OUTPUTS):
-        raise ValueError(f"Update the navigation for changed sources: {actual ^ set(OUTPUTS)}")
+    validate_study_sources()
     sources = {name: (ROOT / name).read_bytes() for name, _ in SECTIONS}
     sources[LESSON_NOTES] = (ROOT / LESSON_NOTES).read_bytes()
     full_guide, _ = render_content("02-study-guide.md", sources["02-study-guide.md"].decode("utf-8"))
