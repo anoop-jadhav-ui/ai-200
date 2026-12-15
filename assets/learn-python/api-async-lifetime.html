@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Azure Identity client library for Python - version 1.27.1 — selected sections: Async credentials</title>
+<meta name="source-url" content="https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme?view=azure-python">
+<meta name="source-revision" content="https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/7044250ea7d81b18094bf339e5808b424bb8107a/docs-ref-services/latest/identity-readme.md">
+<meta name="source-updated-at" content="2026-12-02T12:09:00Z">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/docs-ref-services/latest/identity-readme.md">
+<meta name="public-source-sha256" content="b5527d4d0857a786835901f734d3319bfbf60879e35849b1e31c34ef79b30f2a">
+<meta name="source-selection" content="{&quot;sections&quot;: [&quot;async-credentials&quot;]}">
+</head><body><h1>Azure Identity client library for Python - version 1.27.1 — selected sections: Async credentials</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme?view=azure-python">Azure Identity client library for Python - version 1.27.1 — selected sections: Async credentials</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit"><h3 id="async-credentials">Async credentials</h3>
+<p>This library includes a set of async APIs. To use the async credentials in <a href="https://aka.ms/azsdk/python/identity/aio/docs">azure.identity.aio</a>, you must first install an async transport, such as <a href="https://pypi.org/project/aiohttp/">aiohttp</a>. For more information, see <a href="https://github.com/Azure/azure-sdk-for-python/blob/azure-identity_1.27.1/sdk/core/azure-core/CLIENT_LIBRARY_DEVELOPER.md#transport">azure-core documentation</a>.</p>
+<p>Async credentials should be closed when they're no longer needed. Each async credential is an async context manager and defines an async <code>close</code> method. For example:</p>
+<pre><code class="lang-python">from azure.identity.aio import DefaultAzureCredential
+
+# call close when the credential is no longer needed
+credential = DefaultAzureCredential()
+...
+await credential.close()
+
+# alternatively, use the credential as an async context manager
+credential = DefaultAzureCredential()
+async with credential:
+  ...
+</code></pre>
+<p>This example demonstrates authenticating the asynchronous <code>SecretClient</code> from <a href="https://github.com/Azure/azure-sdk-for-python/blob/azure-identity_1.27.1/sdk/keyvault/azure-keyvault-secrets">azure-keyvault-secrets</a> with an asynchronous credential.</p>
+<pre><code class="lang-python">from azure.identity.aio import DefaultAzureCredential
+from azure.keyvault.secrets.aio import SecretClient
+
+default_credential = DefaultAzureCredential()
+client = SecretClient("https://my-vault.vault.azure.net", default_credential)
+</code></pre>
+</article>
+</body></html>

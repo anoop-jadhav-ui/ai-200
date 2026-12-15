@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Firewall rules and network access control for Azure Blob, Data Lake, Queue, and Table Storage — selected sections: Introductory conceptual prose; Virtual network rules; IP network rules</title>
+<meta name="source-url" content="https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security">
+<meta name="source-revision" content="https://github.com/MicrosoftDocs/azure-docs-pr/blob/3a1a37dc9ca1350794e81d14432bb8fb14f827c5/articles/storage/common/storage-network-security.md">
+<meta name="source-updated-at" content="2026-11-30T06:11:00Z">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/common/storage-network-security.md">
+<meta name="public-source-sha256" content="22d0f277b79e373acd85c26239c69f9f728c8f53902bc428a361f4920089dcab">
+<meta name="source-selection" content="{&quot;intro&quot;: true, &quot;sections&quot;: [&quot;virtual-network-rules&quot;, &quot;ip-network-rules&quot;]}">
+</head><body><h1>Firewall rules and network access control for Azure Blob, Data Lake, Queue, and Table Storage — selected sections: Introductory conceptual prose; Virtual network rules; IP network rules</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security">Firewall rules and network access control for Azure Blob, Data Lake, Queue, and Table Storage — selected sections: Introductory conceptual prose; Virtual network rules; IP network rules</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit"><p>✔️ <strong>Applies to:</strong> Azure Blob Storage, Azure Data Lake Storage, Azure Queue Storage, Azure Table Storage</p>
+<p>✖️ <strong>Doesn't apply to:</strong> Azure Files (<code>Microsoft.Storage</code> or <code>Microsoft.FileShares</code>)</p>
+<p>Azure Storage firewall rules provide granular control over network access to your storage account's public endpoint. By default, storage accounts allow connections from any network, but you can restrict access by configuring network rules that define which sources can connect to your storage account.</p>
+<p>You can configure four types of network rules:</p>
+<ul>
+<li><strong>Virtual network rules</strong>: Allow traffic from specific subnets within Azure Virtual Networks</li>
+<li><strong>IP network rules</strong>: Allow traffic from specific public IP address ranges</li>
+<li><strong>Resource instance rules</strong>: Allow traffic from specific Azure resource instances that you can't isolate through virtual network or IP rules</li>
+<li><strong>Trusted service exceptions</strong>: Allow traffic from specific Azure services that operate outside your network boundary</li>
+</ul>
+<p>When you configure network rules, only traffic from explicitly allowed sources can access your storage account through its public endpoint. All other traffic is denied.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Clients that make requests from allowed sources must also meet the authorization requirements of the storage account. To learn more about account authorization, see <a href="https://learn.microsoft.com/en-us/azure/storage/common/authorize-data-access">Authorize access to data in Azure Storage</a>.</p>
+</div>
+<p>For Azure Files, see <a href="https://learn.microsoft.com/en-us/azure/storage/files/storage-files-networking-overview#inbound-access-control">Azure Files networking considerations</a> and <a href="https://learn.microsoft.com/en-us/azure/storage/files/storage-files-networking-endpoints#restrict-public-endpoint-access">Configure network endpoints for Azure file shares</a>. Storage accounts that contain Azure file shares use the same firewall rules, but the Azure Files articles describe considerations for Azure Files.</p>
+<p><a id="grant-access-from-a-virtual-network"></a>
+<a id="azure-storage-cross-region-service-endpoints"></a></p>
+<h2 id="virtual-network-rules">Virtual network rules</h2>
+<p>You can enable traffic from subnets in any Azure Virtual Network. The virtual network can be from any subscription within any Microsoft Entra tenant across any Azure region. To enable traffic from a subnet, add a <em>virtual network rule</em>. You can add up to 400 virtual network rules per storage account.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>By default, traffic to all subnets is blocked. Requests to resources in a subnet receive a 403 error until you add a rule that allows traffic to that subnet.</p>
+</div>
+<p>In the subnet's virtual network settings, you must also enable a Virtual Network <em>service endpoint</em>. This endpoint provides secure and direct connectivity to your storage account.</p>
+<p>When you create network rules by using the Azure portal, it automatically creates these service endpoints as you select each target subnet. PowerShell and Azure CLI provide commands that you can use to create them manually. To learn more about service endpoints, see <a href="https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview">Virtual Network service endpoints</a>.</p>
+<p>The following table describes each type of service endpoint that you can enable for Azure Storage:</p>
+<table>
+<thead>
+<tr>
+<th>Service endpoint</th>
+<th>Resource name</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Azure Storage endpoint</td>
+<td>Microsoft.Storage</td>
+<td>Provides connectivity to storage accounts in the <strong>same region</strong> as the virtual network.</td>
+</tr>
+<tr>
+<td>Azure Storage cross-region service endpoint</td>
+<td>Microsoft.Storage.Global</td>
+<td>Provides connectivity to storage accounts in <strong>any region</strong>.</td>
+</tr>
+</tbody>
+</table>
+<div class="NOTE">
+<p>Note</p>
+<p>You can associate only one of these endpoint types with a subnet. If one of these endpoints is already associated with the subnet, you must delete that endpoint before adding the other.</p>
+</div>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Service endpoints don't currently support IPv6. If you configure a virtual network rule on your storage account, your IPv6 clients can't access the IPv6 public endpoint.</p>
+</div>
+<p>To learn how to configure a virtual network rule and enable service endpoints, see <a href="https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-virtual-networks">Create a virtual network rule for Azure Storage</a>.</p>
+<h3 id="access-from-a-paired-region">Access from a paired region</h3>
+<p>Configuring service endpoints between virtual networks and service instances in a <a href="https://learn.microsoft.com/en-us/azure/best-practices-availability-paired-regions">paired region</a> (Azure's designated backup region for disaster recovery) can be an important part of your disaster recovery plan. Service endpoints enable continuity during a regional failover and provide access to read-only geo-redundant storage (RA-GRS) instances. Virtual network rules that grant access from a virtual network to a storage account also grant access to any RA-GRS instance.</p>
+<p>When planning for disaster recovery during a regional outage, create the virtual networks in the paired region in advance. Enable service endpoints for Azure Storage with network rules that grant access from these alternative virtual networks. Then apply these rules to your geo-redundant storage accounts.</p>
+<p><a id="managing-ip-network-rules"></a>
+<a id="grant-access-from-an-internet-ip-range"></a></p>
+<h2 id="ip-network-rules">IP network rules</h2>
+<p>For clients and services that aren't located in a virtual network, you can enable traffic by creating <em>IP network rules</em>. Each IP network rule enables traffic from a specific public IP address range. For example, if a client from an on-premises network needs to access storage data, you can create a rule that includes the public IP address of that client. Each storage account supports up to <strong>400</strong> IP network rules.</p>
+<p>To learn how to create IP network rules, see <a href="https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-ip-address-range">Create an IP network rule for Azure Storage</a>.</p>
+<p>If you enable a service endpoint for a subnet, traffic from that subnet won't use a public IP address to communicate with a storage account. Instead, all traffic uses a private IP address as the source IP. As a result, IP network rules that permit traffic from those subnets no longer have an effect.</p>
+<p>SAS tokens that grant access to a specific IP address limit the token holder's access, but they don't grant new access beyond configured network rules.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Some restrictions apply to IP address ranges. For a list of restrictions, see <a href="https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-limitations#restrictions-for-ip-network-rules">Restrictions for IP network rules</a>.</p>
+</div>
+<p><a id="configuring-access-from-on-premises-networks"></a></p>
+<h3 id="access-from-an-on-premises-network">Access from an on-premises network</h3>
+<p>You can enable traffic from an on-premises network by using an IP network rule. First, identify the internet-facing IP addresses that your network uses. Contact your network administrator for assistance.</p>
+<p>If you're using <a href="https://learn.microsoft.com/en-us/azure/expressroute/expressroute-introduction">Azure ExpressRoute</a> from your premises, you need to identify the NAT (network address translation) IP addresses used for Microsoft peering. Either the service provider or the customer provides the NAT IP addresses.</p>
+<p>To allow access to your service resources, you must allow these public IP addresses in the firewall setting for resource IPs.</p>
+<p><a id="grant-access-from-azure-resource-instances"></a></p>
+</article>
+</body></html>

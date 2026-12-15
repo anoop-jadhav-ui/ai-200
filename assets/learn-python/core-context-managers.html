@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Open files safely with context managers</title></head><body><h1>Open files safely with context managers</h1><article id="unit">
+
+<div data-pivot="text">
+<p>To work with a file in Python, you first need to <strong>open</strong> it. Opening a file gives you a file object you can read from or write to. When you're finished, you need to <strong>close</strong> the file so the operating system can release its resources and any pending writes are saved.</p>
+<h2 id="the-problem-with-forgetting-to-close-a-file">The problem with forgetting to close a file</h2>
+<p>You can open a file with <code>open()</code> and close it with <code>.close()</code>:</p>
+<pre><code class="lang-python">file = open("notes.txt", "r")
+contents = file.read()
+print(contents)
+file.close()
+</code></pre>
+<p>The problem is that if an error happens after <code>open()</code> but before <code>.close()</code>, the file stays open—which can lead to lost data, locked files, or resource leaks.</p>
+<h2 id="using-the-with-statement">Using the <code>with</code> statement</h2>
+<p>The safer, more Pythonic way to work with files is the <code>with</code> statement. It uses a feature called a <strong>context manager</strong> that automatically closes the file when the block finishes—even if an error occurs.</p>
+<pre><code class="lang-python">with open("notes.txt", "r") as file:
+    contents = file.read()
+    print(contents)
+# File is automatically closed here
+</code></pre>
+<p>Everything after <code>as</code> is the name you give the file object inside the block. Once the block ends, the file is closed for you.</p>
+<h2 id="file-modes">File modes</h2>
+<p>The second argument to <code>open()</code> is the <strong>mode</strong>, which tells Python what you plan to do with the file:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"r"</code></td>
+<td>Read (default). The file must already exist.</td>
+</tr>
+<tr>
+<td><code>"w"</code></td>
+<td>Write. Creates a new file, or overwrites the existing one.</td>
+</tr>
+<tr>
+<td><code>"a"</code></td>
+<td>Append. Adds to the end of the file, or creates it if missing.</td>
+</tr>
+<tr>
+<td><code>"r+"</code></td>
+<td>Read and write.</td>
+</tr>
+</tbody>
+</table>
+<p>Pick the mode that matches what you want to do—using the wrong mode is a common cause of accidentally erased files.</p>
+<h2 id="a-safer-default">A safer default</h2>
+<p>For the rest of this module, always open files using <code>with</code>. It's the safest pattern and the one you'll see in almost every real Python codebase.</p>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/read-write-files-python/2-open-files-safely-with-context-managers">Microsoft Learn: Open files safely with context managers</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

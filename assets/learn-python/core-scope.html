@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Manage variable scope</title></head><body><h1>Manage variable scope</h1><article id="unit">
+
+<div data-pivot="text">
+<p><strong>Scope</strong> is the region of your code where a variable exists and can be used. Understanding scope helps you write functions that don't accidentally interfere with each other—and helps you avoid a whole class of confusing bugs.</p>
+<h2 id="local-variables">Local variables</h2>
+<p>A variable created inside a function is a <strong>local variable</strong>. It only exists while the function is running, and it can't be seen from outside the function.</p>
+<pre><code class="lang-python">def calculate_total(price, tax):
+    total = price + tax     # `total` is local to this function
+    return total
+
+calculate_total(10, 2)
+print(total)                # NameError: name 'total' is not defined
+</code></pre>
+<p>Each call to a function gets its own set of local variables, so functions don't accidentally overwrite each other's data.</p>
+<h2 id="global-variables">Global variables</h2>
+<p>A variable created outside of any function is a <strong>global variable</strong>. Functions can <em>read</em> global variables, but by default they can't <em>change</em> them.</p>
+<pre><code class="lang-python">message = "Hello"
+
+def greet():
+    print(message)   # Reading a global variable is fine
+
+greet()              # Output: Hello
+</code></pre>
+<p>If you try to assign a new value to a variable that also exists globally, Python treats it as a new local variable—the value of the global is left alone.</p>
+<pre><code class="lang-python">color = "blue"
+
+def change_color():
+    color = "red"   # This creates a new local variable, not the global one
+
+change_color()
+print(color)        # Output: blue
+</code></pre>
+<h2 id="the-global-keyword-use-sparingly">The <code>global</code> keyword (use sparingly)</h2>
+<p>If you truly need to change a global variable from inside a function, you can declare it with the <code>global</code> keyword:</p>
+<pre><code class="lang-python">count = 0
+
+def increment():
+    global count
+    count = count + 1
+
+increment()
+print(count)   # Output: 1
+</code></pre>
+<p>However, modifying globals from inside functions makes code harder to follow and harder to test. A better pattern is to pass the value in as a parameter and return the updated value:</p>
+<pre><code class="lang-python">def increment(count):
+    return count + 1
+
+count = 0
+count = increment(count)
+print(count)   # Output: 1
+</code></pre>
+<h2 id="why-scope-matters">Why scope matters</h2>
+<ul>
+<li>Local variables keep functions <strong>independent</strong>—a variable in one function can't mess up another.</li>
+<li>Reading globals is fine for constants like configuration values.</li>
+<li>Writing to globals from inside functions is a common source of hard-to-find bugs. Prefer parameters and return values.</li>
+</ul>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/4-manage-variable-scope">Microsoft Learn: Manage variable scope</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

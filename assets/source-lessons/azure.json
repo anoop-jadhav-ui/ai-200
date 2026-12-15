@@ -1,0 +1,1600 @@
+{
+  "lessons": [
+    {
+      "lesson": "guide-relational-and-container-basics.html",
+      "sources": [
+        {
+          "path": "assets/learn-azure/azure-explore-relational-data-offerings-2-understand-relational-data.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/2-understand-relational-data",
+          "title": "Understand relational data",
+          "license": "assets/learn-azure/azure-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/2-understand-relational-data.yml",
+          "sha256": "5fc37e607ea076a808143d7ca8fd7a4e8f31008e06e55581a7771f0d8837709c"
+        },
+        {
+          "path": "assets/learn-azure/azure-explore-relational-data-offerings-3-normalization.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/3-normalization",
+          "title": "Understand normalization",
+          "license": "assets/learn-azure/azure-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/3-normalization.yml",
+          "sha256": "fa1c02bf9f6c3ee4f78538da48c18d8107b7e0395d7806937e6a6a5fa176610f"
+        },
+        {
+          "path": "assets/learn-azure/azure-explore-relational-data-offerings-4-query-with-sql.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/4-query-with-sql",
+          "title": "Explore SQL",
+          "license": "assets/learn-azure/azure-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/4-query-with-sql.yml",
+          "sha256": "3606a1b5096755c2a45635b95ca63c8040e96d0df32e3b064d7edc6f31c40e56"
+        },
+        {
+          "path": "assets/learn-azure/azure-explore-relational-data-offerings-5-database-objects.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/5-database-objects",
+          "title": "Describe database objects",
+          "license": "assets/learn-azure/azure-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/5-database-objects.yml",
+          "sha256": "6b30e440d9dc9d7366703f5cf25ba51c488f2de11f52aaa408aeb6ffd65feb41"
+        },
+        {
+          "path": "assets/learn-azure/azure-intro-to-containers-2-deploy-docker-image-locally.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/intro-to-containers/2-deploy-docker-image-locally",
+          "title": "Retrieve an existing Docker image and deploy it locally",
+          "license": "assets/learn-azure/azure-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/e3bebda925072b28bcf3a7d6d1a32fb62c6c409e/learn-pr/azure/intro-to-containers/2-deploy-docker-image-locally.yml",
+          "sha256": "8f685607e58e2637ca4ed3a4f018f8a6e7bdbb265fe968f197612b747c7dcfcc"
+        },
+        {
+          "path": "assets/learn-azure/azure-intro-to-containers-4-create-custom-docker-image.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/intro-to-containers/4-create-custom-docker-image",
+          "title": "Customize a Docker image to run your own web app",
+          "license": "assets/learn-azure/azure-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/e3bebda925072b28bcf3a7d6d1a32fb62c6c409e/learn-pr/azure/intro-to-containers/4-create-custom-docker-image.yml",
+          "sha256": "0ea515baa17407046b7f118f6c23c01e09e1117db63bd04adde616d3e24e9e01"
+        }
+      ],
+      "note": "Prerequisite extension, not an additional AI-200 exam domain: four complete relational-data units precede two complete Docker image/container units. SQL Server/T-SQL examples teach relational concepts, not PostgreSQL dialect syntax. The Docker snapshot uses older .NET image names/tags and sample ports; these are historical examples, not current production base-image recommendations. Select a supported runtime image and verify its listening port before running the examples."
+    },
+    {
+      "lesson": "guide-11-azure-container-registry-and-acr-tasks-c1-c2.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/store-manage-containers-azure-container-registry.html",
+          "fragment": "2-image-storage",
+          "url": "https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/2-image-storage",
+          "title": "Registries, repositories, and artifacts",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/10e87ac97b254565111dcc0d9f3b4378b99de134/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/2-image-storage.yml",
+          "sha256": "087f2b9f4fe761453368acf139724d8bdda54adce5f64e01336dc7c7f4b00a81"
+        },
+        {
+          "path": "assets/official-learn/store-manage-containers-azure-container-registry.html",
+          "fragment": "3-build-run-acr-tasks",
+          "url": "https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/3-build-run-acr-tasks",
+          "title": "Build and run images with ACR Tasks",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/10e87ac97b254565111dcc0d9f3b4378b99de134/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/3-build-run-acr-tasks.yml",
+          "sha256": "087f2b9f4fe761453368acf139724d8bdda54adce5f64e01336dc7c7f4b00a81"
+        },
+        {
+          "path": "assets/official-learn/store-manage-containers-azure-container-registry.html",
+          "fragment": "4-tag-version-images",
+          "url": "https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/4-tag-version-images",
+          "title": "Tag and version images",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/10e87ac97b254565111dcc0d9f3b4378b99de134/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/4-tag-version-images.yml",
+          "sha256": "087f2b9f4fe761453368acf139724d8bdda54adce5f64e01336dc7c7f4b00a81"
+        }
+      ],
+      "note": "Read the complete registry/artifact, ACR Tasks, and tagging/versioning units in order. Image publication is separate from application deployment; examples using tags do not make those tags immutable."
+    },
+    {
+      "lesson": "guide-12-containerized-azure-app-service-c3.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/deploy-containers-azure-app-service.html",
+          "fragment": "2-deploy-containers",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/2-deploy-containers",
+          "title": "Deploy containers to Azure App Service",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/2-deploy-containers.yml",
+          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-app-service.html",
+          "fragment": "3-configure-runtime",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/3-configure-runtime",
+          "title": "Configure container runtime behavior",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/3-configure-runtime.yml",
+          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-app-service.html",
+          "fragment": "4-configure-settings",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/4-configure-settings",
+          "title": "Configure application settings",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/4-configure-settings.yml",
+          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-app-service.html",
+          "fragment": "5-observe-troubleshoot",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/5-observe-troubleshoot",
+          "title": "Observe and troubleshoot containerized apps",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/5-observe-troubleshoot.yml",
+          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+        },
+        {
+          "path": "assets/official-learn/deploy-sidecar-azure-app-service.html",
+          "fragment": "2-choose-sidecar-pattern",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/2-choose-sidecar-pattern",
+          "title": "Choose the App Service sidecar pattern",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/11b775098c0335c3f08d7b1171f3f5e58a1ca056/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/2-choose-sidecar-pattern.yml",
+          "sha256": "221195811958397e783295664bf61a573de684037d94b3859685faff19c108ee"
+        },
+        {
+          "path": "assets/official-learn/deploy-sidecar-azure-app-service.html",
+          "fragment": "3-configure-sidecar-containers",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/3-configure-sidecar-containers",
+          "title": "Configure main and sidecar containers",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/11b775098c0335c3f08d7b1171f3f5e58a1ca056/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/3-configure-sidecar-containers.yml",
+          "sha256": "221195811958397e783295664bf61a573de684037d94b3859685faff19c108ee"
+        },
+        {
+          "path": "assets/official-learn/deploy-sidecar-azure-app-service.html",
+          "fragment": "4-connect-containers-share-files",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/4-connect-containers-share-files",
+          "title": "Connect containers and share files",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/11b775098c0335c3f08d7b1171f3f5e58a1ca056/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/4-connect-containers-share-files.yml",
+          "sha256": "221195811958397e783295664bf61a573de684037d94b3859685faff19c108ee"
+        },
+        {
+          "path": "assets/official-learn/deploy-sidecar-azure-app-service.html",
+          "fragment": "5-diagnose-sidecar-failures",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/5-diagnose-sidecar-failures",
+          "title": "Diagnose sidecar failures",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/11b775098c0335c3f08d7b1171f3f5e58a1ca056/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/5-diagnose-sidecar-failures.yml",
+          "sha256": "221195811958397e783295664bf61a573de684037d94b3859685faff19c108ee"
+        }
+      ],
+      "note": "The complete App Service deployment/runtime/settings/diagnosis module precedes the complete sidecar pattern/configuration/connectivity/diagnosis module. Sidecars are included as official course-extension material, not asserted to be a separately named exam objective. Validate the hosting plan and sidecar support for the deployment you actually use."
+    },
+    {
+      "lesson": "guide-13-container-apps-environments-revisions-and-keda-c4-c5.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
+          "fragment": "2-container-apps-environments",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/2-container-apps-environments",
+          "title": "Explore Container Apps environments",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/2-container-apps-environments.yml",
+          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
+          "fragment": "3-deploy-container-app",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/3-deploy-container-app",
+          "title": "Deploy a container app using the Azure CLI and YAML",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/3-deploy-container-app.yml",
+          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
+          "fragment": "4-configure-runtime",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/4-configure-runtime",
+          "title": "Configure runtime settings with environment variables and secrets",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/4-configure-runtime.yml",
+          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
+          "fragment": "5-connect-to-registries",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/5-connect-to-registries",
+          "title": "Configure image pull authentication for private registries",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/5-connect-to-registries.yml",
+          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
+          "fragment": "6-verify-deployment",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/6-verify-deployment",
+          "title": "Verify deployments with logs and status",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/6-verify-deployment.yml",
+          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+        },
+        {
+          "path": "assets/official-learn/manage-containers-azure-container-apps.html",
+          "fragment": "2-update-images-manage-revisions",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/2-update-images-manage-revisions",
+          "title": "Update images and manage revisions safely",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/2-update-images-manage-revisions.yml",
+          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+        },
+        {
+          "path": "assets/official-learn/manage-containers-azure-container-apps.html",
+          "fragment": "3-app-lifecycle-management",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/3-app-lifecycle-management",
+          "title": "Manage the container app lifecycle",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/3-app-lifecycle-management.yml",
+          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+        },
+        {
+          "path": "assets/official-learn/manage-containers-azure-container-apps.html",
+          "fragment": "4-monitor-logs-troubleshoot",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot",
+          "title": "Monitor logs and troubleshoot issues",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot.yml",
+          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+        },
+        {
+          "path": "assets/official-learn/manage-containers-azure-container-apps.html",
+          "fragment": "5-health-probes",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/5-health-probes",
+          "title": "Configure health probes and troubleshoot failures",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/5-health-probes.yml",
+          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+        },
+        {
+          "path": "assets/official-learn/manage-containers-azure-container-apps.html",
+          "fragment": "6-optimize-container-settings",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/6-optimize-container-settings",
+          "title": "Optimize container resources and scaling",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/6-optimize-container-settings.yml",
+          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+        },
+        {
+          "path": "assets/official-learn/scale-containers-azure-container-apps.html",
+          "fragment": "2-configure-scale-rules",
+          "url": "https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/2-configure-scale-rules",
+          "title": "Configure scale rules",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/2-configure-scale-rules.yml",
+          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+        },
+        {
+          "path": "assets/official-learn/scale-containers-azure-container-apps.html",
+          "fragment": "3-event-driven-scaling-keda",
+          "url": "https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/3-event-driven-scaling-keda",
+          "title": "Implement event-driven scaling with KEDA",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/3-event-driven-scaling-keda.yml",
+          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+        },
+        {
+          "path": "assets/official-learn/scale-containers-azure-container-apps.html",
+          "fragment": "4-keda-scalers-custom-workloads",
+          "url": "https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/4-keda-scalers-custom-workloads",
+          "title": "Apply KEDA scalers for custom workloads",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/4-keda-scalers-custom-workloads.yml",
+          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+        },
+        {
+          "path": "assets/official-learn/scale-containers-azure-container-apps.html",
+          "fragment": "5-compute-resources-performance-cost",
+          "url": "https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/5-compute-resources-performance-cost",
+          "title": "Select compute resources for performance and cost",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/5-compute-resources-performance-cost.yml",
+          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+        },
+        {
+          "path": "assets/official-learn/scale-containers-azure-container-apps.html",
+          "fragment": "6-revision-modes-traffic-management",
+          "url": "https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/6-revision-modes-traffic-management",
+          "title": "Choose and apply revision modes",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/6-revision-modes-traffic-management.yml",
+          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+        },
+        {
+          "path": "assets/official-learn/dynamic-sessions-azure-container-apps.html",
+          "fragment": "2-choose-dynamic-session-pool",
+          "url": "https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool",
+          "title": "Choose a dynamic session pool",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool.yml",
+          "sha256": "ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418"
+        },
+        {
+          "path": "assets/official-learn/dynamic-sessions-azure-container-apps.html",
+          "fragment": "3-configure-secure-session-pool",
+          "url": "https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool",
+          "title": "Configure a secure session pool",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool.yml",
+          "sha256": "ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418"
+        },
+        {
+          "path": "assets/official-learn/dynamic-sessions-azure-container-apps.html",
+          "fragment": "4-execute-code-exchange-files",
+          "url": "https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files",
+          "title": "Execute code and exchange files",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files.yml",
+          "sha256": "ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418"
+        },
+        {
+          "path": "assets/official-learn/dynamic-sessions-azure-container-apps.html",
+          "fragment": "5-manage-lifecycle-failures",
+          "url": "https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures",
+          "title": "Manage lifecycle and execution failures",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures.yml",
+          "sha256": "ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418"
+        }
+      ],
+      "note": "Four complete instructional sequences: deploy and authenticate image pulls; manage lifecycle, health and revisions; configure KEDA/scaling/traffic; then secure and use dynamic sessions. Dynamic sessions are official learning-path extension material, not an additional independently claimed exam domain. Do not apply session-pool lifecycle semantics to ordinary container-app revisions."
+    },
+    {
+      "lesson": "guide-14-aks-manifests-and-application-management-c6.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/deploy-apps-azure-kubernetes-service.html",
+          "fragment": "2-create-deployment-manifests",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/2-create-deployment-manifests",
+          "title": "Create Kubernetes deployment manifests",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ee0ba4b4514811367317f46aa463afda72e89f17/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/2-create-deployment-manifests.yml",
+          "sha256": "ee26388b1a3bf5254a73586a02721fe284e2152266c461b85779e44162f80678"
+        },
+        {
+          "path": "assets/official-learn/deploy-apps-azure-kubernetes-service.html",
+          "fragment": "3-expose-applications",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/3-expose-applications",
+          "title": "Expose applications in Azure Kubernetes Services",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ee0ba4b4514811367317f46aa463afda72e89f17/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/3-expose-applications.yml",
+          "sha256": "ee26388b1a3bf5254a73586a02721fe284e2152266c461b85779e44162f80678"
+        },
+        {
+          "path": "assets/official-learn/deploy-apps-azure-kubernetes-service.html",
+          "fragment": "4-deploy-verify-results",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/4-deploy-verify-results",
+          "title": "Deploy applications to Azure Kubernetes Services",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ee0ba4b4514811367317f46aa463afda72e89f17/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/4-deploy-verify-results.yml",
+          "sha256": "ee26388b1a3bf5254a73586a02721fe284e2152266c461b85779e44162f80678"
+        },
+        {
+          "path": "assets/official-learn/configure-apps-azure-kubernetes-service.html",
+          "fragment": "2-define-configmaps",
+          "url": "https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/2-define-configmaps",
+          "title": "Define ConfigMaps for application settings",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/bdb96aee3ed2d13f67a5f2150fc7df03301efb7e/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/2-define-configmaps.yml",
+          "sha256": "16c611ff768f14c8e1178ab08f287853041a5db8ea5fc91d1fe823370e757590"
+        },
+        {
+          "path": "assets/official-learn/configure-apps-azure-kubernetes-service.html",
+          "fragment": "3-implement-secrets",
+          "url": "https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/3-implement-secrets",
+          "title": "Implement secrets for sensitive data",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/bdb96aee3ed2d13f67a5f2150fc7df03301efb7e/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/3-implement-secrets.yml",
+          "sha256": "16c611ff768f14c8e1178ab08f287853041a5db8ea5fc91d1fe823370e757590"
+        },
+        {
+          "path": "assets/official-learn/configure-apps-azure-kubernetes-service.html",
+          "fragment": "4-persistent-storage",
+          "url": "https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/4-persistent-storage",
+          "title": "Attach persistent storage to an app",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/bdb96aee3ed2d13f67a5f2150fc7df03301efb7e/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/4-persistent-storage.yml",
+          "sha256": "16c611ff768f14c8e1178ab08f287853041a5db8ea5fc91d1fe823370e757590"
+        },
+        {
+          "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
+          "fragment": "2-monitor-logs-metrics",
+          "url": "https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/2-monitor-logs-metrics",
+          "title": "Monitor application logs and metrics",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/2-monitor-logs-metrics.yml",
+          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+        },
+        {
+          "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
+          "fragment": "3-troubleshoot-pods-services",
+          "url": "https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services",
+          "title": "Troubleshoot pods and services",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services.yml",
+          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+        },
+        {
+          "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
+          "fragment": "4-verify-connectivity",
+          "url": "https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/4-verify-connectivity",
+          "title": "Verify service connectivity and endpoints",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/4-verify-connectivity.yml",
+          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+        }
+      ],
+      "note": "All teaching units from deployment, application configuration, and monitoring modules are included, in that order. Distinguish application Kubernetes objects and evidence from cluster provisioning; the examples do not eliminate cluster-level identity, network, or storage prerequisites."
+    },
+    {
+      "lesson": "guide-15-diagnose-end-to-end-connectivity-c7.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/deploy-containers-azure-app-service.html",
+          "fragment": "3-configure-runtime",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/3-configure-runtime",
+          "title": "Configure container runtime behavior",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/3-configure-runtime.yml",
+          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-app-service.html",
+          "fragment": "5-observe-troubleshoot",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/5-observe-troubleshoot",
+          "title": "Observe and troubleshoot containerized apps",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/5-observe-troubleshoot.yml",
+          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+        },
+        {
+          "path": "assets/official-learn/manage-containers-azure-container-apps.html",
+          "fragment": "5-health-probes",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/5-health-probes",
+          "title": "Configure health probes and troubleshoot failures",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/5-health-probes.yml",
+          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+        },
+        {
+          "path": "assets/official-learn/deploy-apps-azure-kubernetes-service.html",
+          "fragment": "3-expose-applications",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/3-expose-applications",
+          "title": "Expose applications in Azure Kubernetes Services",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ee0ba4b4514811367317f46aa463afda72e89f17/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/3-expose-applications.yml",
+          "sha256": "ee26388b1a3bf5254a73586a02721fe284e2152266c461b85779e44162f80678"
+        },
+        {
+          "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
+          "fragment": "3-troubleshoot-pods-services",
+          "url": "https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services",
+          "title": "Troubleshoot pods and services",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services.yml",
+          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+        },
+        {
+          "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
+          "fragment": "4-verify-connectivity",
+          "url": "https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/4-verify-connectivity",
+          "title": "Verify service connectivity and endpoints",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/4-verify-connectivity.yml",
+          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
+          "fragment": "5-connect-to-registries",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/5-connect-to-registries",
+          "title": "Configure image pull authentication for private registries",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/5-connect-to-registries.yml",
+          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-database-postgresql.html",
+          "fragment": "3-connect-to-postgresql",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/3-connect-to-postgresql",
+          "title": "Connect to PostgreSQL",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/3-connect-to-postgresql.yml",
+          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+        },
+        {
+          "path": "assets/official-learn/build-backends-azure-functions.html",
+          "fragment": "6-configure-identity-access",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/6-configure-identity-access",
+          "title": "Configure identity and access for Functions",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1da8847544379eedc85fe72156bebab4b7258dd5/learn-pr/wwl-data-ai/build-backends-azure-functions/6-configure-identity-access.yml",
+          "sha256": "15d1d9d559855a36ab89ae00b2f8f902bd3cb381433fcef56748381b0f432ee3"
+        },
+        {
+          "path": "assets/official-learn/instrument-app-opentelemetry.html",
+          "fragment": "6-debug-distributed-flows-trace-data",
+          "url": "https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data",
+          "title": "Debug distributed flows with trace data",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data.yml",
+          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+        }
+      ],
+      "note": "This connectivity sequence deliberately follows listening/runtime and health checks, Kubernetes exposure/endpoints, registry/dependency access, caller authorization, then trace evidence. Each is a full official teaching unit, not a single generic networking summary. An identity role cannot repair DNS/routing/ports, and a passing probe does not establish dependency authorization. Trace examples use the imported Azure Monitor Distro snapshot; keep its package setup separate from newer Microsoft Distro examples in optional notes."
+    },
+    {
+      "lesson": "guide-21-embeddings-similarity-and-retrieval.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-cosmos-db.html",
+          "fragment": "2-store-retrieve-embeddings",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/2-store-retrieve-embeddings",
+          "title": "Store and retrieve embeddings in Azure Cosmos DB",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2752731ae86a00bc1f9b7db2c8eaec7b6acc5c6/learn-pr/wwl-data-ai/implement-vector-search-azure-cosmos-db/2-store-retrieve-embeddings.yml",
+          "sha256": "ce49d38f35434e77c53b0de71d71a070e1ce4c39eb4258cfe12f58938f641374"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-cosmos-db.html",
+          "fragment": "3-execute-vector-similarity-queries",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/3-execute-vector-similarity-queries",
+          "title": "Execute vector similarity queries for semantic search",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2752731ae86a00bc1f9b7db2c8eaec7b6acc5c6/learn-pr/wwl-data-ai/implement-vector-search-azure-cosmos-db/3-execute-vector-similarity-queries.yml",
+          "sha256": "ce49d38f35434e77c53b0de71d71a070e1ce4c39eb4258cfe12f58938f641374"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-cosmos-db.html",
+          "fragment": "4-combine-vector-metadata-filtering",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/4-combine-vector-metadata-filtering",
+          "title": "Combine vector similarity results with metadata filtering",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2752731ae86a00bc1f9b7db2c8eaec7b6acc5c6/learn-pr/wwl-data-ai/implement-vector-search-azure-cosmos-db/4-combine-vector-metadata-filtering.yml",
+          "sha256": "ce49d38f35434e77c53b0de71d71a070e1ce4c39eb4258cfe12f58938f641374"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
+          "fragment": "2-store-query-embeddings-pgvector",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector",
+          "title": "Store and query embeddings with pgvector",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector.yml",
+          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
+          "fragment": "5-run-vector-similarity-search-semantic-retrieval",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/5-run-vector-similarity-search-semantic-retrieval",
+          "title": "Run vector similarity search for semantic retrieval",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/5-run-vector-similarity-search-semantic-retrieval.yml",
+          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
+          "fragment": "6-implement-retrieval-patterns-rag-pipelines",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/6-implement-retrieval-patterns-rag-pipelines",
+          "title": "Implement retrieval patterns for RAG pipelines",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/6-implement-retrieval-patterns-rag-pipelines.yml",
+          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-storage-azure-managed-redis.html",
+          "fragment": "3-vector-types-index-strategy",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy",
+          "title": "Choose vector types and indexing strategies",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9805af566b46616ad1140beb38c3c50a2c21a34b/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy.yml",
+          "sha256": "60e262d5fbafa7f8f9f028feece05160e641aac8334941acfc7b88cc1b70bc95"
+        }
+      ],
+      "note": "Cross-service prerequisite synthesis, not an additional exam domain: complete units teach embedding storage, similarity/metadata filtering, pgvector semantic retrieval, RAG pipelines, and Redis index/type selection. The examples intentionally use different services. Keep embedding models/dimensions, distance operators, filtering behavior, and index configuration consistent within each implementation; scores are not automatically comparable across stores."
+    },
+    {
+      "lesson": "guide-22-cosmos-db-for-nosql-d1-d4.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/build-query-azure-cosmos-db.html",
+          "fragment": "2-explore-cosmos-db-nosql",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/2-explore-cosmos-db-nosql",
+          "title": "Explore Azure Cosmos DB for NoSQL",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/66fac9ea1f336ba5a5711d9ba28ce13174e23d02/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/2-explore-cosmos-db-nosql.yml",
+          "sha256": "97c11b128564c9d350d75ae699e1c0bd2cfe9ee41a791e554db3d7379423b648"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-cosmos-db.html",
+          "fragment": "3-implement-cosmos-db-sdk",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/3-implement-cosmos-db-sdk",
+          "title": "Implement the Azure Cosmos DB for NoSQL SDK",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/66fac9ea1f336ba5a5711d9ba28ce13174e23d02/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/3-implement-cosmos-db-sdk.yml",
+          "sha256": "97c11b128564c9d350d75ae699e1c0bd2cfe9ee41a791e554db3d7379423b648"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-cosmos-db.html",
+          "fragment": "4-query-cosmos-db-nosql",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/4-query-cosmos-db-nosql",
+          "title": "Query Azure Cosmos DB for NoSQL",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/66fac9ea1f336ba5a5711d9ba28ce13174e23d02/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/4-query-cosmos-db-nosql.yml",
+          "sha256": "97c11b128564c9d350d75ae699e1c0bd2cfe9ee41a791e554db3d7379423b648"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-cosmos-db.html",
+          "fragment": "2-store-retrieve-embeddings",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/2-store-retrieve-embeddings",
+          "title": "Store and retrieve embeddings in Azure Cosmos DB",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2752731ae86a00bc1f9b7db2c8eaec7b6acc5c6/learn-pr/wwl-data-ai/implement-vector-search-azure-cosmos-db/2-store-retrieve-embeddings.yml",
+          "sha256": "ce49d38f35434e77c53b0de71d71a070e1ce4c39eb4258cfe12f58938f641374"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-cosmos-db.html",
+          "fragment": "3-execute-vector-similarity-queries",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/3-execute-vector-similarity-queries",
+          "title": "Execute vector similarity queries for semantic search",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2752731ae86a00bc1f9b7db2c8eaec7b6acc5c6/learn-pr/wwl-data-ai/implement-vector-search-azure-cosmos-db/3-execute-vector-similarity-queries.yml",
+          "sha256": "ce49d38f35434e77c53b0de71d71a070e1ce4c39eb4258cfe12f58938f641374"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-cosmos-db.html",
+          "fragment": "4-combine-vector-metadata-filtering",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/4-combine-vector-metadata-filtering",
+          "title": "Combine vector similarity results with metadata filtering",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2752731ae86a00bc1f9b7db2c8eaec7b6acc5c6/learn-pr/wwl-data-ai/implement-vector-search-azure-cosmos-db/4-combine-vector-metadata-filtering.yml",
+          "sha256": "ce49d38f35434e77c53b0de71d71a070e1ce4c39eb4258cfe12f58938f641374"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-cosmos-db.html",
+          "fragment": "5-change-feed-trigger-embedding-refresh",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/5-change-feed-trigger-embedding-refresh",
+          "title": "Use the change feed to trigger embedding refresh",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2752731ae86a00bc1f9b7db2c8eaec7b6acc5c6/learn-pr/wwl-data-ai/implement-vector-search-azure-cosmos-db/5-change-feed-trigger-embedding-refresh.yml",
+          "sha256": "ce49d38f35434e77c53b0de71d71a070e1ce4c39eb4258cfe12f58938f641374"
+        },
+        {
+          "path": "assets/official-learn/optimize-query-performance-azure-cosmos-db.html",
+          "fragment": "2-understand-indexes-cosmos-db",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-query-performance-azure-cosmos-db/2-understand-indexes-cosmos-db",
+          "title": "Understand indexes in Azure Cosmos DB",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/02c6fc69dff43e4bfb001fbaa18ffb612e5818eb/learn-pr/wwl-data-ai/optimize-query-performance-azure-cosmos-db/2-understand-indexes-cosmos-db.yml",
+          "sha256": "ff2f197b222ff406cd089b206bf929c5d354ae48d48c0760b7e173ad447f86ce"
+        },
+        {
+          "path": "assets/official-learn/optimize-query-performance-azure-cosmos-db.html",
+          "fragment": "3-configure-range-composite-indexes",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-query-performance-azure-cosmos-db/3-configure-range-composite-indexes",
+          "title": "Configure range and composite indexes",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/02c6fc69dff43e4bfb001fbaa18ffb612e5818eb/learn-pr/wwl-data-ai/optimize-query-performance-azure-cosmos-db/3-configure-range-composite-indexes.yml",
+          "sha256": "ff2f197b222ff406cd089b206bf929c5d354ae48d48c0760b7e173ad447f86ce"
+        },
+        {
+          "path": "assets/official-learn/optimize-query-performance-azure-cosmos-db.html",
+          "fragment": "4-tune-vector-indexes-embeddings",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-query-performance-azure-cosmos-db/4-tune-vector-indexes-embeddings",
+          "title": "Tune vector indexes for embedding workloads",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/02c6fc69dff43e4bfb001fbaa18ffb612e5818eb/learn-pr/wwl-data-ai/optimize-query-performance-azure-cosmos-db/4-tune-vector-indexes-embeddings.yml",
+          "sha256": "ff2f197b222ff406cd089b206bf929c5d354ae48d48c0760b7e173ad447f86ce"
+        },
+        {
+          "path": "assets/official-learn/optimize-query-performance-azure-cosmos-db.html",
+          "fragment": "5-reduce-ru-costs-strategic-indexing",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-query-performance-azure-cosmos-db/5-reduce-ru-costs-strategic-indexing",
+          "title": "Reduce RU costs with strategic indexing",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/02c6fc69dff43e4bfb001fbaa18ffb612e5818eb/learn-pr/wwl-data-ai/optimize-query-performance-azure-cosmos-db/5-reduce-ru-costs-strategic-indexing.yml",
+          "sha256": "ff2f197b222ff406cd089b206bf929c5d354ae48d48c0760b7e173ad447f86ce"
+        },
+        {
+          "path": "assets/official-learn/optimize-query-performance-azure-cosmos-db.html",
+          "fragment": "6-choose-consistency-levels-performance",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-query-performance-azure-cosmos-db/6-choose-consistency-levels-performance",
+          "title": "Choose consistency levels for optimal performance",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/02c6fc69dff43e4bfb001fbaa18ffb612e5818eb/learn-pr/wwl-data-ai/optimize-query-performance-azure-cosmos-db/6-choose-consistency-levels-performance.yml",
+          "sha256": "ff2f197b222ff406cd089b206bf929c5d354ae48d48c0760b7e173ad447f86ce"
+        }
+      ],
+      "note": "All teaching units from the SDK/query, vector/change-feed, and query-performance modules are included in learning-path order. Cosmos DB for NoSQL SQL-like queries and its native data-plane roles are service-specific, not relational SQL joins or generic Azure management-plane permissions."
+    },
+    {
+      "lesson": "guide-23-azure-database-for-postgresql-and-pgvector-d5-d10.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/build-query-azure-database-postgresql.html",
+          "fragment": "2-explore-azure-database-postgresql",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/2-explore-azure-database-postgresql",
+          "title": "Explore Azure Database for PostgreSQL",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/2-explore-azure-database-postgresql.yml",
+          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-database-postgresql.html",
+          "fragment": "3-connect-to-postgresql",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/3-connect-to-postgresql",
+          "title": "Connect to PostgreSQL",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/3-connect-to-postgresql.yml",
+          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-database-postgresql.html",
+          "fragment": "4-create-manage-schemas",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/4-create-manage-schemas",
+          "title": "Create and manage schemas",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/4-create-manage-schemas.yml",
+          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-database-postgresql.html",
+          "fragment": "5-query-data",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/5-query-data",
+          "title": "Query data",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/5-query-data.yml",
+          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-database-postgresql.html",
+          "fragment": "6-integrate-sdks-apps",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/6-integrate-sdks-apps",
+          "title": "Integrate SDKs and applications",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/6-integrate-sdks-apps.yml",
+          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
+          "fragment": "2-store-query-embeddings-pgvector",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector",
+          "title": "Store and query embeddings with pgvector",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector.yml",
+          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
+          "fragment": "3-perform-fast-vector-similarity-search",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/3-perform-fast-vector-similarity-search",
+          "title": "Perform fast vector similarity search",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/3-perform-fast-vector-similarity-search.yml",
+          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
+          "fragment": "4-manage-index-lifecycle-embedding-updates",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/4-manage-index-lifecycle-embedding-updates",
+          "title": "Manage index lifecycle and embedding updates",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/4-manage-index-lifecycle-embedding-updates.yml",
+          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
+          "fragment": "5-run-vector-similarity-search-semantic-retrieval",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/5-run-vector-similarity-search-semantic-retrieval",
+          "title": "Run vector similarity search for semantic retrieval",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/5-run-vector-similarity-search-semantic-retrieval.yml",
+          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
+          "fragment": "6-implement-retrieval-patterns-rag-pipelines",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/6-implement-retrieval-patterns-rag-pipelines",
+          "title": "Implement retrieval patterns for RAG pipelines",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/6-implement-retrieval-patterns-rag-pipelines.yml",
+          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+        },
+        {
+          "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
+          "fragment": "2-tune-postgresql-pgvector",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/2-tune-postgresql-pgvector",
+          "title": "Tune PostgreSQL for pgvector",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/2-tune-postgresql-pgvector.yml",
+          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+        },
+        {
+          "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
+          "fragment": "3-choose-configure-vector-indexes",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/3-choose-configure-vector-indexes",
+          "title": "Choose and configure vector indexes",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/3-choose-configure-vector-indexes.yml",
+          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+        },
+        {
+          "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
+          "fragment": "4-optimize-data-layout",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/4-optimize-data-layout",
+          "title": "Optimize data layout",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/4-optimize-data-layout.yml",
+          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+        },
+        {
+          "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
+          "fragment": "5-scale-high-volume-workloads",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/5-scale-high-volume-workloads",
+          "title": "Scale for high-volume workloads",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/5-scale-high-volume-workloads.yml",
+          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+        },
+        {
+          "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
+          "fragment": "6-connection-optimization",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/6-connection-optimization",
+          "title": "Connection optimization",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/6-connection-optimization.yml",
+          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+        }
+      ],
+      "note": "All teaching units from PostgreSQL connection/schema/query/SDK development, vector retrieval/RAG, and performance/connection optimization are included in order. Match pgvector operators, index operator classes, extension versions, and available Azure features before executing the examples."
+    },
+    {
+      "lesson": "guide-24-azure-managed-redis-d11-d12.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
+          "fragment": "2-explore-azure-managed-redis",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/2-explore-azure-managed-redis",
+          "title": "Explore Azure Managed Redis",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/2-explore-azure-managed-redis.yml",
+          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+        },
+        {
+          "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
+          "fragment": "3-client-libraries-best-practices",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/3-client-libraries-best-practices",
+          "title": "Client libraries and development best practices",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/3-client-libraries-best-practices.yml",
+          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+        },
+        {
+          "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
+          "fragment": "4-implement-data-operations",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/4-implement-data-operations",
+          "title": "Implement data operations",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/4-implement-data-operations.yml",
+          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+        },
+        {
+          "path": "assets/official-learn/implement-event-messaging-azure-managed-redis.html",
+          "fragment": "2-redis-pub-sub",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/2-redis-pub-sub",
+          "title": "Publish and subscribe to events with Redis pub/sub",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/dd38f146754ae89e23ca890737f804ec11b08801/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/2-redis-pub-sub.yml",
+          "sha256": "0b2d4584414b46b4b589681d7195e02abdbf63a7070a113d1fb870998dacb8a0"
+        },
+        {
+          "path": "assets/official-learn/implement-event-messaging-azure-managed-redis.html",
+          "fragment": "3-redis-streams",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/3-redis-streams",
+          "title": "Implement task queues with Redis Streams",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/dd38f146754ae89e23ca890737f804ec11b08801/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/3-redis-streams.yml",
+          "sha256": "0b2d4584414b46b4b589681d7195e02abdbf63a7070a113d1fb870998dacb8a0"
+        },
+        {
+          "path": "assets/official-learn/implement-event-messaging-azure-managed-redis.html",
+          "fragment": "4-coordinate-multiple-subscribers",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/4-coordinate-multiple-subscribers",
+          "title": "Choose between broadcast and coordinated distribution",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/dd38f146754ae89e23ca890737f804ec11b08801/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/4-coordinate-multiple-subscribers.yml",
+          "sha256": "0b2d4584414b46b4b589681d7195e02abdbf63a7070a113d1fb870998dacb8a0"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-storage-azure-managed-redis.html",
+          "fragment": "2-index-query-vector-data",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/2-index-query-vector-data",
+          "title": "Index and query vector data",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9805af566b46616ad1140beb38c3c50a2c21a34b/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/2-index-query-vector-data.yml",
+          "sha256": "60e262d5fbafa7f8f9f028feece05160e641aac8334941acfc7b88cc1b70bc95"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-storage-azure-managed-redis.html",
+          "fragment": "3-vector-types-index-strategy",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy",
+          "title": "Choose vector types and indexing strategies",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9805af566b46616ad1140beb38c3c50a2c21a34b/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy.yml",
+          "sha256": "60e262d5fbafa7f8f9f028feece05160e641aac8334941acfc7b88cc1b70bc95"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-storage-azure-managed-redis.html",
+          "fragment": "4-optimize-redis-data-structure",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/4-optimize-redis-data-structure",
+          "title": "Optimize Redis data structures for vector storage",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9805af566b46616ad1140beb38c3c50a2c21a34b/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/4-optimize-redis-data-structure.yml",
+          "sha256": "60e262d5fbafa7f8f9f028feece05160e641aac8334941acfc7b88cc1b70bc95"
+        }
+      ],
+      "note": "The complete data-operations module is followed by the complete event-messaging and vector-storage modules. Redis pub/sub and Streams are official course extensions here, not additional separately claimed exam objectives. Their delivery/durability behavior is not interchangeable with each other or with Service Bus; examples and feature availability apply to Azure Managed Redis, not every Redis SKU."
+    },
+    {
+      "lesson": "guide-25-choose-a-data-service-from-requirements.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/build-query-azure-cosmos-db.html",
+          "fragment": "2-explore-cosmos-db-nosql",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/2-explore-cosmos-db-nosql",
+          "title": "Explore Azure Cosmos DB for NoSQL",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/66fac9ea1f336ba5a5711d9ba28ce13174e23d02/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/2-explore-cosmos-db-nosql.yml",
+          "sha256": "97c11b128564c9d350d75ae699e1c0bd2cfe9ee41a791e554db3d7379423b648"
+        },
+        {
+          "path": "assets/official-learn/optimize-query-performance-azure-cosmos-db.html",
+          "fragment": "6-choose-consistency-levels-performance",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-query-performance-azure-cosmos-db/6-choose-consistency-levels-performance",
+          "title": "Choose consistency levels for optimal performance",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/02c6fc69dff43e4bfb001fbaa18ffb612e5818eb/learn-pr/wwl-data-ai/optimize-query-performance-azure-cosmos-db/6-choose-consistency-levels-performance.yml",
+          "sha256": "ff2f197b222ff406cd089b206bf929c5d354ae48d48c0760b7e173ad447f86ce"
+        },
+        {
+          "path": "assets/official-learn/optimize-query-performance-azure-cosmos-db.html",
+          "fragment": "5-reduce-ru-costs-strategic-indexing",
+          "url": "https://learn.microsoft.com/en-us/training/modules/optimize-query-performance-azure-cosmos-db/5-reduce-ru-costs-strategic-indexing",
+          "title": "Reduce RU costs with strategic indexing",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/02c6fc69dff43e4bfb001fbaa18ffb612e5818eb/learn-pr/wwl-data-ai/optimize-query-performance-azure-cosmos-db/5-reduce-ru-costs-strategic-indexing.yml",
+          "sha256": "ff2f197b222ff406cd089b206bf929c5d354ae48d48c0760b7e173ad447f86ce"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-database-postgresql.html",
+          "fragment": "2-explore-azure-database-postgresql",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/2-explore-azure-database-postgresql",
+          "title": "Explore Azure Database for PostgreSQL",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/2-explore-azure-database-postgresql.yml",
+          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-database-postgresql.html",
+          "fragment": "5-query-data",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/5-query-data",
+          "title": "Query data",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/5-query-data.yml",
+          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+        },
+        {
+          "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
+          "fragment": "2-explore-azure-managed-redis",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/2-explore-azure-managed-redis",
+          "title": "Explore Azure Managed Redis",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/2-explore-azure-managed-redis.yml",
+          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+        },
+        {
+          "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
+          "fragment": "4-implement-data-operations",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/4-implement-data-operations",
+          "title": "Implement data operations",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/4-implement-data-operations.yml",
+          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+        },
+        {
+          "path": "assets/official-learn/implement-vector-storage-azure-managed-redis.html",
+          "fragment": "3-vector-types-index-strategy",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy",
+          "title": "Choose vector types and indexing strategies",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9805af566b46616ad1140beb38c3c50a2c21a34b/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy.yml",
+          "sha256": "60e262d5fbafa7f8f9f028feece05160e641aac8334941acfc7b88cc1b70bc95"
+        }
+      ],
+      "note": "Requirements-led synthesis from full official service units: compare Cosmos DB document/partition/consistency/RU behavior, PostgreSQL relational querying, and Redis data operations/vector-index tradeoffs. This comparison page is a course study aid, not a newly named exam domain. Choose from transactional, query, latency, durability, and cost requirements; the presence of vector search alone does not make these services interchangeable."
+    },
+    {
+      "lesson": "guide-31-service-bus-i1.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/queue-process-operations-service-bus.html",
+          "fragment": "2-explore-service-bus-concepts",
+          "url": "https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/2-explore-service-bus-concepts",
+          "title": "Explore Azure Service Bus concepts and messaging in AI architectures",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2f45cef53ef5e836b58632b7b3277f9761d3aee/learn-pr/wwl-data-ai/queue-process-operations-service-bus/2-explore-service-bus-concepts.yml",
+          "sha256": "08c5e0ae2e4e6f36a3ae92641f4cb33f0347fe18b0beb4cc29de5b23d3646cfd"
+        },
+        {
+          "path": "assets/official-learn/queue-process-operations-service-bus.html",
+          "fragment": "3-choose-queues-topics-subscriptions",
+          "url": "https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/3-choose-queues-topics-subscriptions",
+          "title": "Choose between queues and topics with subscriptions",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2f45cef53ef5e836b58632b7b3277f9761d3aee/learn-pr/wwl-data-ai/queue-process-operations-service-bus/3-choose-queues-topics-subscriptions.yml",
+          "sha256": "08c5e0ae2e4e6f36a3ae92641f4cb33f0347fe18b0beb4cc29de5b23d3646cfd"
+        },
+        {
+          "path": "assets/official-learn/queue-process-operations-service-bus.html",
+          "fragment": "4-structure-messages-ai-workloads",
+          "url": "https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/4-structure-messages-ai-workloads",
+          "title": "Structure messages for AI workloads",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2f45cef53ef5e836b58632b7b3277f9761d3aee/learn-pr/wwl-data-ai/queue-process-operations-service-bus/4-structure-messages-ai-workloads.yml",
+          "sha256": "08c5e0ae2e4e6f36a3ae92641f4cb33f0347fe18b0beb4cc29de5b23d3646cfd"
+        },
+        {
+          "path": "assets/official-learn/queue-process-operations-service-bus.html",
+          "fragment": "5-process-messages-reliably",
+          "url": "https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/5-process-messages-reliably",
+          "title": "Process messages reliably",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2f45cef53ef5e836b58632b7b3277f9761d3aee/learn-pr/wwl-data-ai/queue-process-operations-service-bus/5-process-messages-reliably.yml",
+          "sha256": "08c5e0ae2e4e6f36a3ae92641f4cb33f0347fe18b0beb4cc29de5b23d3646cfd"
+        }
+      ],
+      "note": "Read all four teaching units: messaging concepts, queue/topic selection, message contracts, and reliable processing. Lock settlement, duplicate detection, and application idempotency solve different problems; do not infer exactly-once business execution from a successful send."
+    },
+    {
+      "lesson": "guide-32-event-grid-i2.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/event-driven-workflows-event-grid.html",
+          "fragment": "2-understand-event-grid-concepts",
+          "url": "https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/2-understand-event-grid-concepts",
+          "title": "Understand Azure Event Grid concepts and event-driven patterns for AI solutions",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/572a72d5265139914aba6a80139a7f5851ef28be/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/2-understand-event-grid-concepts.yml",
+          "sha256": "ea66bc5d67dd70d03db48ae212a7f96e7c7dfdd875a5d429c50b8099ef69052d"
+        },
+        {
+          "path": "assets/official-learn/event-driven-workflows-event-grid.html",
+          "fragment": "3-event-schemas-properties",
+          "url": "https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/3-event-schemas-properties",
+          "title": "Work with event schemas and properties",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/572a72d5265139914aba6a80139a7f5851ef28be/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/3-event-schemas-properties.yml",
+          "sha256": "ea66bc5d67dd70d03db48ae212a7f96e7c7dfdd875a5d429c50b8099ef69052d"
+        },
+        {
+          "path": "assets/official-learn/event-driven-workflows-event-grid.html",
+          "fragment": "4-delivery-retry-policies",
+          "url": "https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/4-delivery-retry-policies",
+          "title": "Configure delivery and retry policies for reliable event processing",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/572a72d5265139914aba6a80139a7f5851ef28be/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/4-delivery-retry-policies.yml",
+          "sha256": "ea66bc5d67dd70d03db48ae212a7f96e7c7dfdd875a5d429c50b8099ef69052d"
+        },
+        {
+          "path": "assets/official-learn/event-driven-workflows-event-grid.html",
+          "fragment": "5-publish-custom-events",
+          "url": "https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/5-publish-custom-events",
+          "title": "Publish custom events from AI applications",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/572a72d5265139914aba6a80139a7f5851ef28be/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/5-publish-custom-events.yml",
+          "sha256": "ea66bc5d67dd70d03db48ae212a7f96e7c7dfdd875a5d429c50b8099ef69052d"
+        }
+      ],
+      "note": "All four teaching units cover the event model, schemas, delivery/retry policies, and SDK publication. Event Grid notifications and at-least-once delivery are not ordered work-queue semantics; verify the event schema, endpoint validation, retry policy, and subscriber idempotency together."
+    },
+    {
+      "lesson": "guide-33-azure-functions-i3-i4.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/build-backends-azure-functions.html",
+          "fragment": "2-understand-hosting-scaling",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/2-understand-hosting-scaling",
+          "title": "Understand Azure Functions hosting and scaling for AI workloads",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1da8847544379eedc85fe72156bebab4b7258dd5/learn-pr/wwl-data-ai/build-backends-azure-functions/2-understand-hosting-scaling.yml",
+          "sha256": "15d1d9d559855a36ab89ae00b2f8f902bd3cb381433fcef56748381b0f432ee3"
+        },
+        {
+          "path": "assets/official-learn/build-backends-azure-functions.html",
+          "fragment": "3-set-up-local-development-environment",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/3-set-up-local-development-environment",
+          "title": "Set up the local development environment for Functions",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1da8847544379eedc85fe72156bebab4b7258dd5/learn-pr/wwl-data-ai/build-backends-azure-functions/3-set-up-local-development-environment.yml",
+          "sha256": "15d1d9d559855a36ab89ae00b2f8f902bd3cb381433fcef56748381b0f432ee3"
+        },
+        {
+          "path": "assets/official-learn/build-backends-azure-functions.html",
+          "fragment": "4-create-triggers-bindings-ai-patterns",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/4-create-triggers-bindings-ai-patterns",
+          "title": "Create triggers and bindings for AI integration patterns",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1da8847544379eedc85fe72156bebab4b7258dd5/learn-pr/wwl-data-ai/build-backends-azure-functions/4-create-triggers-bindings-ai-patterns.yml",
+          "sha256": "15d1d9d559855a36ab89ae00b2f8f902bd3cb381433fcef56748381b0f432ee3"
+        },
+        {
+          "path": "assets/official-learn/build-backends-azure-functions.html",
+          "fragment": "5-manage-secrets-configuration",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/5-manage-secrets-configuration",
+          "title": "Manage secrets and configuration in Functions",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1da8847544379eedc85fe72156bebab4b7258dd5/learn-pr/wwl-data-ai/build-backends-azure-functions/5-manage-secrets-configuration.yml",
+          "sha256": "15d1d9d559855a36ab89ae00b2f8f902bd3cb381433fcef56748381b0f432ee3"
+        },
+        {
+          "path": "assets/official-learn/build-backends-azure-functions.html",
+          "fragment": "6-configure-identity-access",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/6-configure-identity-access",
+          "title": "Configure identity and access for Functions",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1da8847544379eedc85fe72156bebab4b7258dd5/learn-pr/wwl-data-ai/build-backends-azure-functions/6-configure-identity-access.yml",
+          "sha256": "15d1d9d559855a36ab89ae00b2f8f902bd3cb381433fcef56748381b0f432ee3"
+        },
+        {
+          "path": "assets/official-learn/orchestrate-durable-functions.html",
+          "fragment": "2-separate-orchestrator-activity-responsibilities",
+          "url": "https://learn.microsoft.com/en-us/training/modules/orchestrate-durable-functions/2-separate-orchestrator-activity-responsibilities",
+          "title": "Separate orchestration logic from activity work",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ab62be05682e4cf52e7d8922babd7468c326ddb5/learn-pr/wwl-data-ai/orchestrate-durable-functions/2-separate-orchestrator-activity-responsibilities.yml",
+          "sha256": "b192e33cd983e98d8fb2ae808462a6e77aab302bc063d8aa231e71c444cb2cba"
+        },
+        {
+          "path": "assets/official-learn/orchestrate-durable-functions.html",
+          "fragment": "3-apply-fan-out-fan-in",
+          "url": "https://learn.microsoft.com/en-us/training/modules/orchestrate-durable-functions/3-apply-fan-out-fan-in",
+          "title": "Process independent work with fan-out/fan-in",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ab62be05682e4cf52e7d8922babd7468c326ddb5/learn-pr/wwl-data-ai/orchestrate-durable-functions/3-apply-fan-out-fan-in.yml",
+          "sha256": "b192e33cd983e98d8fb2ae808462a6e77aab302bc063d8aa231e71c444cb2cba"
+        },
+        {
+          "path": "assets/official-learn/orchestrate-durable-functions.html",
+          "fragment": "4-wait-human-approval-external-events",
+          "url": "https://learn.microsoft.com/en-us/training/modules/orchestrate-durable-functions/4-wait-human-approval-external-events",
+          "title": "Coordinate human approval with external events",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ab62be05682e4cf52e7d8922babd7468c326ddb5/learn-pr/wwl-data-ai/orchestrate-durable-functions/4-wait-human-approval-external-events.yml",
+          "sha256": "b192e33cd983e98d8fb2ae808462a6e77aab302bc063d8aa231e71c444cb2cba"
+        },
+        {
+          "path": "assets/official-learn/orchestrate-durable-functions.html",
+          "fragment": "5-design-reliable-workflow-steps",
+          "url": "https://learn.microsoft.com/en-us/training/modules/orchestrate-durable-functions/5-design-reliable-workflow-steps",
+          "title": "Design reliable workflow steps",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ab62be05682e4cf52e7d8922babd7468c326ddb5/learn-pr/wwl-data-ai/orchestrate-durable-functions/5-design-reliable-workflow-steps.yml",
+          "sha256": "b192e33cd983e98d8fb2ae808462a6e77aab302bc063d8aa231e71c444cb2cba"
+        },
+        {
+          "path": "assets/official-learn/real-time-ai-web-pubsub.html",
+          "fragment": "2-choose-real-time-client-delivery",
+          "url": "https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/2-choose-real-time-client-delivery",
+          "title": "Choose a real-time client delivery approach",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/2-choose-real-time-client-delivery.yml",
+          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+        },
+        {
+          "path": "assets/official-learn/real-time-ai-web-pubsub.html",
+          "fragment": "3-separate-client-delivery-backend-coordination",
+          "url": "https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/3-separate-client-delivery-backend-coordination",
+          "title": "Separate client delivery from backend coordination",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/3-separate-client-delivery-backend-coordination.yml",
+          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+        },
+        {
+          "path": "assets/official-learn/real-time-ai-web-pubsub.html",
+          "fragment": "4-negotiate-authenticated-client-connections",
+          "url": "https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/4-negotiate-authenticated-client-connections",
+          "title": "Negotiate authenticated client connections",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/4-negotiate-authenticated-client-connections.yml",
+          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+        },
+        {
+          "path": "assets/official-learn/real-time-ai-web-pubsub.html",
+          "fragment": "5-publish-ai-updates-operation-groups",
+          "url": "https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/5-publish-ai-updates-operation-groups",
+          "title": "Publish AI updates to operation groups",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/5-publish-ai-updates-operation-groups.yml",
+          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+        },
+        {
+          "path": "assets/official-learn/real-time-ai-web-pubsub.html",
+          "fragment": "6-design-reconnection-operation-recovery",
+          "url": "https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/6-design-reconnection-operation-recovery",
+          "title": "Design reconnection and operation recovery",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/6-design-reconnection-operation-recovery.yml",
+          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+        },
+        {
+          "path": "assets/official-learn/real-time-ai-web-pubsub.html",
+          "fragment": "7-batch-updates-support-slow-clients",
+          "url": "https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/7-batch-updates-support-slow-clients",
+          "title": "Batch updates and support slow clients",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/7-batch-updates-support-slow-clients.yml",
+          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+        }
+      ],
+      "note": "The complete Functions hosting/local-development/triggers/configuration/identity sequence precedes all Durable Functions and Web PubSub teaching units. Durable orchestration and real-time client delivery are official course extensions, not new independently claimed I3/I4 exam objectives. Functions runtime, Python programming model, and binding versions are distinct; function keys are not end-user identity, and Web PubSub negotiation has its own authorization boundary."
+    },
+    {
+      "lesson": "guide-41-identity-and-authorization.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/build-backends-azure-functions.html",
+          "fragment": "6-configure-identity-access",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/6-configure-identity-access",
+          "title": "Configure identity and access for Functions",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1da8847544379eedc85fe72156bebab4b7258dd5/learn-pr/wwl-data-ai/build-backends-azure-functions/6-configure-identity-access.yml",
+          "sha256": "15d1d9d559855a36ab89ae00b2f8f902bd3cb381433fcef56748381b0f432ee3"
+        },
+        {
+          "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
+          "fragment": "5-connect-to-registries",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/5-connect-to-registries",
+          "title": "Configure image pull authentication for private registries",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/5-connect-to-registries.yml",
+          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+        },
+        {
+          "path": "assets/official-learn/manage-app-secrets-key-vault.html",
+          "fragment": "3-retrieve-secrets-sdk",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-secrets-key-vault/3-retrieve-secrets-sdk",
+          "title": "Retrieve secrets using Azure SDK client libraries",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/0d7c9d9146b0237ce8362ad07efe98ba67b3ce0f/learn-pr/wwl-data-ai/manage-app-secrets-key-vault/3-retrieve-secrets-sdk.yml",
+          "sha256": "c14e8e8ea5e643730264529557f3429b5fe676501efb81c309116360816ba358"
+        },
+        {
+          "path": "assets/official-learn/manage-app-settings-app-config.html",
+          "fragment": "2-connect-app-configuration",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/2-connect-app-configuration",
+          "title": "Connect to App Configuration from application code",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/2-connect-app-configuration.yml",
+          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-database-postgresql.html",
+          "fragment": "3-connect-to-postgresql",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/3-connect-to-postgresql",
+          "title": "Connect to PostgreSQL",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/3-connect-to-postgresql.yml",
+          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+        },
+        {
+          "path": "assets/official-learn/build-query-azure-cosmos-db.html",
+          "fragment": "3-implement-cosmos-db-sdk",
+          "url": "https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/3-implement-cosmos-db-sdk",
+          "title": "Implement the Azure Cosmos DB for NoSQL SDK",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/66fac9ea1f336ba5a5711d9ba28ce13174e23d02/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/3-implement-cosmos-db-sdk.yml",
+          "sha256": "97c11b128564c9d350d75ae699e1c0bd2cfe9ee41a791e554db3d7379423b648"
+        },
+        {
+          "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
+          "fragment": "3-client-libraries-best-practices",
+          "url": "https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/3-client-libraries-best-practices",
+          "title": "Client libraries and development best practices",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/3-client-libraries-best-practices.yml",
+          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+        },
+        {
+          "path": "assets/official-learn/real-time-ai-web-pubsub.html",
+          "fragment": "4-negotiate-authenticated-client-connections",
+          "url": "https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/4-negotiate-authenticated-client-connections",
+          "title": "Negotiate authenticated client connections",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/4-negotiate-authenticated-client-connections.yml",
+          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+        }
+      ],
+      "note": "Start with complete Functions identity/access teaching, then apply service-specific registry, vault, configuration, database, Redis, and client-negotiation units. Some source examples use keys or connection strings; those are not a blanket production credential recommendation. Separate the chosen principal/token audience, service data-plane permissions, and network access: DefaultAzureCredential does not provision roles. Web PubSub is course-extension material illustrating a distinct client authorization boundary."
+    },
+    {
+      "lesson": "guide-42-key-vault-retrieval-and-rotation-s1.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/manage-app-secrets-key-vault.html",
+          "fragment": "2-store-organize-secrets",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-secrets-key-vault/2-store-organize-secrets",
+          "title": "Store and organize secrets, keys, and certificates",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/0d7c9d9146b0237ce8362ad07efe98ba67b3ce0f/learn-pr/wwl-data-ai/manage-app-secrets-key-vault/2-store-organize-secrets.yml",
+          "sha256": "c14e8e8ea5e643730264529557f3429b5fe676501efb81c309116360816ba358"
+        },
+        {
+          "path": "assets/official-learn/manage-app-secrets-key-vault.html",
+          "fragment": "3-retrieve-secrets-sdk",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-secrets-key-vault/3-retrieve-secrets-sdk",
+          "title": "Retrieve secrets using Azure SDK client libraries",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/0d7c9d9146b0237ce8362ad07efe98ba67b3ce0f/learn-pr/wwl-data-ai/manage-app-secrets-key-vault/3-retrieve-secrets-sdk.yml",
+          "sha256": "c14e8e8ea5e643730264529557f3429b5fe676501efb81c309116360816ba358"
+        },
+        {
+          "path": "assets/official-learn/manage-app-secrets-key-vault.html",
+          "fragment": "4-handle-versioning-rotation",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-secrets-key-vault/4-handle-versioning-rotation",
+          "title": "Handle secret versioning and rotation",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/0d7c9d9146b0237ce8362ad07efe98ba67b3ce0f/learn-pr/wwl-data-ai/manage-app-secrets-key-vault/4-handle-versioning-rotation.yml",
+          "sha256": "c14e8e8ea5e643730264529557f3429b5fe676501efb81c309116360816ba358"
+        },
+        {
+          "path": "assets/official-learn/manage-app-secrets-key-vault.html",
+          "fragment": "5-implement-caching-strategies",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-secrets-key-vault/5-implement-caching-strategies",
+          "title": "Implement caching strategies to reduce Key Vault calls",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/0d7c9d9146b0237ce8362ad07efe98ba67b3ce0f/learn-pr/wwl-data-ai/manage-app-secrets-key-vault/5-implement-caching-strategies.yml",
+          "sha256": "c14e8e8ea5e643730264529557f3429b5fe676501efb81c309116360816ba358"
+        }
+      ],
+      "note": "The complete secret organization, SDK retrieval, version/rotation, and caching units form one sequence. Credential-token renewal does not refresh cached secret values; verify data-plane authorization, selected secret version, and the application's refresh/rotation behavior separately."
+    },
+    {
+      "lesson": "guide-43-app-configuration-s2.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/manage-app-settings-app-config.html",
+          "fragment": "2-connect-app-configuration",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/2-connect-app-configuration",
+          "title": "Connect to App Configuration from application code",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/2-connect-app-configuration.yml",
+          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+        },
+        {
+          "path": "assets/official-learn/manage-app-settings-app-config.html",
+          "fragment": "3-organize-labels-feature-flags",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/3-organize-labels-feature-flags",
+          "title": "Organize settings with labels and feature flags",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/3-organize-labels-feature-flags.yml",
+          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+        },
+        {
+          "path": "assets/official-learn/manage-app-settings-app-config.html",
+          "fragment": "4-reference-key-vault-secrets",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/4-reference-key-vault-secrets",
+          "title": "Reference Key Vault secrets from App Configuration",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/4-reference-key-vault-secrets.yml",
+          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+        },
+        {
+          "path": "assets/official-learn/manage-app-settings-app-config.html",
+          "fragment": "5-decide-app-config-vs-key-vault",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/5-decide-app-config-vs-key-vault",
+          "title": "Decide what to store in App Configuration vs Key Vault",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/5-decide-app-config-vs-key-vault.yml",
+          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+        }
+      ],
+      "note": "All teaching units cover SDK connection, labels/feature flags, Key Vault references, and the configuration-versus-secret boundary. A Key Vault reference is not secret material and does not itself grant secret access or guarantee immediate application refresh."
+    },
+    {
+      "lesson": "guide-44-opentelemetry-and-distributed-tracing-s3.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/instrument-app-opentelemetry.html",
+          "fragment": "2-explore-opentelemetry-observability",
+          "url": "https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/2-explore-opentelemetry-observability",
+          "title": "Explore OpenTelemetry and its role in observability",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/2-explore-opentelemetry-observability.yml",
+          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+        },
+        {
+          "path": "assets/official-learn/instrument-app-opentelemetry.html",
+          "fragment": "3-add-opentelemetry-sdk",
+          "url": "https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/3-add-opentelemetry-sdk",
+          "title": "Add the OpenTelemetry SDK to an application",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/3-add-opentelemetry-sdk.yml",
+          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+        },
+        {
+          "path": "assets/official-learn/instrument-app-opentelemetry.html",
+          "fragment": "4-configure-spans-traces",
+          "url": "https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/4-configure-spans-traces",
+          "title": "Configure spans and traces",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/4-configure-spans-traces.yml",
+          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+        },
+        {
+          "path": "assets/official-learn/instrument-app-opentelemetry.html",
+          "fragment": "5-export-telemetry-azure-monitor",
+          "url": "https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/5-export-telemetry-azure-monitor",
+          "title": "Export telemetry to Azure Monitor",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/5-export-telemetry-azure-monitor.yml",
+          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+        },
+        {
+          "path": "assets/official-learn/instrument-app-opentelemetry.html",
+          "fragment": "6-debug-distributed-flows-trace-data",
+          "url": "https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data",
+          "title": "Debug distributed flows with trace data",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data.yml",
+          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+        }
+      ],
+      "note": "All five official instrumentation, SDK, span, export, and distributed-debugging units are retained as the published course snapshot. They use azure-monitor-opentelemetry/configure_azure_monitor; optional newer notes discuss microsoft-opentelemetry/use_microsoft_opentelemetry. Keep these setup paths separate, not mixed or treated as drop-in names, and consult current Microsoft enablement guidance before choosing a package/version. Existing Azure Monitor Distro users are not thereby instructed to migrate. Table names also depend on Application Insights versus workspace query context."
+    },
+    {
+      "lesson": "guide-45-kql-for-logs-and-metrics-s4.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
+          "fragment": "2-write-basic-kql-queries",
+          "url": "https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/2-write-basic-kql-queries",
+          "title": "Write basic KQL queries",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/2-write-basic-kql-queries.yml",
+          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+        },
+        {
+          "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
+          "fragment": "3-explore-logs-errors-performance",
+          "url": "https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/3-explore-logs-errors-performance",
+          "title": "Explore logs for errors and performance",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/3-explore-logs-errors-performance.yml",
+          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+        },
+        {
+          "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
+          "fragment": "4-build-dashboards-app-telemetry",
+          "url": "https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/4-build-dashboards-app-telemetry",
+          "title": "Build dashboards for app telemetry",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/4-build-dashboards-app-telemetry.yml",
+          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+        },
+        {
+          "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
+          "fragment": "5-create-workbooks-interactive-analysis",
+          "url": "https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/5-create-workbooks-interactive-analysis",
+          "title": "Create workbooks for interactive analysis",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/5-create-workbooks-interactive-analysis.yml",
+          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+        },
+        {
+          "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
+          "fragment": "6-set-alerts-app-failures-anomalies",
+          "url": "https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/6-set-alerts-app-failures-anomalies",
+          "title": "Set alerts for app failures and anomalies",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/6-set-alerts-app-failures-anomalies.yml",
+          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+        }
+      ],
+      "note": "All five teaching units progress from KQL fundamentals and failure analysis to dashboards, workbooks, and alerting. Application Insights tables such as requests/dependencies/traces differ from workspace-context AppRequests/AppDependencies/AppTraces; use the schema and field names actually present in the selected query scope. Learning-path dashboard/workbook examples do not define new exam domains."
+    },
+    {
+      "lesson": "guide-46-a-reusable-troubleshooting-method.html",
+      "sources": [
+        {
+          "path": "assets/official-learn/deploy-containers-azure-app-service.html",
+          "fragment": "5-observe-troubleshoot",
+          "url": "https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/5-observe-troubleshoot",
+          "title": "Observe and troubleshoot containerized apps",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/5-observe-troubleshoot.yml",
+          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+        },
+        {
+          "path": "assets/official-learn/manage-containers-azure-container-apps.html",
+          "fragment": "4-monitor-logs-troubleshoot",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot",
+          "title": "Monitor logs and troubleshoot issues",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot.yml",
+          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+        },
+        {
+          "path": "assets/official-learn/manage-containers-azure-container-apps.html",
+          "fragment": "5-health-probes",
+          "url": "https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/5-health-probes",
+          "title": "Configure health probes and troubleshoot failures",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/5-health-probes.yml",
+          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+        },
+        {
+          "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
+          "fragment": "2-monitor-logs-metrics",
+          "url": "https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/2-monitor-logs-metrics",
+          "title": "Monitor application logs and metrics",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/2-monitor-logs-metrics.yml",
+          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+        },
+        {
+          "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
+          "fragment": "3-troubleshoot-pods-services",
+          "url": "https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services",
+          "title": "Troubleshoot pods and services",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services.yml",
+          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+        },
+        {
+          "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
+          "fragment": "4-verify-connectivity",
+          "url": "https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/4-verify-connectivity",
+          "title": "Verify service connectivity and endpoints",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/4-verify-connectivity.yml",
+          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+        },
+        {
+          "path": "assets/official-learn/instrument-app-opentelemetry.html",
+          "fragment": "6-debug-distributed-flows-trace-data",
+          "url": "https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data",
+          "title": "Debug distributed flows with trace data",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data.yml",
+          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+        },
+        {
+          "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
+          "fragment": "3-explore-logs-errors-performance",
+          "url": "https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/3-explore-logs-errors-performance",
+          "title": "Explore logs for errors and performance",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/3-explore-logs-errors-performance.yml",
+          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+        },
+        {
+          "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
+          "fragment": "6-set-alerts-app-failures-anomalies",
+          "url": "https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/6-set-alerts-app-failures-anomalies",
+          "title": "Set alerts for app failures and anomalies",
+          "license": "assets/official-learn/LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/6-set-alerts-app-failures-anomalies.yml",
+          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+        }
+      ],
+      "note": "Reusable investigation is taught through full official App Service, Container Apps, AKS, trace-analysis, log-analysis, and alerting units, followed only by optional authored synthesis. Apply one evidence-backed hypothesis at a time and verify both recovery and the dependency path; this cross-service method is not a new exam domain. Trace setup remains the published Azure Monitor Distro snapshot, while optional newer package guidance is a separate setup path. KQL table names must match the actual Application Insights/workspace query context."
+    }
+  ]
+}

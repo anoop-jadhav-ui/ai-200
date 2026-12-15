@@ -1,0 +1,957 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Run Sidecar-Enabled AI Applications on Azure App Service | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Run Sidecar-Enabled AI Applications on Azure App Service</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-12-containerized-azure-app-service-c3.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-choose-sidecar-pattern">Choose the App Service Sidecar Pattern</a></li><li><a href="#3-configure-sidecar-containers">Configure Main and Sidecar Containers</a></li><li><a href="#4-connect-containers-share-files">Connect Containers and Share Files</a></li><li><a href="#5-diagnose-sidecar-failures">Diagnose Sidecar Failures</a></li><li><a href="#6-exercise-deploy-ai-api-sidecar">Exercise: Deploy an AI API With a Local Model-Serving Sidecar</a></li><li><a href="#7-knowledge-check">Module Assessment</a></li><li><a href="#8-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require supporting services that can evolve independently without adding unnecessary network hops or deployment complexity. This module guides you through the use of sidecars in Azure App Service to run supporting AI components beside a main Linux app container.</p>
+<p>Imagine you&#x27;re a developer building a conversational AI backend for an internal support portal. A Python API validates requests, applies business rules, and formats responses. The API sends prompts to a local model server over <code>localhost</code>, which avoids a separate network endpoint for regulated data. Your team must still evaluate the model image, outbound connectivity, logging, and storage against the application&#x27;s compliance requirements. The team wants to update the model-serving image without rebuilding the API image. The API and model server must scale together because every API instance requires a local model endpoint. Only the API should receive external traffic. The model server accepts requests over the shared network namespace. Both containers need a shared directory for temporary model artifacts, but the artifacts don&#x27;t require durable storage. The solution also pulls images from Azure Container Registry without storing registry passwords. An App Service sidecar keeps the processes in separate images while App Service manages them as one application.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain when an App Service sidecar fits a tightly coupled AI application component.</li>
+<li>Configure main and sidecar containers, target ports, environment variables, and private registry authentication.</li>
+<li>Implement container communication over <code>localhost</code> and file exchange through the shared <code>/home</code> volume.</li>
+<li>Diagnose sidecar image pull, startup, resource, and connectivity failures.</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All Azure CLI examples in this module are based on the most recent version of the <code>az webapp sitecontainers</code> command group at the time of writing. Azure CLI is updated often. Visit the <a href="https://learn.microsoft.com/en-us/cli/azure/webapp/sitecontainers">Azure CLI documentation for App Service site containers</a> for the most up-to-date information.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-choose-sidecar-pattern"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/2-choose-sidecar-pattern">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/2-choose-sidecar-pattern.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Choose the App Service sidecar pattern</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>An <a href="https://learn.microsoft.com/en-us/azure/app-service/overview-sidecar">Azure App Service sidecar</a> is an auxiliary container that runs in the same environment as the main Linux app container. Sidecars add capabilities such as local AI inference, telemetry collection, or caching without placing those capabilities in the main image. The shared environment creates useful operational coupling, but the pattern isn&#x27;t a substitute for an independently hosted service.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Sidecar availability can vary for App Service Environment deployments and national clouds. You can check the current <a href="https://learn.microsoft.com/en-us/azure/app-service/overview-sidecar#are-there-any-limitations">App Service sidecar limitations</a> before you select the pattern for those environments.</p>
+</div>
+<h3>Understand the sidecar execution model</h3>
+<p>A sidecar-enabled app has one main container and can have up to nine sidecar containers. App Service manages all containers as one application, but each process retains its own image, startup command, and container-specific configuration. The container roles determine external routing rather than process importance.</p>
+<p>The main container uses <code>isMain: true</code>. App Service sends external HTTP traffic only to that container. Every sidecar uses <code>isMain: false</code> and remains reachable from the other containers through the shared network namespace.</p>
+<p>Sidecars follow the main app&#x27;s lifecycle:</p>
+<ul>
+<li>App Service starts and stops the containers as part of the same app.</li>
+<li>When the app scales out, each new instance contains the main container and all configured sidecars.</li>
+<li>When the app scales in, App Service removes the complete set of containers on an instance.</li>
+<li>A configuration deployment can update a sidecar image independently of the main image, but the new configuration still belongs to the same app.</li>
+</ul>
+<p>This lifecycle is useful for the conversational AI scenario. Every API instance receives a local model server, so the API doesn&#x27;t need to discover a remote endpoint or handle a different number of model-server replicas.</p>
+<h3>Evaluate coupling and isolation</h3>
+<p>The sidecar pattern works best when a supporting component has the same availability and scale requirements as the main app. Local communication also avoids a separate network endpoint, which can reduce latency and simplify authentication between the processes. Those benefits need to outweigh the reduced isolation.</p>
+<p>Sidecars share the main app&#x27;s network namespace and environment. A sidecar can reach the ports exposed by other containers on <code>localhost</code>. You should run only trusted images because the containers share this trust boundary.</p>
+<p>All containers on an app instance also consume capacity from the same App Service plan. The plan doesn&#x27;t scale the model server independently from the API. A model server that consumes most of the available memory can affect API responsiveness even when the API uses little memory.</p>
+<p>For an AI application, a sidecar is a strong fit when:</p>
+<ul>
+<li>Every main-app instance needs exactly one local supporting process.</li>
+<li>The supporting process starts, stops, deploys, and scales with the main app.</li>
+<li>Local communication provides a meaningful latency or data-boundary benefit.</li>
+<li>The combined CPU and memory requirements fit the selected App Service plan.</li>
+<li>The main app and sidecar images come from trusted sources.</li>
+</ul>
+<p>A separately deployed service is usually a better fit when:</p>
+<ul>
+<li>Several applications share one model endpoint or cache.</li>
+<li>Model serving needs GPU hardware or a scaling policy that differs from the API.</li>
+<li>The component requires a separate network or security boundary.</li>
+<li>The component must remain available while the main app restarts or scales to zero.</li>
+<li>Failures in the supporting component shouldn&#x27;t consume resources from the main app.</li>
+</ul>
+<p>For example, a compact language model used by one internal API might fit a sidecar. A large model that serves many applications and needs independent capacity is better hosted on a service designed for model inference.</p>
+<h3>Compare configuration models</h3>
+<p>Sidecar-enabled apps use the <code>sitecontainers</code> configuration model. Each container is represented by a <code>Microsoft.Web/sites/sitecontainers</code> resource, and the app has <code>LinuxFxVersion=sitecontainers</code>. This model differs from the classic custom-container configuration.</p>
+<p>Classic single-container apps identify an image with a value such as <code>DOCKER|&lt;image&gt;</code>. Older multi-container configurations can use Docker Compose. Sidecar-enabled configuration replaces those image definitions with container resources that identify the main role, sidecar roles, target ports, image authentication, and volume mounts.</p>
+<p>You can convert an eligible existing Linux custom-container app to sidecar configuration. Conversion changes how App Service stores container settings. Some classic app settings, including <code>WEBSITES_PORT</code> and <code>DOCKER_REGISTRY_SERVER_*</code>, don&#x27;t configure sidecar-enabled containers. You should plan the replacement settings before converting a production app.</p>
+<p>The following role fragments show the central distinction between the containers:</p>
+<pre><code class="lang-json">{
+  &quot;name&quot;: &quot;main-api&quot;,
+  &quot;properties&quot;: {
+    &quot;isMain&quot;: true
+  }
+}
+</code></pre>
+<pre><code class="lang-json">{
+  &quot;name&quot;: &quot;model-server&quot;,
+  &quot;properties&quot;: {
+    &quot;isMain&quot;: false
+  }
+}
+</code></pre>
+<p>Exactly one container should have <code>isMain</code> set to <code>true</code>. The remaining container resources should set the property to <code>false</code>.</p>
+<h3>Plan capacity and failure boundaries</h3>
+<p>Capacity planning starts with the combined requirements of the complete app instance. You need to include the main API, model server, and any other sidecars in the estimate. Peak request concurrency and model initialization can raise usage above steady-state measurements.</p>
+<p>You can start with the following process:</p>
+<ol>
+<li>Measure the memory required to load the model before sending traffic.</li>
+<li>Measure CPU and memory for the main app and sidecar under representative concurrent requests.</li>
+<li>Include startup overlap because App Service can start the containers during deployment or scale-out.</li>
+<li>Select an App Service plan that has capacity for the combined peak plus operational headroom.</li>
+<li>Review App Service metrics after deployment and test scale-out behavior.</li>
+</ol>
+<p>App Service plan SKUs, capacity, and pricing change regularly. The correct plan depends on the workload&#x27;s measured resource use and availability requirements.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>App Service plans and pricing change regularly. For the latest details, see <a href="https://learn.microsoft.com/en-us/azure/app-service/overview-hosting-plans">App Service pricing</a> and the <a href="https://azure.microsoft.com/pricing/details/app-service/linux/">App Service pricing page</a>.</p>
+</div>
+<p>If measurement shows that model serving dominates capacity or requires a different scaling rule, separate the model server from the web app. The additional service boundary introduces network and operational work, but it prevents the model process from competing directly with the API.</p>
+</div>
+<h3>Additional resources</h3>
+<p>The following resources provide more detail about sidecar configuration and migration. You can use them to evaluate an existing containerized App Service app before you adopt the sidecar model.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-sidecar">Configure sidecars in Azure App Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/migrate-sidecar-multi-container-apps">Migrate Docker Compose apps to App Service sidecars</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-configure-sidecar-containers"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/3-configure-sidecar-containers">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/3-configure-sidecar-containers.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure main and sidecar containers</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Sidecar-enabled apps define the main and auxiliary containers as App Service site container resources. Each definition specifies an image and role, with optional port metadata, startup behavior, and registry authentication. A consistent configuration model makes deployments repeatable and prevents classic custom-container settings from conflicting with sidecar settings.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The command and JSON examples are patterns to adapt to your naming, image, identity, and security requirements. The examples use the current <code>az webapp sitecontainers</code> command group and the <code>Microsoft.Web/sites/sitecontainers</code> resource schema.</p>
+</div>
+<h3>Create a sidecar-enabled app</h3>
+<p>You can enable sidecar support when you create a Linux web app. The <code>--sitecontainers-app</code> option configures the app to use site container resources instead of the classic <code>DOCKER|&lt;image&gt;</code> value. You then create the main and sidecar definitions separately.</p>
+<p>The following command creates an app in an existing Linux App Service plan. You can replace the placeholders with the names from your environment.</p>
+<pre><code class="lang-azurecli">az webapp create \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --plan &lt;app-service-plan&gt; \
+  --sitecontainers-app
+</code></pre>
+<p>If you have an eligible Linux custom-container app, you can convert its configuration. You should inventory its image, port, registry, startup, and environment settings before conversion because classic <code>DOCKER_REGISTRY_SERVER_*</code> and <code>WEBSITES_PORT</code> settings don&#x27;t configure site containers.</p>
+<p>The following command enables the site container model for an existing app:</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers convert \
+  --mode sitecontainers \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt;
+</code></pre>
+<p>Conversion changes the app configuration model. You should validate the resulting main container definition in a nonproduction environment before routing production traffic.</p>
+<h3>Define container roles and ports</h3>
+<p>Every container needs a unique name and a complete image reference. A container that accepts network connections should also declare its listener as target-port metadata, and each listening process must use a unique port. Exactly one definition needs <code>isMain: true</code>. The main process must listen on port <code>80</code> or <code>8080</code> because App Service supports only those ports for external HTTP traffic.</p>
+<p>The following command creates the main API definition. The <code>--is-main</code> option marks the container as the external entry point.</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers create \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --container-name main-api \
+  --image &lt;registry-name&gt;.azurecr.io/support-api:&lt;tag&gt; \
+  --target-port 8080 \
+  --is-main
+</code></pre>
+<p>The next command creates the model server as a sidecar. Omitting <code>--is-main</code> leaves the property false.</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers create \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --container-name model-server \
+  --image &lt;registry-name&gt;.azurecr.io/model-server:&lt;tag&gt; \
+  --target-port 11434
+</code></pre>
+<p>Each networked process must listen on its declared port. Containers share a network namespace, so two processes can&#x27;t bind the same port. Internal sidecar communication can use any other available unique port.</p>
+<p>The target port is metadata and doesn&#x27;t control App Service routing. The image still needs to start a process that listens on the declared port. Changing only the target-port metadata doesn&#x27;t reconfigure the process inside the image, and a sidecar that doesn&#x27;t accept network connections can omit the property.</p>
+<h3>Separate shared and container-specific configuration</h3>
+<p>App settings are available to all containers in the app. Container-specific environment variables belong to one site container definition. You can use these scopes to avoid duplicating shared values while keeping implementation details with the process that owns them.</p>
+<p>For the conversational AI application, the main API receives a variable named <code>MODEL_ENDPOINT</code>. The value points to <code>http://localhost:11434</code>, which remains the same for every app instance. The model server receives a container-specific variable that selects the model or controls its startup behavior.</p>
+<p>In a site container resource, each <code>environmentVariables[].value</code> identifies an App Setting by name rather than containing a literal value. You can create the source App Settings before you apply the container specification:</p>
+<pre><code class="lang-azurecli">az webapp config appsettings set \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --settings \
+    MODEL_ENDPOINT_VALUE=http://localhost:11434 \
+    MODEL_NAME_VALUE=support-model
+</code></pre>
+<p>The following specification shows both containers in one JSON array. The resource maps the source App Settings to container-specific environment variable names. A specification file is useful when you want one command to create or update the complete set.</p>
+<pre><code class="lang-json">[
+  {
+    &quot;name&quot;: &quot;main-api&quot;,
+    &quot;properties&quot;: {
+      &quot;image&quot;: &quot;&lt;registry-name&gt;.azurecr.io/support-api:&lt;tag&gt;&quot;,
+      &quot;targetPort&quot;: &quot;8080&quot;,
+      &quot;isMain&quot;: true,
+      &quot;environmentVariables&quot;: [
+        {
+          &quot;name&quot;: &quot;MODEL_ENDPOINT&quot;,
+          &quot;value&quot;: &quot;MODEL_ENDPOINT_VALUE&quot;
+        }
+      ]
+    }
+  },
+  {
+    &quot;name&quot;: &quot;model-server&quot;,
+    &quot;properties&quot;: {
+      &quot;image&quot;: &quot;&lt;registry-name&gt;.azurecr.io/model-server:&lt;tag&gt;&quot;,
+      &quot;targetPort&quot;: &quot;11434&quot;,
+      &quot;isMain&quot;: false,
+      &quot;environmentVariables&quot;: [
+        {
+          &quot;name&quot;: &quot;MODEL_NAME&quot;,
+          &quot;value&quot;: &quot;MODEL_NAME_VALUE&quot;
+        }
+      ]
+    }
+  }
+]
+</code></pre>
+<p>You can apply the specification with the following command. The command ignores other site container input arguments when you provide <code>--sitecontainers-spec-file</code>.</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers create \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --sitecontainers-spec-file ./sitecontainers-spec.json
+</code></pre>
+<p>You shouldn&#x27;t place credentials directly in the specification file. You can use App Service settings, managed identities, or secret references that follow your organization&#x27;s security requirements.</p>
+<h3>Authenticate private image pulls</h3>
+<p>Azure Container Registry can store the main and sidecar images. Managed identity lets App Service authenticate to the registry without a registry password in app configuration. The identity needs permission to pull image content.</p>
+<p>You can use either a system-assigned or user-assigned managed identity. A user-assigned identity is useful when several apps share a controlled image-pull identity or when the identity needs to exist independently of the web app. The container definition uses <code>authType: UserAssigned</code> and identifies the identity by client ID.</p>
+<p>The registry must also accept Azure Resource Manager audience tokens for managed-identity image pulls. You can check the setting with <code>az acr config authentication-as-arm show</code>. An <code>UNAUTHORIZED</code> error that includes <code>token validation failed</code> can indicate that the registry doesn&#x27;t accept these tokens.</p>
+<p>The pull role depends on the registry&#x27;s <strong>Role assignment permissions mode</strong>. You can grant <code>AcrPull</code> when the registry uses <strong>RBAC Registry Permissions</strong>. You can grant <code>Container Registry Repository Reader</code>, optionally with a repository condition, when the registry uses <strong>RBAC Registry + ABAC Repository Permissions</strong>. The following fragment shows the relevant site container properties. The identity must already be assigned to the web app and granted the applicable pull role.</p>
+<pre><code class="lang-json">{
+  &quot;name&quot;: &quot;model-server&quot;,
+  &quot;properties&quot;: {
+    &quot;image&quot;: &quot;&lt;registry-name&gt;.azurecr.io/model-server:&lt;tag&gt;&quot;,
+    &quot;targetPort&quot;: &quot;11434&quot;,
+    &quot;isMain&quot;: false,
+    &quot;authType&quot;: &quot;UserAssigned&quot;,
+    &quot;userManagedIdentityClientId&quot;: &quot;&lt;identity-client-id&gt;&quot;
+  }
+}
+</code></pre>
+<p>Role assignment can take time to propagate. An image pull can temporarily fail immediately after you grant access, so allow for propagation before treating the container configuration as incorrect.</p>
+<p>You should use immutable image tags or digests for controlled releases. A mutable tag such as <code>latest</code> can point to different image content across restarts, which makes rollback and diagnosis harder.</p>
+<h3>Verify the deployed definitions</h3>
+<p>Configuration validation should happen before you test application behavior. You can list all site containers, inspect a single definition, and confirm that the expected image, role, port, and authentication properties reached App Service. This step separates deployment mistakes from runtime failures.</p>
+<p>The following command lists all container definitions for the app:</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers list \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --output table
+</code></pre>
+<p>You can inspect the model-server definition in detail:</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers show \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --container-name model-server
+</code></pre>
+<p>You can confirm that one definition is the main container and that every port is unique. You should also compare image tags with the release you intended to deploy and verify the authentication type before investigating application logs.</p>
+</div>
+<h3>Additional resources</h3>
+<p>The following resources provide the current command and resource details for site container deployment. You can use the references when you translate the examples into an automated deployment.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-sidecar">Configure sidecars in Azure App Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/webapp/sitecontainers">Azure CLI commands for App Service site containers</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/templates/microsoft.web/sites/sitecontainers">App Service site container resource reference</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-connect-containers-share-files"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/4-connect-containers-share-files">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/4-connect-containers-share-files.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Connect containers and share files</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>App Service sidecars communicate through a shared network namespace, so a main app can call a supporting process without a separate service endpoint. Containers also share the default App Service <code>/home</code> volume for file exchange. These mechanisms simplify tightly coupled AI components, but developers need to account for unique ports, timeouts, file permissions, and storage durability.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The code and configuration examples are patterns to adapt to your application. You should use explicit timeouts, validate untrusted data, and choose durable Azure Storage when files must survive restarts or scale operations.</p>
+</div>
+<h3>Connect through the shared network namespace</h3>
+<p>All containers in a sidecar-enabled app share one network namespace. A container reaches another container with <code>localhost:&lt;port&gt;</code>, not with a container name or service name. Each process must listen on a unique port because the processes share the same local interfaces.</p>
+<p>In the conversational AI application, the main API calls the model server at <code>http://localhost:11434</code>. The URL remains local to each App Service instance. When App Service scales the app to several instances, each main container calls the model-server sidecar on its own instance.</p>
+<p>The following Python fragment creates a bounded HTTP client for the local model endpoint. The timeout prevents a stalled model server from holding an API request indefinitely.</p>
+<pre><code class="lang-python">import asyncio
+
+import httpx
+
+MODEL_ENDPOINT = &quot;http://localhost:11434/v1/chat/completions&quot;
+
+async def request_completion(messages: list[dict[str, str]]) -&gt; dict:
+    timeout = httpx.Timeout(10.0, connect=2.0)
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        async with asyncio.timeout(30.0):
+            response = await client.post(
+                MODEL_ENDPOINT,
+                json={&quot;model&quot;: &quot;support-model&quot;, &quot;messages&quot;: messages},
+            )
+        response.raise_for_status()
+        return response.json()
+</code></pre>
+<p>The short connection timeout detects a process that isn&#x27;t listening. The HTTPX value limits network inactivity during read, write, and connection-pool operations. The <code>asyncio.timeout</code> context sets a 30-second deadline for the complete request. Your values should reflect measured startup and inference behavior rather than arbitrary defaults.</p>
+<p>App Service routes external traffic only to the main container. A sidecar target port identifies the process port for internal communication, but it doesn&#x27;t publish the sidecar as a separate public endpoint. The main app remains responsible for external authentication, authorization, request validation, and response filtering.</p>
+<h3>Design reliable local requests</h3>
+<p>Local communication removes external network routing, but it doesn&#x27;t remove distributed-process failure modes. The model process can restart, run out of memory, reject a request, or take longer than the API&#x27;s response budget. The main API needs to treat the local call as a fallible dependency.</p>
+<p>A practical request policy includes:</p>
+<ul>
+<li>A short connection timeout to detect an unavailable sidecar.</li>
+<li>An application-level request deadline that fits the API&#x27;s client-facing latency target.</li>
+<li>Cancellation when the original API request ends.</li>
+<li>A limited retry only when the operation is safe to repeat.</li>
+<li>Clear error mapping so clients can distinguish temporary unavailability from invalid input.</li>
+<li>Correlation identifiers in both container logs.</li>
+</ul>
+<p>You shouldn&#x27;t retry every failure. A second request can duplicate work when the model server completed the first operation but the response was lost. Retries can also increase resource pressure during a sidecar failure. Use a small retry budget only for errors that the model API defines as transient and only when the operation is idempotent.</p>
+<p>Readiness also matters during deployment and scale-out. The main container can start before the model is fully loaded. You can make the API return a temporary unavailable response until a lightweight sidecar health request succeeds, rather than accepting inference traffic that can&#x27;t complete.</p>
+<h3>Use the shared home volume</h3>
+<p>By default, App Service mounts the same <code>/home</code> volume into the main container and every sidecar. Containers can exchange files through a dedicated directory such as <code>/home/models</code> without adding a <code>volumeMounts</code> array to their site container definitions. This built-in mount is the simplest option when all containers can use the same in-container path.</p>
+<p>The built-in mount is available unless the app sets <code>WEBSITES_ENABLE_APP_SERVICE_STORAGE=false</code>. The setting also controls whether Linux custom-container data in <code>/home</code> persists across restarts and is shared across scaled-out instances. When you need only temporary coordination within one app instance, treat the files as recreatable even if App Service storage is enabled. You can use Azure Storage directly when the application requires a durable system of record.</p>
+<p>For the conversational AI application, the model server&#x27;s <code>MANIFEST_PATH</code> and the main API&#x27;s <code>MODEL_INFO_PATH</code> can both resolve to <code>/home/models/manifest.json</code>. The model server can write a completed artifact to that shared path:</p>
+<pre><code class="lang-python">from pathlib import Path
+
+SHARED_DIRECTORY = Path(&quot;/home/models&quot;)
+SHARED_DIRECTORY.mkdir(parents=True, exist_ok=True)
+
+temporary_manifest = SHARED_DIRECTORY / &quot;manifest.json.tmp&quot;
+completed_manifest = SHARED_DIRECTORY / &quot;manifest.json&quot;
+temporary_manifest.write_text(&#x27;{&quot;model&quot;: &quot;support-model&quot;}&#x27;, encoding=&quot;utf-8&quot;)
+temporary_manifest.replace(completed_manifest)
+</code></pre>
+<p>The main API reads the completed file from <code>/home/models/manifest.json</code>. Writing to a temporary name and then renaming the file prevents the API from reading a partially written manifest.</p>
+<h3>Avoid unnecessary custom mounts</h3>
+<p>The default shared <code>/home</code> volume already meets this application&#x27;s file-exchange requirement, so don&#x27;t add <code>volumeMounts</code> entries to the main or sidecar definitions. Explicit mounts change the container&#x27;s file-system view and can prevent the app or SCM endpoint from starting when a mount configuration conflicts with the runtime environment.</p>
+<p>You can use <code>/home/models/manifest.json</code> in both containers and keep <code>volumeMounts</code> absent from the site container specification. If an existing deployment becomes unavailable after you add custom mounts, you can remove the <code>volumeMounts</code> configuration and restore the last known working container definitions before you investigate other causes.</p>
+<h3>Choose the correct storage boundary</h3>
+<p>The shared <code>/home</code> directory works for files that belong to the web app&#x27;s operational workflow. You shouldn&#x27;t treat the directory as a model registry, audit store, or independent durable system of record.</p>
+<p>The shared <code>/home</code> directory fits data such as:</p>
+<ul>
+<li>Temporary files produced and consumed on the same app instance.</li>
+<li>Generated configuration that a sidecar refreshes and the main app reads.</li>
+<li>Local model metadata that can be recreated from a durable source.</li>
+<li>Intermediate request artifacts with a short lifetime.</li>
+</ul>
+<p>The default <code>/home</code> volume can persist across restarts and be shared across instances when App Service storage is enabled, subject to the App Service plan&#x27;s storage quota. Use <a href="https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction">Azure Blob Storage</a> or <a href="https://learn.microsoft.com/en-us/azure/storage/files/storage-files-introduction">Azure Files</a> when the data needs an explicit durable storage boundary outside the web app. Use a managed data service when several applications need coordinated access, consistency, or independent scaling.</p>
+<p>File exchange also requires a clear ownership protocol. A reader can observe a partially written file if a writer updates the shared path directly. You can write to a temporary name and then rename the completed file, or publish a small manifest only after all related artifacts are ready.</p>
+<h3>Validate communication and file access</h3>
+<p>Validation should test the same paths and ports that application code uses. A successful external response from the main container doesn&#x27;t prove that the model sidecar is ready. Test the local dependency through a main-app health operation or diagnostic endpoint that doesn&#x27;t expose sensitive model details.</p>
+<p>You can verify the integration in this order:</p>
+<ol>
+<li>Confirm that each container definition has a unique target port.</li>
+<li>Confirm that the model process logs show a listener on the expected port.</li>
+<li>Call a lightweight model health operation from the main container.</li>
+<li>Send a representative inference request and record the latency.</li>
+<li>Write a test artifact from the designated writer container.</li>
+<li>Read the artifact through the consumer container&#x27;s shared path.</li>
+<li>Restart the app and confirm that the application recreates any required temporary data.</li>
+</ol>
+<p>You should avoid exposing a generic proxy to the sidecar. A narrow health or inference operation preserves the main API as the external security boundary.</p>
+</div>
+<h3>Additional resources</h3>
+<p>The following resources describe App Service sidecar networking and volume behavior in more detail. You can use them to verify platform constraints before you design a communication or file-sharing contract.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-sidecar#access-a-sidecar-from-the-main-container-or-from-another-sidecar">Access a sidecar from another container</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container#use-persistent-shared-storage">Use persistent shared storage in a Linux custom container</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/overview-sidecar">Sidecars overview in Azure App Service</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-diagnose-sidecar-failures"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/5-diagnose-sidecar-failures">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/5-diagnose-sidecar-failures.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Diagnose sidecar failures</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>15 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>A sidecar failure often appears as a main-app error because the containers run as one App Service application. A useful investigation separates deployment, image pull, process startup, resource pressure, and local communication into distinct boundaries. Container-specific logs and App Service metrics help you identify the failing boundary before you change capacity or configuration.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The commands in this unit use placeholders for resource and container names. Diagnostic output can contain image names, environment details, or application data, so handle exported logs according to your organization&#x27;s data-protection requirements.</p>
+</div>
+<h3>Establish a symptom-first workflow</h3>
+<p>You can start with the externally visible symptom and trace the request toward the sidecar. You should avoid changing several settings at once because multiple changes make the original cause harder to prove. You can record the failure time, app instance, request correlation identifier, and container name whenever those values are available.</p>
+<p>You can use the following sequence:</p>
+<ol>
+<li>Confirm that the expected container definitions reached App Service.</li>
+<li>Identify whether the container image was pulled successfully.</li>
+<li>Confirm that the sidecar process starts and remains active.</li>
+<li>Review CPU and memory metrics for shared resource pressure.</li>
+<li>Test the <code>localhost</code> connection from the main app.</li>
+<li>Validate the request and response at the sidecar application layer.</li>
+</ol>
+<p>The <code>list</code> command shows every site container associated with the app. Use the output to catch a missing sidecar, an unexpected image tag, or multiple main roles.</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers list \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --output table
+</code></pre>
+<p>The <code>show</code> command returns one complete definition. You can compare its image, target port, identity settings, environment variables, startup command, and explicit mount configuration with the release configuration.</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers show \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --container-name model-server
+</code></pre>
+<p>You can then check whether App Service reports the container as running:</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers status \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --container-name model-server
+</code></pre>
+<p>Configuration inspection is important because a runtime log can&#x27;t show a setting that never reached the resource. The status command adds platform state before you inspect the container&#x27;s process output.</p>
+<h3>Diagnose image pull and startup failures</h3>
+<p>An image pull failure occurs before the application process starts. The likely causes are an incorrect image reference, missing registry authorization, or a registry network restriction. Startup failures happen after App Service retrieves the image and attempts to launch its configured command.</p>
+<p>For an Azure Container Registry image, verify:</p>
+<ul>
+<li>The registry sign-in server, repository, and tag match an existing image.</li>
+<li>The managed identity is assigned to the web app.</li>
+<li>The identity has <code>AcrPull</code> when the registry uses <strong>RBAC Registry Permissions</strong>, or <code>Container Registry Repository Reader</code> when the registry uses <strong>RBAC Registry + ABAC Repository Permissions</strong>.</li>
+<li>The container definition uses the intended authentication type and identity client ID.</li>
+<li>The registry accepts Azure Resource Manager audience tokens for managed-identity authentication.</li>
+<li>Registry firewall rules permit the web app&#x27;s outbound addresses, or the registry private endpoint, DNS, and App Service virtual network integration provide a private pull path.</li>
+<li>The App Service <strong>Pull image over VNet</strong> option is enabled when the image must be pulled through virtual network integration.</li>
+</ul>
+<p>Role assignments can take time to propagate. If you just granted the applicable pull role, allow for propagation and retry before replacing correct identity settings with stored registry credentials.</p>
+<p>You can retrieve logs for one site container with the following command. Container-specific output prevents unrelated main-app messages from obscuring an image or startup error.</p>
+<pre><code class="lang-azurecli">az webapp sitecontainers log \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --container-name model-server
+</code></pre>
+<p>If the image pulls but the sidecar doesn&#x27;t remain available, check:</p>
+<ul>
+<li>The image entry point and any configured startup command.</li>
+<li>Whether the main process stays in the foreground instead of exiting after it starts a child process.</li>
+<li>Required environment variables and file paths.</li>
+<li>The process architecture and base image compatibility.</li>
+<li>The configured target port and the port on which the process actually listens.</li>
+<li>Model file availability and permissions during initialization.</li>
+</ul>
+<p>A process exit code or application stack trace usually points to an image or configuration problem. Repeated starts without an application error can also indicate memory pressure during model loading.</p>
+<h3>Diagnose resource pressure</h3>
+<p>The main container and every sidecar share App Service plan resources on an app instance. High model memory use can cause restarts or slow responses in either process. Scaling the API horizontally also creates another model-server sidecar on every new instance, so initialization increases total plan demand.</p>
+<p>Review App Service CPU, memory, response time, HTTP queue, and restart-related signals around the failure time. Compare the metrics with sidecar logs that show model loading or request bursts. A single metric rarely proves the cause, but aligned timestamps can distinguish capacity pressure from a bad port or invalid request.</p>
+<p>You can use representative load to measure:</p>
+<ul>
+<li>Memory before and after the sidecar loads the model.</li>
+<li>Peak memory while the main API and model server handle concurrent requests.</li>
+<li>CPU and response time at the target concurrency.</li>
+<li>Startup duration during deployment and scale-out.</li>
+<li>Failure behavior when requests exceed the model server&#x27;s concurrency limit.</li>
+</ul>
+<p>If measured demand exceeds the plan&#x27;s safe capacity, you can reduce concurrency, choose a smaller model, scale the App Service plan, or host model inference separately. Don&#x27;t use scaling to hide a process crash, missing setting, or incorrect image tag.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>App Service plan capacity, features, and pricing change regularly. For current plan details, see <a href="https://learn.microsoft.com/en-us/azure/app-service/overview-hosting-plans">App Service hosting plans</a> and <a href="https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits#app-service-limits">App Service limits</a>.</p>
+</div>
+<h3>Diagnose local connectivity</h3>
+<p>A connection refusal means that no process accepted the connection on the requested local port at that moment. A timeout can indicate slow startup, resource pressure, blocked application work, or a request that exceeds the model&#x27;s processing budget. An HTTP error response means the network connection succeeded and the investigation should move to request format, authorization, or model-server behavior.</p>
+<p>You can check connectivity in the following order:</p>
+<ol>
+<li>Confirm that application code uses <code>localhost</code>, not the sidecar container name.</li>
+<li>Compare the client port with the sidecar target port.</li>
+<li>Confirm that no other container uses the same port.</li>
+<li>Inspect sidecar logs for the address and port on which the process listens.</li>
+<li>Send a lightweight health request from main-app code.</li>
+<li>Send a representative inference request with an explicit timeout.</li>
+</ol>
+<p>The following Python fragment distinguishes the main local failure categories. In a production app, map these exceptions to your API&#x27;s established error and telemetry patterns.</p>
+<pre><code class="lang-python">import httpx
+
+async def check_model_health() -&gt; str:
+    try:
+        async with httpx.AsyncClient(timeout=2.0) as client:
+            response = await client.get(&quot;http://localhost:11434/health&quot;)
+            response.raise_for_status()
+            return &quot;ready&quot;
+    except httpx.ConnectError:
+        return &quot;connect-error&quot;
+    except httpx.TimeoutException:
+        return &quot;timeout&quot;
+    except httpx.HTTPStatusError as error:
+        return f&quot;http-{error.response.status_code}&quot;
+</code></pre>
+<p><code>ConnectError</code> means HTTPX couldn&#x27;t establish a connection. The cause can be a refused connection, name-resolution problem, or another network failure. Don&#x27;t return detailed internal errors from a public health endpoint. Log the diagnostic category with a correlation identifier and return a limited readiness result to external callers.</p>
+<h3>Diagnose shared-file failures</h3>
+<p>File problems usually come from different application paths, permissions, explicit mount configuration, or an incorrect durability assumption. Both applications should resolve the shared file to the same path under <code>/home</code>. This module doesn&#x27;t add <code>volumeMounts</code> entries because the default shared volume already meets the file-exchange requirement.</p>
+<p>You can use the following checks:</p>
+<ul>
+<li>Confirm that <code>WEBSITES_ENABLE_APP_SERVICE_STORAGE</code> isn&#x27;t set to <code>false</code> when the applications depend on the shared <code>/home</code> volume.</li>
+<li>Confirm that both applications resolve the shared file to the same path, such as <code>/home/models/manifest.json</code>.</li>
+<li>If explicit mounts are configured, remove <code>volumeMounts</code> from both site container definitions and restore the default shared <code>/home</code> path before investigating other causes.</li>
+<li>Verify the user and file permissions inside each image.</li>
+<li>Write a small diagnostic file from the designated writer and read it from the consumer.</li>
+<li>Restart the app to confirm that required files can be recreated.</li>
+<li>Check whether scale-out incorrectly assumes that local files appear on every instance.</li>
+</ul>
+<p>You should move durable artifacts to Azure Storage. The shared <code>/home</code> volume can support file exchange, but it shouldn&#x27;t serve as the application&#x27;s durable system of record.</p>
+<h3>Use platform diagnostics</h3>
+<p>Container logs provide process-level evidence, while Azure Monitor and the App Service <strong>Diagnose and solve problems</strong> experience provide platform context. Use both sources when the failure spans deployment, restarts, resource limits, or intermittent availability. Log Analytics can help correlate events across a longer time window when you configure the required diagnostics.</p>
+<p>A complete incident record should capture:</p>
+<ul>
+<li>The app, slot, instance, and container name.</li>
+<li>The deployed image tag or digest.</li>
+<li>The first and last failure timestamps.</li>
+<li>Relevant container log messages and exit information.</li>
+<li>CPU and memory behavior around the event.</li>
+<li>The client error category and correlation identifier.</li>
+<li>The configuration change or release that preceded the failure.</li>
+</ul>
+<p>After you correct the suspected cause, repeat the original failing request under representative load. Verification proves that the fix addresses the boundary that failed rather than only removing one visible symptom.</p>
+</div>
+<h3>Additional resources</h3>
+<p>The following resources provide current diagnostic commands and App Service monitoring guidance. You can use them to expand the symptom-first workflow for your application&#x27;s telemetry standards.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/webapp/sitecontainers">Azure CLI commands for App Service site containers</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container#access-diagnostic-logs">Access diagnostic logs for custom containers</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/web-sites-monitor">Monitor App Service</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-exercise-deploy-ai-api-sidecar"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/6-exercise-deploy-ai-api-sidecar">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/6-exercise-deploy-ai-api-sidecar.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise: Deploy an AI API with a local model-serving sidecar</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you deploy a Python chat API as the main App Service container and a local model server as a sidecar. The deployment script builds both images in Azure Container Registry. A separate Flask client runs on your development computer and calls the public chat API. You configure managed-identity image pulls, <code>localhost</code> communication, a shared temporary volume, and container-specific diagnostics.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy Azure Container Registry and build the chat API and model-server images using ACR Tasks</li>
+<li>Deploy an App Service plan and a sidecar-enabled web app with managed-identity image pulls</li>
+<li>Define and apply the main and sidecar container configuration</li>
+<li>Verify model-sidecar readiness and shared-volume access</li>
+<li>Configure the Python environment for the local Flask client</li>
+<li>Run the chat client and test end-to-end model inference</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a pay-as-you-go, or another paid plan.</p>
+</div>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+</ul>
+<h3>Get started</h3>
+<p>When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<p>Select the button to launch the exercise and follow the instructions.</p>
+<a href="lab-deploy-sidecar-azure-app-service.html">
+    <img alt="Button to launch exercise." src="image-9ea2ac291491b772.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/7-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/7-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>A team runs one compact language model for each instance of an internal API. The model must start, stop, and scale with the API. Low-latency local calls are also important. Which hosting approach best fits these requirements?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Deploy the model as a separate shared service with its own scaling policy.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run the model in an App Service sidecar beside the main API container.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Add the model process to the main API container image.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>A sidecar-enabled app contains an API and a model server. External requests must reach only the API, while the API calls the model server locally. How should the container roles be configured?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set <code>isMain: true</code> on the API and <code>isMain: false</code> on the model server.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set <code>isMain: true</code> on both containers and assign different target ports.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set <code>isMain: false</code> on both containers and configure <code>WEBSITES_PORT</code> for the API.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>A production web app must pull private main and sidecar images from an Azure Container Registry that uses RBAC Registry Permissions. The app can&#x27;t store registry passwords. Which configuration meets the requirement?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Enable the registry admin account and store its credentials in <code>DOCKER_REGISTRY_SERVER_*</code> app settings.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Make the repositories public and omit authentication from each site container definition.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Assign a managed identity to the app, grant it <code>AcrPull</code>, and reference the identity in each private site container definition.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>A model sidecar produces artifacts that must remain durable independently of the web app lifecycle and serve as a system of record for other applications. Where should the application store the artifacts?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Store the artifacts under the web app&#x27;s shared <code>/home</code> directory.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use Azure Blob Storage or Azure Files as the durable storage boundary.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Write the artifacts to each container&#x27;s writable image layer.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>The main API receives a connection-refused error when it calls <code>http://localhost:11434</code>. Which diagnostic step most directly tests the failing boundary?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Compare the API endpoint port with the sidecar target port, then inspect whether the sidecar process listens on that port.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Scale the App Service plan before inspecting the container configuration.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Change the API endpoint from <code>localhost</code> to the sidecar container name.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>A team runs one compact language model for each instance of an internal API. The model must start, stop, and scale with the API. Low-latency local calls are also important. Which hosting approach best fits these requirements?</p><ol type="A"><li>Deploy the model as a separate shared service with its own scaling policy.</li><li>Run the model in an App Service sidecar beside the main API container.</li><li>Add the model process to the main API container image.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> A separate service is useful when several apps share the model or the model needs independent scaling. Those benefits don&#x27;t match the required one-to-one lifecycle and local communication.</li><li><strong>Correct:</strong> An App Service sidecar follows the main container&#x27;s lifecycle and adds one model process to every app instance. The containers can communicate over `localhost` without a separate service endpoint.</li><li><strong>Incorrect:</strong> A single image can colocate the processes, but it prevents the team from updating the model image independently. A sidecar preserves separate images while keeping the required lifecycle coupling.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>A sidecar-enabled app contains an API and a model server. External requests must reach only the API, while the API calls the model server locally. How should the container roles be configured?</p><ol type="A"><li>Set `isMain: true` on the API and `isMain: false` on the model server.</li><li>Set `isMain: true` on both containers and assign different target ports.</li><li>Set `isMain: false` on both containers and configure `WEBSITES_PORT` for the API.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> App Service routes external traffic only to the one container marked as main. The model server remains a sidecar and is available to the API through the shared network namespace.</li><li><strong>Incorrect:</strong> A sidecar-enabled app needs exactly one main container. Unique ports prevent binding conflicts, but they don&#x27;t allow multiple containers to receive the main role.</li><li><strong>Incorrect:</strong> The site container model requires one main container for external routing. `WEBSITES_PORT` belongs to classic custom-container configuration and doesn&#x27;t replace the site container role.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>A production web app must pull private main and sidecar images from an Azure Container Registry that uses RBAC Registry Permissions. The app can&#x27;t store registry passwords. Which configuration meets the requirement?</p><ol type="A"><li>Enable the registry admin account and store its credentials in `DOCKER_REGISTRY_SERVER_*` app settings.</li><li>Make the repositories public and omit authentication from each site container definition.</li><li>Assign a managed identity to the app, grant it `AcrPull`, and reference the identity in each private site container definition.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> Registry admin credentials are stored secrets, and classic `DOCKER_REGISTRY_SERVER_*` settings don&#x27;t configure site container image pulls. This approach doesn&#x27;t meet the passwordless requirement.</li><li><strong>Incorrect:</strong> Public repositories remove pull authentication, but they also remove the required private access boundary. Production images should remain private.</li><li><strong>Correct:</strong> Managed identity lets App Service authenticate without a registry password. For the registry&#x27;s stated permission mode, the identity needs `AcrPull`, and the site container definitions identify the intended authentication type and identity. The registry must also accept ARM-scoped authentication because Web App image pulls rely on ARM-scoped credentials.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>A model sidecar produces artifacts that must remain durable independently of the web app lifecycle and serve as a system of record for other applications. Where should the application store the artifacts?</p><ol type="A"><li>Store the artifacts under the web app&#x27;s shared `/home` directory.</li><li>Use Azure Blob Storage or Azure Files as the durable storage boundary.</li><li>Write the artifacts to each container&#x27;s writable image layer.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> The shared `/home` directory supports file exchange between the web app&#x27;s containers, but it remains coupled to the App Service app and its storage quota. It isn&#x27;t an independent system-of-record boundary.</li><li><strong>Correct:</strong> Azure Storage provides a durable boundary outside the sidecar and web app lifecycle. Other authorized applications can access the artifacts independently.</li><li><strong>Incorrect:</strong> A container&#x27;s writable layer is ephemeral and isolated to that container instance. Restarts and scale operations can remove or separate the artifacts.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>The main API receives a connection-refused error when it calls `http://localhost:11434`. Which diagnostic step most directly tests the failing boundary?</p><ol type="A"><li>Compare the API endpoint port with the sidecar target port, then inspect whether the sidecar process listens on that port.</li><li>Scale the App Service plan before inspecting the container configuration.</li><li>Change the API endpoint from `localhost` to the sidecar container name.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> A connection refusal means that no process accepts the local connection at that moment. Comparing the configured ports and checking the sidecar listener directly tests the local connectivity boundary.</li><li><strong>Incorrect:</strong> More capacity doesn&#x27;t correct a mismatched port or a process that isn&#x27;t listening. Scale only after logs and metrics show shared resource pressure.</li><li><strong>Incorrect:</strong> App Service sidecars share a network namespace and communicate through `localhost`. Container-name service discovery isn&#x27;t the correct connectivity model.</li></ol></details></section></section><section class="official-unit" id="8-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/8-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/8-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how Azure App Service sidecars add supporting AI capabilities without combining every process in one container image. You evaluated lifecycle, scaling, capacity, and trust trade-offs before selecting the pattern. You configured main and sidecar container roles, unique target ports, environment variables, and managed-identity image pulls from Azure Container Registry. You also connected containers over <code>localhost</code> and exchanged files through the default shared <code>/home</code> volume. Finally, you used container-specific logs, App Service metrics, configuration inspection, and endpoint tests to diagnose image pull, startup, resource, connectivity, and shared-file failures.</p>
+</div>
+<h3>Additional resources</h3>
+<p>The following resources provide deeper guidance for the App Service sidecar features covered in the module. You can use the overview for architecture decisions and the configuration reference for implementation details.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/overview-sidecar">Sidecars overview in Azure App Service</a> explains container roles, lifecycle behavior, networking, and common sidecar types.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container#use-persistent-shared-storage">Configure a custom container for Azure App Service</a> explains the default shared <code>/home</code> storage behavior for Linux custom containers.</li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/webapp/sitecontainers">Azure CLI commands for App Service site containers</a> provides current syntax for creating, inspecting, converting, and diagnosing site containers.</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

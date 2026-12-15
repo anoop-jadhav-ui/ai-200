@@ -1,0 +1,860 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Implement Data Operations in Azure Managed Redis | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Implement Data Operations in Azure Managed Redis</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-24-azure-managed-redis-d11-d12.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-explore-azure-managed-redis">Explore Azure Managed Redis</a></li><li><a href="#3-client-libraries-best-practices">Client Libraries and Development Best Practices</a></li><li><a href="#4-implement-data-operations">Implement Data Operations</a></li><li><a href="#5-exercise-data-operations">Exercise - Perform Data Operations in Azure Managed Redis</a></li><li><a href="#6-module-assessment">Module Assessment</a></li><li><a href="#7-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require fast, reliable data access to deliver real-time responses and maintain user engagement. This module guides you through implementing data operations with Azure Managed Redis to accelerate your AI solutions with high-performance caching.</p>
+<p>Imagine you&#x27;re a developer at an AI startup building an intelligent customer service chatbot for an e-commerce platform. Your AI model needs to access user profiles, product catalogs, session data, and conversation history with sub-millisecond latency to provide personalized, contextual responses. Without proper caching, each user interaction would require multiple database queries, causing noticeable delays that frustrate users and degrade the AI experience. The client expects the chatbot to handle thousands of concurrent conversations while maintaining fast response times and remembering context across sessions. You need to implement a robust caching strategy that can store user data, cache expensive AI model results, manage session state, and automatically expire stale information. Additionally, the solution must be scalable, secure, and integrate seamlessly with your Python-based AI application. Without the right caching infrastructure, delivering a responsive, intelligent user experience would be nearly impossible.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain Azure Managed Redis capabilities and caching strategies for high-performance applications</li>
+<li>Select appropriate client libraries and apply development best practices for Redis implementations</li>
+<li>Implement data operations including storage, retrieval, expiration, and cache invalidation patterns</li>
+<li>Build a Python application that performs data operations with Azure Managed Redis</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>redis-py</code> library at the time of writing. The library is updated often and the recommendation is to visit the <a href="https://github.com/redis/redis-py">redis-py GitHub</a> site for the most up-to-date information.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-explore-azure-managed-redis"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/2-explore-azure-managed-redis">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/2-explore-azure-managed-redis.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Explore Azure Managed Redis</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Managed Redis provides an in-memory data store based on the Redis Enterprise software. Redis Enterprise improves the performance and reliability of the community edition of Redis, while maintaining compatibility. Microsoft operates the service, hosted on Azure, and usable by any application within or outside of Azure.</p>
+<p>Azure Managed Redis can improve the performance and scalability of an application that heavily uses backend data stores. It&#x27;s able to process large volumes of application requests by keeping frequently accessed data in the server memory, which can be written to and read from quickly.</p>
+<h3>Common caching strategies</h3>
+<p>Azure Managed Redis supports many caching use cases. Following is information on three of the most common:</p>
+<ul>
+<li>Data cache</li>
+<li>Content cache</li>
+<li>Session store</li>
+</ul>
+<h4>Data cache</h4>
+<p>Databases are often too large to load directly into a cache, making it impractical to preload entire datasets. Azure Managed Redis excels at implementing the cache-aside pattern, where data is loaded into the cache only when requested. When an application needs data, it first checks the Redis cache. If the data isn&#x27;t found (a cache miss), the application retrieves it from the database and stores it in Redis for subsequent requests.</p>
+<p>When the application makes changes to the underlying data, it can also invalidate or update the corresponding cache entries to maintain consistency. The service supports time-to-live (TTL) settings to automatically remove stale data, and configurable eviction policies that manage memory efficiently when the cache reaches capacity. For globally distributed applications, built-in Active-Active geo-replication synchronizes cache data across multiple regions.</p>
+<h4>Content cache</h4>
+<p>Many web pages are generated from templates that use static content such as headers, footers, banners, navigation menus, and common UI components. These elements rarely change, making them ideal candidates for caching. Storing this content in Azure Managed Redis provides sub-millisecond access compared to retrieving it from backend datastores or regenerating it on every request.</p>
+<p>This pattern dramatically reduces processing time and server load, allowing web servers to handle more concurrent users. By offloading static content delivery, you can reduce the number of web servers needed to handle the same traffic load, lowering infrastructure costs. The service provides native integration through the Redis Output Cache Provider for ASP.NET applications and supports similar patterns for other frameworks. Clustering capabilities distribute large amounts of static content across multiple nodes for optimal performance.</p>
+<h4>Session store</h4>
+<p>Session stores are valuable for shopping carts, user preferences, authentication tokens, and other user-specific data that web applications maintain across requests. Storing too much information directly in cookies negatively impacts performance—each cookie is transmitted with every HTTP request and response, increasing bandwidth usage and latency.</p>
+<p>The typical solution stores only a session identifier in the cookie, then uses that key to retrieve full session data. Traditional implementations query this data from a database, but Azure Managed Redis delivers orders of magnitude faster performance by storing session data in memory. The service can retrieve and update user session data with sub-millisecond latency while scaling to handle millions of concurrent sessions. Automatic session expiration, high availability through replication, and seamless integration with web frameworks (ASP.NET, ASP.NET Core, Node.js, Python, Java) make it well-suited for this pattern. Active-Active geo-replication ensures users maintain their session state even during regional failovers.</p>
+<h3>Choosing the right tier</h3>
+<p>Selecting the right Redis tier determines your application&#x27;s availability guarantees, performance ceiling, and monthly costs. There are four tiers of Azure Managed Redis available, each with different performance characteristics and price levels.</p>
+<p>Three tiers store in-memory data:</p>
+<ul>
+<li><strong>Memory Optimized</strong> Ideal for memory-intensive use cases that require a high memory-to-vCPU ratio (8:1) but don&#x27;t need the highest throughput performance. It provides a lower price point for scenarios where less processing power or throughput is necessary, making it an excellent choice for development and testing environments.</li>
+<li><strong>Balanced (Memory + Compute)</strong> Offers a balanced memory-to-vCPU (4:1) ratio, making it ideal for standard workloads. This tier provides a healthy balance of memory and compute resources.</li>
+<li><strong>Compute Optimized</strong> Designed for performance-intensive workloads requiring maximum throughput, with a low memory-to-vCPU (2:1) ratio. It&#x27;s ideal for applications that demand the highest performance.</li>
+</ul>
+<p>One tier stores data both in-memory and on-disk:</p>
+<ul>
+<li><strong>Flash Optimized (preview)</strong> Enables Redis clusters to automatically move less frequently accessed data from memory (RAM) to NVMe storage. This reduces performance, but allows for cost-effective scaling of caches with large datasets.</li>
+</ul>
+<p>For a detailed feature comparison of the tiers, visit <a href="https://learn.microsoft.com/en-us/azure/redis/overview#choosing-the-right-tier">About Azure Managed Redis</a></p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li>For pricing information, visit <a href="https://aka.ms/amrpricing">Azure Managed Redis Pricing</a></li>
+<li>For an architecture overview, visit <a href="https://learn.microsoft.com/en-us/azure/redis/architecture">Azure Managed Redis architecture</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-client-libraries-best-practices"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/3-client-libraries-best-practices">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/3-client-libraries-best-practices.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Client libraries and development best practices</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Managed Redis supports client libraries for many programming languages. Each library maintains its own documentation and support through the developer community. Always use the latest version and upgrade regularly for improved reliability and performance. The following table lists some of the available clients.</p>
+<table>
+<thead>
+<tr>
+<th>Client library</th>
+<th>Language</th>
+<th>GitHub repo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>StackExchange.Redis</td>
+<td>C#/.NET</td>
+<td><a href="https://github.com/StackExchange/StackExchange.Redis">Link</a></td>
+</tr>
+<tr>
+<td>Lettuce</td>
+<td>Java</td>
+<td><a href="https://github.com/lettuce-io/">Link</a></td>
+</tr>
+<tr>
+<td>node_redis</td>
+<td>Node.js</td>
+<td><a href="https://github.com/redis/node-redis">Link</a></td>
+</tr>
+<tr>
+<td>redis-py</td>
+<td>Python</td>
+<td><a href="https://github.com/redis/redis-py">Link</a></td>
+</tr>
+</tbody>
+</table>
+<h3>Choosing the right library based on your clustering policy</h3>
+<p>Azure Managed Redis supports two clustering policies: Enterprise clustering policy and OSS (Open Source Software) clustering policy. All client libraries work with instances using the Enterprise clustering policy. If you&#x27;re using the OSS clustering policy, ensure your chosen client library supports connecting to clustered Redis instances.</p>
+<h4>Blocked commands</h4>
+<p>Microsoft manages the configuration and management of Azure Managed Redis instances, which disables some commands by default. For more information on blocked commands, visit <a href="https://redis.io/docs/latest/operate/rs/references/compatibility/commands/cluster/">Cluster management commands compatibility</a>.</p>
+<h4>Multi-key commands</h4>
+<p>Azure Managed Redis uses a clustered configuration, which can cause <code>CROSSSLOT</code> exceptions on multi-key commands. With OSS clustering, all keys must map to <a href="https://redis.io/docs/latest/operate/rs/databases/configure/oss-cluster-api/#multi-key-command-support">the same hash slot</a>.</p>
+<p>Enterprise clustering allows these commands across slots: <code>DEL</code>, <code>MSET</code>, <code>MGET</code>, <code>EXISTS</code>, <code>UNLINK</code>, and <code>TOUCH</code>. In Active-Active databases, only <code>MGET</code>, <code>EXISTS</code>, and <code>TOUCH</code> work across slots. For more information, see <a href="https://redis.io/docs/latest/operate/rs/databases/durability-ha/clustering/#multikey-operations">Database clustering</a>.</p>
+<h4>Other blocked commands</h4>
+<p>The following commands are blocked for the Enterprise clustering policy:</p>
+<ul>
+<li>CLUSTER INFO</li>
+<li>CLUSTER HELP</li>
+<li>CLUSTER KEYSLOT</li>
+<li>CLUSTER NODES</li>
+<li>CLUSTER SLOTS</li>
+</ul>
+<p>The following commands blocked for active geo-replication:</p>
+<ul>
+<li>FLUSHALL</li>
+<li>FLUSHDB</li>
+</ul>
+<h3>Development best practices</h3>
+<p>When you develop applications with Azure Managed Redis, following best practices ensures optimal performance, reliability, and security. Consider these key recommendations for data design, network configuration, monitoring, and instance configuration.</p>
+<h4>Data design and performance</h4>
+<ul>
+<li><strong>Use smaller values</strong>: Divide larger data chunks into multiple keys with smaller values</li>
+<li><strong>Handle large responses</strong>: Optimize for many small values, increase virtual machine size for higher bandwidth, or use multiple connection objects with round-robin distribution</li>
+<li><strong>Use pipelining</strong>: Choose clients that support <a href="https://redis.io/topics/pipelining">Redis pipelining</a> for better network efficiency</li>
+<li><strong>Avoid expensive operations</strong>: Don&#x27;t use <code>KEYS</code> in production; use <code>SCAN</code> instead for iterating over keys</li>
+</ul>
+<h4>Network and connectivity</h4>
+<ul>
+<li><strong>Co-locate resources</strong>: Place your Redis instance and application in the same Azure region</li>
+<li><strong>Use hostnames</strong>: Rely on hostnames instead of public IP addresses, which can change during scale operations</li>
+<li><strong>Enable TLS encryption</strong>: Azure Managed Redis requires TLS by default (versions 1.2 and 1.3 supported)</li>
+</ul>
+<h4>Monitoring and scaling</h4>
+<p>Monitor these key metrics and scale when they consistently exceed 75%:</p>
+<ul>
+<li>Used Memory Percentage</li>
+<li>CPU usage</li>
+<li>Connected Clients</li>
+<li>Network bandwidth</li>
+</ul>
+<h4>Configuration</h4>
+<ul>
+<li><strong>Choose the right tier</strong>: Select from Memory Optimized, Balanced, Compute Optimized, or Flash Optimized based on performance testing</li>
+<li><strong>Enable high availability</strong>: Use high availability mode for production workloads; only disable for development/test environments</li>
+<li><strong>Implement data protection</strong>: Enable data persistence for quick recovery or use import/export for periodic backups to your storage account</li>
+</ul>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-implement-data-operations"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/4-implement-data-operations">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/4-implement-data-operations.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Implement data operations</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Managed Redis supports standard Redis commands for data operations. This unit covers how to use the <strong>redis</strong> Python library to store and retrieve data, set expiration times, and manage cache invalidation.</p>
+<p>Redis supports multiple data types beyond simple strings, each optimized for different use cases. Understanding these data structures helps you choose the right approach for storing and retrieving your application data.</p>
+<table>
+<thead>
+<tr>
+<th>Data type</th>
+<th>Operations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>String operations</td>
+<td>String operations (<code>SET</code>, <code>GET</code>, <code>MSET</code>, <code>MGET</code>) work with text or serialized data. When you use <code>decode_responses=True</code> in your connection, Redis automatically converts byte responses to strings, making it easier to work with text data. For binary data like images or pickled Python objects, set <code>decode_responses=False</code> to work with raw bytes.</td>
+</tr>
+<tr>
+<td>Hash operations</td>
+<td>Redis Hashes store objects as field-value pairs within a single key, ideal for representing structured data like user profiles or product details. Use <code>HSET</code> to store fields, <code>HGET</code> to retrieve individual fields, and <code>HGETALL</code> to get all fields at once. Hashes are more memory-efficient than storing each field as a separate key.</td>
+</tr>
+<tr>
+<td>List operations</td>
+<td>Redis Lists are ordered collections of strings, perfect for queues, activity feeds, or recent items. Use <code>LPUSH</code>/<code>RPUSH</code> to add items to either end, <code>LPOP</code>/<code>RPOP</code> to remove and return items, and <code>LRANGE</code> to retrieve ranges. Lists support both stack (LIFO) and queue (FIFO) patterns.</td>
+</tr>
+<tr>
+<td>Numeric operations</td>
+<td>Redis provides atomic increment and decrement operations (<code>INCR</code>, <code>DECR</code>, <code>INCRBY</code>, <code>DECRBY</code>) that work on numeric string values. These operations are atomic, making them ideal for counters, rate limiting, and distributed counting scenarios without race conditions. Even though the values are stored as strings, Redis treats them as integers for these operations.</td>
+</tr>
+</tbody>
+</table>
+<h3>Connect to Azure Managed Redis with the redis-py library</h3>
+<p>Before performing data operations, establish a connection to your Azure Managed Redis instance. The <code>redis-py</code> library supports both synchronous and asynchronous operations.</p>
+<p>Azure Cache for Redis and Azure Managed Redis both use the same libraries for application development. However, they have different default connection ports:</p>
+<ul>
+<li>Ports for Azure Managed Redis and Enterprise caches: 10000</li>
+<li>Ports for Azure Cache for Redis instances: 6380</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>The clustering policy chosen for an Azure Managed Redis instance impacts the connection method. The following examples work with Enterprise clustering and non-clustered configurations. If you&#x27;re working with an instance using OSS clustering policy, you need to use <code>redis.cluster.RedisCluster</code> instead of <code>redis.Redis</code> for your connection.</p>
+</div>
+<pre><code class="lang-python">import redis
+
+# Create a Redis client
+r = redis.Redis(
+    host=&#x27;your-redis-instance&#x27;,
+    port=10000,
+    ssl=True,
+    decode_responses=True,  # Convert byte responses to strings automatically
+    password=&#x27;your-access-key&#x27;
+)
+</code></pre>
+<p>For production environments, consider using Microsoft Entra ID authentication with the <code>redis-entraid</code> package for enhanced security.</p>
+<pre><code class="lang-python">import redis
+from azure.identity import DefaultAzureCredential
+from redis_entraid.cred_provider import create_from_default_azure_credential
+
+# Create credential provider using DefaultAzureCredential
+credential_provider = create_from_default_azure_credential(
+    (&quot;https://redis.azure.com/.default&quot;,),
+)
+
+# Create a Redis client with Azure Entra ID authentication
+r = redis.Redis(
+    host=&#x27;your-redis-instance&#x27;,
+    port=10000,
+    ssl=True,
+    decode_responses=True,  # Convert byte responses to strings automatically
+    credential_provider=credential_provider
+)
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<p>All of the remaining code examples in this unit assume a Redis connection is in place. For example, in <code>r.set(&#x27;user:1001:name&#x27;, &#x27;Alice Smith&#x27;)</code> the &quot;r&quot; represents the connection.</p>
+</div>
+<h3>Basic data operations</h3>
+<p>Redis provides simple yet powerful commands for storing, retrieving, and managing key-value data.</p>
+<h4>Set and Get operations</h4>
+<p>The most fundamental operations in Redis are storing and retrieving string values using <code>SET</code> and <code>GET</code> commands.</p>
+<pre><code class="lang-python"># Store a value
+result = r.set(&#x27;user:1001:name&#x27;, &#x27;Alice Smith&#x27;)
+print(f&quot;SET operation successful: {result}&quot;)  # Returns True
+
+# Retrieve the value
+name = r.get(&#x27;user:1001:name&#x27;)
+print(f&quot;Retrieved name: {name}&quot;)  # Output: Alice Smith
+</code></pre>
+<p>Hashes store multiple field-value pairs within a single key, making them ideal for structured data like user profiles or cached model results.</p>
+<pre><code class="lang-python"># Store multiple fields in a hash
+r.hset(&#x27;user:1001&#x27;, mapping={
+    &#x27;name&#x27;: &#x27;Alice Smith&#x27;,
+    &#x27;email&#x27;: &#x27;alice@example.com&#x27;,
+    &#x27;age&#x27;: &#x27;28&#x27;
+})
+
+# Retrieve a single field
+name = r.hget(&#x27;user:1001&#x27;, &#x27;name&#x27;)
+print(f&quot;Name: {name}&quot;)  # Output: Alice Smith
+
+# Retrieve all fields
+user_data = r.hgetall(&#x27;user:1001&#x27;)
+print(f&quot;User data: {user_data}&quot;)  # Returns dict with all fields
+</code></pre>
+<h4>Multiple key operations</h4>
+<p>When you need to work with multiple string keys simultaneously, use <code>MSET</code> and <code>MGET</code> for better performance.</p>
+<pre><code class="lang-python"># Set multiple keys at once
+r.mset({
+    &#x27;user:1001:name&#x27;: &#x27;Alice Smith&#x27;,
+    &#x27;user:1001:email&#x27;: &#x27;alice@example.com&#x27;,
+    &#x27;user:1001:age&#x27;: &#x27;28&#x27;
+})
+
+# Get multiple values at once
+values = r.mget(&#x27;user:1001:name&#x27;, &#x27;user:1001:email&#x27;, &#x27;user:1001:age&#x27;)
+print(f&quot;User data: {values}&quot;)  # Returns list of values
+</code></pre>
+<p>For Hash operations, multiple key operations would involve working with multiple Hash keys (not multiple fields within one Hash).</p>
+<pre><code class="lang-python"># Using pipeline for multiple hash operations (efficient)
+pipe = r.pipeline()
+pipe.hgetall(&#x27;user:1001&#x27;)
+pipe.hgetall(&#x27;user:1002&#x27;)
+results = pipe.execute()
+# Returns list of dicts, one for each hash
+
+# Or retrieve specific fields from multiple hashes
+pipe = r.pipeline()
+pipe.hget(&#x27;user:1001&#x27;, &#x27;name&#x27;)
+pipe.hget(&#x27;user:1002&#x27;, &#x27;name&#x27;)
+names = pipe.execute()
+# Returns list of names: [&#x27;Alice Smith&#x27;, &#x27;Bob Jones&#x27;, &#x27;Carol White&#x27;]
+</code></pre>
+<h4>Check key existence</h4>
+<p>Before attempting to retrieve or update data, verify whether a key exists. The <code>EXISTS</code> command works with all Redis data types because it checks for the presence of a key, not the type of data it contains.</p>
+<pre><code class="lang-python"># Check if a key exists
+if r.exists(&#x27;user:1001:name&#x27;):
+    print(&quot;Key exists&quot;)
+
+# Check multiple keys
+count = r.exists(&#x27;user:1001:name&#x27;, &#x27;user:1001:email&#x27;, &#x27;user:9999:name&#x27;)
+print(f&quot;Number of existing keys: {count}&quot;)  # Returns 2
+</code></pre>
+<h4>Delete operations</h4>
+<p>Remove keys from the cache when data is no longer needed or becomes stale. The <code>DELETE</code> command works with all Redis data types, removing the entire key and its associated data.</p>
+<pre><code class="lang-python"># Delete a single key
+result = r.delete(&#x27;user:1001:name&#x27;)
+print(f&quot;Keys deleted: {result}&quot;)  # Returns count of deleted keys
+
+# Delete multiple keys
+result = r.delete(&#x27;user:1001:email&#x27;, &#x27;user:1001:age&#x27;)
+print(f&quot;Keys deleted: {result}&quot;)
+</code></pre>
+<h3>Working with expiration</h3>
+<p>Setting expiration times on keys is crucial for automatic cache invalidation and memory management. Expiration commands (<code>EXPIRE</code>, <code>SETEX</code>, <code>TTL</code>, etc.) work with all Redis data types because they operate on keys, not values.</p>
+<h4>Set value with expiration</h4>
+<p>Use <code>SETEX</code> to set a string value and expiration time in a single atomic operation. For other data types like Hashes or Lists, set the data first, then use <code>EXPIRE</code> to add expiration.</p>
+<pre><code class="lang-python"># Set a key with 60-second expiration
+r.setex(&#x27;session:abc123&#x27;, 60, &#x27;user_data&#x27;)
+
+# Alternative: Set value with expiration in milliseconds
+r.psetex(&#x27;temp:data&#x27;, 5000, &#x27;temporary_value&#x27;)  # Expires in 5000ms
+</code></pre>
+<h4>Add expiration to existing keys</h4>
+<p>Apply expiration to keys that already exist in the cache. These commands (<code>EXPIRE</code>, <code>PEXPIRE</code>, <code>EXPIREAT</code>) work with all Redis data types.</p>
+<pre><code class="lang-python"># Set a key without expiration
+r.set(&#x27;user:1002:preferences&#x27;, &#x27;dark_mode&#x27;)
+
+# Add 3600-second (1 hour) expiration
+r.expire(&#x27;user:1002:preferences&#x27;, 3600)
+
+# Set expiration in milliseconds
+r.pexpire(&#x27;user:1002:preferences&#x27;, 3600000)
+
+# Set expiration at specific Unix timestamp
+import time
+expire_at = int(time.time()) + 7200  # 2 hours from now
+r.expireat(&#x27;user:1002:preferences&#x27;, expire_at)
+</code></pre>
+<h4>Check and manage TTL</h4>
+<p>Monitor the time-to-live (TTL) of keys to understand when they expire. These commands (<code>TTL</code>, <code>PTTL</code>, <code>PERSIST</code>) work with all Redis data types since they query or modify key-level expiration settings.</p>
+<pre><code class="lang-python"># Get TTL in seconds
+ttl = r.ttl(&#x27;user:1002:preferences&#x27;)
+if ttl == -1:
+    print(&quot;Key exists but has no expiration&quot;)
+elif ttl == -2:
+    print(&quot;Key does not exist&quot;)
+else:
+    print(f&quot;Key expires in {ttl} seconds&quot;)
+
+# Get TTL in milliseconds
+ttl_ms = r.pttl(&#x27;user:1002:preferences&#x27;)
+print(f&quot;Key expires in {ttl_ms} milliseconds&quot;)
+
+# Remove expiration (persist the key)
+r.persist(&#x27;user:1002:preferences&#x27;)
+</code></pre>
+<h3>Cache invalidation patterns</h3>
+<p>Effective cache invalidation ensures your application serves fresh data while maintaining optimal performance. These patterns work with all Redis data types.</p>
+<h4>Time-based invalidation</h4>
+<p>The simplest approach uses TTL to automatically expire cached data after a set period.</p>
+<pre><code class="lang-python">def cache_database_query(query_key, query_function, ttl=300):
+    &quot;&quot;&quot;
+    Cache database query results with automatic expiration.
+
+    Args:
+        query_key: Cache key for the query
+        query_function: Function that executes the database query
+        ttl: Time to live in seconds (default: 5 minutes)
+    &quot;&quot;&quot;
+    # Check if result is cached
+    cached_result = r.get(query_key)
+    if cached_result:
+        print(&quot;Cache hit&quot;)
+        return cached_result
+
+    # Execute query and cache result
+    print(&quot;Cache miss - executing query&quot;)
+    result = query_function()
+    r.setex(query_key, ttl, result)
+    return result
+
+# Usage example
+def get_product_details():
+    # Simulate database query
+    return &quot;Product: Laptop, Price: $999&quot;
+
+product_data = cache_database_query(&#x27;product:12345&#x27;, get_product_details, ttl=600)
+</code></pre>
+<h4>Manual invalidation on update</h4>
+<p>When data changes, explicitly remove or update the cached version to maintain consistency.</p>
+<pre><code class="lang-python">def update_user_profile(user_id, new_data):
+    &quot;&quot;&quot;
+    Update user profile and invalidate related cache entries.
+    &quot;&quot;&quot;
+    # Update database (simulated)
+    save_to_database(user_id, new_data)
+
+    # Invalidate all related cache keys
+    cache_keys = [
+        f&#x27;user:{user_id}:profile&#x27;,
+        f&#x27;user:{user_id}:summary&#x27;,
+        f&#x27;dashboard:user:{user_id}&#x27;
+    ]
+    deleted = r.delete(*cache_keys)
+    print(f&quot;Invalidated {deleted} cache entries&quot;)
+
+def save_to_database(user_id, data):
+    # Placeholder for database operation
+    pass
+</code></pre>
+<h4>Cache-aside pattern with expiration</h4>
+<p>Implement the cache-aside (lazy loading) pattern with automatic expiration for optimal cache usage.</p>
+<pre><code class="lang-python">def get_user_data(user_id, ttl=3600):
+    &quot;&quot;&quot;
+    Retrieve user data using cache-aside pattern.
+
+    Args:
+        user_id: User identifier
+        ttl: Cache expiration in seconds (default: 1 hour)
+    &quot;&quot;&quot;
+    cache_key = f&#x27;user:{user_id}:data&#x27;
+
+    # Try to get from cache
+    cached_data = r.get(cache_key)
+    if cached_data:
+        return cached_data
+
+    # Cache miss - fetch from database
+    user_data = fetch_from_database(user_id)
+
+    # Store in cache with expiration
+    if user_data:
+        r.setex(cache_key, ttl, user_data)
+
+    return user_data
+
+def fetch_from_database(user_id):
+    # Placeholder for database query
+    return f&quot;User data for {user_id}&quot;
+</code></pre>
+<h4>Pattern-based invalidation</h4>
+<p>Delete multiple related keys using pattern matching with the <code>SCAN</code> command (not <code>KEYS</code>, which blocks the server).</p>
+<pre><code class="lang-python">def invalidate_user_cache(user_id):
+    &quot;&quot;&quot;
+    Invalidate all cache entries for a specific user.
+    Uses SCAN for non-blocking pattern matching.
+    &quot;&quot;&quot;
+    pattern = f&#x27;user:{user_id}:*&#x27;
+    cursor = 0
+    deleted_count = 0
+
+    while True:
+        cursor, keys = r.scan(cursor, match=pattern, count=100)
+        if keys:
+            deleted_count += r.delete(*keys)
+        if cursor == 0:
+            break
+
+    print(f&quot;Invalidated {deleted_count} keys for user {user_id}&quot;)
+
+# Usage
+invalidate_user_cache(1001)
+</code></pre>
+<h3>Best practices for data operations</h3>
+<p>Following these practices ensures your Redis implementation is robust, performant, and maintainable.</p>
+<ul>
+<li><strong>Use connection pooling:</strong> The <code>redis</code> library automatically uses connection pooling, but you can configure it for optimal performance. For more information, visit <a href="https://redis.io/docs/latest/develop/clients/pools-and-muxing/">Connection pools and multiplexing</a>.</li>
+<li><strong>Handle errors gracefully:</strong> Always implement error handling for Redis operations to ensure application resilience.</li>
+<li><strong>Choose appropriate TTL values:</strong> Select expiration times based on your data&#x27;s characteristics and freshness requirements:
+<ul>
+<li>Frequently changing data: 1-5 minutes</li>
+<li>Moderate change rate: 15-60 minutes</li>
+<li>Relatively stable data: 1-24 hours</li>
+<li>Static reference data: 24+ hours</li>
+</ul>
+</li>
+</ul>
+<p>Consider your application&#x27;s requirements for data freshness versus cache hit rates when determining TTL values.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-exercise-data-operations"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/5-exercise-data-operations">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/5-exercise-data-operations.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Perform data operations in Azure Managed Redis</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you create an Azure Managed Redis resource and build a Python console application that performs common data operations using the <strong>redis-py</strong> library. You work with Redis hash data structures to store and retrieve key-value pairs, manage key expiration with Time-To-Live (TTL) settings, and delete keys from the cache.</p>
+<p>Tasks performed in this exercise:</p>
+<ol>
+<li>Download the project starter files</li>
+<li>Create an Azure Managed Redis resource</li>
+<li>Add code to the starter files to complete the console app</li>
+<li>Run the console app to perform data operations</li>
+</ol>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli?view=azure-cli-latest&amp;preserve-view=true">Azure CLI</a>.</li>
+<li>The Azure CLI <code>redisenterprise</code> extension. You can install it by running the <code>az extension add --name redisenterprise</code> command.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-implement-data-operations-azure-managed-redis.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/6-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/6-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>What is the default TLS connection port for Azure Managed Redis?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>10000</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>6379</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>6380</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>Which Redis command should you avoid using in production environments for iterating over keys?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>KEYS</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>SCAN</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>EXISTS</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>Which redis-py method sets a key with an expiration time in a single atomic operation?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>setex()</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>expire()</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>set()</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>What does a TTL value of -1 indicate when checking key expiration in Redis?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Key exists but has no expiration set</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Key doesn&#x27;t exist</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Key expired 1 second ago</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>What is the default TLS connection port for Azure Managed Redis?</p><ol type="A"><li>10000</li><li>6379</li><li>6380</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Azure Managed Redis uses port 10000 as the default connection port for TLS connections.</li><li><strong>Incorrect:</strong> Port 6379 is the default non-TLS port for Azure Cache for Redis instances.</li><li><strong>Incorrect:</strong> Port 6380 is used by Azure Cache for Redis instances, not Azure Managed Redis.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>Which Redis command should you avoid using in production environments for iterating over keys?</p><ol type="A"><li>KEYS</li><li>SCAN</li><li>EXISTS</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The KEYS command should be avoided in production because it blocks the server while scanning all keys. Use SCAN instead for non-blocking iteration.</li><li><strong>Incorrect:</strong> SCAN is the recommended command for iterating over keys in production as it&#x27;s non-blocking.</li><li><strong>Incorrect:</strong> EXISTS is safe to use in production for checking if specific keys exist.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>Which redis-py method sets a key with an expiration time in a single atomic operation?</p><ol type="A"><li>`setex()`</li><li>`expire()`</li><li>`set()`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The `setex()` method sets a value and expiration time in a single atomic operation, making it efficient and reliable.</li><li><strong>Incorrect:</strong> The `expire()` method only adds expiration to an existing key; it doesn&#x27;t set the key value itself.</li><li><strong>Incorrect:</strong> The `set()` method only stores a key-value pair without expiration. You&#x27;d need a separate `expire()` call, which isn&#x27;t atomic.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>What does a TTL value of -1 indicate when checking key expiration in Redis?</p><ol type="A"><li>Key exists but has no expiration set</li><li>Key doesn&#x27;t exist</li><li>Key expired 1 second ago</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> A TTL value of -1 means the key exists in Redis but has no expiration time set, so it persists indefinitely.</li><li><strong>Incorrect:</strong> A TTL value of -2 indicates that the key doesn&#x27;t exist, not -1.</li><li><strong>Incorrect:</strong> Negative TTL values have special meanings in Redis; they don&#x27;t represent time in the past.</li></ol></details></section></section><section class="official-unit" id="7-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/7-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/7-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned about Azure Managed Redis capabilities and caching strategies, including data caching, content caching, and session storage patterns. You also explored client libraries and development best practices, including how to choose the right library based on clustering policies and handle blocked commands. Additionally, you learned how to implement data operations using the redis-py Python library, including basic operations, expiration management, and cache invalidation patterns. Finally, you built a Python application that performs data operations with Azure Managed Redis, applying connection management and error handling techniques.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/redis/entra-for-authentication">Use Microsoft Entra ID for cache authentication with Azure Managed Redis</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/redis/monitor-cache">Monitor Azure Cache for Redis</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

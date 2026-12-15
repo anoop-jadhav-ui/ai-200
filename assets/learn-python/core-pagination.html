@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Implement pagination</title></head><body><h1>Implement pagination</h1><article id="unit"><aside><p>Source-selection notice (local edition): only these complete conceptual sections are reproduced, not the full article: Generator-based iteration. Original instructional prose and examples below are unchanged.</p></aside><h2 id="generator-based-iteration">Generator-based iteration</h2>
+<h3 id="iterate-all-results-in-pages">Iterate all results in pages</h3>
+<p>Use a generator to efficiently process all records by yielding results one page at a time:</p>
+<pre><code class="lang-python">def iter_all_products(cursor, page_size: int = 1000):
+    """Generator that yields all products in pages."""
+    offset = 0
+    
+    while True:
+        cursor.execute("""
+            SELECT ProductID, Name, ListPrice
+            FROM Production.Product
+            ORDER BY ProductID
+            OFFSET %(offset)s ROWS
+            FETCH NEXT %(size)s ROWS ONLY
+        """, {"offset": offset, "size": page_size})
+        
+        rows = cursor.fetchall()
+        if not rows:
+            break
+        
+        for row in rows:
+            yield row
+        
+        offset += page_size
+
+# Process all products without loading into memory
+for product in iter_all_products(cursor, page_size=500):
+    print(product)  # Replace with your own row-handling logic
+</code></pre>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/pagination?view=sql-server-ver17">Microsoft Learn: Implement pagination</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Selected complete conceptual sections retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

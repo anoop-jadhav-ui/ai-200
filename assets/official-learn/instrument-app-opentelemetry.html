@@ -1,0 +1,975 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Instrument an App with OpenTelemetry | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Instrument an App with OpenTelemetry</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-44-opentelemetry-and-distributed-tracing-s3.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-explore-opentelemetry-observability">Explore OpenTelemetry and Its Role in Observability</a></li><li><a href="#3-add-opentelemetry-sdk">Add the OpenTelemetry SDK to an Application</a></li><li><a href="#4-configure-spans-traces">Configure Spans and Traces</a></li><li><a href="#5-export-telemetry-azure-monitor">Export Telemetry to Azure Monitor</a></li><li><a href="#6-debug-distributed-flows-trace-data">Debug Distributed Flows with Trace Data</a></li><li><a href="#7-exercise-instrument-app-opentelemetry">Exercise - Instrument an App with the OpenTelemetry SDK</a></li><li><a href="#8-knowledge-check">Module Assessment</a></li><li><a href="#9-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/instrument-app-opentelemetry/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications built on distributed architectures require end-to-end visibility into request flows to maintain performance and reliability. This module guides you through instrumenting applications with OpenTelemetry on Azure to capture distributed traces, diagnose latency issues, and gain deep observability into AI solution components.</p>
+<p>Imagine you&#x27;re a developer building a retrieval-augmented generation (RAG) pipeline for a customer support AI application. The system consists of four microservices: an API gateway that receives user queries, an embedding service that converts text into vector representations, a vector search service that retrieves relevant documents, and an LLM orchestration service that generates responses. Users report intermittent slow responses, but your team can&#x27;t pinpoint which service causes the delays. Some requests complete in under two seconds, while others take over ten seconds. Without visibility into how a single request flows through all four services, debugging requires manually correlating logs across separate outputs. Each service writes its own log format to its own destination, making it difficult to reconstruct the full path of any given request. Your client expects 95th-percentile response times under three seconds and needs a dashboard showing real-time service health. OpenTelemetry provides the standardized instrumentation framework to capture traces across all services and export them to Azure Monitor for unified analysis and visualization.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain how OpenTelemetry provides vendor-neutral observability for distributed AI applications on Azure.</li>
+<li>Add and configure the Azure Monitor OpenTelemetry Distro in an application to collect telemetry data.</li>
+<li>Create and manage custom spans and traces to capture request flows across distributed services.</li>
+<li>Export telemetry data to Azure Monitor Application Insights for analysis and visualization.</li>
+<li>Use trace data in Application Insights to identify and debug performance issues in distributed workflows.</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>azure-monitor-opentelemetry</code> package at the time of writing. The package is updated often and the recommendation is to visit the <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable">Azure Monitor OpenTelemetry documentation</a> for the most up-to-date information.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-explore-opentelemetry-observability"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/2-explore-opentelemetry-observability">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/instrument-app-opentelemetry/2-explore-opentelemetry-observability.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Explore OpenTelemetry and its role in observability</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>7 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Distributed AI applications present unique observability challenges because a single user request often spans multiple services, each with its own runtime, dependencies, and failure modes. Understanding how OpenTelemetry addresses these challenges gives you the foundation to instrument your applications effectively and gain the visibility needed to maintain performance and reliability.</p>
+<h3>Understand observability for distributed AI applications</h3>
+<p>Observability is the ability to understand the internal state of a system by examining its external outputs. For distributed AI workloads that span multiple services, observability is essential because issues like latency spikes, failed requests, or degraded model performance can originate in any service along the request path. Without observability, diagnosing these issues requires guesswork and manual log correlation across separate systems.</p>
+<p>Consider what happens when a single user query enters a RAG pipeline. The request touches an API gateway, an embedding generation service, a vector search service, and an LLM orchestration service. If the overall response takes ten seconds instead of two, you need to determine which service contributed the most latency. Was it the embedding generation? The vector search? The LLM API call? Without correlated telemetry, answering this question means opening four separate log outputs, searching for timestamps that roughly align, and hoping the logs capture enough detail to reconstruct the request flow.</p>
+<p>Observability rests on three pillars that each provide a different perspective on system behavior:</p>
+<ul>
+<li><strong>Distributed tracing:</strong> Captures the full path of a request as it moves through services. Traces show you the sequence and timing of operations, making it possible to identify exactly where delays or errors occur. Tracing is the primary focus of this module.</li>
+<li><strong>Metrics:</strong> Provide aggregate numerical measurements over time, such as request counts, error rates, and response-time percentiles. Metrics help you detect trends and set alerting thresholds for service-level objectives.</li>
+<li><strong>Logs:</strong> Capture detailed, timestamped records of discrete events within a service. Logs provide the granular detail needed to understand why a specific operation behaved the way it did.</li>
+</ul>
+<p>Each pillar complements the others. Metrics tell you that something changed, traces tell you where the problem occurs, and logs tell you why it happened. Together, they provide the comprehensive visibility that AI applications require to meet performance targets and reliability expectations.</p>
+<h3>Explore OpenTelemetry as a standard</h3>
+<p>OpenTelemetry is a vendor-neutral, open-source observability framework maintained by the Cloud Native Computing Foundation (CNCF). It provides a unified set of APIs, SDKs, and tools for generating, collecting, and exporting telemetry data. Microsoft is a Platinum Member of the CNCF and an active contributor to the OpenTelemetry project.</p>
+<p>The framework consists of several key components that work together to enable observability:</p>
+<ul>
+<li><strong>APIs:</strong> Define the interfaces for creating and managing telemetry data. These APIs are stable and designed to be embedded directly in application code and libraries.</li>
+<li><strong>SDKs:</strong> Implement the APIs and provide configuration options for processing and exporting telemetry. The SDK handles batching, sampling, and resource detection.</li>
+<li><strong>Instrumentation libraries:</strong> Automatically capture telemetry from common frameworks and libraries without requiring you to write instrumentation code. For example, an HTTP instrumentation library captures incoming and outgoing HTTP request details automatically.</li>
+<li><strong>Exporters:</strong> Serialize and transmit collected telemetry to backend analysis tools. Different exporters send data to different backends.</li>
+</ul>
+<p>Vendor neutrality is a core design principle of OpenTelemetry. You instrument your code once using the OpenTelemetry APIs, and you can export that telemetry to any compatible backend. This means you aren&#x27;t locked into a specific monitoring vendor. You can send the same telemetry data to Azure Monitor, Jaeger, Prometheus, Grafana, or any other OpenTelemetry-compatible system without changing your instrumentation code.</p>
+<p>Microsoft provides the Azure Monitor OpenTelemetry Distro, which bundles the OpenTelemetry SDK with Azure Monitor-specific exporters and commonly used instrumentation libraries. The Distro simplifies setup by packaging everything you need to send telemetry to Application Insights into a single package. It includes automatic instrumentation for popular frameworks, Azure-specific resource detectors, and the Azure Monitor exporter. The exporter handles serialization and transport to the Application Insights ingestion endpoint.</p>
+<h3>Understand traces, spans, and context propagation</h3>
+<p>A trace represents the complete record of a request&#x27;s journey through a distributed system. Each trace consists of one or more spans that represent individual operations along the request path. Together, the spans in a trace form a tree structure that shows the full sequence and timing of work performed to handle a request.</p>
+<p>A span is a named, timed operation within a trace. Each span captures information about a specific unit of work, such as an HTTP request, a database query, or a call to an external API. Every span contains the following key elements:</p>
+<ul>
+<li><strong>Trace ID:</strong> A globally unique identifier shared by all spans in the same trace. This ID links every operation in the request flow together.</li>
+<li><strong>Span ID:</strong> A unique identifier for this specific span within the trace.</li>
+<li><strong>Parent span ID:</strong> The span ID of the parent operation that initiated this span. Root spans don&#x27;t have a parent.</li>
+<li><strong>Name:</strong> A descriptive label for the operation the span represents.</li>
+<li><strong>Start and end timestamps:</strong> The precise timing of the operation, which determines its duration.</li>
+<li><strong>Attributes:</strong> Key-value pairs that provide additional context about the operation, such as the HTTP method, URL, status code, or custom data like a model name.</li>
+<li><strong>Status:</strong> Indicates whether the operation succeeded or failed.</li>
+</ul>
+<p>The span hierarchy defines the structure of a trace. The root span represents the entry point into the system, such as an incoming HTTP request to the API gateway. Child spans represent downstream operations triggered by the root request. When the API gateway calls the embedding service, that call creates a child span. When the embedding service calls the vector search service, another child span is created under the embedding span. This parent-child relationship forms a tree that visually represents the work done to fulfill the original request.</p>
+<p>Context propagation is the mechanism that carries trace and span IDs across service boundaries. Without context propagation, each service would create independent traces with no way to correlate them. OpenTelemetry uses the W3C TraceContext standard to propagate context through HTTP headers. When one service calls another, it includes a <code>traceparent</code> header that contains the trace ID and the calling span&#x27;s ID:</p>
+<pre><code class="lang-http">traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+</code></pre>
+<p>The <code>traceparent</code> header contains four fields separated by hyphens:</p>
+<ul>
+<li><strong>Version (<code>00</code>):</strong> The trace context format version.</li>
+<li><strong>Trace ID:</strong> A 32-character hexadecimal string that uniquely identifies the trace.</li>
+<li><strong>Parent span ID:</strong> A 16-character hexadecimal string identifying the calling span.</li>
+<li><strong>Trace flags (<code>01</code>):</strong> Indicates the trace is sampled.</li>
+</ul>
+<p>The receiving service reads this header, creates a new span with the same trace ID and the caller&#x27;s span ID as its parent, and continues the trace. This process ensures that all spans across all services connect into a single, correlated trace.</p>
+<h3>Compare OpenTelemetry terminology with Application Insights</h3>
+<p>When you work with both OpenTelemetry and Azure Monitor Application Insights, understanding how terminology maps between the two systems helps you navigate documentation, write queries, and interpret telemetry data correctly. OpenTelemetry uses its own vocabulary rooted in the open standard, while Application Insights uses terms established before OpenTelemetry became the industry standard.</p>
+<p>The following table shows the key term mappings:</p>
+<table>
+<thead>
+<tr>
+<th>OpenTelemetry concept</th>
+<th>Python equivalent</th>
+<th>Application Insights term</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tracer</td>
+<td><code>trace.get_tracer(&quot;name&quot;)</code></td>
+<td>N/A (instrumentation source)</td>
+</tr>
+<tr>
+<td>Span</td>
+<td><code>opentelemetry.trace.Span</code></td>
+<td>Request or Dependency</td>
+</tr>
+<tr>
+<td>Server Span</td>
+<td><code>SpanKind.SERVER</code></td>
+<td>Request</td>
+</tr>
+<tr>
+<td>Client Span</td>
+<td><code>SpanKind.CLIENT</code></td>
+<td>Dependency</td>
+</tr>
+<tr>
+<td>Internal Span</td>
+<td><code>SpanKind.INTERNAL</code></td>
+<td>Dependency</td>
+</tr>
+<tr>
+<td>Consumer Span</td>
+<td><code>SpanKind.CONSUMER</code></td>
+<td>Request</td>
+</tr>
+<tr>
+<td>Producer Span</td>
+<td><code>SpanKind.PRODUCER</code></td>
+<td>Dependency</td>
+</tr>
+<tr>
+<td>Trace ID</td>
+<td><code>span.get_span_context().trace_id</code></td>
+<td>Operation ID</td>
+</tr>
+<tr>
+<td>Span ID</td>
+<td><code>span.get_span_context().span_id</code></td>
+<td>ID or Operation Parent ID</td>
+</tr>
+<tr>
+<td>Span Attributes</td>
+<td><code>span.set_attribute()</code></td>
+<td><code>customDimensions</code></td>
+</tr>
+</tbody>
+</table>
+<p>Understanding this mapping matters in practice. When you write a KQL query in Application Insights, you search the <code>requests</code> table for server spans and the <code>dependencies</code> table for client and internal spans. The <code>operation_Id</code> field in Application Insights corresponds to the OpenTelemetry trace ID. When you set attributes on a span using <code>span.set_attribute()</code> in Python, those values appear in the <code>customDimensions</code> column in Application Insights query results. Knowing these mappings prevents confusion and helps you build effective queries and dashboards.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-overview">OpenTelemetry overview for Application Insights</a></li>
+<li><a href="https://www.w3.org/TR/trace-context/">W3C Trace Context specification</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-add-opentelemetry-sdk"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/3-add-opentelemetry-sdk">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/instrument-app-opentelemetry/3-add-opentelemetry-sdk.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Add the OpenTelemetry SDK to an application</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Adding the OpenTelemetry SDK to your application is the first step toward capturing telemetry data. This unit covers installing the Azure Monitor OpenTelemetry Distro, understanding what it collects automatically, and configuring the essential settings that route telemetry to Application Insights.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module use the Azure Monitor OpenTelemetry Distro packages and follow patterns from official Azure SDK documentation. The packages are updated regularly, and the recommendation is to visit the <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable">Azure Monitor OpenTelemetry documentation</a> for the most up-to-date information.</p>
+</div>
+<h3>Choose an instrumentation approach</h3>
+<p>Azure Monitor supports two primary instrumentation approaches, and choosing the right one depends on your hosting environment and the level of control you need over telemetry collection. Understanding the trade-offs between these approaches helps you make the right decision for your AI application.</p>
+<p><strong>Autoinstrumentation</strong> enables telemetry collection through configuration without modifying application code. This approach works well for supported hosting environments like Azure App Service, Azure Functions, and Azure Virtual Machines, and it provides a quick path to basic observability. However, autoinstrumentation offers limited control over what other telemetry is collected and how you enrich it with custom data.</p>
+<p><strong>Manual instrumentation</strong> uses the OpenTelemetry SDK embedded in your application code. This approach gives you full control over telemetry collection, including the ability to create custom spans, add custom attributes, and configure sampling. For AI applications where you need to capture business-specific operations like embedding generation timing or LLM token usage, SDK-based instrumentation is the preferred choice.</p>
+<p>The Azure Monitor OpenTelemetry Distro is the recommended SDK-based approach. It&#x27;s an <a href="https://opentelemetry.io/docs/concepts/distributions/#what-is-a-distribution">OpenTelemetry distribution</a> that bundles the OpenTelemetry SDK with Azure Monitor exporters and commonly used instrumentation libraries into a single package. The Distro simplifies setup by providing everything you need to start collecting and exporting telemetry to Application Insights with minimal configuration.</p>
+<h3>Install the Azure Monitor OpenTelemetry Distro</h3>
+<p>The Azure Monitor OpenTelemetry Distro for Python is distributed as a single pip package that includes the OpenTelemetry SDK, the Azure Monitor exporter, and automatic instrumentation libraries for common frameworks. You can install it with the following command:</p>
+<pre><code class="lang-bash">pip install azure-monitor-opentelemetry
+</code></pre>
+<p>The minimal setup calls <code>configure_azure_monitor()</code> once at application startup. This single call initializes the tracer provider, the meter provider, and the logger provider, and configures all of them to export to Application Insights:</p>
+<pre><code class="lang-python"># Code fragment - focus on minimal OpenTelemetry setup with Azure Monitor
+from azure.monitor.opentelemetry import configure_azure_monitor
+
+configure_azure_monitor()
+</code></pre>
+<h3>Understand automatic data collection</h3>
+<p>The Azure Monitor OpenTelemetry Distro automatically collects telemetry from common frameworks and libraries without requiring you to write any instrumentation code. This automatic collection provides immediate visibility into your application&#x27;s behavior as soon as you install and configure the Distro.</p>
+<p>For Python applications, automatic collection includes the following instrumentation libraries:</p>
+<ul>
+<li><strong><code>requests</code> library:</strong> Captures outgoing HTTP calls as client spans. Each call to an external service or API, such as an embedding endpoint or an LLM API, is recorded as a dependency in Application Insights.</li>
+<li><strong><code>urllib</code> / <code>urllib3</code>:</strong> Captures outgoing HTTP calls made through Python&#x27;s built-in <code>urllib</code> module and the <code>urllib3</code> library as client spans.</li>
+<li><strong>Flask / Django / FastAPI:</strong> Captures incoming HTTP requests as server spans, including route, status code, and duration. These appear as requests in Application Insights.</li>
+<li><strong><code>psycopg2</code>:</strong> Captures PostgreSQL database queries as dependency spans, including the database name and query execution time.</li>
+<li><strong>Azure SDK:</strong> Captures calls to Azure services made through Azure SDK client libraries. This provides visibility into operations like storage access, message queue interactions, and secret retrieval from Key Vault.</li>
+</ul>
+<p>Python&#x27;s standard <code>logging</code> module is also integrated automatically. The Distro connects the OpenTelemetry logging pipeline to Python&#x27;s built-in logging infrastructure, which means logs produced through <code>logging.getLogger()</code> flow into Application Insights without extra configuration.</p>
+<p>This automatic collection reduces boilerplate significantly. For many common scenarios in AI applications, such as capturing HTTP calls to embedding APIs, database queries for document retrieval, or Azure SDK calls to storage services, developers don&#x27;t need to write any instrumentation code. The Distro handles these automatically.</p>
+<h3>Configure the connection string</h3>
+<p>The connection string is the configuration value that tells the Azure Monitor exporter where to send telemetry data. It&#x27;s unique to each Application Insights resource and contains the ingestion endpoint URL and an instrumentation key. Without a valid connection string, the exporter can&#x27;t deliver telemetry to Application Insights.</p>
+<p>You can configure the connection string using three approaches, listed here in order of preference for production environments:</p>
+<p><strong>Environment variable (recommended for production):</strong> You can set the <code>APPLICATIONINSIGHTS_CONNECTION_STRING</code> environment variable, and the Distro picks it up automatically without any code changes. This approach keeps sensitive configuration out of your source code and makes it easy to change per environment.</p>
+<pre><code class="lang-bash">export APPLICATIONINSIGHTS_CONNECTION_STRING=&quot;InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://eastus-0.in.applicationinsights.azure.com/&quot;
+</code></pre>
+<p><strong>Code-based configuration:</strong> You can pass the connection string directly to <code>configure_azure_monitor()</code>. This approach is the least recommended for production because it embeds credentials in source code.</p>
+<pre><code class="lang-python"># Code fragment - focus on code-based connection string configuration
+from azure.monitor.opentelemetry import configure_azure_monitor
+
+configure_azure_monitor(
+    connection_string=&quot;InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://eastus-0.in.applicationinsights.azure.com/&quot;
+)
+</code></pre>
+<p>When you set the connection string in multiple places, the Distro follows this precedence order: code takes the highest priority, followed by environment variable.</p>
+<h3>Set the cloud role name</h3>
+<p>When multiple services in a distributed application send telemetry to the same Application Insights resource, each service needs a distinct cloud role name to appear as a separate node on the Application Map. Without unique role names, all services appear as a single node, making it impossible to distinguish between them when debugging distributed request flows.</p>
+<p>The cloud role name derives from the <code>service.name</code> and <code>service.namespace</code> OpenTelemetry resource attributes. Application Insights uses <code>service.namespace</code> combined with <code>service.name</code> to form the cloud role name. If <code>service.namespace</code> isn&#x27;t set, Application Insights falls back to using <code>service.name</code> alone. You can also set the <code>service.instance.id</code> attribute to distinguish between multiple instances of the same service.</p>
+<p>The following code fragment shows how to configure resource attributes in a Python application using <code>configure_azure_monitor()</code>:</p>
+<pre><code class="lang-python"># Code fragment - focus on setting cloud role name via resource attributes
+from azure.monitor.opentelemetry import configure_azure_monitor
+from opentelemetry.sdk.resources import Resource
+
+configure_azure_monitor(
+    resource=Resource.create({
+        &quot;service.name&quot;: &quot;embedding-service&quot;,
+        &quot;service.namespace&quot;: &quot;rag-pipeline&quot;,
+        &quot;service.instance.id&quot;: &quot;embedding-instance-1&quot;,
+    })
+)
+</code></pre>
+<p>In this example, the embedding service appears on the Application Map with the cloud role name &quot;rag-pipeline.embedding-service&quot;. Each service in your RAG pipeline should use its own <code>service.name</code> value, such as &quot;api-gateway&quot;, &quot;embedding-service&quot;, &quot;vector-search-service&quot;, and &quot;llm-orchestrator&quot;. Using a consistent <code>service.namespace</code> across all services groups them together logically on the Application Map.</p>
+<p>You can also set resource attributes through environment variables without modifying code:</p>
+<pre><code class="lang-bash">export OTEL_SERVICE_NAME=&quot;embedding-service&quot;
+export OTEL_RESOURCE_ATTRIBUTES=&quot;service.namespace=rag-pipeline,service.instance.id=embedding-instance-1&quot;
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable">Enable Azure Monitor OpenTelemetry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-add-modify">Add and modify Azure Monitor OpenTelemetry</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-configure-spans-traces"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/4-configure-spans-traces">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/instrument-app-opentelemetry/4-configure-spans-traces.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure spans and traces</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Automatic instrumentation captures telemetry from common frameworks like HTTP clients and database libraries, but it can&#x27;t observe the custom business logic that makes your AI application unique. Operations like embedding generation, vector similarity scoring, prompt assembly, and LLM response parsing are specific to your application and require custom spans to appear in your traces. This unit covers creating custom spans and traces to capture these application-specific operations.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module use the Azure Monitor OpenTelemetry Distro packages and follow patterns from official Azure SDK documentation. The packages are updated regularly, and the recommendation is to visit the <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-add-modify">Azure Monitor OpenTelemetry documentation</a> for the most up-to-date information.</p>
+</div>
+<h3>Create custom spans with a tracer</h3>
+<p>Custom spans let you represent business-specific operations in your trace data. In a RAG pipeline, you might create custom spans for operations like &quot;generate embedding,&quot; &quot;search vector index,&quot; &quot;assemble prompt,&quot; or &quot;call LLM API.&quot; These spans appear in the Application Insights end-to-end transaction view alongside automatically collected spans, giving you a complete picture of what your application does to fulfill each request.</p>
+<p>In Python, the <code>opentelemetry.trace</code> module is the entry point for creating spans. You call <code>trace.get_tracer(&quot;name&quot;)</code> to obtain a tracer for your service or component. The name you provide identifies the instrumentation source in telemetry data. Unlike some other languages, Python requires no more registration steps. Calling <code>get_tracer()</code> after <code>configure_azure_monitor()</code> is all that&#x27;s needed because the Distro configures the global tracer provider during setup.</p>
+<p>The following code fragment shows how to create a tracer and start a custom span:</p>
+<pre><code class="lang-python"># Code fragment - focus on creating a custom tracer and span
+from azure.monitor.opentelemetry import configure_azure_monitor
+from opentelemetry import trace
+
+configure_azure_monitor()
+
+# Equivalent to creating an instrumentation source — use once per service/component
+tracer = trace.get_tracer(&quot;embedding-service&quot;)
+
+# start_as_current_span is a context manager — the span ends automatically when the block exits
+with tracer.start_as_current_span(&quot;GenerateEmbedding&quot;) as span:
+    span.set_attribute(&quot;embedding.model&quot;, &quot;text-embedding-ada-002&quot;)
+    span.set_attribute(&quot;embedding.token_count&quot;, token_count)
+    # Embedding generation logic
+    embedding = generate_embedding(input_text)
+</code></pre>
+<p>The <code>start_as_current_span</code> context manager starts the span when the <code>with</code> block is entered and ends it automatically when the block exits, whether normally or due to an exception. The span reference inside the <code>with</code> block is always valid, so there&#x27;s no need for null checks.</p>
+<h3>Add attributes to spans</h3>
+<p>Span attributes enrich your trace data with contextual information that helps you filter, search, and analyze traces. For AI applications, attributes like model names, token counts, document IDs, result counts, and user intent categories provide meaningful context that makes traces actionable rather than structural only.</p>
+<p>The difference between resource attributes and span attributes is important to understand. Resource attributes describe the service itself and apply to all telemetry from that service. You set resource attributes once during startup, as shown in the previous unit with <code>service.name</code> and <code>service.namespace</code>. Span attributes describe a specific operation and apply only to the individual span. You set span attributes within the scope of an active span to capture details about that particular operation.</p>
+<p>You can set attributes on a span using the <code>set_attribute()</code> method. Each attribute is a key-value pair where the key is a string and the value can be a string, number, or boolean:</p>
+<pre><code class="lang-python"># Code fragment - focus on adding meaningful attributes to a span
+with tracer.start_as_current_span(&quot;SearchVectorIndex&quot;) as span:
+    span.set_attribute(&quot;search.index_name&quot;, &quot;product-docs&quot;)
+    span.set_attribute(&quot;search.query_vector_dimension&quot;, 1536)
+    span.set_attribute(&quot;search.top_k&quot;, 10)
+    results = search_index(embedding)
+    span.set_attribute(&quot;search.result_count&quot;, len(results))
+    span.set_attribute(&quot;search.similarity_threshold&quot;, 0.78)
+</code></pre>
+<p>When these attributes are exported to Application Insights, they appear in the <code>customDimensions</code> column. You can query them using KQL to filter and analyze traces based on specific attribute values, such as finding all traces where the result count was zero or where a particular model was used.</p>
+<p>You can follow these best practices when naming attributes. You can use namespaced, descriptive keys like <code>embedding.model</code>, <code>search.result_count</code>, or <code>llm.token_count</code> to avoid collisions with other attribute names. This naming pattern also improves searchability in Application Insights queries. You should avoid using generic keys like <code>value</code> or <code>data</code> that don&#x27;t convey meaning when viewed in a trace explorer.</p>
+<h3>Control span kinds and status</h3>
+<p>The span kind indicates what type of operation a span represents, and Application Insights uses this value to classify spans as either requests or dependencies. Choosing the correct span kind ensures your telemetry appears in the right tables and visualizations within Application Insights.</p>
+<p>OpenTelemetry defines five span kinds through the <code>SpanKind</code> enum in the <code>opentelemetry.trace</code> module:</p>
+<ul>
+<li><strong><code>SpanKind.SERVER</code>:</strong> Represents an incoming request handled by the service. Application Insights maps these spans to the <code>requests</code> table.</li>
+<li><strong><code>SpanKind.CLIENT</code>:</strong> Represents an outgoing call to an external service or resource. Application Insights maps these spans to the <code>dependencies</code> table.</li>
+<li><strong><code>SpanKind.INTERNAL</code>:</strong> Represents an internal operation within the service that doesn&#x27;t cross process boundaries. Application Insights maps these spans to the <code>dependencies</code> table. This is the default when no kind is specified.</li>
+<li><strong><code>SpanKind.PRODUCER</code>:</strong> Represents a span that initiates an asynchronous operation, such as sending a message to a queue. Application Insights maps these spans to the <code>dependencies</code> table.</li>
+<li><strong><code>SpanKind.CONSUMER</code>:</strong> Represents a span that processes an asynchronous operation, such as receiving a message from a queue. Application Insights maps these spans to the <code>requests</code> table.</li>
+</ul>
+<p>You can specify the span kind using the <code>kind</code> parameter when starting a span:</p>
+<pre><code class="lang-python"># Code fragment - focus on setting span kind for an outgoing LLM API call
+from opentelemetry.trace import SpanKind
+
+with tracer.start_as_current_span(&quot;CallLlmApi&quot;, kind=SpanKind.CLIENT) as span:
+    span.set_attribute(&quot;llm.provider&quot;, &quot;azure-openai&quot;)
+    span.set_attribute(&quot;llm.model&quot;, &quot;gpt-4o&quot;)
+    # LLM API call logic
+    response = call_llm(prompt)
+    span.set_attribute(&quot;llm.response_tokens&quot;, response.usage.completion_tokens)
+</code></pre>
+<p>The Python SDK automatically records exceptions that propagate out of a <code>start_as_current_span</code> block and sets the span status to error. If you catch the exception yourself and want to provide a custom error description, you can call <code>span.record_exception()</code> and <code>span.set_status()</code> explicitly:</p>
+<pre><code class="lang-python"># Code fragment - focus on recording errors and exceptions on a span
+from opentelemetry.trace import Status, StatusCode
+
+with tracer.start_as_current_span(&quot;GenerateEmbedding&quot;) as span:
+    try:
+        embedding = generate_embedding(input_text)
+        span.set_status(Status(StatusCode.OK))
+    except Exception as ex:
+        span.record_exception(ex)
+        span.set_status(Status(StatusCode.ERROR, &quot;Embedding generation failed&quot;))
+        raise
+</code></pre>
+<h3>Model nested operations in a trace</h3>
+<p>Nested spans create a parent-child hierarchy that represents the logical flow of a request through your application. In Python, you achieve nesting by placing <code>start_as_current_span</code> context managers inside one another. When a new span starts while another span is active, the OpenTelemetry SDK automatically sets the active span as the parent of the new one. You don&#x27;t need to pass parent references explicitly. The SDK tracks the current span for you using Python&#x27;s context variable mechanism.</p>
+<p>This hierarchy is valuable for AI applications because a single request typically involves multiple sequential operations. The parent-child structure shows you exactly which operations happen within the scope of another operation, how long each one takes relative to the total, and where time is spent.</p>
+<p>The following code fragment shows how nested spans model a simplified RAG pipeline request flow:</p>
+<pre><code class="lang-python"># Code fragment - focus on nested spans modeling a RAG pipeline request flow
+from azure.monitor.opentelemetry import configure_azure_monitor
+from opentelemetry import trace
+from opentelemetry.trace import SpanKind
+
+configure_azure_monitor()
+tracer = trace.get_tracer(&quot;llm-orchestrator&quot;)
+
+def process_query(query: str) -&gt; str:
+    with tracer.start_as_current_span(&quot;ProcessQuery&quot;, kind=SpanKind.SERVER) as root_span:
+        root_span.set_attribute(&quot;query.length&quot;, len(query))
+
+        # Child span: Generate embedding
+        with tracer.start_as_current_span(&quot;GenerateEmbedding&quot;) as embed_span:
+            embed_span.set_attribute(&quot;embedding.model&quot;, &quot;text-embedding-ada-002&quot;)
+            embedding = embedding_service.generate(query)
+            embed_span.set_attribute(&quot;embedding.dimensions&quot;, len(embedding))
+
+        # Child span: Search vector index
+        with tracer.start_as_current_span(&quot;SearchVectorIndex&quot;) as search_span:
+            search_span.set_attribute(&quot;search.top_k&quot;, 5)
+            results = vector_search.search(embedding, top_k=5)
+            search_span.set_attribute(&quot;search.result_count&quot;, len(results))
+
+        # Child span: Call LLM
+        with tracer.start_as_current_span(&quot;CallLlm&quot;, kind=SpanKind.CLIENT) as llm_span:
+            prompt = build_prompt(query, results)
+            llm_span.set_attribute(&quot;llm.prompt_tokens&quot;, count_tokens(prompt))
+            response = llm_client.get_completion(prompt)
+            llm_span.set_attribute(&quot;llm.response_tokens&quot;, response.usage.completion_tokens)
+            return response.content
+</code></pre>
+<p>When you view this trace in the Application Insights end-to-end transaction view, you see a waterfall chart. <code>ProcessQuery</code> appears as the root span with <code>GenerateEmbedding</code>, <code>SearchVectorIndex</code>, and <code>CallLlm</code> as child spans nested underneath. The timeline shows each operation&#x27;s duration and its relationship to the overall request time. If <code>CallLlm</code> takes eight seconds out of a ten-second total, the visualization makes this bottleneck immediately obvious.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-add-modify#add-custom-spans">Add custom spans</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-add-modify">Add and modify Azure Monitor OpenTelemetry</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-export-telemetry-azure-monitor"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/5-export-telemetry-azure-monitor">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/instrument-app-opentelemetry/5-export-telemetry-azure-monitor.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Export telemetry to Azure Monitor</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>After you instrument your application with the OpenTelemetry SDK and create custom spans, the next step is ensuring that telemetry data flows reliably to Azure Monitor Application Insights. This unit covers how the export pipeline works, how to configure sampling to manage costs, and how to verify that your telemetry data arrives correctly.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module use the Azure Monitor OpenTelemetry Distro packages and follow patterns from official Azure SDK documentation. The packages are updated regularly, and the recommendation is to visit the <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-configuration">Azure Monitor OpenTelemetry documentation</a> for the most up-to-date information.</p>
+</div>
+<h3>Understand telemetry export to Application Insights</h3>
+<p>The telemetry export pipeline moves data from your application to Application Insights through a series of steps. The OpenTelemetry SDK collects telemetry from instrumentation libraries and custom spans. The Azure Monitor exporter serializes that data and sends it to the Application Insights ingestion endpoint identified by your connection string. This entire process happens in-process within your application.</p>
+<p>The Azure Monitor OpenTelemetry Distro uses direct export by default. Direct export means the application sends telemetry directly to the Application Insights ingestion endpoint without an intermediary. This approach simplifies deployment because there&#x27;s no additional infrastructure to manage. The alternative approach uses the OpenTelemetry Collector, a separate process that receives telemetry from applications, processes it, and forwards it to one or more backends. The Collector approach adds operational complexity but provides additional capabilities like centralized sampling, data transformation, and multi-backend routing.</p>
+<p>When telemetry arrives in Application Insights, different signal types land in different tables. Understanding this mapping helps you write effective queries:</p>
+<ul>
+<li><strong>Server spans</strong> (<code>SpanKind.SERVER</code> and <code>SpanKind.CONSUMER</code>) appear in the <code>requests</code> table.</li>
+<li><strong>Client, internal, and producer spans</strong> (<code>SpanKind.CLIENT</code>, <code>SpanKind.INTERNAL</code>, and <code>SpanKind.PRODUCER</code>) appear in the <code>dependencies</code> table.</li>
+<li><strong>Log records</strong> emitted through Python&#x27;s <code>logging</code> module or the OpenTelemetry logging API appear in the <code>traces</code> table.</li>
+<li><strong>Exceptions</strong> recorded on spans or captured through the <code>logging</code> module appear in the <code>exceptions</code> table.</li>
+<li><strong>Custom metrics</strong> recorded through the OpenTelemetry Metrics API appear in the <code>customMetrics</code> table.</li>
+</ul>
+<h3>Configure sampling to control telemetry volume</h3>
+<p>Sampling reduces the volume of telemetry data sent to Application Insights by collecting only a percentage of traces. For AI applications that handle high request volumes, sampling is essential for controlling ingestion costs. Without sampling, a service processing thousands of requests per minute generates significant telemetry data that can lead to unexpected costs.</p>
+<p>The Azure Monitor OpenTelemetry Distro supports two sampling strategies for traces:</p>
+<ul>
+<li><strong>Fixed-percentage sampling:</strong> Collects a fixed fraction of all traces. You specify a ratio between 0.0 and 1.0 where 0.1 means approximately 10% of traces are sampled.</li>
+<li><strong>Rate-limited sampling:</strong> Caps the number of traces collected per second. You specify the maximum traces per second, such as 1.5 for approximately one and a half traces per second.</li>
+</ul>
+<p>You can configure fixed-percentage sampling in code using the <code>sampling_ratio</code> parameter, or rate-limited sampling using <code>traces_per_second</code>:</p>
+<pre><code class="lang-python"># Code fragment - focus on configuring sampling via configure_azure_monitor()
+from azure.monitor.opentelemetry import configure_azure_monitor
+
+# Fixed-percentage sampling: sample approximately 10% of traces
+configure_azure_monitor(
+    sampling_ratio=0.1,
+)
+
+# Rate-limited sampling: sample approximately 1.5 traces per second
+# configure_azure_monitor(
+#     traces_per_second=1.5,
+# )
+</code></pre>
+<p>You can also configure sampling using environment variables, which is useful for adjusting sampling rates without redeploying your application:</p>
+<pre><code class="lang-bash"># Fixed-percentage sampling at approximately 10%
+export OTEL_TRACES_SAMPLER=&quot;microsoft.fixed_percentage&quot;
+export OTEL_TRACES_SAMPLER_ARG=0.1
+</code></pre>
+<pre><code class="lang-bash"># Rate-limited sampling at approximately 1.5 traces per second
+export OTEL_TRACES_SAMPLER=&quot;microsoft.rate_limited&quot;
+export OTEL_TRACES_SAMPLER_ARG=1.5
+</code></pre>
+<p>When both code-level options and environment variables are configured, environment variables take precedence. If you don&#x27;t configure a sampler at all, the Python Distro uses <code>RateLimitedSampler</code> by default.</p>
+<p>The trade-off with sampling is important to understand. Lower sampling ratios reduce ingestion costs but decrease the accuracy of aggregated statistics shown in experiences like the Performance and Failures panes. The sampler attaches the sampling ratio to exported spans so Application Insights can adjust experience counts, but the fewer data points collected, the less precise these adjusted counts become. A good starting point is 5% (0.05), and you can adjust based on the accuracy shown in the failures and performance panes.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Sampling decisions apply to traces (spans) only. Metrics are never sampled. Logs that belong to unsampled traces are dropped by default, but you can opt out of trace-based sampling for logs if needed.</p>
+</div>
+<h3>Enable offline storage and automatic retries</h3>
+<p>The Azure Monitor exporter caches telemetry locally when the application loses connectivity to the Application Insights ingestion endpoint and retries sending for up to 48 hours. This built-in resilience ensures that temporary network issues or service outages don&#x27;t result in permanent telemetry data loss.</p>
+<p>For Python applications, the exporter uses a subdirectory under the system&#x27;s temp directory by default. The path is derived from the instrumentation key, process name, username, and application directory. This gives each application on the same host its own isolated storage location: <code>&lt;tempfile.gettempdir()&gt;/Microsoft-AzureMonitor-&lt;hash&gt;/opentelemetry-python-&lt;instrumentation-key&gt;</code>.</p>
+<p>You can override the default storage directory in production if you need telemetry cached to a specific location:</p>
+<pre><code class="lang-python"># Code fragment - focus on configuring offline storage directory
+from azure.monitor.opentelemetry import configure_azure_monitor
+
+configure_azure_monitor(
+    storage_directory=&quot;/var/telemetry/rag-pipeline&quot;,
+)
+</code></pre>
+<p>When application load is high, the exporter might occasionally drop telemetry if the volume exceeds the allowable time window or the maximum file size. In these cases, the exporter prioritizes recent events over older ones. You can also disable offline storage entirely by setting <code>disable_offline_storage=True</code>, though this isn&#x27;t recommended for production environments where connectivity interruptions are possible.</p>
+<h3>Verify telemetry data flow</h3>
+<p>After initial setup, it&#x27;s important to verify that telemetry data actually arrives in Application Insights. Data might not appear immediately because the SDK batches telemetry before sending and there can be an ingestion delay of a few minutes.</p>
+<p>The first step is to check the Application Insights overview pane in the Azure portal. After running your application and generating some traffic, you should see server requests and response times on the overview charts. If these charts show data, your instrumentation is working correctly.</p>
+<p>For real-time verification during development, Live Metrics provides a dashboard that displays telemetry data with minimal delay. Live Metrics bypasses the normal ingestion pipeline to show incoming requests, outgoing dependencies, and exceptions as they happen. This feature is useful for verifying that new custom spans and attributes appear correctly before deploying to production. Live Metrics is enabled by default in the Azure Monitor OpenTelemetry Distro.</p>
+<p>You can also run a KQL query in the Application Insights Logs section to verify that trace data is available:</p>
+<pre><code class="lang-kusto">requests
+| where timestamp &gt; ago(1h)
+| project timestamp, name, duration, success, cloud_RoleName
+| order by timestamp desc
+| take 20
+</code></pre>
+<p>This query returns the 20 most recent requests from the last hour, showing the operation name, duration, success status, and the cloud role name of the service that handled the request. If you see results, your telemetry pipeline is working end to end. If you see requests from multiple services, context propagation is also functioning correctly, and you can proceed to analyze distributed traces.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-configuration">Configure Azure Monitor OpenTelemetry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/sampling">Sampling in Application Insights</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-debug-distributed-flows-trace-data"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Debug distributed flows with trace data</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>9 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Collecting and exporting telemetry is only valuable when you can use that data to find and fix problems. This unit covers how to use Application Insights tools and KQL queries to navigate distributed traces, identify performance bottlenecks, and diagnose issues specific to AI workloads.</p>
+<h3>Navigate the Application Map</h3>
+<p>The Application Map provides a visual topology of all services in your distributed application, showing how they connect and where failures or latency problems occur. Each node on the map represents a cloud role, identified by the <code>service.name</code> resource attribute you configured during setup. Edges between nodes represent calls from one service to another, such as the API gateway calling the embedding service.</p>
+<p>The Application Map displays key metrics on each node and edge, including average response time, request count, and failure rate over the selected time range. These metrics give you a rapid overview of system health without querying data manually. A node with high average duration or elevated failure rate stands out visually, making it easy to spot which service in your RAG pipeline needs attention.</p>
+<p>You can use the map to quickly narrow your investigation. If the vector search service node shows an average response time of five seconds while all other nodes average under 500 milliseconds, you&#x27;ve immediately identified the service contributing the most latency. Selecting a node opens detailed metrics and lets you drill into specific requests and dependencies for that service. Selecting an edge shows the call characteristics between two services, including response time distribution and failure rates.</p>
+<h3>Use end-to-end transaction details</h3>
+<p>The end-to-end transaction view displays a waterfall chart of all spans in a single trace, showing the timing, duration, and dependencies for each operation. This view is the primary tool for understanding what happens during a specific request and identifying exactly where time is spent.</p>
+<p>You can navigate to the transaction view from several places in Application Insights. You can select a specific request in the Performance pane, choose a failed request in the Failures pane, or select a node on the Application Map and drill into individual transactions. Each path leads to the same detailed view of a single distributed trace.</p>
+<p>The waterfall chart shows the root span at the top, representing the entry point of the request. Child spans nest underneath their parent spans, indented to show the hierarchical relationship. The horizontal timeline shows when each span starts and how long it takes. Sequential operations appear one after another, while parallel operations overlap in the timeline.</p>
+<p>Reading the waterfall chart reveals the bottleneck. If the total request duration is 10 seconds and the LLM API call span takes eight seconds, the LLM call is the primary contributor to overall latency. If the embedding generation span shows consistent 200-millisecond timing but the vector search span varies between 100 milliseconds and five seconds, the vector search service has an intermittent performance issue. The visual layout makes these patterns immediately apparent.</p>
+<p>Each span in the waterfall shows additional detail when you select it, including the operation name, duration, status code, and any custom attributes you set using <code>set_attribute()</code>. If you recorded exceptions on a span, the exception details appear in this view as well, showing the exception type, message, and stack trace alongside the span that captured the error.</p>
+<h3>Write KQL queries to analyze trace data</h3>
+<p>Application Insights stores telemetry in Log Analytics tables that you can query using Kusto Query Language (KQL). Writing KQL queries gives you precise control over trace analysis, letting you answer specific questions about your application&#x27;s behavior across time ranges, services, and operational patterns that the visual tools can&#x27;t address directly.</p>
+<p>Trace data lands in four primary tables. The <code>requests</code> table contains server spans and consumer spans. The <code>dependencies</code> table contains client, internal, and producer spans. The <code>traces</code> table contains log records. The <code>exceptions</code> table contains recorded exceptions. All tables share the <code>operation_Id</code> column, which corresponds to the OpenTelemetry trace ID and lets you correlate all telemetry items belonging to the same distributed trace.</p>
+<p>The following query finds slow requests and summarizes them by service:</p>
+<pre><code class="lang-kusto">requests
+| where duration &gt; 3000
+| summarize count(), avg(duration) by cloud_RoleName
+| order by avg_duration desc
+</code></pre>
+<p>This query returns the count and average duration of requests that took longer than three seconds, grouped by cloud role name. The results show you which services contribute the most slow requests and help you prioritize your investigation.</p>
+<p>You can join requests with their dependencies to find slow downstream calls that contribute to overall latency:</p>
+<pre><code class="lang-kusto">requests
+| where duration &gt; 5000
+| join kind=inner (dependencies) on operation_Id
+| project timestamp, requestName = name, requestDuration = duration,
+    dependencyName = name1, dependencyDuration = duration1,
+    dependencyTarget = target
+| order by requestDuration desc
+</code></pre>
+<p>This query connects each slow request with its downstream dependency calls, showing you which outgoing calls contributed to the overall request duration. The <code>operation_Id</code> join links all spans in the same distributed trace. If you see that most slow requests have a dependency named &quot;CallLlmApi&quot; with durations over four seconds, you identified the downstream call causing the latency.</p>
+<p>You can also query custom attributes stored in <code>customDimensions</code> to analyze AI-specific metrics:</p>
+<pre><code class="lang-kusto">dependencies
+| where name == &quot;GenerateEmbedding&quot;
+| extend tokenCount = toint(customDimensions[&quot;embedding.token_count&quot;]),
+    model = tostring(customDimensions[&quot;embedding.model&quot;])
+| summarize avg(duration), percentile(duration, 95),
+    avg(tokenCount) by model
+| order by avg_duration desc
+</code></pre>
+<p>This query analyzes embedding generation performance by model, showing average and 95th-percentile durations alongside average token counts. Custom attributes that you set on spans using <code>set_attribute()</code> become queryable dimensions that let you segment and filter trace data in ways that are specific to your AI workload.</p>
+<h3>Apply diagnostic patterns for AI workloads</h3>
+<p>AI applications have distinctive failure and performance patterns that differ from traditional web applications. Understanding these patterns helps you interpret trace data effectively and build monitoring that catches problems early.</p>
+<p><strong>Embedding generation timeouts</strong> occur when the embedding model API takes too long to respond or becomes unavailable. You can identify these by querying for dependency spans named after your embedding operation. You can look for spans with durations exceeding your timeout threshold or spans with error status codes. Setting an attribute like <code>embedding.model</code> on these spans helps you determine whether the issue is model-specific or affects all embedding calls.</p>
+<p><strong>Vector search cold starts</strong> manifest as high variability in vector search span durations. The first few queries after a period of inactivity might take significantly longer than subsequent queries because the search index needs to load data into memory. You can identify this pattern by looking for clusters of slow search spans that follow periods with no search activity. Querying span attributes like <code>search.result_count</code> helps you distinguish between cold starts and genuinely slow queries that return many results.</p>
+<p><strong>LLM token rate limiting</strong> shows up as dependency spans to the LLM API with HTTP 429 status codes or unusually long durations caused by retry delays. Setting attributes like <code>llm.prompt_tokens</code> and <code>llm.response_tokens</code> on your LLM call spans lets you correlate rate limiting with token usage patterns. You can also identify whether specific queries consume more tokens than expected.</p>
+<p><strong>Context window overflow</strong> occurs when the assembled prompt exceeds the LLM&#x27;s maximum context window, causing the API to return an error. Adding a <code>llm.prompt_tokens</code> attribute to your prompt assembly span helps you detect when prompts approach the context limit and take corrective action.</p>
+<p>Building proactive monitoring around these patterns improves reliability. You can:</p>
+<ul>
+<li>Set alerts in Application Insights for latency thresholds on specific operations.</li>
+<li>Use workbooks to create dashboards that display AI pipeline health metrics.</li>
+<li>Correlate trace data with custom metrics to identify trends before they affect users.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/app-map">Application Map in Application Insights</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/transaction-search-and-diagnostics">Transaction diagnostics</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-exercise-instrument-app-opentelemetry"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/7-exercise-instrument-app-opentelemetry">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/instrument-app-opentelemetry/7-exercise-instrument-app-opentelemetry.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Instrument an app with the OpenTelemetry SDK</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>25 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>OpenTelemetry is an open-source observability framework that provides a standardized way to collect traces, metrics, and logs from applications. The Azure Monitor OpenTelemetry Distro packages the OpenTelemetry SDK with the Azure Monitor exporter so Python applications can send telemetry to Application Insights with minimal configuration. Custom spans let you trace application-specific operations and add attributes that enrich trace data with business context.</p>
+<p>In this exercise, you deploy an Application Insights resource and build a Python Flask web application that demonstrates OpenTelemetry instrumentation for a document processing pipeline. You configure the Azure Monitor OpenTelemetry Distro, create custom parent and child spans for each pipeline stage, add span attributes to capture document metadata, and use Transaction search and log queries in the Azure portal to verify your telemetry and diagnose a simulated latency bottleneck.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Application Insights resource</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app and diagnose a performance issue in Application Insights</li>
+</ul>
+<p>This exercise takes approximately <strong>25</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-instrument-app-opentelemetry.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="8-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/8-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/instrument-app-opentelemetry/8-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>What standard does OpenTelemetry use to propagate trace context across service boundaries?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>OpenTracing B3 headers</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>W3C TraceContext using <code>traceparent</code> headers</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>OpenCensus binary propagation</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>When you configure the Azure Monitor connection string in a production environment, which approach is recommended?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Embed it directly in source code using the code-based configuration option.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Store it in a <code>config.py</code> settings file that is deployed alongside the application code.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set the <code>APPLICATIONINSIGHTS_CONNECTION_STRING</code> environment variable.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>When using <code>tracer.start_as_current_span()</code> in Python and an unhandled exception propagates out of the <code>with</code> block, what does the OpenTelemetry SDK do automatically?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Records the exception on the span and sets the span status to error.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Suppresses the exception and marks the span as successful to avoid false alerts.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Leaves the span status as unset and doesn&#x27;t record any exception details.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>A Python AI application creates a span using <code>tracer.start_as_current_span(&quot;CallLlmApi&quot;, kind=SpanKind.CLIENT)</code>. In which Application Insights table does this span appear?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>requests</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>traces</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>dependencies</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>Which field in Application Insights telemetry tables corresponds to the OpenTelemetry trace ID and enables correlation of all telemetry items in a distributed trace?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>cloud_RoleName</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>operation_Id</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>id</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>What standard does OpenTelemetry use to propagate trace context across service boundaries?</p><ol type="A"><li>OpenTracing B3 headers</li><li>W3C TraceContext using `traceparent` headers</li><li>OpenCensus binary propagation</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> B3 is a multiple-header propagation format from the Zipkin project, not the default standard used by OpenTelemetry.</li><li><strong>Correct:</strong> OpenTelemetry uses the W3C TraceContext standard to propagate context through HTTP headers. The `traceparent` header carries the trace ID, parent span ID, and trace flags so receiving services can join the same distributed trace.</li><li><strong>Incorrect:</strong> OpenCensus used a binary encoding format for propagating trace context, not an HTTP header standard. OpenTelemetry was formed from the merger of OpenCensus and OpenTracing, and it adopted the W3C TraceContext standard specifically to provide a vendor-neutral, interoperable HTTP header format.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>When you configure the Azure Monitor connection string in a production environment, which approach is recommended?</p><ol type="A"><li>Embed it directly in source code using the code-based configuration option.</li><li>Store it in a `config.py` settings file that is deployed alongside the application code.</li><li>Set the `APPLICATIONINSIGHTS_CONNECTION_STRING` environment variable.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> Embedding credentials in source code is the least secure approach. Source code can be committed to version control or exposed in compiled binaries, making it unsuitable for production secrets.</li><li><strong>Incorrect:</strong> A Python settings file can be committed to version control and is deployed alongside application code, which risks exposing the connection string. Environment variables keep sensitive configuration out of source code and configuration files.</li><li><strong>Correct:</strong> The environment variable approach keeps credentials out of source code and configuration files, makes it easy to change per environment without code changes, and aligns with the principle of storing configuration separately from application code.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>When using `tracer.start_as_current_span()` in Python and an unhandled exception propagates out of the `with` block, what does the OpenTelemetry SDK do automatically?</p><ol type="A"><li>Records the exception on the span and sets the span status to error.</li><li>Suppresses the exception and marks the span as successful to avoid false alerts.</li><li>Leaves the span status as unset and doesn&#x27;t record any exception details.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The Python SDK automatically catches exceptions that propagate out of a `start_as_current_span` context manager, records the exception details, and sets the span status to `StatusCode.ERROR`. This provides automatic error capture without requiring explicit exception handling code.</li><li><strong>Incorrect:</strong> The SDK doesn&#x27;t suppress exceptions. Unhandled exceptions continue to propagate after being recorded on the span. Suppressing errors would hide failures from the calling code and make debugging harder.</li><li><strong>Incorrect:</strong> Leaving the span status unset would make a failed operation appear successful in Application Insights. The SDK specifically records the exception and sets the error status to ensure failures are visible in trace data without requiring manual error handling in every span.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>A Python AI application creates a span using `tracer.start_as_current_span(&quot;CallLlmApi&quot;, kind=SpanKind.CLIENT)`. In which Application Insights table does this span appear?</p><ol type="A"><li>`requests`</li><li>`traces`</li><li>`dependencies`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> The `requests` table contains server spans (`SpanKind.SERVER`) and consumer spans (`SpanKind.CONSUMER`). Client spans don&#x27;t appear in the `requests` table.</li><li><strong>Incorrect:</strong> The `traces` table contains log records emitted through Python&#x27;s `logging` module or the OpenTelemetry logging API, not span data from custom tracers.</li><li><strong>Correct:</strong> Application Insights maps client spans (`SpanKind.CLIENT`), along with internal and producer spans, to the `dependencies` table. These represent outgoing calls from the service to external resources or APIs, such as calls to an LLM endpoint or embedding service.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>Which field in Application Insights telemetry tables corresponds to the OpenTelemetry trace ID and enables correlation of all telemetry items in a distributed trace?</p><ol type="A"><li>`cloud_RoleName`</li><li>`operation_Id`</li><li>`id`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> `cloud_RoleName` identifies the service that generated the telemetry, corresponding to the `service.name` resource attribute. It groups telemetry by service, not by trace.</li><li><strong>Correct:</strong> The `operation_Id` field corresponds to the OpenTelemetry trace ID. It appears in the `requests`, `dependencies`, `traces`, and `exceptions` tables and links all telemetry items belonging to the same distributed trace together.</li><li><strong>Incorrect:</strong> The `id` field corresponds to the span ID, which uniquely identifies a single span. It doesn&#x27;t link all spans in a trace together the way `operation_Id` does.</li></ol></details></section></section><section class="official-unit" id="9-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/9-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/instrument-app-opentelemetry/9-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how OpenTelemetry provides a vendor-neutral, open-source framework for instrumenting distributed applications on Azure. You explored the three pillars of observability and how traces, spans, and context propagation work together to capture end-to-end request flows across service boundaries. You learned how the W3C TraceContext standard carries trace IDs through <code>traceparent</code> headers, enabling services to participate in the same distributed trace without vendor-specific integration. You added the Azure Monitor OpenTelemetry Distro to a Python application and configured it using <code>configure_azure_monitor()</code> to collect telemetry automatically from frameworks like Flask, the <code>requests</code> library, and the Azure SDK. You also created custom spans using <code>trace.get_tracer()</code> and <code>start_as_current_span()</code> to capture business-specific operations like embedding generation and LLM API calls. You enriched those spans with attributes using <code>set_attribute()</code> to provide meaningful context. You configured sampling using the <code>sampling_ratio</code> parameter to balance observability with ingestion costs. You then verified that telemetry data flows correctly to Application Insights. Finally, you used the Application Map to visualize service topology, the end-to-end transaction view to examine individual request flows, and KQL queries to analyze trace data and identify performance bottlenecks in a distributed AI pipeline.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-overview">OpenTelemetry overview for Application Insights</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable">Enable Azure Monitor OpenTelemetry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-add-modify">Add and modify Azure Monitor OpenTelemetry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-configuration">Configure Azure Monitor OpenTelemetry</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

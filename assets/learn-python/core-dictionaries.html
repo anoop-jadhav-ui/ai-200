@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Store and organize data with dictionaries</title></head><body><h1>Store and organize data with dictionaries</h1><article id="unit">
+
+<div data-pivot="text">
+<p>A <strong>dictionary</strong> stores data as <strong>key-value pairs</strong>. Instead of accessing items by position (like a list), you access them by a meaningful label called a <strong>key</strong>. Dictionaries are perfect for representing something with named properties—a user, a settings profile, a product record.</p>
+<h2 id="creating-a-dictionary">Creating a dictionary</h2>
+<p>Dictionaries use curly braces <code>{}</code> with keys and values separated by colons:</p>
+<pre><code class="lang-python">user = {
+    "name": "Alex",
+    "age": 25,
+    "email": "alex@example.com"
+}
+</code></pre>
+<p>Keys are usually strings, but they can also be numbers or other immutable values. Values can be any type—including lists or even other dictionaries.</p>
+<h2 id="accessing-values-by-key">Accessing values by key</h2>
+<p>To read a value, use the key inside square brackets:</p>
+<pre><code class="lang-python">print(user["name"])   # Output: Alex
+print(user["age"])    # Output: 25
+</code></pre>
+<p>If you try to access a key that doesn't exist, Python raises a <code>KeyError</code>. To access a value safely, use the <code>.get()</code> method, which returns <code>None</code> (or a default you specify) if the key is missing:</p>
+<pre><code class="lang-python">print(user.get("phone"))               # Output: None
+print(user.get("phone", "not listed")) # Output: not listed
+</code></pre>
+<h2 id="common-dictionary-operations">Common dictionary operations</h2>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dict[key] = value</code></td>
+<td>Adds a new key or updates an existing one</td>
+</tr>
+<tr>
+<td><code>del dict[key]</code></td>
+<td>Removes a key-value pair</td>
+</tr>
+<tr>
+<td><code>key in dict</code></td>
+<td>Returns <code>True</code> if the key exists</td>
+</tr>
+<tr>
+<td><code>dict.keys()</code></td>
+<td>Returns all the keys</td>
+</tr>
+<tr>
+<td><code>dict.values()</code></td>
+<td>Returns all the values</td>
+</tr>
+<tr>
+<td><code>dict.items()</code></td>
+<td>Returns key-value pairs</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="lang-python">user = {"name": "Alex", "age": 25}
+
+user["email"] = "alex@example.com"   # Add a new key
+user["age"] = 26                     # Update an existing key
+del user["age"]                      # Remove a key
+
+print("name" in user)                # Output: True
+</code></pre>
+<h2 id="iterating-over-a-dictionary">Iterating over a dictionary</h2>
+<p>The <code>.items()</code> method lets you loop through both keys and values at once:</p>
+<pre><code class="lang-python">user = {"name": "Alex", "age": 25, "email": "alex@example.com"}
+
+for key, value in user.items():
+    print(f"{key}: {value}")
+</code></pre>
+<p>Output:</p>
+<pre><code class="lang-output">name: Alex
+age: 25
+email: alex@example.com
+</code></pre>
+<h2 id="lists-vs-dictionaries">Lists vs. dictionaries</h2>
+<p>Both are collections, but they solve different problems:</p>
+<table>
+<thead>
+<tr>
+<th>Use a <strong>list</strong> when...</th>
+<th>Use a <strong>dictionary</strong> when...</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Order matters</td>
+<td>Each value has a meaningful label</td>
+</tr>
+<tr>
+<td>You access items by position</td>
+<td>You access values by key</td>
+</tr>
+<tr>
+<td>You have a sequence of similar items</td>
+<td>You have a set of named properties</td>
+</tr>
+</tbody>
+</table>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/organize-data-with-collections-python/3-store-organize-data-with-dictionaries">Microsoft Learn: Store and organize data with dictionaries</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

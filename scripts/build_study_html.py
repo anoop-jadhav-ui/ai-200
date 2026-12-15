@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+from tempfile import NamedTemporaryFile
 from urllib.parse import urlsplit, urlunsplit
 from xml.etree import ElementTree
 
@@ -13,8 +14,10 @@ import pygments
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
+from pygments.util import ClassNotFound
 from study_visuals import write_diagrams
 from guide_lessons import H2_TO_H4, dashboard_body, learning_panel, lesson_body, plain, split_guide
+from source_lessons import compose_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
@@ -121,9 +124,15 @@ def code_copy_controls(label):
 def render_code_block(match, *, copy=True):
     language = match[1] or "text"
     code = unescape(match[2])
-    lexer = get_lexer_by_name(language, stripnl=False, ensurenl=False)
+    aliases = {"azurecli": "bash", "azcli": "bash", "console": "text", "kusto": "text"}
+    try:
+        lexer = get_lexer_by_name(aliases.get(language, language), stripnl=False, ensurenl=False)
+    except ClassNotFound:
+        lexer = get_lexer_by_name("text", stripnl=False, ensurenl=False)
     label = escape(LANGUAGE_LABELS.get(language, lexer.name))
     formatted = highlight(code, lexer, HtmlFormatter(nowrap=True))
+    if not code.endswith("\n") and formatted.endswith("\n"):
+        formatted = formatted[:-1]
     numbers = "".join(f"<span>{number}</span>" for number in range(1, max(1, len(code.splitlines())) + 1))
     return (
         f'<div class="code-block" data-language="{escape(language, quote=True)}">'
@@ -167,7 +176,7 @@ def render_code_samples(content):
                 '<div class="shell-tabs" data-shell-tabs>'
                 '<div class="code-toolbar shell-toolbar" hidden>'
                 f'<div class="shell-tablist" aria-label="Shell language">{"".join(tabs)}</div>'
-                f'{code_copy_controls("Bash")}</div>{"".join(panels)}</div>'
+                f'{code_copy_controls("Bash")}</div>{content[first.end():second.start()].join(panels)}</div>'
             )
             cursor = second.end()
             index += 2
@@ -228,6 +237,37 @@ class StudyHTML(HTMLParser):
         self.output.append(f"<!--{data}-->")
 
 
+def transform_html(content):
+    transformed = StudyHTML()
+    transformed.feed(content)
+    transformed.close()
+    return "".join(transformed.output)
+
+
+def source_anchor_script():
+    return """<script>
+(() => {
+  function reveal(hash) {
+    let id;
+    try { id = decodeURIComponent(hash.replace(/^#/, "")); } catch (_) { return; }
+    const target = document.getElementById(id);
+    if (!target) return;
+    for (let node = target.parentElement; node; node = node.parentElement) {
+      if (node.tagName === "DETAILS") node.open = true;
+    }
+  }
+  reveal(location.hash);
+  window.addEventListener("hashchange", () => reveal(location.hash));
+  document.addEventListener("click", event => {
+    const anchor = event.target.closest("a[href]");
+    if (!anchor) return;
+    const url = new URL(anchor.href, location.href);
+    if (url.pathname === location.pathname && url.search === location.search) reveal(url.hash);
+  });
+})();
+</script>"""
+
+
 def page_kind_for(source_name):
     if source_name in EXAMS:
         return "exam"
@@ -277,10 +317,7 @@ def render_content(source_name, content):
         render_diagram,
         converted,
     )
-    transformed = StudyHTML()
-    transformed.feed(converted)
-    transformed.close()
-    body = "".join(transformed.output)
+    body = transform_html(converted)
     return body, renderer.toc
 
 
@@ -305,7 +342,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
         body = guide_links(body_override, output_name)
         headings = re.findall(r'<h[1-4] id="([^"]+)">(.*?)</h[1-4]>', body, re.S)
         toc = '<ul>' + "".join(
-            f'<li><a href="#{escape(section, quote=True)}">{title}</a></li>'
+            f'<li><a href="#{escape(section, quote=True)}">{escape(plain(title))}</a></li>'
             for section, title in headings
         ) + '</ul>'
     code_script = (
@@ -496,9 +533,20 @@ def render_page(source_name, label, content, position, *, output_name=None,
       </footer>
     </main>
   </div>
+  {source_anchor_script() if 'class="lesson-annotations"' in body or 'data-learning-track=' in body else ""}
 </body>
 </html>
 """
+
+
+def write_page(path, content):
+    with NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".html", dir=ARTIFACTS, delete=False) as handle:
+        handle.write(content)
+        staged = Path(handle.name)
+    try:
+        staged.replace(path)
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 def main():
@@ -511,6 +559,7 @@ def main():
     sources = {name: (ROOT / name).read_bytes() for name, _ in SECTIONS}
     full_guide, _ = render_content("02-study-guide.md", sources["02-study-guide.md"].decode("utf-8"))
     GUIDE = split_guide(full_guide)
+    full_guide = compose_sources(GUIDE, ROOT, render_code_samples, transform_html)
     plan_body, _ = render_content("01-topic-based-plan.md", sources["01-topic-based-plan.md"].decode("utf-8"))
     SECTION_LABELS = {}
     for body, page in ((full_guide, "02-study-guide-full.html"), (plan_body, "01-topic-based-plan.html")):
@@ -533,8 +582,8 @@ def main():
         content = sources[source_name].decode("utf-8")
         if source_name == "02-study-guide.md":
             page = render_page(source_name, label, content, position,
-                               output_name="02-study-guide-full.html")
-            (ROOT / "02-study-guide-full.html").write_text(page, encoding="utf-8")
+                               output_name="02-study-guide-full.html", body_override=full_guide)
+            write_page(ROOT / "02-study-guide-full.html", page)
             page = render_page(source_name, label, content, position,
                                body_override=dashboard_body(GUIDE), guide_hub=True)
             for lesson in GUIDE["lessons"]:
@@ -542,10 +591,10 @@ def main():
                     source_name, lesson["title"], content, position,
                     output_name=lesson["path"], body_override=lesson_body(lesson), lesson=lesson,
                 )
-                (ROOT / lesson["path"]).write_text(rendered, encoding="utf-8")
+                write_page(ROOT / lesson["path"], rendered)
         else:
             page = render_page(source_name, label, content, position)
-        (ROOT / OUTPUTS[source_name]).write_text(page, encoding="utf-8")
+        write_page(ROOT / OUTPUTS[source_name], page)
     for name, original in sources.items():
         if (ROOT / name).read_bytes() != original:
             raise RuntimeError(f"Source changed while rendering: {name}")

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Exercise</title>
+<meta name="source-url" content="https://learn.microsoft.com/en-us/training/modules/test-python-with-pytest/5-exercise">
+<meta name="source-revision" content="https://github.com/MicrosoftDocs/learn-pr/blob/704da5c8eef284782114cf42f0b41a326d35e1f1/learn-pr/language/test-python-with-pytest/5-exercise.yml">
+<meta name="source-updated-at" content="2025-12-16T00:09:00Z">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/language/test-python-with-pytest/5-exercise.yml">
+<meta name="public-source-sha256" content="f492400b634d1dbc311cec210a2ce11641eef008d2ae263dcc9605fa5d578e52">
+<meta name="source-selection" content="{&quot;whole-unit&quot;: true}">
+</head><body><h1>Exercise</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/training/modules/test-python-with-pytest/5-exercise">Exercise</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit">
+<p>In this exercise, you use Pytest to test a function. Then, you find and fix some potential problems with the function that cause failing tests. Looking at failures and using Pytest's rich error reporting is essential to identify and fix problematic tests or bugs in production code.</p>
+<p>For this exercise, we use a function called <code>admin_command()</code> that accepts a system command as input, and optionally prefixes it with the <code>sudo</code> tool. The function has a bug that you discover by writing tests.</p>
+<h2 id="step-1---add-a-file-with-tests-for-this-exercise">Step 1 - Add a file with tests for this exercise</h2>
+<ol>
+<li><p>Using Python's filename conventions for test files, create a new test file. Name the test file <em>test_exercise.py</em> and add the following code:</p>
+<pre><code class="lang-python">def admin_command(command, sudo=True):
+    """
+    Prefix a command with `sudo` unless it is explicitly not needed. Expects
+    `command` to be a list.
+    """
+    if sudo:
+        ["sudo"] + command
+    return command
+</code></pre>
+<p>The function <code>admin_command()</code> takes a list as input using the <code>command</code> argument, and optionally can prefix the list with <code>sudo</code>. If the <code>sudo</code> keyword argument is set to <code>False</code>, then it returns the same command given as input.</p>
+</li>
+<li><p>In the same file, append the tests for the <code>admin_command()</code> function. The tests use a helper method that returns a sample command:</p>
+<pre><code class="lang-python">class TestAdminCommand:
+
+def command(self):
+    return ["ps", "aux"]
+
+def test_no_sudo(self):
+    result = admin_command(self.command(), sudo=False)
+    assert result == self.command()
+
+def test_sudo(self):
+    result = admin_command(self.command(), sudo=True)
+    expected = ["sudo"] + self.command()
+    assert result == expected
+</code></pre>
+</li>
+</ol>
+<div class="NOTE">
+<p>Note</p>
+<p>It isn't common to have tests within the same file as actual code. For simplicity, the examples in this exercise have actual code in the same file. In real-world Python projects, tests are typically separated by files and directories from the code that they're testing.</p>
+</div>
+<h2 id="step-2---run-the-tests-and-identify-the-failure">Step 2 - Run the tests and identify the failure</h2>
+<p>Now that the test file has a function to test and a couple of tests to verify its behavior, it's time to run the tests and work with failures.</p>
+<ul>
+<li><p>Execute the file with Python:</p>
+<pre><code class="lang-bash">$ pytest test_exercise.py
+</code></pre>
+<p>The run should complete with one test passing and one failure, and the failure output should be similar to the following output:</p>
+<pre><code class="lang-bash">=================================== FAILURES ===================================
+__________________________ TestAdminCommand.test_sudo __________________________
+
+self = &lt;test_exercise.TestAdminCommand object at 0x10634c2e0&gt;
+
+    def test_sudo(self):
+        result = admin_command(self.command(), sudo=True)
+        expected = ["sudo"] + self.command()
+&gt;       assert result == expected
+E       AssertionError: assert ['ps', 'aux'] == ['sudo', 'ps', 'aux']
+E         At index 0 diff: 'ps' != 'sudo'
+E         Right contains one more item: 'aux'
+E         Use -v to get the full diff
+
+test_exercise.py:24: AssertionError
+=========================== short test summary info ============================
+FAILED test_exercise.py::TestAdminCommand::test_sudo - AssertionError: assert...
+========================= 1 failed, 1 passed in 0.04s ==========================
+</code></pre>
+<p>The output fails on the <code>test_sudo()</code> test. Pytest is giving detail about the two lists being compared. In this case, the <code>result</code> variable doesn't have the <code>sudo</code> command in it, which is what the test expects.</p>
+</li>
+</ul>
+<h2 id="step-3---fix-the-bug-and-make-the-tests-pass">Step 3 - Fix the bug and make the tests pass</h2>
+<p>Before making any changes, you must understand why there's a failure in the first place. Although you can see that the expectation isn’t being met (<code>sudo</code> isn’t in the result), you have to find out why.</p>
+<p>Look at the following lines of code from the <code>admin_command()</code> function when the <code>sudo=True</code> condition is met:</p>
+<pre><code class="lang-python">    if sudo:
+        ["sudo"] + command
+</code></pre>
+<p>The operation of the lists isn’t being used to return the value. Since it isn't being returned, the function ends up returning the command without <code>sudo</code> always.</p>
+<ol>
+<li><p>Update the <code>admin_command()</code> function to return the list operation so that the modified result is used when requesting a <code>sudo</code> command. The updated function should look like this:</p>
+<pre><code class="lang-python">def admin_command(command, sudo=True):
+    """
+    Prefix a command with `sudo` unless it is explicitly not needed. Expects
+    `command` to be a list.
+    """
+    if sudo:
+        return ["sudo"] + command
+    return command
+</code></pre>
+</li>
+<li><p>Rerun the test with Pytest. Try increasing the verbosity of the output by using the <code>-v</code> flag with Pytest:</p>
+<pre><code class="lang-bash">$ pytest -v test_exercise.py
+</code></pre>
+</li>
+<li><p>Now verify the output. It should show two passing tests now:</p>
+<pre><code class="lang-bash">============================= test session starts ==============================
+Python 3.9.6, pytest-6.2.5, py-1.11.0, pluggy-1.0.0 
+cachedir: .pytest_cache
+rootdir: /private
+collected 2 items
+
+test_exercise.py::TestAdminCommand::test_no_sudo PASSED                  [ 50%]
+test_exercise.py::TestAdminCommand::test_sudo PASSED                     [100%]
+
+============================== 2 passed in 0.00s ===============================
+</code></pre>
+</li>
+</ol>
+<div class="NOTE">
+<p>Note</p>
+<p>Because the function is able to work with more values of different casing, more tests should be added to cover those variations. This would prevent future changes to the function from causing a different (unexpected) behavior.</p>
+</div>
+<h2 id="step-4---add-new-code-with-tests">Step 4 - Add new code with tests</h2>
+<p>After adding tests in the previous steps, you should feel comfortable making more changes to the function and verifying them with tests. Even if the changes aren't covered by existing tests, you can feel confident that you aren't breaking any previous assumptions.</p>
+<p>In this case, the <code>admin_command()</code> function is trusting blindly that the <code>command</code> argument is always a list. Let's improve that by ensuring that an exception with a useful error message gets raised.</p>
+<ol>
+<li><p>First, create a test that captures the behavior. Although the function isn't updated yet, try a test-first approach (also known as <em>Test Driven Development</em> or <em>TDD</em>).</p>
+<ul>
+<li>Update the <em>test_exercise.py</em> file so that it imports <code>pytest</code> at the top. This test uses an internal helper from the <code>pytest</code> framework:</li>
+</ul>
+<pre><code class="lang-python">import pytest
+</code></pre>
+<ul>
+<li>Now append a new test to the class to check on the exception. This test should expect a <code>TypeError</code> from the function when the value passed to it is not a list:</li>
+</ul>
+<pre><code class="lang-python">    def test_non_list_commands(self):
+        with pytest.raises(TypeError):
+            admin_command("some command", sudo=True)
+</code></pre>
+</li>
+<li><p>Run the tests again with Pytest. They should all pass:</p>
+<pre><code class="lang-bash">============================= test session starts ==============================
+Python 3.9.6, pytest-6.2.5, py-1.11.0, pluggy-1.0.0
+rootdir: /private/
+collected 3 items
+
+test_exercise.py ...                                                     [100%]
+
+============================== 3 passed in 0.00s ===============================
+</code></pre>
+<p>The test is good enough to check for <code>TypeError</code> but it would be good to add the code with a useful error message.</p>
+</li>
+<li><p>Update the function to raise a <code>TypeError</code> explicitly with a helpful error message:</p>
+<pre><code class="lang-python">def admin_command(command, sudo=True):
+    """
+    Prefix a command with `sudo` unless it is explicitly not needed. Expects
+    `command` to be a list.
+    """
+    if not isinstance(command, list):
+        raise TypeError(f"was expecting command to be a list, but got a {type(command)}")
+    if sudo:
+        return ["sudo"] + command
+    return command
+</code></pre>
+</li>
+<li><p>Finally, update the <code>test_non_list_commands()</code> method to check for the error message:</p>
+<pre><code class="lang-python">def test_non_list_commands(self):
+    with pytest.raises(TypeError) as error:
+        admin_command("some command", sudo=True)
+    assert error.value.args[0] == "was expecting command to be a list, but got a &lt;class 'str'&gt;"
+</code></pre>
+<p>The updated test uses <code>error</code> as a variable that holds all the exception information. Using <code>error.value.args</code>, you’re able to look into the arguments of the exception. In this case, the first argument has the error string that the test can check.</p>
+</li>
+</ol>
+<h2 id="check-your-work">Check your work</h2>
+<p>At this point you should have a Python test file named <em>test_exercise.py</em> that includes:</p>
+<ul>
+<li>An <code>admin_command()</code> function that accepts an argument, and a keyword argument.</li>
+<li>A <code>TypeError</code> exception with a helpful error message in the <code>admin_command()</code> function.</li>
+<li>A <code>TestAdminCommand()</code> test class that has a <code>command()</code> helper method and three test methods that check the <code>admin_command()</code> function.</li>
+</ul>
+<p>All tests should pass with no errors when you run them in the terminal.</p>
+</article>
+</body></html>

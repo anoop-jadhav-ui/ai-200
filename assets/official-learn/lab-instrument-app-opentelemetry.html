@@ -1,0 +1,386 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Instrument an app with OpenTelemetry | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Instrument an app with OpenTelemetry</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/instrument-observe/01-instrument-app-opentelemetry.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/instrument-observe/01-instrument-app-opentelemetry.md">Pinned licensed source</a> · <a href="instrument-app-opentelemetry.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p><p>Offline starter downloads: <a href="lab-asset-a618ac50321cfde5.zip">instrument-app-python.zip</a>. Extract to a working folder before following the instructions.</p>
+                <h2>Instrument an app with OpenTelemetry</h2>
+<p>OpenTelemetry is an open-source observability framework that provides a standardized way to collect traces, metrics, and logs from applications. The Azure Monitor OpenTelemetry Distro packages the OpenTelemetry SDK with the Azure Monitor exporter so Python applications can send telemetry to Application Insights with minimal configuration. Custom spans let you trace application-specific operations and add attributes that enrich trace data with business context.</p>
+<p>In this exercise, you deploy an Application Insights resource and build a Python Flask web application that demonstrates OpenTelemetry instrumentation for a document processing pipeline. You configure the Azure Monitor OpenTelemetry Distro, create custom parent and child spans for each pipeline stage, add span attributes to capture document metadata, and use Transaction search and log queries in the Azure portal to verify your telemetry and diagnose a simulated latency bottleneck.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Application Insights resource</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app and diagnose a performance issue in Application Insights</li>
+</ul>
+<p>This exercise takes approximately <strong>25</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with the permissions and quota to provision the necessary Azure services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+</ul>
+<h3>Download project starter files and deploy Application Insights</h3>
+<p>In this section you download the starter files for the app and use a script to deploy an Application Insights resource to your subscription.</p>
+<ol>
+<li>
+<p>Open a browser and enter the following URL to download the starter file. The file will be saved in your default download location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/main/downloads/python/instrument-app-python.zip
+</code></pre></li>
+<li>
+<p>Copy, or move, the file to a location in your system where you want to work on the project. Then unzip the file into a folder.</p>
+</li>
+<li>
+<p>Launch Visual Studio Code (VS Code) and select <strong>File &gt; Open Folder...</strong> in the menu, then choose the folder containing the project files.</p>
+</li>
+<li>
+<p>Open the <em>azdeploy.py</em> deployment script and change the two values at the top of the script to meet your needs, then save your changes. <strong>Note:</strong> Do not change anything else in the script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources
+</code></pre></li>
+<li>
+<p>In the menu bar select <strong>Terminal &gt; New Terminal</strong> to open a terminal window in VS Code.</p>
+</li>
+<li>
+<p>Run the following command to login to your Azure account. Answer the prompts to select your Azure account and subscription for the exercise.</p>
+<pre><code>az login
+</code></pre></li>
+<li>
+<p>Run the following commands to ensure your subscription has the necessary resource providers for the exercise.</p>
+<pre><code>az provider register --namespace Microsoft.Insights
+az provider register --namespace Microsoft.OperationalInsights
+</code></pre></li>
+<li>
+<p>Run the following command to add the Application Insights CLI extension. This extension provides the commands the deployment script uses to create and manage the Application Insights resource.</p>
+<pre><code>az extension add --name application-insights
+</code></pre></li>
+<li>
+<p>Run the following command in the terminal to launch the deployment script.</p>
+<pre><code>python azdeploy.py
+</code></pre></li>
+<li>
+<p>When the script is running, enter <strong>1</strong> to launch the <strong>1. Create Application Insights</strong> option.</p>
+<p>This option creates the resource group if it doesn&#x27;t already exist and creates an Application Insights resource.</p>
+</li>
+<li>
+<p>Enter <strong>2</strong> to run the <strong>2. Assign role</strong> option. This assigns the Monitoring Metrics Publisher role to your account so the app can publish telemetry to Application Insights using Microsoft Entra authentication.</p>
+</li>
+<li>
+<p>Enter <strong>3</strong> to run the <strong>3. Check deployment status</strong> option. Verify the Application Insights resource shows <strong>Succeeded</strong> and the role is assigned before continuing. If the resource is still provisioning, wait a moment and try again.</p>
+</li>
+<li>
+<p>Enter <strong>4</strong> to run the <strong>4. Retrieve connection info</strong> option. This creates the environment variable file with the Application Insights connection string and the <strong>OTEL_SERVICE_NAME</strong> variable needed by the app.</p>
+</li>
+<li>
+<p>Enter <strong>5</strong> to exit the deployment script.</p>
+</li>
+<li>
+<p>Run the appropriate command to load the environment variables into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .env
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="w"> </span><span class="o">.</span><span class="n">\.env.ps1</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and create a new terminal, you need to run this command again to reload the environment variables.</p>
+</blockquote>
+</li>
+</ol>
+<h3>Complete the app</h3>
+<p>In this section you add code to the <em>telemetry_functions.py</em> file to complete the OpenTelemetry instrumentation functions. The Flask app in <em>app.py</em> calls these functions and displays the results in the browser. You run the app later in the exercise.</p>
+<ol>
+<li>Open the <em>client/telemetry_functions.py</em> file to begin adding code.</li>
+</ol>
+<h4>Add code to configure telemetry</h4>
+<p>In this section you add code to configure the Azure Monitor OpenTelemetry Distro so the application exports traces to Application Insights. The function reads the connection string from an environment variable, creates a <strong>DefaultAzureCredential</strong> for Microsoft Entra authentication, and configures the Azure Monitor exporter. The credential excludes the managed identity provider because the app runs locally — without this setting, the credential chain would attempt to reach the Azure Instance Metadata Service on every telemetry export, and those failed HTTP calls would appear as noise in the Application Map.</p>
+<p>The function calls <strong>configure_azure_monitor()</strong> from the Azure Monitor OpenTelemetry Distro package. This single call configures the OpenTelemetry SDK with the Azure Monitor trace exporter and sets up automatic instrumentation for Flask requests. The <strong>credential</strong> parameter enables Entra-based authentication so the app publishes telemetry using the Monitoring Metrics Publisher role instead of the instrumentation key. The <strong>OTEL_SERVICE_NAME</strong> environment variable, set in the <em>.env</em> file by the deployment script, controls the <strong>cloud.role.name</strong> that appears on the Application Map.</p>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the code flush with the left margin (column 1), select all of the pasted lines, and press <strong>Tab</strong> to align the block with the <strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong> to outdent if needed.</p>
+</blockquote>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN CONFIGURE TELEMETRY FUNCTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">configure_telemetry</span><span class="p">():</span>
+    <span class="s">&quot;&quot;&quot;Configure the Azure Monitor OpenTelemetry Distro.&quot;&quot;&quot;</span>
+    <span class="n">connection_string</span> <span class="o">=</span> <span class="n">os</span><span class="p">.</span><span class="n">environ</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;APPLICATIONINSIGHTS_CONNECTION_STRING&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">connection_string</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="nb">ValueError</span><span class="p">(</span>
+            <span class="s">&quot;APPLICATIONINSIGHTS_CONNECTION_STRING environment variable must be set&quot;</span>
+        <span class="p">)</span>
+
+    <span class="kn">from</span> <span class="nn">azure.monitor.opentelemetry</span> <span class="kn">import</span> <span class="n">configure_azure_monitor</span>
+
+    <span class="n">credential</span> <span class="o">=</span> <span class="n">DefaultAzureCredential</span><span class="p">(</span>
+        <span class="n">exclude_managed_identity_credential</span><span class="o">=</span><span class="bp">True</span>
+    <span class="p">)</span>
+
+    <span class="n">configure_azure_monitor</span><span class="p">(</span>
+        <span class="n">connection_string</span><span class="o">=</span><span class="n">connection_string</span><span class="p">,</span>
+        <span class="n">credential</span><span class="o">=</span><span class="n">credential</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to process documents</h4>
+<p>In this section you add code that creates a parent span for a batch document processing operation. The function loops through a configurable number of documents and calls three child span functions for each one: validate, enrich, and store.</p>
+<p>The function uses <strong>start_as_current_span()</strong> to create a parent span named &quot;process-documents&quot; that wraps the entire batch. Each child function creates its own span that automatically becomes a child of the current span, building a hierarchical trace tree. The span attributes record the batch size and the number of successfully processed documents.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN PROCESS DOCUMENTS FUNCTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">process_documents</span><span class="p">(</span><span class="n">doc_count</span><span class="p">):</span>
+    <span class="s">&quot;&quot;&quot;Process a batch of documents through the pipeline with tracing.&quot;&quot;&quot;</span>
+    <span class="n">tracer</span> <span class="o">=</span> <span class="n">get_tracer</span><span class="p">()</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">with</span> <span class="n">tracer</span><span class="p">.</span><span class="n">start_as_current_span</span><span class="p">(</span><span class="s">&quot;process-documents&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">parent_span</span><span class="p">:</span>
+        <span class="n">parent_span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;document.count&quot;</span><span class="p">,</span> <span class="n">doc_count</span><span class="p">)</span>
+        <span class="n">parent_span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;pipeline.name&quot;</span><span class="p">,</span> <span class="s">&quot;document-processing&quot;</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">doc_count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">doc_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s">&quot;DOC-</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="mi">04</span><span class="n">d</span><span class="si">}</span><span class="s">&quot;</span>
+
+            <span class="n">validate_result</span> <span class="o">=</span> <span class="n">validate_document</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+            <span class="n">enrich_result</span> <span class="o">=</span> <span class="n">enrich_document</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+            <span class="n">store_result</span> <span class="o">=</span> <span class="n">store_document</span><span class="p">(</span><span class="n">doc_id</span><span class="p">)</span>
+
+            <span class="n">results</span><span class="p">.</span><span class="n">append</span><span class="p">({</span>
+                <span class="s">&quot;doc_id&quot;</span><span class="p">:</span> <span class="n">doc_id</span><span class="p">,</span>
+                <span class="s">&quot;validate&quot;</span><span class="p">:</span> <span class="n">validate_result</span><span class="p">,</span>
+                <span class="s">&quot;enrich&quot;</span><span class="p">:</span> <span class="n">enrich_result</span><span class="p">,</span>
+                <span class="s">&quot;store&quot;</span><span class="p">:</span> <span class="n">store_result</span>
+            <span class="p">})</span>
+
+        <span class="n">parent_span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;document.processed&quot;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">))</span>
+
+    <span class="k">return</span> <span class="n">results</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to trace pipeline stages</h4>
+<p>In this section you add three functions that each create a child span for one stage of the document pipeline: validate, enrich, and store. All three follow the same pattern — call <strong>start_as_current_span()</strong> to create a span that automatically becomes a child of the active parent, then call <strong>set_attribute()</strong> to attach searchable metadata and <strong>set_status()</strong> to mark the result.</p>
+<p>The <strong>enrich_document</strong> function also includes a deliberate latency issue. Documents <strong>DOC-0003</strong> and <strong>DOC-0005</strong> experience a delay of 1.5 to 3 seconds, simulating an external service bottleneck. The <strong>enrichment.slow</strong> attribute flags affected spans so you can filter for them in Application Insights. When you examine the end-to-end transaction view later, these spans will stand out as the source of pipeline latency.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN PIPELINE STAGE FUNCTIONS</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">validate_document</span><span class="p">(</span><span class="n">doc_id</span><span class="p">):</span>
+    <span class="s">&quot;&quot;&quot;Validate a document and record a traced span.&quot;&quot;&quot;</span>
+    <span class="n">tracer</span> <span class="o">=</span> <span class="n">get_tracer</span><span class="p">()</span>
+
+    <span class="k">with</span> <span class="n">tracer</span><span class="p">.</span><span class="n">start_as_current_span</span><span class="p">(</span><span class="s">&quot;validate-document&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">span</span><span class="p">:</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;document.id&quot;</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">)</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;document.stage&quot;</span><span class="p">,</span> <span class="s">&quot;validate&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Simulate validation work
+</span>        <span class="n">time</span><span class="p">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">random</span><span class="p">.</span><span class="n">uniform</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">))</span>
+        <span class="n">is_valid</span> <span class="o">=</span> <span class="bp">True</span>
+
+        <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;document.valid&quot;</span><span class="p">,</span> <span class="n">is_valid</span><span class="p">)</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_status</span><span class="p">(</span><span class="n">StatusCode</span><span class="p">.</span><span class="n">OK</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s">&quot;status&quot;</span><span class="p">:</span> <span class="s">&quot;valid&quot;</span><span class="p">,</span> <span class="s">&quot;duration_ms&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">random</span><span class="p">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">150</span><span class="p">))}</span>
+
+
+<span class="k">def</span> <span class="nf">enrich_document</span><span class="p">(</span><span class="n">doc_id</span><span class="p">):</span>
+    <span class="s">&quot;&quot;&quot;Enrich a document with metadata and record a traced span.&quot;&quot;&quot;</span>
+    <span class="n">tracer</span> <span class="o">=</span> <span class="n">get_tracer</span><span class="p">()</span>
+
+    <span class="k">with</span> <span class="n">tracer</span><span class="p">.</span><span class="n">start_as_current_span</span><span class="p">(</span><span class="s">&quot;enrich-document&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">span</span><span class="p">:</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;document.id&quot;</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">)</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;document.stage&quot;</span><span class="p">,</span> <span class="s">&quot;enrich&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Simulated latency issue: documents DOC-0003 and DOC-0005
+</span>        <span class="c1"># experience high latency during enrichment, representing
+</span>        <span class="c1"># a bottleneck for the student to diagnose in Application Insights
+</span>        <span class="k">if</span> <span class="n">doc_id</span> <span class="ow">in</span> <span class="p">(</span><span class="s">&quot;DOC-0003&quot;</span><span class="p">,</span> <span class="s">&quot;DOC-0005&quot;</span><span class="p">):</span>
+            <span class="n">delay</span> <span class="o">=</span> <span class="n">random</span><span class="p">.</span><span class="n">uniform</span><span class="p">(</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">)</span>
+            <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;enrichment.slow&quot;</span><span class="p">,</span> <span class="bp">True</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">delay</span> <span class="o">=</span> <span class="n">random</span><span class="p">.</span><span class="n">uniform</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">)</span>
+            <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;enrichment.slow&quot;</span><span class="p">,</span> <span class="bp">False</span><span class="p">)</span>
+
+        <span class="n">time</span><span class="p">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">delay</span><span class="p">)</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;enrichment.duration_s&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">delay</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_status</span><span class="p">(</span><span class="n">StatusCode</span><span class="p">.</span><span class="n">OK</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s">&quot;status&quot;</span><span class="p">:</span> <span class="s">&quot;enriched&quot;</span><span class="p">,</span>
+        <span class="s">&quot;duration_ms&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">delay</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">),</span>
+        <span class="s">&quot;slow&quot;</span><span class="p">:</span> <span class="n">doc_id</span> <span class="ow">in</span> <span class="p">(</span><span class="s">&quot;DOC-0003&quot;</span><span class="p">,</span> <span class="s">&quot;DOC-0005&quot;</span><span class="p">)</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span> <span class="nf">store_document</span><span class="p">(</span><span class="n">doc_id</span><span class="p">):</span>
+    <span class="s">&quot;&quot;&quot;Store a document and record a traced span.&quot;&quot;&quot;</span>
+    <span class="n">tracer</span> <span class="o">=</span> <span class="n">get_tracer</span><span class="p">()</span>
+
+    <span class="k">with</span> <span class="n">tracer</span><span class="p">.</span><span class="n">start_as_current_span</span><span class="p">(</span><span class="s">&quot;store-document&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">span</span><span class="p">:</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;document.id&quot;</span><span class="p">,</span> <span class="n">doc_id</span><span class="p">)</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;document.stage&quot;</span><span class="p">,</span> <span class="s">&quot;store&quot;</span><span class="p">)</span>
+        <span class="n">span</span><span class="p">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s">&quot;storage.type&quot;</span><span class="p">,</span> <span class="s">&quot;blob&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Simulate storage write
+</span>        <span class="n">time</span><span class="p">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">random</span><span class="p">.</span><span class="n">uniform</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">))</span>
+
+        <span class="n">span</span><span class="p">.</span><span class="n">set_status</span><span class="p">(</span><span class="n">StatusCode</span><span class="p">.</span><span class="n">OK</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s">&quot;status&quot;</span><span class="p">:</span> <span class="s">&quot;stored&quot;</span><span class="p">,</span> <span class="s">&quot;duration_ms&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">random</span><span class="p">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">200</span><span class="p">))}</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h3>Configure the Python environment</h3>
+<p>In this section you navigate to the client app directory, create the Python environment, and install the dependencies.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to navigate to the <em>client</em> directory.</p>
+<pre><code>cd client
+</code></pre></li>
+<li>
+<p>Run the following command to create the Python environment.</p>
+<pre><code>python -m venv .venv
+</code></pre></li>
+<li>
+<p>Run the following command to activate the Python environment. <strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows, use the PowerShell command. If using Git Bash on Windows, use <strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .venv/bin/activate
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv\Scripts\Activate.ps1</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Run the following command in the VS Code terminal to install the dependencies.</p>
+<pre><code>pip install -r requirements.txt
+</code></pre></li>
+</ol>
+<h3>Run the app</h3>
+<p>In this section you run the completed Flask application to generate telemetry, then use Transaction search and log queries in the Azure portal to verify the spans and diagnose a simulated performance bottleneck.</p>
+<ol>
+<li>
+<p>Run the following command in the terminal to start the app. Refer to the commands from earlier in the exercise to activate the environment, if needed, before running the command. If you navigated away from the <em>client</em> directory, run <strong>cd client</strong> first.</p>
+<pre><code>python app.py
+</code></pre></li>
+<li>
+<p>Open a browser and navigate to <code>http://localhost:5000</code> to access the app.</p>
+</li>
+<li>
+<p>Select <strong>Check Telemetry Status</strong> in the left panel. Verify that the telemetry status shows <strong>active</strong> and the resource attributes include <strong>service.name</strong> with the value <strong>document-pipeline-app</strong>. This confirms the Azure Monitor OpenTelemetry Distro is configured and exporting telemetry.</p>
+</li>
+<li>
+<p>Select <strong>Process Documents</strong> in the left panel. This processes five documents through the pipeline and displays the results in a table. Notice that documents <strong>DOC-0003</strong> and <strong>DOC-0005</strong> show significantly higher enrichment durations and a <strong>SLOW</strong> tag, while the other documents complete quickly.</p>
+</li>
+<li>
+<p>Select <strong>Process Documents</strong> two more times to generate additional telemetry data. Each run creates new traces with parent and child spans.</p>
+</li>
+<li>
+<p>Wait two to three minutes for the telemetry to arrive in Application Insights. Telemetry is batched and sent periodically, so there is a short delay before data appears in the portal.</p>
+</li>
+<li>
+<p>Navigate to the <a href="https://portal.azure.com">Azure portal</a> and locate your Application Insights resource in the resource group you created earlier.</p>
+</li>
+</ol>
+<h4>View the end-to-end transaction</h4>
+<ol>
+<li>
+<p>In the Application Insights resource, select <strong>Search</strong> in the left navigation under <strong>Investigate</strong>. This view lists all incoming requests and their related telemetry.</p>
+</li>
+<li>
+<p>In the results list, locate one of the <strong>POST /process-documents</strong> entries and select it. The end-to-end transaction view opens, displaying the full span hierarchy: the root HTTP request span, the &quot;process-documents&quot; parent span, and the child spans for each pipeline stage (validate, enrich, store).</p>
+</li>
+<li>
+<p>In the transaction timeline, identify the &quot;enrich-document&quot; spans with durations of 1.5 seconds or more. These are the spans for documents <strong>DOC-0003</strong> and <strong>DOC-0005</strong> that exhibit the simulated latency. Select one of these spans to view its attributes, including <strong>document.id</strong>, <strong>document.stage</strong>, and <strong>enrichment.slow = True</strong>.</p>
+</li>
+</ol>
+<h4>Query the telemetry with KQL</h4>
+<ol>
+<li>
+<p>In the Application Insights resource, select <strong>Logs</strong> in the left navigation under <strong>Monitoring</strong>. Close any query template dialog that appears. <strong>Note:</strong> Be sure to select <strong>KQL mode</strong> in the drop-down selector in the query bar.</p>
+</li>
+<li>
+<p>Copy and paste the following query into the query editor and select <strong>Run</strong>. This query retrieves the custom spans your code created, along with the span attributes you set.</p>
+<pre><code class="language-kusto">dependencies
+| where timestamp &gt; ago(1h)
+| project timestamp, name, duration,
+    documentId = customDimensions[&quot;document.id&quot;],
+    stage = customDimensions[&quot;document.stage&quot;],
+    slow = customDimensions[&quot;enrichment.slow&quot;]
+| order by timestamp desc
+</code></pre></li>
+<li>
+<p>Review the results. You should see rows for each pipeline stage — validate-document, enrich-document, and store-document — with the <strong>documentId</strong> and <strong>stage</strong> attributes you added in the code. The <strong>slow</strong> column shows <strong>True</strong> for DOC-0003 and DOC-0005 rows.</p>
+</li>
+<li>
+<p>Copy and paste the following query to compare the average duration of slow versus fast enrichment spans.</p>
+<pre><code class="language-kusto">dependencies
+| where timestamp &gt; ago(1h) and name == &quot;enrich-document&quot;
+| extend slow = tostring(customDimensions[&quot;enrichment.slow&quot;])
+| summarize avgDuration = round(avg(duration), 0) by slow
+</code></pre></li>
+<li>
+<p>Review the results. The <strong>True</strong> row shows an average duration of 1,500 milliseconds or more, while the <strong>False</strong> row shows an average of under 200 milliseconds. This confirms that the enrichment stage is the bottleneck and that the span attributes clearly identify which documents are affected.</p>
+</li>
+</ol>
+<h3>Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud resources you created to avoid unnecessary resource usage.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to delete the resource group, and all resources in the group. Replace <strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the exercise. The command will launch a background task in Azure to delete the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes
+</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all resources contained within it. If you chose an existing resource group for this exercise, any existing resources outside the scope of this exercise will also be deleted.</p>
+</blockquote>
+<h3>Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the following troubleshooting steps:</p>
+<p><strong>Verify Application Insights deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a> and locate your resource group.</li>
+<li>Confirm that the Application Insights resource shows a <strong>Provisioning State</strong> of <strong>Succeeded</strong>.</li>
+</ul>
+<p><strong>Check the connection string</strong></p>
+<ul>
+<li>Run the deployment script&#x27;s <strong>Check deployment status</strong> option to verify the resource was created successfully.</li>
+<li>Confirm both the <em>.env</em> and <em>.env.ps1</em> files contain the <strong>APPLICATIONINSIGHTS_CONNECTION_STRING</strong> value.</li>
+<li>If the connection string is missing, run the <strong>Retrieve connection info</strong> option again.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure all code blocks were added to the correct sections in <em>telemetry_functions.py</em> between the appropriate BEGIN/END comment markers.</li>
+<li>Verify that Python indentation is consistent (use spaces, not tabs) and that all code aligns properly within functions.</li>
+<li>Confirm that no code was accidentally removed or modified outside the designated sections.</li>
+</ul>
+<p><strong>Verify environment variables</strong></p>
+<ul>
+<li>Check that both the <em>.env</em> and <em>.env.ps1</em> files exist in the project root and contain the <strong>APPLICATIONINSIGHTS_CONNECTION_STRING</strong> value.</li>
+<li>Run <strong>source .env</strong> in Bash or <strong>. ..env.ps1</strong> in PowerShell to load the environment variables into your terminal session.</li>
+</ul>
+<p><strong>Check authentication</strong></p>
+<ul>
+<li>Confirm you are logged in to Azure CLI by running <strong>az account show</strong>.</li>
+<li>Verify the Monitoring Metrics Publisher role is assigned to your account by checking the role assignments in the Azure portal or running the deployment script&#x27;s option to assign the role again.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm the virtual environment is activated before running the app.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were installed successfully by running <strong>pip list</strong>.</li>
+<li>If <strong>azure-monitor-opentelemetry</strong> is not installed, run <strong>pip install -r requirements.txt</strong> again.</li>
+</ul>
+<p><strong>Telemetry not appearing in Application Insights</strong></p>
+<ul>
+<li>Telemetry can take two to five minutes to appear in the portal after the app sends it. Wait and refresh the query results.</li>
+<li>Verify the connection string is correct by comparing it to the value shown in the Azure portal under the Application Insights resource&#x27;s <strong>Overview</strong> page.</li>
+<li>Check the VS Code terminal output for any errors related to telemetry export.</li>
+<li>If the KQL queries return no results, widen the time range in the <strong>where</strong> clause (for example, change <strong>ago(1h)</strong> to <strong>ago(4h)</strong>).</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

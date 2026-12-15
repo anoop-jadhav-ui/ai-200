@@ -1,0 +1,308 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perform data operations in Azure Managed Redis | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Perform data operations in Azure Managed Redis</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/azure-managed-redis/01-amr-data-operations.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-managed-redis/01-amr-data-operations.md">Pinned licensed source</a> · <a href="implement-data-operations-azure-managed-redis.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p><p>Offline starter downloads: <a href="lab-asset-3920d2f9402f8e1d.zip">amr-data-operations-python.zip</a>. Extract to a working folder before following the instructions.</p>
+                <h2>Perform data operations in Azure Managed Redis</h2>
+<p>In this exercise, you create an Azure Managed Redis resource and build a Python console application that performs common data operations using the <strong>redis-py</strong> library. You work with Redis hash data structures to store and retrieve key-value pairs, manage key expiration with Time-To-Live (TTL) settings, and delete keys from the cache.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure Managed Redis resource</li>
+<li>Add code to the starter files to complete the console app</li>
+<li>Run the console app to perform data operations</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with the permissions and quota to provision the necessary Azure services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li>The Azure CLI <strong>redisenterprise</strong> extension. You can install it by running the <strong>az extension add --name redisenterprise</strong> command.</li>
+<li><strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+</ul>
+<h3>Download project starter files and deploy Azure Managed Redis</h3>
+<p>In this section you download the starter files for the console app and use a script to deploy Azure Managed Redis to your subscription. The deployment takes 5-10 minutes, so you start it first and complete the app code while it provisions.</p>
+<ol>
+<li>
+<p>Open a browser and enter the following URL to download the starter file. The file will be saved in your default download location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/main/downloads/python/amr-data-operations-python.zip
+</code></pre></li>
+<li>
+<p>Copy, or move, the file to a location in your system where you want to work on the project. Then unzip the file into a folder.</p>
+</li>
+<li>
+<p>Launch Visual Studio Code (VS Code) and select <strong>File &gt; Open Folder...</strong> in the menu, then choose the folder containing the project files.</p>
+</li>
+<li>
+<p>Open the <em>azdeploy.py</em> deployment script and change the two values at the top of the script to meet your needs, then save your changes. <strong>Note:</strong> Do not change anything else in the script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources
+</code></pre></li>
+<li>
+<p>In the menu bar select <strong>Terminal &gt; New Terminal</strong> to open a terminal window in VS Code.</p>
+</li>
+<li>
+<p>Run the following command to login to your Azure account. Answer the prompts to select your Azure account and subscription for the exercise.</p>
+<pre><code>az login
+</code></pre></li>
+<li>
+<p>Run the following command to ensure your subscription has the necessary resource provider for Azure Managed Redis.</p>
+<pre><code>az provider register --namespace Microsoft.Cache
+</code></pre></li>
+<li>
+<p>Run the following command to install the <strong>redisenterprise</strong> extension for Azure CLI.</p>
+<pre><code>az extension add --name redisenterprise
+</code></pre></li>
+<li>
+<p>Run the following command in the terminal to launch the deployment script.</p>
+<pre><code>python azdeploy.py
+</code></pre></li>
+<li>
+<p>When the script is running, enter <strong>1</strong> to launch the <strong>1. Create Azure Managed Redis resource</strong> option.</p>
+<p>This option creates the resource group if it doesn&#x27;t already exist, then deploys Azure Managed Redis. The script waits for the deployment to finish and reports the result in the terminal.</p>
+</li>
+<li>
+<p>Leave the deployment script running and continue to the next section to complete the app code while Azure Managed Redis provisions. Check the terminal periodically for completion or error messages.</p>
+</li>
+</ol>
+<h3>Complete the app</h3>
+<p>In this section you add code to the <em>main.py</em> script to complete the console app. You run the app later in the exercise, after you confirm the Azure Managed Redis resource is fully deployed and create the <em>.env</em> file.</p>
+<ol>
+<li>Open the <em>main.py</em> file to begin adding code.</li>
+</ol>
+<h4>Add the client connection</h4>
+<p>In this section, you add code to establish a connection to Azure Managed Redis using the redis-py library. The code reads the Redis endpoint from an environment variable and uses <strong>DefaultAzureCredential</strong> through the <strong>redis-entraid</strong> credential provider so the client authenticates with Microsoft Entra ID and refreshes its token automatically.</p>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the code flush with the left margin (column 1), select all of the pasted lines, and press <strong>Tab</strong> to align the block with the <strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong> to outdent if needed.</p>
+</blockquote>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN CONNECTION CODE SECTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">try</span><span class="p">:</span>
+    <span class="c1"># Azure Managed Redis using Microsoft Entra ID authentication
+</span>    <span class="n">redis_host</span> <span class="o">=</span> <span class="n">os</span><span class="p">.</span><span class="n">getenv</span><span class="p">(</span><span class="s">&quot;REDIS_HOST&quot;</span><span class="p">)</span>
+
+    <span class="c1"># create_from_default_azure_credential uses DefaultAzureCredential to
+</span>    <span class="c1"># acquire and refresh a Microsoft Entra token for Redis.
+</span>    <span class="n">credential_provider</span> <span class="o">=</span> <span class="n">create_from_default_azure_credential</span><span class="p">(</span>
+        <span class="p">(</span><span class="s">&quot;https://redis.azure.com/.default&quot;</span><span class="p">,),</span>
+    <span class="p">)</span>
+
+    <span class="n">r</span> <span class="o">=</span> <span class="n">redis</span><span class="p">.</span><span class="n">Redis</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="n">redis_host</span><span class="p">,</span>
+        <span class="n">port</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span>  <span class="c1"># Azure Managed Redis uses port 10000
+</span>        <span class="n">ssl</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span>
+        <span class="n">decode_responses</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="c1"># Decode responses to strings
+</span>        <span class="n">credential_provider</span><span class="o">=</span><span class="n">credential_provider</span><span class="p">,</span>
+        <span class="n">socket_timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>  <span class="c1"># Add timeout for better reliability
+</span>        <span class="n">socket_connect_timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Connected to Redis at </span><span class="si">{</span><span class="n">redis_host</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+    <span class="nb">input</span><span class="p">(</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Press Enter to continue...&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">r</span>
+</code></pre></div></div>
+</li>
+</ol>
+<h4>Add code to store and retrieve data</h4>
+<p>In this section, you add code to work with Redis hash data structures using the <strong>hset</strong> and <strong>hgetall</strong> commands. The <strong>hset</strong> method stores multiple field-value pairs under a single key, while <strong>hgetall</strong> retrieves all fields and values for a given key.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN STORE AND RETRIEVE CODE SECTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">store_hash_data</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="bp">None</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Store a hash data in Redis&quot;&quot;&quot;</span>
+    <span class="n">clear_screen</span><span class="p">()</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Storing hash data for key: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="p">.</span><span class="n">hset</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="n">value</span><span class="p">)</span> <span class="c1"># Store hash data
+</span>    <span class="k">if</span> <span class="n">result</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span> <span class="c1"># New fields were added
+</span>        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Data stored successfully under key &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27; (</span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s"> new fields added)&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Data updated successfully under key &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27; (all fields already existed)&quot;</span><span class="p">)</span>
+    <span class="nb">input</span><span class="p">(</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Press Enter to continue...&quot;</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">retrieve_hash_data</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="bp">None</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Retrieve hash data from Redis&quot;&quot;&quot;</span>
+    <span class="n">clear_screen</span><span class="p">()</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Retrieving hash data for key: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+    <span class="n">retrieved_value</span> <span class="o">=</span> <span class="n">r</span><span class="p">.</span><span class="n">hgetall</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="c1"># Retrieve hash data
+</span>    <span class="k">if</span> <span class="n">retrieved_value</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Retrieved hash data:&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">retrieved_value</span><span class="p">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;  </span><span class="si">{</span><span class="n">field</span><span class="si">}</span><span class="s">: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Key &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27; does not exist.&quot;</span><span class="p">)</span>
+
+    <span class="nb">input</span><span class="p">(</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Press Enter to continue...&quot;</span><span class="p">)</span>
+</code></pre></div></div>
+</li>
+</ol>
+<h4>Add code to set and retrieve expiration</h4>
+<p>In this section, you add code to manage key expiration using the <strong>expire</strong> and <strong>ttl</strong> commands. The <strong>expire</strong> method sets a Time-To-Live (TTL) on a key, causing it to automatically expire after the specified number of seconds, while <strong>ttl</strong> retrieves the remaining time before a key expires.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN EXPIRATION CODE SECTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">set_expiration</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="bp">None</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Set an expiration time for a key&quot;&quot;&quot;</span>
+    <span class="n">clear_screen</span><span class="p">()</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">&quot;Set expiration time for a key&quot;</span><span class="p">)</span>
+    <span class="c1"># Set expiration time, 1 hour equals 3600 seconds
+</span>    <span class="n">expiration</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">input</span><span class="p">(</span><span class="s">&quot;Enter expiration time in seconds (default 3600): &quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">3600</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="p">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">expiration</span><span class="p">)</span> <span class="c1"># Set expiration time
+</span>    <span class="k">if</span> <span class="n">result</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Expiration time of </span><span class="si">{</span><span class="n">expiration</span><span class="si">}</span><span class="s"> seconds set for key &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27;&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Key &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27; does not exist. Expiration not set.&quot;</span><span class="p">)</span>
+
+    <span class="nb">input</span><span class="p">(</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Press Enter to continue...&quot;</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">retrieve_expiration</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="bp">None</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Retrieve TTL of a key&quot;&quot;&quot;</span>
+    <span class="n">clear_screen</span><span class="p">()</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Retrieving the current TTL of </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">...&quot;</span><span class="p">)</span>
+    <span class="n">ttl</span> <span class="o">=</span> <span class="n">r</span><span class="p">.</span><span class="n">ttl</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="c1"># Get current TTL
+</span>    <span class="k">if</span> <span class="n">ttl</span> <span class="o">==</span> <span class="o">-</span><span class="mi">2</span><span class="p">:</span> <span class="c1"># Key does not exist
+</span>        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Key &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27; does not exist.&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">ttl</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="c1"># No expiration set
+</span>        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Key &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27; has no expiration set (persists indefinitely).&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Current TTL for &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27;: </span><span class="si">{</span><span class="n">ttl</span><span class="si">}</span><span class="s"> seconds&quot;</span><span class="p">)</span>
+    <span class="nb">input</span><span class="p">(</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Press Enter to continue...&quot;</span><span class="p">)</span>
+</code></pre></div></div>
+</li>
+</ol>
+<h4>Add code to delete data</h4>
+<p>In this section, you add code to remove keys from Redis using the <strong>delete</strong> command. The <strong>delete</strong> method permanently removes a key and its associated value from the cache, freeing up memory and ensuring the data is no longer accessible.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN DELETE CODE SECTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">delete_key</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="bp">None</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Delete a key&quot;&quot;&quot;</span>
+    <span class="n">clear_screen</span><span class="p">()</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Deleting key: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">...&quot;</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="p">.</span><span class="n">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="c1"># Delete the key
+</span>    <span class="k">if</span> <span class="n">result</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Key &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27; deleted successfully.&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Key &#x27;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s">&#x27; does not exist.&quot;</span><span class="p">)</span>
+    <span class="nb">input</span><span class="p">(</span><span class="s">&quot;</span><span class="se">\n</span><span class="s">Press Enter to continue...&quot;</span><span class="p">)</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes to the <em>main.py</em> file.</p>
+</li>
+</ol>
+<h3>Verify resource deployment</h3>
+<p>In this section you verify the Azure Managed Redis deployment, create the database, configure Microsoft Entra ID access, and create the environment variable files with the Redis endpoint.</p>
+<ol>
+<li>
+<p>Return to the terminal running the deployment script. After the script reports that the Azure Managed Redis resource was created successfully, select <strong>Enter</strong> to return to the deployment menu.</p>
+</li>
+<li>
+<p>When the deployment menu appears, enter <strong>2</strong> to run the <strong>2. Check deployment status</strong> option. If the status shows <strong>Succeeded</strong>, proceed to the next step. If not, then wait a few minutes and try the option again.</p>
+</li>
+<li>
+<p>Enter <strong>3</strong> to run the <strong>3. Create database and configure access</strong> option. This creates the database, assigns a Microsoft Entra ID data access policy to your account so the app can connect using your identity, and creates the <em>.env</em> and <em>.env.ps1</em> files with the <strong>REDIS_HOST</strong> endpoint.</p>
+</li>
+<li>
+<p>Review the environment variable file for your shell to verify the values are present, then enter <strong>4</strong> to exit the deployment script.</p>
+</li>
+</ol>
+<h3>Configure the Python environment</h3>
+<p>In this section, you create the Python environment and install the dependencies after completing the Azure deployment.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to create the Python environment.</p>
+<pre><code>python -m venv .venv
+</code></pre></li>
+<li>
+<p>Run the following command to activate the Python environment. <strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows, use the PowerShell command. If using Git Bash on Windows, use <strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .venv/bin/activate
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv\Scripts\Activate.ps1</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Run the following command in the VS Code terminal to install the dependencies.</p>
+<pre><code>pip install -r requirements.txt
+</code></pre></li>
+</ol>
+<h3>Run the console app</h3>
+<p>In this section, you run the completed console application to perform various Redis data operations. The app provides a menu-driven interface that lets you store hash data, retrieve values, manage key expiration, and delete keys.</p>
+<ol>
+<li>
+<p>Run the appropriate command to load the environment variables into your terminal session from the file created by the deployment script.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .env
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="w"> </span><span class="o">.</span><span class="n">\.env.ps1</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and create a new terminal, you need to run this command again to reload the environment variables.</p>
+</blockquote>
+</li>
+<li>
+<p>Run the following command in the terminal to start the console app. Refer to the commands from earlier in the exercise to activate the environment, if needed, before running the command.</p>
+<pre><code>python main.py
+</code></pre></li>
+<li>
+<p>The app has the following options. Select the <strong>1. Store hash data</strong> to get started.</p>
+<pre><code>1. Store hash data
+2. Retrieve hash data
+3. Set expiration
+4. Retrieve expiration (TTL)
+5. Delete key
+6. Exit
+</code></pre></li>
+<li>
+<p>Select the remaining options in order to run the different operations.</p>
+</li>
+</ol>
+<blockquote>
+<p><strong>Note:</strong> You can run the options in any order you choose. For example, after storing the hash data you can retrieve the expiration information to learn there is no expiration set on the key.</p>
+</blockquote>
+<p>The mock hash data used in the app is defined in the beginning of the <strong>main()</strong> function. You can update the code to use a different key, or add more values to the hash data.</p>
+<h3>Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud resources you created to avoid unnecessary resource usage.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to delete the resource group, and all resources in the group. Replace <strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the exercise. The command will launch a background task in Azure to delete the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes
+</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all resources contained within it. If you chose an existing resource group for this exercise, any existing resources outside the scope of this exercise will also be deleted.</p>
+</blockquote>
+<h3>Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the following troubleshooting steps:</p>
+<p><strong>Verify Azure Managed Redis resource deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a> and locate your resource group.</li>
+<li>Confirm that the Azure Managed Redis resource shows a <strong>Provisioning State</strong> of <strong>Succeeded</strong>.</li>
+<li>Check that the resource has <strong>Public network access</strong> enabled.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure all code blocks were added to the correct sections in <em>main.py</em> between the appropriate BEGIN/END comment markers.</li>
+<li>Verify that Python indentation is consistent (use spaces, not tabs) and that all code aligns properly within functions.</li>
+<li>Confirm that no code was accidentally removed or modified outside the designated sections.</li>
+</ul>
+<p><strong>Verify environment variables</strong></p>
+<ul>
+<li>Check that both the <em>.env</em> and <em>.env.ps1</em> files exist in the project folder and contain a valid <strong>REDIS_HOST</strong> value.</li>
+<li>Ensure both files are in the same directory as <em>main.py</em>.</li>
+</ul>
+<p><strong>Check authentication and access</strong></p>
+<ul>
+<li>Confirm you are logged in to Azure CLI by running <strong>az account show</strong>.</li>
+<li>Ensure the deployment script&#x27;s <strong>Create database and configure access</strong> option completed successfully so your account has a data access policy on the database.</li>
+<li>If the app reports an authentication error, wait a moment and try again, as the access policy assignment can take a short time to take effect.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm the virtual environment is activated before running the app.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were installed successfully by running <strong>pip list</strong>.</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

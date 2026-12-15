@@ -1,0 +1,839 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manage Application Settings with Azure App Configuration | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Manage Application Settings with Azure App Configuration</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-43-app-configuration-s2.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-connect-app-configuration">Connect to App Configuration from Application Code</a></li><li><a href="#3-organize-labels-feature-flags">Organize Settings with Labels and Feature Flags</a></li><li><a href="#4-reference-key-vault-secrets">Reference Key Vault Secrets from App Configuration</a></li><li><a href="#5-decide-app-config-vs-key-vault">Decide What to Store in App Configuration vs Key Vault</a></li><li><a href="#6-exercise-retrieve-settings">Exercise - Retrieve Settings and Secrets from Azure App Configuration</a></li><li><a href="#7-knowledge-check">Module Assessment</a></li><li><a href="#8-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-app-settings-app-config/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>AI applications need a central place to manage configuration settings outside of application code, so teams can maintain consistency across environments and push updates without redeployment. This module guides you through using Azure App Configuration to store, organize, and retrieve application settings and feature flags in AI solutions on Azure, while securely referencing secrets stored in Azure Key Vault.</p>
+<p>Imagine you&#x27;re a developer building a document processing pipeline that uses Azure OpenAI for text extraction, Azure Cosmos DB for document storage, and Azure Blob Storage for raw file intake. The pipeline runs across development, staging, and production environments, each with different model endpoints, batch sizes, retry intervals, and connection details. Today, your team manages these settings through a combination of environment variables, JSON configuration files, and deployment scripts. Changing a single setting requires a code commit, a new container build, and a full redeployment. Last week, a staging deployment failed because a developer forgot to update a model endpoint variable that differed between environments. The client expects zero-downtime configuration updates and the ability to toggle new processing features on and off without redeploying the entire pipeline. Your team also stores API keys and connection strings alongside nonsensitive settings, which a recent security review flagged as risky because nonsensitive and sensitive values share the same access controls. You need a centralized configuration store that separates settings from code, supports environment-specific variants through labels, enables feature flag management for controlled rollouts, and integrates with Azure Key Vault so secrets remain protected while the application retrieves everything through a single configuration path. Azure App Configuration provides these capabilities through a managed key-value store with built-in label support, feature management, and Key Vault reference integration.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Connect to Azure App Configuration from application code and retrieve settings using the Python provider library with managed identity authentication.</li>
+<li>Organize configuration settings with labels and implement feature flags to control feature availability without redeployment.</li>
+<li>Reference Azure Key Vault secrets from App Configuration to unify configuration and secret access in a single retrieval path.</li>
+<li>Decide which settings belong in App Configuration and which belong in Key Vault based on sensitivity, structure, and access patterns.</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>azure-appconfiguration-provider</code> library at the time of writing. The library is updated often and the recommendation is to visit the <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/appconfiguration-provider-readme">Azure App Configuration Python provider library</a> for the most up-to-date information.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-connect-app-configuration"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/2-connect-app-configuration">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-app-settings-app-config/2-connect-app-configuration.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Connect to App Configuration from application code</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>11 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Azure App Configuration is a fully managed service that stores application settings as key-value pairs in a centralized, cloud-hosted store. AI solutions on Azure depend on numerous configuration settings that control model endpoints, batch sizes, retry policies, and service connection details. Azure App Configuration separates these settings from application code so developers can update configuration without rebuilding or redeploying the application. This unit covers the core concepts of App Configuration, how to connect from Python application code using the provider library, and how to authenticate securely with managed identity.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The code examples in this unit are patterns to adapt for your own applications. They demonstrate key concepts rather than providing complete runnable solutions.</p>
+</div>
+<h3>Understand the App Configuration data model</h3>
+<p>Azure App Configuration stores each setting as a key-value pair with several supporting properties that control how the setting is identified, interpreted, and managed. Understanding this data model helps you design a configuration schema that scales across multiple services and environments in your AI solution.</p>
+<p>Each configuration setting consists of the following properties:</p>
+<ul>
+<li><strong>Key:</strong> A case-sensitive unicode string that identifies the setting. Keys support hierarchical naming through delimiters such as <code>:</code> or <code>/</code>, which lets you organize related settings under logical groupings. For example, <code>OpenAI:Endpoint</code> and <code>OpenAI:ModelName</code> group Azure OpenAI settings together. There&#x27;s no enforced schema on keys, so you can choose whatever hierarchy makes sense for your application.</li>
+<li><strong>Value:</strong> A unicode string that holds the setting&#x27;s data. The combined size of a key and its value can&#x27;t exceed 10 KB. Values can hold plain strings, JSON objects, or references to other resources like Key Vault secrets.</li>
+<li><strong>Label:</strong> An optional tag that creates variants of the same key. Labels let you store different values for the same key name across environments, regions, or versions. A key without a label uses the null label, which serves as the default.</li>
+<li><strong>Content type:</strong> An optional property that indicates how the value should be interpreted. Setting the content type to <code>application/json</code> tells the provider to parse the value as a JSON object. Key Vault reference content types tell the provider to resolve the value from Azure Key Vault.</li>
+<li><strong>Tags:</strong> Optional metadata key-value pairs that you can attach to a setting for filtering and organization.</li>
+</ul>
+<h3>Install the Python provider library</h3>
+<p>The <code>azure-appconfiguration-provider</code> library provides a high-level interface for loading configuration settings from an App Configuration store into your Python application. The library creates a <code>Mapping</code> object that behaves like a Python dictionary, so you can access settings using standard dictionary syntax. You also need the <code>azure-identity</code> library for authentication.</p>
+<pre><code class="lang-bash">pip install azure-appconfiguration-provider azure-identity
+</code></pre>
+<p>The provider&#x27;s <code>load()</code> function connects to your App Configuration store, retrieves the settings you specify, and returns a dictionary-like configuration object. This approach loads all relevant settings in a single call rather than fetching them individually, which reduces network overhead and simplifies application initialization.</p>
+<h3>Connect and retrieve settings</h3>
+<p>The <code>load()</code> function accepts an <code>endpoint</code> parameter for the App Configuration store URL and a <code>credential</code> parameter for authentication. The endpoint follows the pattern <code>https://&lt;store-name&gt;.azconfig.io</code>. The following code fragment shows how to connect to App Configuration and retrieve a setting value.</p>
+<pre><code class="lang-python"># Code fragment - focus on connecting to App Configuration and accessing a setting
+from azure.appconfiguration.provider import load
+from azure.identity import DefaultAzureCredential
+import os
+
+endpoint = os.environ.get(&quot;AZURE_APPCONFIG_ENDPOINT&quot;)
+credential = DefaultAzureCredential()
+
+config = load(endpoint=endpoint, credential=credential)
+
+# Access settings using dictionary syntax
+model_endpoint = config[&quot;OpenAI:Endpoint&quot;]
+batch_size = config[&quot;Pipeline:BatchSize&quot;]
+</code></pre>
+<p>The <code>config</code> object holds all loaded settings and supports standard dictionary operations like <code>in</code> for existence checks, <code>get()</code> for default values, and iteration over keys. By default, the provider loads all key-value pairs with the null label (no label assigned) from the store.</p>
+<h3>Authenticate with DefaultAzureCredential</h3>
+<p><code>DefaultAzureCredential</code> chains multiple authentication methods in a defined order, automatically selecting the first one that succeeds. In production on Azure-hosted services like App Service, Azure Kubernetes Service, Azure Functions, and Container Apps, managed identity authenticates the application without any stored credentials. In local development, the Azure CLI or Visual Studio Code credential provides access. This single credential class handles both scenarios, so your code doesn&#x27;t need conditional authentication logic for different environments.</p>
+<p>The application identity requires the <strong>App Configuration Data Reader</strong> Azure RBAC role to retrieve settings from the store. This role grants read-only access to key-value pairs, feature flags, and Key Vault references. For operators or CI/CD pipelines that need to create and modify settings, assign the <strong>App Configuration Data Owner</strong> role instead.</p>
+<p>Using managed identities eliminates connection strings from your application configuration entirely. Instead of managing and rotating a connection string that grants full access to the store, the managed identity authenticates through Microsoft Entra ID and the RBAC role assignment controls exactly what the identity can do. This approach follows the principle of least privilege because you can grant read-only access to application identities while restricting write access to operators.</p>
+<h3>Select and filter keys with SettingSelector</h3>
+<p>The <code>SettingSelector</code> class filters which keys the provider loads from the store. Without a selector, the provider loads every key-value pair with the null label, which might include settings from other applications sharing the same store. You can use <code>key_filter</code> to match keys by prefix or pattern (wildcards use <code>*</code>) and <code>label_filter</code> to select settings for a specific environment or version. This filtering approach loads only the configuration relevant to the current application context, reducing memory usage and avoiding key name collisions.</p>
+<pre><code class="lang-python"># Code fragment - focus on SettingSelector for filtering keys by prefix and label
+from azure.appconfiguration.provider import load, SettingSelector
+from azure.identity import DefaultAzureCredential
+
+selects = [
+    SettingSelector(key_filter=&quot;Pipeline:*&quot;, label_filter=&quot;Production&quot;)
+]
+
+config = load(
+    endpoint=endpoint,
+    credential=DefaultAzureCredential(),
+    selects=selects
+)
+
+# Only keys matching &quot;Pipeline:*&quot; with the &quot;Production&quot; label are loaded
+batch_size = config[&quot;Pipeline:BatchSize&quot;]
+</code></pre>
+<p>You can pass multiple <code>SettingSelector</code> instances to load several groups of settings in a single call. When multiple selectors match the same key, the last selector in the list takes priority. This stacking behavior is the foundation for environment-specific overrides, which the next unit covers in detail.</p>
+<h3>Trim key prefixes</h3>
+<p>Hierarchical key names like <code>DocPipeline:OpenAI:Endpoint</code> keep the configuration store organized, but the full prefix is usually unnecessary inside application code. The <code>trim_prefixes</code> parameter removes specified prefixes from key names when loading configuration, so the application can access settings with shorter, cleaner names.</p>
+<pre><code class="lang-python"># Code fragment - focus on trimming key prefixes for cleaner access
+config = load(
+    endpoint=endpoint,
+    credential=DefaultAzureCredential(),
+    trim_prefixes=[&quot;DocPipeline:&quot;]
+)
+
+# Access &quot;DocPipeline:OpenAI:Endpoint&quot; as &quot;OpenAI:Endpoint&quot;
+model_endpoint = config[&quot;OpenAI:Endpoint&quot;]
+</code></pre>
+<p>Trimming is especially useful when multiple applications share a configuration store and each application&#x27;s keys use a unique prefix. The application trims its own prefix and works with simple, application-scoped key names without awareness of the shared namespace.</p>
+<h3>Enable dynamic configuration refresh</h3>
+<p>The provider supports dynamic configuration refresh so your application can pick up changes from App Configuration without a restart. You enable refresh by specifying one or more sentinel keys to watch through the <code>refresh_on</code> parameter. When the provider detects a change to a watched key, it reloads the entire configuration to maintain consistency. The <code>refresh_interval</code> parameter specifies the minimum time, in seconds, between change-detection checks when <code>refresh()</code> is called. The provider does not automatically poll App Configuration; your application must call <code>refresh()</code>.</p>
+<pre><code class="lang-python"># Code fragment - focus on enabling dynamic refresh with a sentinel key
+from azure.appconfiguration.provider import load, WatchKey
+from azure.identity import DefaultAzureCredential
+
+config = load(
+    endpoint=endpoint,
+    credential=DefaultAzureCredential(),
+    refresh_on=[WatchKey(&quot;Sentinel&quot;)],
+    refresh_interval=60
+)
+
+# Later in your application loop or request handler
+config.refresh()
+
+# Access settings - values reflect the latest from the store after refresh
+batch_size = config[&quot;Pipeline:BatchSize&quot;]
+</code></pre>
+<p>The sentinel key pattern involves a dedicated key (commonly named <code>Sentinel</code>) that you update whenever you want the application to reload its configuration. Changing the sentinel key signals the provider that a new set of configuration values is available. The provider&#x27;s <code>refresh()</code> method must be called explicitly, typically in a request handler or application loop. If the <code>refresh_interval</code> didn&#x27;t elapse since the last check, the <code>refresh()</code> call returns immediately without contacting the store.</p>
+<p>This pattern gives operators control over when configuration updates take effect. An operator changes one or more settings in the store, then updates the sentinel key to trigger the refresh. The application picks up all changes together on the next refresh cycle, maintaining configuration consistency rather than applying partial updates.</p>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/overview">What is Azure App Configuration?</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider">Azure App Configuration Python provider quickstart</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/howto-best-practices">Azure App Configuration best practices</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-organize-labels-feature-flags"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/3-organize-labels-feature-flags">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-app-settings-app-config/3-organize-labels-feature-flags.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Organize settings with labels and feature flags</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>AI applications often run in multiple environments with different configuration requirements. A document processing pipeline might use a smaller batch size and a test model endpoint in development, while production uses a larger batch size and the latest model deployment. Managing these differences through separate configuration files or environment-specific variable names creates maintenance overhead and increases the risk of configuration drift. Azure App Configuration provides labels and feature flags as built-in mechanisms to handle environment differentiation and runtime feature control without these complexities.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The code examples in this unit are patterns to adapt for your own applications. They demonstrate key concepts rather than providing complete runnable solutions.</p>
+</div>
+<h3>Use labels for environment differentiation</h3>
+<p>Labels create variants of the same key for different environments, regions, or application versions. A key like <code>Pipeline:BatchSize</code> can have a label of <code>Development</code> with a value of <code>10</code>, a label of <code>Staging</code> with a value of <code>50</code>, and a label of <code>Production</code> with a value of <code>200</code>. The key name stays the same across all environments, so your application code references <code>Pipeline:BatchSize</code> regardless of where it runs. The application selects the appropriate label at startup, and the provider loads the correct value for that environment.</p>
+<p>Keys without a label use the null label, represented as <code>\0</code> in the provider&#x27;s API. Null-labeled keys serve as defaults that apply when no environment-specific override exists. This approach eliminates the need for environment-specific configuration files, naming conventions that embed environment identifiers into key names (like <code>Pipeline_BatchSize_Prod</code>), or conditional logic in application code that checks which environment is active.</p>
+<h3>Stack key-value pairs with composition</h3>
+<p>The provider supports loading multiple sets of key-value pairs in sequence, where later-loaded values override earlier ones for the same key. This composition pattern is the foundation for managing default settings alongside environment-specific overrides. You load default (null-labeled) settings first, then load environment-specific labeled settings on top. Any key that has an environment-specific value uses the override, while keys without an override retain their default values.</p>
+<pre><code class="lang-python"># Code fragment - focus on key-value composition with stacking
+from azure.appconfiguration.provider import load, SettingSelector
+from azure.identity import DefaultAzureCredential
+import os
+
+endpoint = os.environ.get(&quot;AZURE_APPCONFIG_ENDPOINT&quot;)
+environment = os.environ.get(&quot;APP_ENVIRONMENT&quot;, &quot;Development&quot;)
+
+selects = [
+    SettingSelector(key_filter=&quot;*&quot;, label_filter=&quot;\0&quot;),
+    SettingSelector(key_filter=&quot;*&quot;, label_filter=environment)
+]
+
+config = load(
+    endpoint=endpoint,
+    credential=DefaultAzureCredential(),
+    selects=selects
+)
+
+# Defaults load first, then environment-specific values override matching keys
+batch_size = config[&quot;Pipeline:BatchSize&quot;]
+</code></pre>
+<p>The order of <code>SettingSelector</code> entries matters. The second selector targets the current environment&#x27;s label and overrides any matching keys from the first selector. This guarantees that every key has at least a default value while allowing specific environments to customize individual settings. The application doesn&#x27;t need to know which settings have overrides. It accesses all settings the same way, and the provider handles the composition transparently.</p>
+<h3>Design key naming conventions</h3>
+<p>A well-designed key naming convention makes your configuration store self-documenting and simplifies filtering with <code>SettingSelector</code>. Use a hierarchical structure with a consistent delimiter (<code>:</code> or <code>/</code>) to group related settings by service component. This structure lets you filter keys by prefix to load only the settings a specific service component needs.</p>
+<p>Consider the following naming pattern for an AI document processing pipeline:</p>
+<ul>
+<li><strong>OpenAI:Endpoint</strong> - The Azure OpenAI service endpoint URL</li>
+<li><strong>OpenAI:DeploymentName</strong> - The model deployment name</li>
+<li><strong>OpenAI:MaxTokens</strong> - The maximum token count per request</li>
+<li><strong>CosmosDB:DatabaseName</strong> - The target database for document storage</li>
+<li><strong>CosmosDB:ContainerName</strong> - The container within the database</li>
+<li><strong>Pipeline:BatchSize</strong> - The number of documents to process per batch</li>
+<li><strong>Pipeline:RetryCount</strong> - The maximum number of retry attempts</li>
+<li><strong>Pipeline:TimeoutSeconds</strong> - The timeout for each processing step</li>
+</ul>
+<p>This convention lets a component that only needs Azure OpenAI settings load keys with <code>key_filter=&quot;OpenAI:*&quot;</code>, avoiding unnecessary settings from other components. Consistent naming also makes it straightforward for operators to browse and manage settings in the Azure portal, where keys sort alphabetically and hierarchical names group related settings together visually.</p>
+<h3>Understand feature flags in App Configuration</h3>
+<p>Feature flags are special key-value pairs that App Configuration manages through a dedicated interface. Each feature flag has a name, an enabled or disabled state, and optional filters that control activation conditions. Azure App Configuration stores feature flags with a <code>.appconfig.featureflag/</code> key prefix and a content type of <code>application/vnd.microsoft.appconfig.ff+json;charset=utf-8</code>, but the provider and feature management libraries abstract these storage details so you work with simple flag names and boolean states.</p>
+<p>Feature flags decouple feature lifecycle from deployment lifecycle. Instead of deploying new code to enable or disable a feature, operators toggle a flag in the Azure portal or through the Azure CLI. The application checks the flag&#x27;s state at runtime and adjusts its behavior accordingly. This separation is especially valuable for AI applications where you might want to switch between model versions, disable a processing step that produces unexpected results, or gradually roll out a new capability.</p>
+<h3>Evaluate feature flags with FeatureManager</h3>
+<p>The <code>featuremanagement</code> library integrates with the App Configuration provider to evaluate feature flags at runtime. You load feature flags by passing <code>feature_flags_enabled=True</code> to the provider&#x27;s <code>load()</code> function, then create a <code>FeatureManager</code> instance from the loaded configuration. The <code>FeatureManager</code> provides an <code>is_enabled()</code> method that returns a boolean indicating whether a specific feature flag is active.</p>
+<pre><code class="lang-python"># Code fragment - focus on loading feature flags and evaluating them
+from azure.appconfiguration.provider import load
+from azure.identity import DefaultAzureCredential
+from featuremanagement import FeatureManager
+
+config = load(
+    endpoint=endpoint,
+    credential=DefaultAzureCredential(),
+    feature_flags_enabled=True
+)
+
+feature_manager = FeatureManager(config)
+
+if feature_manager.is_enabled(&quot;UseNewEmbeddingsModel&quot;):
+    # Route to the new embeddings model
+    process_with_new_model(document)
+else:
+    # Use the current embeddings model
+    process_with_current_model(document)
+</code></pre>
+<p>The <code>FeatureManager</code> evaluates the flag&#x27;s state each time <code>is_enabled()</code> is called. When combined with dynamic refresh (described in the next section), this means the application can respond to flag changes without a restart. The <code>featuremanagement</code> package is installed separately from the provider library using <code>pip install featuremanagement</code>.</p>
+<h3>Refresh feature flags dynamically</h3>
+<p>Feature flags support dynamic refresh independently from regular configuration settings. You enable feature flag refresh by passing <code>feature_flag_refresh_enabled=True</code> to the <code>load()</code> function. When the provider refreshes, it checks all loaded feature flags for changes. The refresh for feature flags and regular configuration settings is independent. A feature flag change doesn&#x27;t trigger a refresh of configuration settings, and a configuration setting change doesn&#x27;t trigger a refresh of feature flags. Both refreshes happen when you call the <code>refresh()</code> method on the configuration object.</p>
+<pre><code class="lang-python"># Code fragment - focus on enabling dynamic refresh for feature flags
+from azure.appconfiguration.provider import load, WatchKey
+from azure.identity import DefaultAzureCredential
+from featuremanagement import FeatureManager
+
+config = load(
+    endpoint=endpoint,
+    credential=DefaultAzureCredential(),
+    feature_flags_enabled=True,
+    feature_flag_refresh_enabled=True,
+    refresh_on=[WatchKey(&quot;Sentinel&quot;)],
+    refresh_interval=30
+)
+
+feature_manager = FeatureManager(config)
+
+# In your application loop or request handler
+config.refresh()
+
+# Feature flag state reflects the latest value from the store
+if feature_manager.is_enabled(&quot;UseNewEmbeddingsModel&quot;):
+    process_with_new_model(document)
+</code></pre>
+<p>This dynamic refresh capability lets operators control features in real time. An operator can enable a feature flag in the Azure portal, and the application picks up the change on the next refresh cycle without a restart or redeployment. This is useful for AI applications where you might need to disable a malfunctioning processing step immediately or enable a new model version during a specific maintenance window.</p>
+<h3>Apply feature flags in AI application scenarios</h3>
+<p>Feature flags support several practical patterns in AI solutions that go beyond simple on/off toggles. Each pattern uses the same underlying mechanism (a boolean check at runtime) but applies it to different architectural decisions in the application.</p>
+<ul>
+<li><strong>Progressive model rollouts:</strong> You can enable a new embeddings model for internal testing through a feature flag before exposing it to production traffic. The flag gates the code path that routes requests to the new model deployment, so you can validate results with real data before switching all traffic.</li>
+<li><strong>Kill switches:</strong> A feature flag can serve as an emergency shutoff for a processing step that produces incorrect results. If a new document classification stage starts generating inaccurate labels, an operator disables the flag and the pipeline skips that stage. This response takes seconds rather than the minutes or hours required for a code rollback and redeployment.</li>
+<li><strong>A/B testing configurations:</strong> Feature flags can route different requests through different processing paths to compare results. One path uses the current model configuration while the other uses an experimental configuration. The application logs results from both paths, and the team analyzes which configuration performs better before making a permanent switch.</li>
+<li><strong>Staged pipeline activation:</strong> In a multi-stage processing pipeline, feature flags can gate individual stages. Operators enable stages one at a time as they verify that each stage processes data correctly. This staged activation reduces risk when deploying complex pipeline changes.</li>
+</ul>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-key-value">Keys and values in Azure App Configuration</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-feature-management">Feature management overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-feature-flag-python">Add feature flags to a Python app</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-reference-key-vault-secrets"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/4-reference-key-vault-secrets">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-app-settings-app-config/4-reference-key-vault-secrets.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Reference Key Vault secrets from App Configuration</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>9 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>AI applications typically need both nonsensitive configuration settings and sensitive credentials to operate. A document processing pipeline might need an Azure OpenAI endpoint URL (nonsensitive) and an API key (sensitive) for the same service. Storing both types of values directly in App Configuration means they share the same access controls, and sensitive data doesn&#x27;t benefit from the audit logging, rotation, and HSM-backed encryption that Azure Key Vault provides. Key Vault references solve this problem by letting App Configuration point to secrets stored in Key Vault, so the application retrieves everything through a single configuration path while sensitive data stays protected in Key Vault.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The code examples in this unit are patterns to adapt for your own applications. They demonstrate key concepts rather than providing complete runnable solutions.</p>
+</div>
+<h3>Understand how Key Vault references work</h3>
+<p>A Key Vault reference is a special key-value pair in App Configuration where the value contains a URI pointing to a secret in Azure Key Vault. App Configuration stores the reference metadata, including the vault URI, secret name, and an optional version, with a content type of <code>application/vnd.microsoft.appconfig.keyvaultref+json;charset=utf-8</code>. The key name behaves like any other App Configuration key. You can apply labels to it, include it in <code>SettingSelector</code> filters, and access it through standard dictionary syntax in your application code.</p>
+<p>When the provider encounters a key with the Key Vault reference content type, it recognizes the key as a reference and resolves the actual secret value from Key Vault automatically. The application code accesses the resolved value the same way it accesses any other configuration setting. There&#x27;s no need to write separate Key Vault SDK calls or conditional logic to distinguish between regular settings and secrets. The provider handles the resolution transparently, so the application sees a flat dictionary of settings where some values come directly from App Configuration and others come from Key Vault.</p>
+<p>This indirection means that App Configuration never stores the actual secret value. It stores only the pointer to where the secret lives in Key Vault. Updating a secret in Key Vault automatically provides the new value when the application next loads or refreshes configuration, without requiring any change to the reference in App Configuration.</p>
+<h3>Create Key Vault references</h3>
+<p>You can create Key Vault references through the Azure portal or the Azure CLI. In the portal, the Configuration explorer provides a <strong>Create &gt; Key Vault reference</strong> option where you specify the key name, the target Key Vault, and the secret name. The portal builds the reference URI and sets the correct content type automatically.</p>
+<p>Through the Azure CLI, you can use <code>az appconfig kv set-keyvault</code> to create a reference. The following command creates a Key Vault reference in your App Configuration store that points to a secret named <code>openai-api-key</code> in your Key Vault.</p>
+<pre><code class="lang-azurecli">az appconfig kv set-keyvault \
+    --name myAppConfigStore \
+    --key &quot;OpenAI:ApiKey&quot; \
+    --secret-identifier &quot;https://my-keyvault.vault.azure.net/secrets/openai-api-key&quot; \
+    --label &quot;Production&quot;
+</code></pre>
+<p>The <code>--secret-identifier</code> parameter accepts the full URI to the secret in Key Vault. You can include a specific version by appending the version identifier to the URI (for example, <code>https://my-keyvault.vault.azure.net/secrets/openai-api-key/abc123def456</code>), or omit the version to always resolve the latest version. Omitting the version is the recommended approach for most scenarios because it lets the application automatically pick up rotated secrets without any configuration change.</p>
+<p>You can also apply labels to Key Vault references, which lets you point to different secrets for different environments. A <code>Production</code> label might reference a production Key Vault, while a <code>Development</code> label references a development Key Vault with test credentials.</p>
+<h3>Configure the Python provider for Key Vault resolution</h3>
+<p>The <code>azure-appconfiguration-provider</code> library resolves Key Vault references automatically when you supply a Key Vault credential through the <code>keyvault_credential</code> parameter. You pass a <code>DefaultAzureCredential</code> instance that authenticates to both App Configuration and Key Vault using the same managed identity. The provider uses this credential to connect to any Key Vault referenced in the configuration.</p>
+<pre><code class="lang-python"># Code fragment - focus on resolving Key Vault references through the provider
+from azure.appconfiguration.provider import load
+from azure.identity import DefaultAzureCredential
+import os
+
+endpoint = os.environ.get(&quot;AZURE_APPCONFIG_ENDPOINT&quot;)
+credential = DefaultAzureCredential()
+
+config = load(
+    endpoint=endpoint,
+    credential=credential,
+    keyvault_credential=credential
+)
+
+# Regular settings and resolved Key Vault secrets are accessed the same way
+model_endpoint = config[&quot;OpenAI:Endpoint&quot;]     # Regular value from App Configuration
+api_key = config[&quot;OpenAI:ApiKey&quot;]               # Resolved from Key Vault
+batch_size = config[&quot;Pipeline:BatchSize&quot;]       # Regular value from App Configuration
+</code></pre>
+<p>The <code>config</code> object contains all settings, whether they come from App Configuration directly or are resolved from Key Vault. The application code doesn&#x27;t distinguish between the two sources. This unified retrieval path simplifies application initialization because a single <code>load()</code> call retrieves everything the application needs.</p>
+<h3>Set up authentication for both services</h3>
+<p>The application identity must have permissions on both App Configuration and Key Vault for Key Vault references to resolve successfully. Each service uses its own set of Azure RBAC roles, and the identity needs at least one role on each service.</p>
+<p>For App Configuration, the identity requires the <strong>App Configuration Data Reader</strong> role to retrieve settings and references. For Key Vault, the identity requires the <strong>Key Vault Secrets User</strong> role to read the secret values that references point to. When the application runs on an Azure-hosted service with a system-assigned or user-assigned managed identity, the same identity authenticates to both services through <code>DefaultAzureCredential</code>.</p>
+<p>This dual-role setup means you need to create two role assignments for the application&#x27;s managed identity: one on the App Configuration store and one on the Key Vault. If the identity has App Configuration access but lacks Key Vault access, the provider throws an error when it attempts to resolve a Key Vault reference. The error message identifies which Key Vault and secret the provider couldn&#x27;t access, which helps you diagnose missing role assignments.</p>
+<p>For applications that access secrets from multiple Key Vaults, the identity needs the <strong>Key Vault Secrets User</strong> role on each vault referenced in the configuration. Alternatively, you can provide vault-specific credentials through the <code>keyvault_client_configs</code> parameter in the <code>load()</code> function, which maps Key Vault URIs to individual credential configurations.</p>
+<h3>Understand refresh behavior for Key Vault references</h3>
+<p>The provider supports refreshing Key Vault secret values independently from regular configuration settings through the <code>secret_refresh_interval</code> parameter. While the Key Vault reference URI in App Configuration remains unchanged, the underlying secret in Key Vault might rotate as part of your security practices. The <code>secret_refresh_interval</code> parameter tells the provider how often to retrieve fresh secret values from Key Vault, regardless of whether any changes are detected in the App Configuration store itself.</p>
+<pre><code class="lang-python"># Code fragment - focus on configuring independent secret refresh
+config = load(
+    endpoint=endpoint,
+    credential=credential,
+    keyvault_credential=credential,
+    refresh_on=[WatchKey(&quot;Sentinel&quot;)],
+    refresh_interval=60,
+    secret_refresh_interval=7200  # Re-resolve Key Vault secrets every 2 hours
+)
+</code></pre>
+<p>The <code>secret_refresh_interval</code> is specified in seconds and controls the Key Vault secret refresh cycle independently of the <code>refresh_interval</code> that governs regular configuration settings. When the application calls the <code>refresh()</code> method and the secret refresh interval elapsed, the provider retrieves fresh secret values from Key Vault. This separation lets you check for configuration changes frequently (every 60 seconds, for example) while re-resolving secrets on a longer cycle that aligns with your rotation schedule.</p>
+<p>This behavior integrates well with Key Vault&#x27;s rotation capabilities. Azure Key Vault supports automated secret rotation through rotation policies, and several Azure services can rotate their own credentials automatically. When a rotation occurs, the new secret version becomes the latest version in Key Vault. The next time the provider&#x27;s secret refresh interval elapses and the application calls <code>refresh()</code>, it resolves the reference against the latest version and provides the updated secret value to the application.</p>
+<p>Keep in mind that each Key Vault reference resolution generates a request to the Key Vault service. If your configuration contains many Key Vault references, consider the aggregate request volume against <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/service-limits">Key Vault service limits</a> when choosing a secret refresh interval.</p>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/use-key-vault-references-python-provider">Use Key Vault references in a Python app</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/howto-best-practices">Azure App Configuration best practices</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/key-vault/general/overview">About Azure Key Vault</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-decide-app-config-vs-key-vault"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/5-decide-app-config-vs-key-vault">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-app-settings-app-config/5-decide-app-config-vs-key-vault.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Decide what to store in App Configuration vs Key Vault</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>9 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Azure App Configuration and Azure Key Vault serve complementary roles in managing the settings that AI applications need. Both services store values that control application behavior, but they&#x27;re designed for different types of data with different security, lifecycle, and operational requirements. Making the right placement decision for each setting ensures that sensitive data gets the protection it needs while nonsensitive settings benefit from the configuration management features that App Configuration provides. This unit provides clear criteria for classifying each setting and shows how the two services work together in a unified architecture.</p>
+<h3>Understand the design intent of each service</h3>
+<p>Azure App Configuration is built for application settings: nonsensitive key-value pairs that control how your application behaves at runtime. These settings include endpoints, feature flags, batch sizes, retry counts, timeout values, and display strings. App Configuration provides labels for environment differentiation, feature flag management, key-value snapshots for point-in-time rollback, and lightweight dynamic refresh through the provider library. These capabilities help developers manage the operational parameters of their applications across environments and deployment stages.</p>
+<p>Azure Key Vault is built for sensitive data: secrets (API keys, connection strings, passwords), cryptographic keys, and certificates. Key Vault encrypts data at rest with HSM-backed protection, logs every access operation in an audit trail, enforces expiration policies, supports automated rotation, and provides soft delete with purge protection to prevent accidental data loss. These capabilities address the security and compliance requirements that sensitive credentials demand.</p>
+<p>Each service excels at its intended purpose. Using App Configuration for all settings, including secrets, means sensitive data misses the security guarantees of Key Vault. Using Key Vault for all settings means nonsensitive data can&#x27;t benefit from labels, feature flags, or App Configuration&#x27;s higher throughput limits.</p>
+<h3>Classify settings by sensitivity</h3>
+<p>The most important criterion for placement is whether a value grants access to a resource or contains credentials. Values that grant access are sensitive and belong in Key Vault. Values that control behavior without granting access are nonsensitive and belong in App Configuration.</p>
+<p><strong>Non-sensitive settings for App Configuration:</strong></p>
+<ul>
+<li>Model endpoint URLs like <code>https://my-openai.openai.azure.com/</code></li>
+<li>Model deployment names like <code>gpt-4o</code> or <code>text-embedding-ada-002</code></li>
+<li>Embedding dimensions like <code>1536</code> or <code>3072</code></li>
+<li>Batch sizes, retry counts, and timeout values</li>
+<li>Feature flags that toggle processing paths</li>
+<li>Logging levels and diagnostic settings</li>
+<li>Queue names, container names, and database names</li>
+<li>Pipeline stage configuration and routing rules</li>
+</ul>
+<p><strong>Sensitive settings for Key Vault:</strong></p>
+<ul>
+<li>Azure OpenAI API keys</li>
+<li>Database connection strings that contain embedded credentials</li>
+<li>Storage account access keys</li>
+<li>Third-party service tokens and API keys</li>
+<li>TLS certificates and their private keys</li>
+<li>Encryption keys for data at rest</li>
+<li>Passwords and service principal secrets</li>
+</ul>
+<p>The distinction is straightforward for most settings. If the value alone could let someone access a resource or perform an operation they shouldn&#x27;t, it belongs in Key Vault. If the value controls how the application behaves but doesn&#x27;t grant access to anything, it belongs in App Configuration.</p>
+<h3>Consider rotation and audit requirements</h3>
+<p>Settings that require periodic rotation with audit trails and expiration policies benefit from Key Vault&#x27;s lifecycle management features. Key Vault records every secret access in diagnostic logs, supports expiration dates that flag aging credentials, and integrates with automated rotation services. If a credential needs to rotate on a schedule, and you need proof that rotation occurred, Key Vault is the right place for that value.</p>
+<p>Settings that change for operational reasons, like adjusting a batch size in response to load patterns or switching a model deployment name after a new model version passes validation, don&#x27;t need rotation audit trails. These changes are operational decisions, not security events. App Configuration handles these changes through its label system and dynamic refresh, which lets operators update settings without redeploying the application.</p>
+<h3>Evaluate access control granularity</h3>
+<p>Key Vault provides detailed audit logs that record which identity accessed which secret at what time. This per-object access tracking is essential for credentials that fall under compliance requirements or security policies. App Configuration provides store-level RBAC, which controls who can read or write settings across the entire store. If a specific value requires individual access tracking beyond what App Configuration&#x27;s store-level RBAC provides, Key Vault is the appropriate choice.</p>
+<p>For most AI application settings, store-level RBAC is sufficient. The application identity gets read access to the configuration store, and operators get write access. Secrets in Key Vault get their own access tracking and can be further restricted by assigning Key Vault roles at the individual key vault level. This layered approach provides detailed tracking for sensitive data without burdening nonsensitive settings with unnecessary access logging overhead.</p>
+<h3>Use the complementary architecture pattern</h3>
+<p>The recommended architecture uses App Configuration as the single entry point for all application settings and Key Vault as the secure backend for sensitive values. Regular settings live directly in App Configuration as standard key-value pairs. Sensitive values live in Key Vault and are accessed through Key Vault references in App Configuration. The application calls <code>load()</code> once and receives both types of settings in a unified dictionary.</p>
+<p>This pattern provides several benefits. Operators manage the full configuration surface in one place, App Configuration. They can see all the settings an application uses, including references to Key Vault secrets, without switching between services. Labels, feature flags, and key-value composition apply uniformly to both regular settings and Key Vault references. The application code stays simple because it accesses all settings through the same dictionary interface, regardless of where the values originate.</p>
+<p>The following table summarizes how different types of settings map to services in this architecture:</p>
+<table>
+<thead>
+<tr>
+<th>Setting type</th>
+<th>Service</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nonsensitive configuration</td>
+<td>App Configuration (direct value)</td>
+<td><code>OpenAI:Endpoint</code>, <code>Pipeline:BatchSize</code></td>
+</tr>
+<tr>
+<td>Feature toggles</td>
+<td>App Configuration (feature flag)</td>
+<td><code>UseNewEmbeddingsModel</code>, <code>EnableBatchProcessing</code></td>
+</tr>
+<tr>
+<td>API keys and tokens</td>
+<td>Key Vault (via App Configuration reference)</td>
+<td><code>OpenAI:ApiKey</code>, <code>ThirdParty:ServiceToken</code></td>
+</tr>
+<tr>
+<td>Connection strings with credentials</td>
+<td>Key Vault (via App Configuration reference)</td>
+<td><code>CosmosDB:ConnectionString</code>, <code>Storage:AccountKey</code></td>
+</tr>
+<tr>
+<td>Certificates</td>
+<td>Key Vault (direct access)</td>
+<td>TLS certificates for HTTPS endpoints</td>
+</tr>
+</tbody>
+</table>
+<h3>Avoid common anti-patterns</h3>
+<p>Developers sometimes make placement decisions that undermine the benefits of having both services. Recognizing these anti-patterns helps you avoid common pitfalls.</p>
+<ul>
+<li><strong>Storing secrets directly in App Configuration:</strong> App Configuration doesn&#x27;t provide per-object audit logging, HSM-backed encryption, expiration policies, or automated rotation. Placing secrets directly in App Configuration means those credentials miss critical security capabilities. Always use Key Vault references for values that grant access to resources.</li>
+<li><strong>Using Key Vault for non-sensitive settings:</strong> Key Vault imposes stricter <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/service-limits">throttling limits</a> than App Configuration and doesn&#x27;t support labels, feature flags, or configuration snapshots. Storing batch sizes, feature flags, and endpoint URLs in Key Vault wastes its specialized security capabilities on values that don&#x27;t need them and might trigger throttling under high-throughput scenarios.</li>
+<li><strong>Duplicating settings across both services without references:</strong> If you store a value independently in both App Configuration and Key Vault, the two copies can drift apart. One gets updated while the other retains the old value, and the application might read the stale version. Key Vault references eliminate this risk because App Configuration stores only the pointer, not the value. There&#x27;s a single source of truth for each setting.</li>
+<li><strong>Embedding all configuration in application code:</strong> Moving settings into App Configuration and Key Vault is only effective if the application actually reads from these services. Hard-coding values in application code or static configuration files bypasses both services and loses the ability to update settings without redeployment.</li>
+</ul>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/howto-best-practices">Azure App Configuration best practices</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/key-vault/general/best-practices">Best practices for using Azure Key Vault</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/overview">What is Azure App Configuration?</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-exercise-retrieve-settings"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/6-exercise-retrieve-settings">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-app-settings-app-config/6-exercise-retrieve-settings.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Retrieve settings and secrets from Azure App Configuration</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>AI applications depend on both nonsensitive configuration such as model endpoints and batch sizes, and sensitive credentials such as API keys. Azure App Configuration provides a centralized store for managing these settings with label-based environment overrides, Key Vault references for secrets, and sentinel-based dynamic refresh so applications can pick up configuration changes without restarting.</p>
+<p>In this exercise, you deploy an Azure App Configuration store and Key Vault preloaded with sample settings and build a Python Flask web application that demonstrates core configuration management patterns using the Azure SDK. You load settings with label stacking and automatic Key Vault reference resolution, list all setting properties and metadata, and trigger a sentinel-based refresh to pick up changes dynamically.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure App Configuration store and Key Vault with sample settings</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app to perform configuration operations</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-manage-app-settings-app-config.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/7-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-app-settings-app-config/7-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>A developer loads App Configuration settings with two <code>SettingSelector</code> entries: one for the null label and one for the <code>Production</code> label. The key <code>Pipeline:BatchSize</code> exists with both labels. Which value does the application use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The value from the null label because null labels always take priority as defaults.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The value from the <code>Production</code> label because it&#x27;s loaded second and overrides the null-labeled value for the same key.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The provider raises an error because the same key can&#x27;t exist with multiple labels in a single load operation.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>What does Azure App Configuration store when you create a Key Vault reference for a secret?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>An encrypted copy of the secret value from Key Vault.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A shared access signature (SAS) token that grants temporary access to the secret in Key Vault.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A URI that points to the secret in Azure Key Vault, along with reference metadata and a specific content type.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>A developer building an AI document processing pipeline needs to store the Azure OpenAI model deployment name (<code>gpt-4o</code>). Where should this setting be stored?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Azure Key Vault because all Azure OpenAI-related settings should be stored together with the API key for organizational consistency.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Azure App Configuration as a regular key-value pair because the deployment name is nonsensitive and doesn&#x27;t grant access to any resource.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Azure App Configuration as a Key Vault reference because the setting is related to a service that also has secrets.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>Which two Azure RBAC role assignments does an application&#x27;s managed identity need to resolve Key Vault references from App Configuration?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>App Configuration Data Reader on the App Configuration store and Key Vault Secrets User on the Key Vault.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>App Configuration Data Owner on the App Configuration store and Key Vault Administrator on the Key Vault.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Key Vault Secrets User on both the App Configuration store and the Key Vault.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>A developer enables dynamic configuration refresh with a sentinel key and a 60-second refresh interval. What must happen for the application to pick up configuration changes from the store?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The provider automatically pushes updated values to the application whenever any key changes in the store.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The application must restart to load the latest configuration because the provider caches all values at the initial <code>load()</code> call.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The application must call the <code>refresh()</code> method on the configuration object, and the sentinel key must have changed since the last refresh check.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>A developer loads App Configuration settings with two `SettingSelector` entries: one for the null label and one for the `Production` label. The key `Pipeline:BatchSize` exists with both labels. Which value does the application use?</p><ol type="A"><li>The value from the null label because null labels always take priority as defaults.</li><li>The value from the `Production` label because it&#x27;s loaded second and overrides the null-labeled value for the same key.</li><li>The provider raises an error because the same key can&#x27;t exist with multiple labels in a single load operation.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> Null-labeled keys serve as defaults, but they don&#x27;t take priority. When multiple `SettingSelector` entries match the same key, the last selector in the list overrides earlier ones. The `Production` label selector appears second, so its value overrides the null-labeled default.</li><li><strong>Correct:</strong> The provider applies `SettingSelector` entries in order. Later selectors override earlier ones for matching keys. Since the `Production` label selector appears after the null label selector, its value for `Pipeline:BatchSize` takes priority. This stacking behavior is the foundation for environment-specific overrides.</li><li><strong>Incorrect:</strong> The provider supports loading the same key with different labels through multiple `SettingSelector` entries. This is the intended composition pattern for layering environment-specific overrides on top of default values. No error is raised.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>What does Azure App Configuration store when you create a Key Vault reference for a secret?</p><ol type="A"><li>An encrypted copy of the secret value from Key Vault.</li><li>A shared access signature (SAS) token that grants temporary access to the secret in Key Vault.</li><li>A URI that points to the secret in Azure Key Vault, along with reference metadata and a specific content type.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> App Configuration doesn&#x27;t store a copy of the secret value, encrypted or otherwise. Storing copies would create synchronization challenges and defeat the purpose of centralizing secrets in Key Vault. App Configuration stores only the reference metadata that points to the secret&#x27;s location.</li><li><strong>Incorrect:</strong> Key Vault references don&#x27;t use SAS tokens. The reference contains the URI to the secret in Key Vault, and the application authenticates to Key Vault separately using its own credentials (typically a managed identity) to resolve the actual secret value at runtime.</li><li><strong>Correct:</strong> A Key Vault reference stores the vault URI, secret name, and optional version with a content type of `application/vnd.microsoft.appconfig.keyvaultref+json;charset=utf-8`. The provider recognizes this content type and resolves the actual secret value from Key Vault automatically. App Configuration never stores the secret value itself.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>A developer building an AI document processing pipeline needs to store the Azure OpenAI model deployment name (`gpt-4o`). Where should this setting be stored?</p><ol type="A"><li>Azure Key Vault because all Azure OpenAI-related settings should be stored together with the API key for organizational consistency.</li><li>Azure App Configuration as a regular key-value pair because the deployment name is nonsensitive and doesn&#x27;t grant access to any resource.</li><li>Azure App Configuration as a Key Vault reference because the setting is related to a service that also has secrets.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> Grouping settings by service rather than by sensitivity is an anti-pattern. A model deployment name doesn&#x27;t grant access to any resource and doesn&#x27;t require Key Vault&#x27;s audit logging, rotation, or HSM-backed encryption. Placing it in Key Vault wastes security capabilities on a nonsensitive value and can&#x27;t benefit from App Configuration features like labels and feature flags.</li><li><strong>Correct:</strong> Model deployment names control application behavior but don&#x27;t grant access to resources. They&#x27;re nonsensitive settings that belong in App Configuration, where they benefit from labels for environment differentiation, feature flags, and dynamic refresh. Only values that grant access, like API keys, belong in Key Vault.</li><li><strong>Incorrect:</strong> Key Vault references are for values stored in Key Vault. A model deployment name is nonsensitive and doesn&#x27;t need to be stored in Key Vault in the first place. Creating a Key Vault reference for a nonsensitive value adds unnecessary complexity and Key Vault API overhead without any security benefit.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>Which two Azure RBAC role assignments does an application&#x27;s managed identity need to resolve Key Vault references from App Configuration?</p><ol type="A"><li>App Configuration Data Reader on the App Configuration store and Key Vault Secrets User on the Key Vault.</li><li>App Configuration Data Owner on the App Configuration store and Key Vault Administrator on the Key Vault.</li><li>Key Vault Secrets User on both the App Configuration store and the Key Vault.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The application needs App Configuration Data Reader to retrieve settings and references from the store, and Key Vault Secrets User to read the secret values that references point to. These two roles follow the principle of least privilege by granting read-only access to both services.</li><li><strong>Incorrect:</strong> These roles grant far more permissions than the application needs. Data Owner allows creating and modifying settings, and Key Vault Administrator provides full management access including deletion. Applications should use the minimum permissions required: Data Reader for App Configuration and Secrets User for Key Vault.</li><li><strong>Incorrect:</strong> Key Vault Secrets User is a Key Vault role and can&#x27;t be assigned on an App Configuration store. App Configuration uses its own set of RBAC roles. The application needs App Configuration Data Reader for the App Configuration store and Key Vault Secrets User for the Key Vault.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>A developer enables dynamic configuration refresh with a sentinel key and a 60-second refresh interval. What must happen for the application to pick up configuration changes from the store?</p><ol type="A"><li>The provider automatically pushes updated values to the application whenever any key changes in the store.</li><li>The application must restart to load the latest configuration because the provider caches all values at the initial `load()` call.</li><li>The application must call the `refresh()` method on the configuration object, and the sentinel key must have changed since the last refresh check.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> The provider uses a pull-based model, not push-based. It doesn&#x27;t receive push notifications from the store. The application must explicitly call the `refresh()` method, and the provider checks for changes only if the configured refresh interval has elapsed since the last check.</li><li><strong>Incorrect:</strong> Dynamic refresh eliminates the need for application restarts. The provider&#x27;s `refresh()` method checks whether watched keys changed and reloads configuration if changes are detected. This is one of the key benefits of using a sentinel key pattern with the provider.</li><li><strong>Correct:</strong> Dynamic refresh requires two conditions: the application calls `refresh()` explicitly (typically in a request handler or loop), and the sentinel key was updated to signal that new configuration values are available. If the refresh interval hasn&#x27;t elapsed, the `refresh()` call returns immediately without contacting the store.</li></ol></details></section></section><section class="official-unit" id="8-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/8-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-app-settings-app-config/8-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this module, you learned how to use Azure App Configuration to centralize and manage application settings for AI solutions on Azure. You connected to an App Configuration store from Python application code using the <code>azure-appconfiguration-provider</code> library with <code>DefaultAzureCredential</code>, which enables managed identity authentication in production and Azure CLI authentication in local development. You used <code>SettingSelector</code> to filter which keys the provider loads and <code>trim_prefixes</code> to simplify key names in application code. You also explored how labels create environment-specific variants of the same key, enabling key-value composition where default settings load first and environment-specific overrides layer on top. Feature flags provide runtime control over feature availability, and the <code>FeatureManager</code> class evaluates flag states so operators can toggle features without redeploying the application. You learned how Key Vault references in App Configuration unify configuration and secret access in a single retrieval path, where the provider resolves secrets from Azure Key Vault automatically while the application accesses all settings through the same dictionary interface. Finally, you applied classification criteria based on sensitivity, rotation requirements, and access control needs to determine which settings belong in App Configuration and which belong in Key Vault, establishing the complementary architecture pattern where App Configuration serves as the single entry point and Key Vault protects sensitive credentials.</p>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/">Azure App Configuration documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/python/api/overview/azure/appconfiguration-provider-readme">Azure App Configuration Python provider library</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/howto-best-practices">Azure App Configuration best practices</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-feature-management">Feature management overview</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

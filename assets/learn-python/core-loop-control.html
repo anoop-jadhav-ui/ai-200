@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Controlling loop execution with break and continue</title></head><body><h1>Controlling loop execution with break and continue</h1><article id="unit">
+
+<div data-pivot="text">
+<p>Although loops are designed to repeat a block of code, sometimes you need more granular control over how the loop executes. For example, you might want to exit a loop early, or skip certain iterations without stopping the loop entirely.</p>
+<p>Python gives you precise control over loop execution with two statements: <code>break</code> and <code>continue</code>.</p>
+<h2 id="breakexit-the-loop-early">Break—exit the loop early</h2>
+<p>The <code>break</code> statement immediately ends the loop regardless of conditions. It tells Python to stop executing the loop and move on to the next line of code after the loop block. For example:</p>
+<pre><code class="lang-python">for count in range(10):
+    if count == 5:
+        break
+    print(count)
+
+print("Loop ended.")
+</code></pre>
+<p>Output:</p>
+<pre><code class="lang-output">0
+1
+2
+3
+4
+Loop ended.
+</code></pre>
+<p>Line order matters. The <code>break</code> statement must come <strong>after</strong> the condition you want to check, but <strong>before</strong> the code you want to skip. In the example above, the loop stops before printing 5.</p>
+<h2 id="continueskip-to-the-next-iteration">Continue—skip to the next iteration</h2>
+<p>The <code>continue</code> statement tells Python to skip the rest of the code underneath it and immediately jump to the next iteration of the loop. For example, you might want to skip a certain number in a sequence:</p>
+<pre><code class="lang-python">for count in range(6):
+    if count == 3:
+        continue
+    print(count)
+</code></pre>
+<p>Output:</p>
+<pre><code class="lang-output">0
+1
+2
+4
+5
+</code></pre>
+<p>In this example, the <code>continue</code> statement forces Python to abandon the <code>print()</code> line below and jump to the next iteration of the loop. This statement is useful when you want to ignore certain iterations without stopping the entire loop.</p>
+<h2 id="managing-while-loops-with-break">Managing while loops with break</h2>
+<p>Both keywords work the same way in <code>while</code> loops. Combining a <code>while</code> loop with a <code>break</code> statement is a common pattern to use when handling unpredictable user input.</p>
+<p>For example, you might want to keep running code until the user types a specific word to exit:</p>
+<pre><code class="lang-python">while True:
+    user_input = input("Type 'exit' to stop the loop: ")
+    if user_input.lower() == "exit":
+        break
+    print(f"You entered: {user_input}")
+
+print("Goodbye!")
+</code></pre>
+<p><code>while True</code> creates a loop that would run forever—<code>break</code> is the only way to exit it. This pattern allows you to prompt the user repeatedly and gracefully exit when they explicitly want to stop.</p>
+<h2 id="using-continue-in-while-loops">Using continue in while loops</h2>
+<p>Using <code>continue</code> in a <code>while</code> loop requires careful attention to the loop's condition. If you use <code>continue</code> without modifying the condition, you can create an infinite loop. For example:</p>
+<pre><code class="lang-python">current_slot = 0
+
+while current_slot &lt; 5:
+    current_slot += 1  # CRUCIAL: Increment happens right at the start of the lap
+
+    if current_slot == 3:
+        print(f"Skipping item slot {current_slot}.")
+        continue  # Aborts the rest of this lap and jumps back to the top
+
+    # This processing code is skipped when current_slot is 3
+    print(f"Successfully processed item in slot {current_slot}.")
+
+print("Inventory scan complete!")
+</code></pre>
+<p>In this example, the loop increments <code>current_slot</code> at the start of each iteration. When it reaches 3, the <code>continue</code> statement skips the processing code and jumps back to the top of the loop. If the increment line were placed after the <code>continue</code>, the loop would never reach 5, and it would run forever.</p>
+<p>When using <code>continue</code> in a <code>while</code> loop, always ensure to update your condition before the <code>continue</code> statement to avoid creating an infinite loop.</p>
+<h2 id="using-else-with-loops">Using else with loops</h2>
+<p>When a <code>for</code> or <code>while</code> loop completes normally (without hitting a <code>break</code> statement), you can use an <code>else</code> block to run code after the loop finishes. For example:</p>
+<pre><code class="lang-python">color = "blue"
+
+for i in range(3):
+    user_input = input("Guess my favorite color: ")
+    if user_input.lower() == color:
+        print("You guessed it!")
+        break
+else:
+    print(f"Sorry, the correct answer is {color}.")
+
+</code></pre>
+</div>
+<pre><code></code></pre>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/repeat-actions-loops-python/3-controlling-loop-execution-with-break-continue">Microsoft Learn: Controlling loop execution with break and continue</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

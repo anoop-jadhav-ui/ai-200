@@ -4,15 +4,21 @@
 
 These are required companions to the conceptual guide, not additional exam domains. Each example identifies the relevant objective, prerequisites, expected result, and a modification to attempt without looking at the solution.
 
+The W labels identify worked examples; L labels refer to the lab workbook. Objective codes connect an example to the curriculum, and the source codes at its end point to entries in the reference library. Start by reading the purpose and expected result, then follow the code in small parts. The **Without notes** prompts are checkpoints: explain the decision in your own words before trying the modification.
+
 **Execution boundary:** W5, W10, and W13 have local-only routes. W11-W12 supply complete application files and recovery paths; W14 needs PostgreSQL with pgvector. Cloud commands are learner-run recipes, not deployments performed while writing these materials. Use a dedicated study environment and synthetic data. These are bounded teaching applications, not production-complete platforms.
 
 Use an exercise folder and virtual environment. Install only the packages for the example being attempted. Replace uppercase placeholders and required environment variables with your lab values; never paste credentials into these Markdown files.
+
+An exercise folder keeps each example's files together. A Python virtual environment keeps its installed packages separate from other exercises. Environment variables supply configuration to the running process without putting values in the source; they do not, by themselves, make credentials safe to store or share. In examples that use `DefaultAzureCredential`, the Azure Identity library obtains credentials from a supported configured identity. That identity still needs permission for each operation. A Python `with` block scopes resource use and cleanup; read the surrounding explanation to see whether it also controls a database transaction.
 
 ## W1 - ACR build, container test, and conditional push
 
 ![Build and release decision: publish only after the container test succeeds; deployment remains a separate operation.](assets/diagrams/acr-gate.svg)
 
 **Objectives:** C1, C2. **Use with:** L2. **Prerequisites:** L0's `app.py` and L2's Dockerfile in the build context; an authorized study ACR.
+
+Azure Container Registry (ACR) stores container images: packaged application files and their runtime dependencies. This task adds a release gate: build the package, test it, and publish it only if the test passes. The **build context** is the folder sent to the build service, so it must include the application and Dockerfile. Publishing makes an image available to pull; it does not deploy or start your application.
 
 Save this as `acr-task.yaml` beside those files:
 
@@ -44,9 +50,15 @@ az acr run --registry YOUR_REGISTRY --file .\acr-task.yaml .
 
 **Reasoning:** `build` creates an image; `cmd` runs the built image with a test command; `push` is gated on successful test completion. The test imports the actual study application and checks its default port; it is not an HTTP/integration test. `Run.ID` supplies a run-specific tag, but a tag is still movable unless protected by policy; use a digest for exact content identity.
 
+Read `when` as a dependency inside this run: the test waits for the build to succeed, and publishing waits for the test. A tag is an image's readable label; a digest identifies its content. The Python assertion checks a value in the imported module. It does not show that the container accepts a web request or can reach its dependencies.
+
 **Expected:** all three steps succeed and the run's image tag is available. To test the gate, change the assertion to a deliberately wrong value and use a new task run: test must fail and publish must not run.
 
+Use the task's step logs to distinguish a successful build from a successful release. In the deliberate failure run, an image being built is not a failure of the gate; publishing that failed run's image would be.
+
 **Without notes:** explain why `when` is different from a commit/base-image trigger. Extend the test to check another harmless application property.
+
+For this checkpoint, separate **what starts a task run** from **which step may run next**. A commit or base-image change can start work; the dependencies above control work after it starts.
 
 **Failure clues:** task data-plane permissions, source context, Dockerfile location, image naming, and task logs. ABAC-enabled registries have different role requirements; assigning only legacy AcrPush/AcrPull may not work.
 
@@ -59,6 +71,10 @@ az acr run --registry YOUR_REGISTRY --file .\acr-task.yaml .
 **Objectives:** C4, C5, C7. **Use with:** L4.
 
 This is a **configuration fragment**, not a complete ARM template or a file to deploy unchanged. It assumes the app has a system-assigned identity, access to the named registry is configured separately, and the Service Bus queue exists.
+
+An event-driven worker waits for queued work rather than serving web requests. Here, the queue holds ingestion messages, and the scale rule asks Container Apps to adjust the number of running worker copies, called **replicas**. A **revision** is a versioned snapshot of the app configuration; `Single` selects single-active-revision mode. The shared Container Apps environment provides the hosting boundary. An ARM template is an Azure Resource Manager resource definition; this fragment shows only part of one.
+
+KEDA is the event-driven scaling component used to watch signals such as a queue backlog. The rule's identity authenticates that check. The worker must separately authenticate to receive messages; knowing that work exists and processing it are different operations.
 
 ```yaml
 properties:
@@ -96,7 +112,11 @@ The worker image must actually contain a running receiver loop; the health API i
 
 **Expected:** a controlled queue backlog causes worker activation, successful receive/settle, and eventual scale-in within configured polling/cooldown behavior. Replica creation without message processing is not success.
 
+Follow the whole path: messages wait, replicas start, workers process and acknowledge messages, then replicas reduce as work drains. **Settlement** is the worker's report to the broker about a received message's outcome; W6 shows its choices. Polling checks the signal periodically, and cooldown avoids stopping replicas immediately after a quiet moment, so changes need not be instantaneous.
+
 **Without notes:** find the settings for namespace, queue, auth, target, min/max, and revision mode. Explain how worker concurrency and per-replica pools can still overload PostgreSQL with only two replicas.
+
+Count database users, not just replicas: one replica may run several processes, and each process may open several database connections. The replica cap alone is therefore not a database-capacity guarantee.
 
 **Sources:** C-SCALE, C-REV.
 
@@ -109,6 +129,12 @@ The worker image must actually contain a running receiver loop; the health API i
 **Objectives:** D1-D3. **Use with:** L8.
 
 **Prerequisites:** `azure-cosmos`, `azure-identity`; required `COSMOS_ENDPOINT`; database `ai200`; container `chunks` partitioned by `/tenantId` with the guide's three-dimensional cosine/flat vector policy and matching index policy. Principal needs native Cosmos data access. This writes synthetic items to that existing container.
+
+This example compares two ways to retrieve data. A **point read** fetches one known item using its ID and partition-key value. A query finds items that meet conditions and can rank them by similarity. The partition key groups a tenant's items into a logical partition; the tenant filter keeps this example's search in the intended scope. In an application, derive that scope from trusted authorization, not an unchecked caller-supplied tenant.
+
+An embedding is a list of numbers representing an item for similarity comparison. These three-number vectors are deliberately simple teaching data, not outputs from an AI model. The configured cosine distance measures their direction difference; smaller distances rank first here. **Request units (RUs)** express the service's resource charge for an operation, not a duration in milliseconds.
+
+For Cosmos DB session consistency, **session context** includes tokens that track the progress a client has observed. The SDK manages session tokens for its client; if related requests move between clients or application instances, preserve the relevant context using the supported SDK mechanism when required for that consistency guarantee. A session token is not an authentication credential, a tenant permission, or a switch to globally latest reads. The short-lived client here is a bounded exercise lifetime, not a recommendation to create a new Cosmos client for every web request.
 
 ```python
 from decimal import Decimal
@@ -171,9 +197,15 @@ with DefaultAzureCredential() as credential:
 
 **Expected:** only tenant-a items in the expected ranking and positive measured request charges. Do not hard-code an expected RU value: item size, indexing, consistency, query, and service behavior affect it. The hook accumulates charge headers exposed by the SDK for the operation; use service diagnostics for complete billing/retry analysis.
 
+Follow the code in three passes. The loop writes or replaces the synthetic items (`upsert`). The point read fetches `w3-a1` directly. The query then limits candidates to this tenant and exercise before ordering the two matches by distance. Its assertion checks the IDs and ranking; the printed lines report charges, not the result rows. `w3-b1` has an equally close vector but must not appear because it belongs to another tenant.
+
+`record_charge` is a callback: the SDK calls it with response metadata. `Decimal` keeps the supplied charge values as decimal numbers, and `charges.clear()` separates the point-read measurements from the query measurements.
+
 `list(...)` forces iteration of this bounded teaching result. A production query can stream pages instead. Observe costs for every page rather than reading a last-response header once and assuming it is the entire logical query.
 
 **Without notes:** add another authorized item, explain `upsert` versus create, and compare the point read with a query for the same ID. Do not use upsert as a concurrency-control mechanism: conditional ETag writes or suitable transactions address different requirements.
+
+For the comparison, “both return the item” is only the starting observation. Explain how supplying its partition key and ID differs from searching. An **ETag** is a version marker that a conditional write can check to avoid overwriting a change made since you read the item.
 
 **Sources:** D-COSMOS-PY, D-COSMOS-API, D-COSMOS-METRICS, D-COSMOS-VECTOR.
 
@@ -184,6 +216,8 @@ with DefaultAzureCredential() as credential:
 **Objectives:** D5-D10. **Use with:** L9.
 
 **Prerequisites:** `psycopg[binary,pool]`, `pgvector`, `numpy`; the L9 table/data and enabled `vector` extension. Supply a secure `PG_CONNINFO` using lab credentials or a correctly refreshed authentication integration. On Azure require verified TLS (for example `sslmode=verify-full` with the appropriate trusted root configuration). For the local-only container, use its localhost endpoint and local settings instead.
+
+PostgreSQL stores the chunks in table rows; pgvector adds vector storage and similarity operators. This query asks for the three nearest chunks belonging to tenant-a. Psycopg is the Python database driver. Its **connection pool** keeps a limited set of database sessions ready to borrow, instead of opening a new session for every request. Verified TLS encrypts the connection and verifies the server's identity.
 
 ```python
 import os
@@ -224,11 +258,21 @@ with ConnectionPool(
 
 **Reasoning:** the configure callback registers the vector adapter for each newly created pooled connection and leaves it out of an open transaction. `%s` binds values; it is not Python string interpolation. The context returns the connection and commits/rolls back the transaction appropriately.
 
+The vector adapter teaches the driver how to send NumPy vectors to PostgreSQL. In the SQL, `<=>` computes cosine distance, the tenant condition limits eligible rows, and `LIMIT` bounds the result count. The tuple after the SQL supplies the four `%s` values in order. Keeping values separate from SQL structure prevents those values from becoming executable SQL; it does not replace authorization.
+
+A **transaction** groups database work into a unit that commits on success or rolls back on failure. Here, the inner `with` borrows a connection and gives it back after its transaction finishes; the outer `with` closes the pool when the exercise ends. `pool.wait` checks that the initial pool connections become ready rather than leaving that discovery to the first query.
+
+A database connection also has **session context**, meaning settings and state associated with that connection. A later borrower may use the same connection, so do not assume it is a new session or leave request-specific session settings behind. The transaction-local setting in this example's checkpoint has a deliberately shorter lifetime. This database-session meaning is distinct from a Cosmos consistency token or a Service Bus message session.
+
 `max_size=4` is per pool/process, not a global database limit. If a deployment can run 8 processes with one such pool each, budget up to 32 connections before other users, overlapping revisions, background jobs, and headroom.
 
 **Expected:** the L9 ordering, no tenant-b result, and reusable bounded connections. To compare plans use the matching cosine HNSW index, but expect a tiny table may legitimately scan.
 
+The script prints no success message: completing without an assertion error confirms the expected IDs for the L9 fixture. An index is an additional structure that can help find rows; HNSW is a graph-based approximate vector index. A **query plan** describes how PostgreSQL chooses to retrieve the rows. Reading every row in a tiny table can be cheaper than using an index.
+
 **Without notes:** write a query returning content as well, then run `EXPLAIN (ANALYZE, BUFFERS)` on a safe equivalent SELECT. Explain when `SET LOCAL hnsw.ef_search = ...` applies and why a transaction-local setting does not configure every future pooled request.
+
+`EXPLAIN ANALYZE` executes the statement and reports what happened; `BUFFERS` adds information about database pages accessed. `hnsw.ef_search` controls search effort. The checkpoint asks you to connect a setting's lifetime to the transaction, rather than assuming a borrowed connection permanently changes the whole pool.
 
 **Sources:** D-PSYCOPG, D-PGVECTOR, D-PG-TUNE, D-POOL.
 
@@ -239,6 +283,8 @@ with ConnectionPool(
 **Objective:** D11. **Use with:** L10. **Prerequisites:** Python standard library only.
 
 This deterministic interleaving models a cache race without requiring threads or Redis. It is not a Redis API emulator.
+
+A **cache** holds a reusable copy so a reader can avoid fetching the source again. **Invalidation** removes that copy after a source change. A race occurs when the outcome depends on the ordering of overlapping work. The statements below deliberately arrange that ordering: imagine a reader pausing after it copies the old source, while a writer saves the new source.
 
 ```python
 source = {"version": 1, "value": "old"}
@@ -261,11 +307,17 @@ assert versioned_cache[("document", current_version)] == "new"
 
 **What happened:** reader reads old -> writer commits new and invalidates -> reader fills old. TTL can bound the residence of this stale value but cannot prevent the interleaving.
 
+`reader_snapshot` stays old even after `source` changes. Removing the cache entry cannot erase the reader's already-held copy, so its later cache fill restores stale data. **Time to live (TTL)** is the expiry period for a cached entry. Expiry can remove the stale entry later; it cannot make the reader's earlier snapshot current.
+
 The second part only illustrates versioned lookup **when the caller obtains an authoritative current version**. A stale cached version pointer can reintroduce the problem. For strict latest-after-commit reads, consider bypassing the cache or a genuinely coordinated source/version design; do not claim that adding a version string automatically solves distributed consistency.
 
 **Redis follow-up:** observe TTL -1/-2, repeat `SET` with/without expiry, compare expiry to memory-pressure eviction, and add an isolation/version prefix to cache keys. Do not treat temporary Redis failure as proof that the underlying source has no record.
 
+The script succeeds silently when both the stale-cache assertions and the current-version lookup assertion pass. That is evidence of the modeled race, not a failed exercise. In Redis, TTL `-1` means an existing key has no expiry and `-2` means the key does not exist. Expiry follows time; eviction removes entries under the configured memory policy. Include the authorized tenant in an isolation prefix so different tenants do not share the same logical cache entry.
+
 **Without notes:** identify every possible point at which the reader/writer ordering changes the result. State whether the requested freshness is strict or eventual before proposing a repair.
+
+Ask whether a read must see the latest committed change immediately (**strict** here), or whether temporary staleness is acceptable (**eventual**). Those are different requirements, so a shorter TTL is not automatically a correct answer.
 
 **Sources:** D-REDIS-TTL, D-REDIS-SET, D-REDIS-PY.
 
@@ -274,6 +326,10 @@ The second part only illustrates versioned lookup **when the caller obtains an a
 ![Settlement map: choose complete, abandon, defer, or dead-letter according to the durable processing outcome.](assets/diagrams/servicebus-settlement.svg)
 
 **Objective:** I1. **Use with:** L6. **Prerequisites:** `azure-servicebus`, `azure-identity`; existing non-session queue `ingest`; `SERVICEBUS_NAMESPACE` set to the FQDN; sender/receiver data access.
+
+Service Bus keeps messages until a receiver handles them according to the queue's delivery rules. Its fully qualified domain name (**FQDN**) is the complete namespace address, ending in `servicebus.windows.net`. This example separates receiving a message from completing the work: the receiver validates the payload, records the business effect, and only then acknowledges success.
+
+A received message can become available again if its temporary processing lock expires or completion fails. **Idempotent processing** means a repeated delivery does not repeat the intended effect. The ledger below is a durable record of operation IDs already applied. The **dead-letter queue (DLQ)** holds messages set aside for investigation rather than normal processing.
 
 First, save this complete local transaction helper as `ledger.py`:
 
@@ -304,6 +360,10 @@ def apply_once(database_path, operation_id, document_id):
 ```
 
 The ledger and synthetic business effect are in **one SQLite transaction**. `closing` also releases the database handle; SQLite's transaction context alone does not close it. This demonstrates one local worker using a durable file; separate Container Apps replicas with separate files do not share that ledger. A production multi-replica design needs an appropriate shared transactional/idempotency mechanism.
+
+`processed` answers “have we applied this operation?” and `effects` represents the work itself. The primary key prevents a second record for the same operation ID. `INSERT OR IGNORE` reports whether a new record was inserted; only a new operation gets an effect. Keeping both inserts in one transaction avoids recording success without the effect, or the effect without its duplicate guard.
+
+That insert is the **operation claim**: the attempt to reserve the unique operation ID within the transaction. The **operation ledger** is the durable collection of committed operation-ID records. The **business effect** is the actual application update, represented here by the effects row. A claim alone is not proof of completed business work; the guarantee here depends on committing the claim and effect together.
 
 Save/run a sender in the same exercise folder:
 
@@ -377,7 +437,11 @@ with DefaultAzureCredential() as credential:
 
 This handles the body encoding sent by the paired sender. Database, network, renewal, and settlement failures are not swallowed and reported as success. The bounded receiver exits after one receive batch; a hosted worker needs a suitable continuous receive/shutdown lifecycle.
 
+Read the receiver from the inside out. It decodes the JSON body and checks that both identifiers are nonempty strings. Invalid input is dead-lettered because retrying the same malformed content will not repair it. Valid input goes through `apply_once`, then `complete_message` tells Service Bus it can remove the message. `AutoLockRenewer` tries to extend processing locks within its configured duration; it does not guarantee that a lock can never be lost.
+
 **Expected:** one committed effects row. Publish the same operation again using a **different send message ID**, then receive it: the business effect remains one row even if broker send deduplication is enabled. A malformed body should move to the DLQ with `InvalidPayload`.
+
+The two IDs serve different purposes. `message_id` identifies a broker send; `operation_id` identifies the business work across sends and redeliveries. On the first application, the log should show `effect_applied=True`; processing the same operation against the same ledger should show `False`. That second result means the duplicate guard worked, not that processing failed.
 
 To select that queue's DLQ, use the same client pattern with:
 
@@ -396,6 +460,8 @@ This last fragment assumes `client` is still open; peeking inspects without sett
 
 **Without notes:** substitute `abandon_message` for Complete in a controlled test, explain which operation repeats, and demonstrate that a new process still sees the ledger's previous operation. Contrast these queue semantics with a session receiver and topic-subscription filters.
 
+Abandon releases the message for another delivery; defer sets it aside for later retrieval by sequence number; dead-letter moves it to the investigation subqueue. A session groups related messages for session-aware processing, while topic-subscription filters select which subscription receives a published message. Neither replaces the business ledger.
+
 **Sources:** I-BUS-SDK, I-BUS, I-BUS-FILTER, I-BUS-SESSIONS.
 
 ## W7 - Actual Python Functions bindings and retry ownership
@@ -407,6 +473,8 @@ This last fragment assumes `client` is still open; peeking inspects without sett
 ![Function ownership comparison: an output binding can fail outside the handler, unlike an explicit awaited SDK send.](assets/diagrams/functions-ownership.svg)
 
 In a Python v2 Function project, use this complete `function_app.py`:
+
+An Azure Function runs a handler when a **trigger** supplies an input. An input/output **binding** lets the Functions host read or write a service on the handler's behalf. Here, an HTTP request triggers `ingest`, and an output binding sends its validated data to Service Bus. The lines beginning with `@` are decorators: they declare that wiring around the Python function. “Python v2” describes this programming model, not the Functions runtime version.
 
 ```python
 import json
@@ -462,11 +530,15 @@ The queue must exist. Provide the hosting model's required storage/runtime setti
 
 **Expected:** a valid lab request produces one output message; malformed requests return 400 and do not set an output. A 202 means accepted, not completed by a downstream worker. Binding writes occur through the host; if you need to catch the remote send failure inside your handler, use the SDK rather than assuming `outgoing.set` is a completed network send.
 
+The handler first rejects invalid JSON or missing identifiers. `outgoing.set` supplies the output value for the host to send, and the HTTP response describes acceptance for later processing. Test both sides of that boundary: check the response and inspect the queue. Do not treat the line returning 202 as evidence that the worker has finished, or that a host-managed send failure can be caught around `outgoing.set`.
+
 ### Cosmos DB trigger wiring
 
 ![Checkpoint timeline: a crash after a durable effect but before checkpoint persistence can replay the change.](assets/diagrams/changefeed-replay.svg)
 
 Use a **separate** Python v2 project for this complete trigger file:
+
+Cosmos DB's **change feed** exposes item changes for a processor to read. The trigger receives a batch rather than an HTTP request. A **lease** coordinates temporary ownership of a portion of feed processing; the **lease container** stores that coordination and progress information so processors can share the work. A **checkpoint** records how far processing has progressed; it is not the downstream business effect itself. **Replay** means processing previously delivered changes again, for example after a crash before a checkpoint was saved.
 
 ```python
 import logging
@@ -490,6 +562,8 @@ Precreate `leases` with its documented partition-key requirements and authorize 
 
 This first sample **only observes changes**. Continue to W12 for the complete retry-enabled trigger, durable pending-batch journal, version-aware downstream updates, and explicit recovery/reconciliation commands.
 
+The only application action here is logging the batch size. Seeing that log confirms observation, not an update to a search index or another database. If an effect succeeds but progress is not checkpointed before a crash, the same change can be delivered again. This is why retry settings and safe repeated processing must be designed together.
+
 | Trigger or operation | Who owns retry behavior? |
 |---|---|
 | Plain HTTP invocation | Caller/application policy; do not assume automatic function-level replay |
@@ -500,6 +574,8 @@ This first sample **only observes changes**. Continue to W12 for the complete re
 
 A thrown exception, supported retry configuration, exhausted retries, and checkpoint behavior must be understood together. A processor library's at-least-once design is not proof that every Function-trigger failure is retried forever.
 
+Read the table as an ownership map: identify which component can try again and what it retries. A caller repeating an HTTP request, a broker redelivering a message, and an SDK repeating a network request are separate mechanisms. Combining them without bounds can multiply attempts instead of making the business operation safer.
+
 **Without notes:** identify the trigger, binding, configuration prefix, package, extension, runtime, permission, and expected failure behavior in each project.
 
 **Sources:** I-FUNC-OUTPUT, I-FUNC-FEED, I-RETRIES, I-FUNCTIONS.
@@ -509,6 +585,8 @@ A thrown exception, supported retry configuration, exhausted retries, and checkp
 ![Event Grid map: choose the event envelope, configure filters, and account for at-least-once delivery and bounded retries.](assets/diagrams/eventgrid-delivery.svg)
 
 **Objective:** I2. **Use with:** L7. **Prerequisites:** `azure-eventgrid`, `azure-identity`; a custom topic configured for the chosen schema, an existing matching subscription, topic publisher data access, and `EVENTGRID_ENDPOINT`.
+
+An event announces that something happened, such as a document becoming ready. An Event Grid **topic** receives publications; an **event subscription** selects events and routes them to a destination. This example uses a CloudEvent envelope, the standard outer fields describing an event, with document-specific values inside `data`. Configure the topic and destination to support that schema.
 
 ```python
 import os
@@ -532,6 +610,8 @@ with DefaultAzureCredential() as credential:
 
 In the subscription, configure included event type `Study.DocumentReady` and subject prefix `tenants/tenant-a/`. An advanced-filter fragment could additionally require:
 
+`source` identifies where the event originated, `type` names what happened, and `subject` identifies its subject for routing. The filters below select this event type, this tenant subject prefix, and a version greater than 1. Filtering reduces what reaches a destination; it is not a substitute for checking business authorization there.
+
 ```json
 {
   "advancedFilters": [
@@ -548,9 +628,13 @@ This is subscription filter configuration, not part of the published event body.
 
 **Expected:** matching event delivered, version 1/nonmatching subject filtered out, duplicates/out-of-order updates handled safely. A manual retry of the same logical event should preserve its stable event ID; generating a new ID on every retry defeats event-ID deduplication.
 
+The sample generates a fresh ID because it creates a new event each time it runs. To test retrying that same event, retain its original ID rather than treating another unchanged script run as the retry. Check destination evidence as well as publisher success. **At-least-once delivery** means duplicates are possible, and arrival order must not decide which document version wins.
+
 For a custom webhook rather than an Event Grid trigger, handle the **chosen schema's** validation protocol. Event Grid schema validationCode response and CloudEvents OPTIONS validation are not interchangeable. Neither by itself authorizes business access.
 
 **Without notes:** distinguish publish failure, filter exclusion, endpoint-validation failure, delivery retry, and handler business failure.
+
+Trace those outcomes along the path: acceptance at the topic, selection by the subscription, acceptance by the endpoint, and completion of the application work. Failure or silence at one stage does not prove which of the others succeeded.
 
 **Sources:** I-EVENT-PY, I-FILTER, I-VALIDATE, I-VALIDATE-CLASSIC, I-EVENT.
 
@@ -565,6 +649,10 @@ For a custom webhook rather than an Event Grid trigger, handle the **chosen sche
 | retrieval:k | No label | 3 |
 | retrieval:k | study | 5 |
 | sentinel | study | 1 |
+
+A centralized configuration store lets an application read settings without hard-coding them. A **label** selects a named variant of a key, such as the study environment's value. Here, `retrieval:k` is the maximum result count used by the example, and the study value should override the shared default.
+
+A **sentinel** is a key watched as a signal that a set of settings is ready to reload. Change the related values first, then the sentinel, so consumers are prompted after those edits. This is a refresh convention, not a transaction that makes separate store edits atomic.
 
 ```python
 import os
@@ -592,11 +680,15 @@ with DefaultAzureCredential() as credential:
 
 **Expected:** 5, because the later matching study selector overlays the unlabeled default. During the bounded loop, change the study value to 7, then increment the **study-labeled** sentinel. A refresh check after the interval should observe the updated value. If the loop ends first, rerun it deliberately.
 
+The selectors load the unlabeled keys first (`"\0"`), then overwrite matching keys with study-labeled values. `refresh()` asks the provider to check for changes, but the refresh interval limits how often that check is due. Calling it every two seconds does not mean the store is read every two seconds. Each printed `Synthetic retrieval limit:` line reads the current provider value and converts it to an integer.
+
 Watch the right label; changing an unlabeled sentinel does not demonstrate a watch on a study-labeled sentinel. Do not reverse selector order unintentionally. A typed application setting such as an integer must still be parsed/validated.
 
 For Key Vault references, configure the provider's documented secret resolver/credential path and vault permissions separately; this sample intentionally handles nonsecret settings only.
 
 **Without notes:** change the default while keeping the study override, predict the value, and prove that capturing `config["retrieval:k"]` once in another variable does not make that variable live.
+
+Distinguish reloading the provider from updating its consumers. Reading the provider again can obtain a refreshed value; a value copied earlier into another variable does not automatically change. The same issue applies to an application component initialized only once from a setting.
 
 **Sources:** S-CONFIG, S-REFRESH.
 
@@ -609,6 +701,8 @@ For Key Vault references, configure the provider's documented secret resolver/cr
 ![Trace parentage: different spans share a trace ID, and producer context supplies the consumer's parent.](assets/diagrams/trace-tree.svg)
 
 **Prerequisites:** `opentelemetry-api`, `opentelemetry-sdk`. This script deliberately uses a console exporter instead of Azure. Run it as a new process to avoid registering a second global provider.
+
+A **trace** connects related work into one journey; a **span** records one operation within it. The producer's `publish` span and consumer's `process` span should belong to the same trace, even though they are separate operations. **Propagation** carries the identifying context from the sender to the receiver. This local example uses a dictionary as the carrier instead of a real message.
 
 ```python
 from opentelemetry import propagate, trace
@@ -645,6 +739,8 @@ provider.shutdown()
 
 **Expected:** producer/consumer spans share a trace ID, the consumer's parent is the producer, and the consumer records an ERROR/event. The deliberate exception is handled here only to demonstrate telemetry recording; business processing must not silently report successful work afterward.
 
+`inject` writes the active producer context into `carrier`. `extract` reads it into a fresh context, which becomes the parent context for the consumer span. In the console output, compare trace IDs for equality and the consumer's parent ID with the producer's span ID; the spans' own IDs should differ. Recording the exception adds diagnostic information, while setting ERROR marks the operation's status. Neither action retries or repairs the work.
+
 In real Service Bus integration, safely normalize message application-property keys/values into the text carrier expected by the propagator. Prefer supported instrumentation rather than double-instrumenting an already instrumented send/receive. Baggage is not a place for secrets or an authorization source.
 
 The SDK/provider/exporter makes real spans; importing only the API and creating a no-op tracer is not an export pipeline. The Azure distro configures its own pipeline: do not copy this provider setup on top of it.
@@ -654,6 +750,8 @@ The SDK/provider/exporter makes real spans; importing only the API and creating 
 ![Weighted-mean chart: the two synthetic aggregates below produce 280 when counts are respected, versus an incorrect 200 when row means are averaged.](assets/diagrams/weighted-mean.svg)
 
 For a collected application metric aggregated in **AppMetrics**:
+
+A metric row may summarize many observations rather than represent one request. **Kusto Query Language (KQL)** queries the collected tables. In these queries, `where` selects rows, `summarize` combines them into groups, and `bin(..., 5m)` groups timestamps into five-minute windows. First decide what each row measures; only then choose the arithmetic.
 
 ```kusto
 AppMetrics
@@ -691,7 +789,13 @@ datatable(MetricSum:real, Samples:long)
 
 Expected: Total **2800**, N **10**, CorrectMean **280**. The two row means are 100 and 300; their unweighted mean of 200 is wrong because the rows represent unequal observation counts. Read field meanings before doing arithmetic.
 
+Think of the first row as one duration measurement totaling 100, and the second as nine measurements totaling 2700. All ten together total 2800. Dividing by ten answers “what was the mean observation?”; averaging the two row means gives each group equal weight even though one contains nine times as many observations. The self-contained query needs no collected telemetry, but still needs a KQL query environment.
+
 For request joins, prefer a `leftsemi` join if you only need requests that have a matching failure and do not need dependency columns. For exact counts in small synthetic exercises use `count_distinct(Id)`; understand that `dcount` is approximate. Keep time/resource filters on both inputs.
+
+A join matches rows from two inputs. If one request has three failing dependency calls, a join that returns every match can produce three rows for that one request. `leftsemi` keeps matching request rows without copying the dependency rows into the result. For the checkpoint, explain how your count avoids confusing dependency failures with unique failed requests.
+
+Think of `leftsemi` as an existence test: keep a left-side row if any right-side row matches, without multiplying it by the number of matches. It does not remove duplicates already present in the left input, so distinct request IDs may still be needed for a unique-request count.
 
 **Without notes:** remove extract/inject and predict the parent/trace result; write a weighted mean for two unequal-size aggregates; find unique failed requests without multiplying one request by its dependency count.
 
@@ -703,7 +807,11 @@ For request joins, prefer a `leftsemi` join if you only need requests that have 
 
 **Objectives:** C4, C5, D5, D10, I1. **Use with:** L4/L6. **Needs:** an existing `ingest` queue, PostgreSQL, TLS on Azure, and a receiver identity. This replaces a short-lived receive demonstration with a process that keeps running. Each process owns a bounded pool; separate replicas use the **same database**, not separate SQLite files.
 
+W6 showed how one worker avoids repeating a database effect. This example moves that guard into a shared database so multiple worker copies consult the same record. **Durable** means the committed record survives the worker process ending. The key question is still “has this business operation already changed the database?”, not merely “have I seen this message before?”
+
 Run this setup SQL as a database owner, not as the worker role. Grant an existing restricted runtime role only the shown data access. Use a separate database/schema from real applications.
+
+`study_operations` records each operation ID and its associated document. `study_effects` counts distinct applied operations for each document. A **primary key** enforces uniqueness in the database, including when two replicas try to insert concurrently. `GRANT` gives the runtime role only the listed table actions; creating the schema is deliberately a separate setup responsibility.
 
 ```sql
 CREATE ROLE study_worker LOGIN;
@@ -720,6 +828,8 @@ GRANT SELECT, INSERT, UPDATE ON study_effects TO study_worker;
 ```
 
 For this password-authenticated lab, set the role's synthetic password using the PostgreSQL client's **interactive** `\password study_worker`, not a literal in SQL history. Supply database CONNECT and schema USAGE if your database has revoked the defaults. Entra authentication is an alternative with its own PostgreSQL principal setup/token-refresh contract; a managed identity alone does not create that database role.
+
+**Follow the worker in three parts:** `parse_operation` accepts only bounded, nonempty string identifiers. `apply_operation` attempts the unique ledger insert and updates the document count in the same transaction. If the ID already exists, it checks that the document matches: a repeated operation is harmless, but reusing its ID for different work is rejected. `run` manages the receive loop, resource lifetimes, and settlement.
 
 **Complete file: `worker.py`**
 
@@ -855,11 +965,21 @@ CMD ["python", "-u", "worker.py"]
 
 Install the requirements in your exercise virtual environment. Set `SERVICEBUS_NAMESPACE` to the **fully qualified** namespace, `SERVICEBUS_QUEUE=ingest`, and `PG_CONNINFO` to the restricted user's connection string. On Azure require `sslmode=verify-full` with a trusted CA; do not use `sslmode=disable`. Use your secure local environment mechanism, not a checked-in password. `python .\worker.py` waits for work until Ctrl+C; idle polls are not failures.
 
+The loop receives one message at a time with no prefetch, so it does not hold a batch of extra locked messages while working. A stop signal sets `stopping`; the loop checks it again between receive iterations. Database statement and lock timeouts bound particular database waits, while lock renewal has its own duration. These are different limits, not one end-to-end processing deadline.
+
+On the success path, the pooled database context finishes before the broker is told to complete the message. Invalid operations go to the DLQ. A caught database error abandons the message so it can be delivered again; a lost message lock is logged because the effect may already be committed. Other unhandled failures are not converted into successful completion.
+
 **Expected experiment:** send `{"operation_id":"op-1","document_id":"doc-1"}` twice using W6. SQL `SELECT * FROM study_effects` shows count **1**. A new `op-2` for `doc-1` makes count **2**. Reusing `op-1` for `doc-2` goes to the DLQ and does not change either effect. Stop after commit but before successful settlement: replay is still safe. A database outage abandons work; repeated failures can reach the queue's configured maximum delivery count, so inspect its DLQ after recovery.
+
+Compare the log with database state. `Completed applied=False` means the repeated operation needed no new effect; it is still valid to acknowledge its message. A new operation for the same document must increase the count. Those two observations distinguish duplicate protection from incorrectly ignoring all later work for that document.
 
 The transaction includes the ledger and this **database** effect only. It cannot atomically commit an arbitrary external email/index write. That requires an outbox/inbox or a compatible idempotent external operation. Do not copy this guarantee to unrelated side effects. Long work also needs explicit renewal-failure handling and a shutdown grace period sized to its bounds.
 
+An **outbox** records intended outgoing work in the same transaction as the database change, for a separate sender to deliver safely. An **inbox** records received work to control duplicate application. Both address coordination boundaries; neither makes an unrelated remote service part of this database transaction automatically.
+
 **Without notes:** explain why inserting the ledger and committing it *before* the effect would lose work after a crash. Explain why two replicas can safely race on the same unique key.
+
+Use a timeline for the answer: if the record saying “done” survives but the effect does not, the retry may skip unfinished work. Here, the database commits or rolls back both together, and its uniqueness rule decides which concurrent insert succeeds.
 
 **Sources:** I-BUS-SDK, D-PSYCOPG, C-SCALE. Complete hosting commands are in L4.
 
@@ -869,7 +989,15 @@ The transaction includes the ledger and this **database** effect only. It cannot
 
 **Objectives:** D4, I3, I4. **Use with:** L8. Here the downstream representation is a **shared PostgreSQL projection table**, not the Redis cache in case 3. The same source-version rule applies; a Redis implementation needs an atomic Lua/transactional comparison rather than separate GET/SET. Source items use `{id, tenantId, version, text, deleted}`. Versions are positive monotonic **application** integers per tenant/document, not `_ts` or arrival order. Never reuse a version for different content.
 
+A **projection** is a derived copy shaped for a downstream use. Cosmos DB remains the authoritative source; PostgreSQL holds its latest known document state. Updates can arrive again or out of order, so each source document carries an application version that increases with each change for that tenant/document: this is the **monotonic per-document version** rule. Different documents can have the same version; a replay of one change keeps its original version. `_ts` is a service timestamp, not this application version contract.
+
+This example uses three different records. The projection stores current derived state. A **pending-batch journal** stores a durable copy of work before applying it, so an operator can replay unfinished batches. The Cosmos lease/checkpoint tracks feed progress. These records solve different problems; none should be mistaken for the other two.
+
 Retain explicit tombstones (`deleted=true`) in the source and projection. Latest-version change feed does not supply a general physical-delete log. Removing a tombstone prematurely can let a delayed older update resurrect data.
+
+A **tombstone** is a retained record saying the document is deleted, with its version. Keeping version 3's deletion lets the projection reject a late version 2 update. Simply removing the row would remove that evidence too.
+
+Use a source container whose items all follow this projection contract. The reconciliation command scans every item in `chunks`, not just those created for W12; W3's synthetic items do not include the required `version` field. Reusing an unchanged mixed exercise container can therefore fail validation. Keep the exercise data separate rather than silently inventing versions for unrelated items.
 
 Setup, as the schema owner:
 
@@ -889,6 +1017,10 @@ GRANT SELECT, INSERT, UPDATE ON study_projection TO study_projector;
 Set its password interactively with `\password study_projector`; grant database CONNECT/schema USAGE where required, and securely create `ai200-pg-projector` in Key Vault for the restricted verified-TLS connection string.
 
 Create a **separate Blob container** `pending-batches` as the setup identity. Give the Function identity Storage Blob Data Contributor at that container, access to the source/leases, and access to the restricted projection connection secret. This journal is not the Cosmos lease container and is not public.
+
+**Read `projection.py` by responsibility.** `fields` checks the source contract before database work. `UPSERT` inserts a missing projection or updates it only when the incoming version is newer. That comparison happens inside SQL, rather than as an unsafe separate read-then-write decision in Python. `project` also rejects the same version carrying different content, because that would make “latest version” ambiguous.
+
+`handle_batch` saves the journal first, applies the batch, then removes the journal record. Its SHA-256 hash supplies a repeatable filename for the same serialized batch; `BlobJournal.save` checks an existing blob's content instead of overwriting it. If application fails after saving, the record remains available for recovery. This ordering does not make Blob Storage and PostgreSQL one atomic transaction.
 
 **Complete file: `projection.py`**
 
@@ -1030,6 +1162,8 @@ if __name__ == "__main__":
 
 **Complete file: `function_app.py`** (a separate project from W7):
 
+`resources` opens the clients and database connection and arranges to close them together with `ExitStack`, including cleanup if setup fails. `recover` reads journaled batches; `reconcile` reads the current source afresh. The trigger below calls the same batch-handling path, with a fixed-delay retry policy for supported trigger retries rather than an unbounded retry loop.
+
 ```python
 import json
 import logging
@@ -1069,9 +1203,15 @@ Set host storage separately using L7's recipe. The Cosmos identity needs source/
 
 **Run the failure/recovery exercise:** insert version 1; update to version 2; replay version 1 with `handle_batch` and confirm version 2 survives. Write version 3 with `deleted=true`; replay version 2 and confirm it stays deleted. In a disposable environment, temporarily deny projection writes, send version 4, and observe bounded retries/failure diagnostics. Pending batch blobs remain when the journal succeeded but projection failed. Restore access and run `python .\projection.py recover` using an authorized recovery identity. Successful replay deletes the pending blob. Repeating recovery does not repeat the effect.
 
+Read the evidence in pairs: inspect the projection's version/deleted fields and the corresponding pending journal records. An older replay leaving version 2 unchanged shows version protection. Version 3 remaining deleted shows tombstone protection. A pending blob during a failed projection shows recoverable work, not successful processing. A recovery log plus the updated row and removed blob demonstrates completion of that journaled batch.
+
 **Important exhaustion boundary:** journal creation itself can fail, or the database connection can fail before the handler saves anything. A Function exception/retry count is **not** an infinite durable business queue; retries can be exhausted and counts are best-effort across instance failures. After repairing such an outage, run `python .\projection.py reconcile` to replay the authoritative current source, including retained tombstones. This full scan costs RUs: schedule it deliberately and monitor completion. It repairs a latest-state projection, not every intermediate historical event. If every historical operation matters, use a durable outbox/event-log contract instead. Alert on invocation errors, pending blob age/count, and failed reconciliation; assign a recovery owner.
 
+Choose the command according to what survived. **Recovery** retries batches whose journal records exist; an empty journal cannot prove that every source change was processed. **Reconciliation** compares indirectly by reapplying current source pages through the version-aware write path, including changes that never reached the journal. It can restore current state, but it cannot reconstruct a sequence of intermediate changes that the source no longer retains.
+
 **Without notes:** explain each crash boundary: before journaling, after journaling, after commit, and after journal removal but before the trigger checkpoint. Reconcile and trigger delivery may overlap safely because the version check is atomic. Run the recovery command with one operator at a time; a production journal scanner also needs explicit work ownership.
+
+At each boundary, name what is durable and which mechanism can repeat the work. After database commit, replay should preserve the same state. Before journal creation, only a later source read may recover that missing work. This distinction is the reason for having both recovery and reconciliation rather than treating retries as the entire design.
 
 **Sources:** D-FEED, D-PULL, I-FUNC-FEED, I-RETRIES, I-JOURNAL.
 
@@ -1080,6 +1220,10 @@ Set host storage separately using L7's recipe. The Cosmos identity needs source/
 ![Rotation coordinates backing credential, stored version, consumer refresh, verification, and eventual retirement.](assets/diagrams/keyvault-rotation.svg)
 
 **Objective:** S1. **Use with:** L1. This standard-library program models a service that accepts **two overlapping credentials**. It uses synthetic fixed tokens in a local SQLite database, never a real secret or an Azure credential. It persists each transition so a new process can resume after the backing credential changes but before vault publication or consumer refresh.
+
+Credential rotation replaces an old credential without leaving applications unable to authenticate. There are three places to coordinate: the backing service decides which credentials it accepts, the vault stores the version applications can retrieve, and consumers actually use a selected version. Writing a new vault value alone changes only the second of those places.
+
+The local tables model those roles: `backing` lists accepted tokens, `vault` maps stored versions to tokens, and `consumers` records which version each application uses. `rotation` stores progress. “Overlapping” means the service accepts old and new credentials during the transition, giving consumers time to move before the old one is retired.
 
 **Complete file: `rotation.py`**
 
@@ -1174,11 +1318,17 @@ if __name__ == "__main__":
 
 Run `python .\rotation.py rotation-lab.sqlite --fail-after 1`. The explicit injected failure happens **after** committing the new backing credential; the old consumers remain authorized. Run again with `--no-refresh`: publication succeeds, retirement does not. Run a third time without flags: expected `stage 4 api True worker True`. A fourth run is a no-op. Use another exact database filename to restart the experiment; the program does not re-enable the old credential when resumed.
 
+**Read the stages as completed steps:** stage 1 means the new backing credential is accepted; stage 2 means its vault version is published; stage 3 means consumers have refreshed; stage 4 means verification allowed old-credential retirement. Each stage and its progress update commit together in this local model. `--fail-after` raises an intentional exception after that commit, so the next process resumes from stored progress rather than starting over.
+
+The first failure is expected evidence of interruption, not evidence that the earlier stage rolled back. `--no-refresh` then blocks progress because consumers still need to move. The final `True` values come from checking that each consumer's selected vault token is accepted by the modeled backing service. They do not prove authentication to Azure.
+
 Map the model to Azure: an authorized rotation Function receives the relevant Key Vault expiry Event Grid notification, creates/updates the **actual backing credential**, publishes its vault version, refreshes the **real** consumers, verifies new authentication, and retires the old credential only after those checks. Persist a rotation job/stage and make each external step safely retryable; SQLite's local transaction is **not** an atomic transaction across Key Vault and the service. Handle duplicate notifications and protect the job with a distributed lease/conditional update.
 
 The documented SQL rotation tutorial has a different order and an acknowledged mismatch window. Do not assume every backing service supports overlap, every notification is immediate, or that vault publication rotates the real password. For a single-password service, plan a maintenance/rollback protocol and test the mismatch failure path. Prefer managed identity where supported instead of inventing password rotation unnecessarily. This simulator tests the coordination invariant, not Key Vault RBAC, an Event Grid delivery, or a real service's credential API.
 
 **Without notes:** stop after each durable stage and resume in a new process. Verify that retirement cannot happen while any consumer is still pinned to version 1. Never print real secret values while collecting evidence.
+
+For each stop, identify which credentials the service accepts and which version each consumer uses. The safety rule is not “the new secret exists”; it is “all required consumers can use the new credential before the old one is removed.”
 
 **Sources:** S-ROTATE, S-KV-REF, I-EVENT.
 
@@ -1188,7 +1338,15 @@ The documented SQL rotation tutorial has a different order and an acknowledged m
 
 **Objectives:** D6-D9. **Use with:** L9. Four vectors teach ranking, not tuning. This experiment builds **12,000 deterministic synthetic 32-dimensional vectors**, a 1%-selective tenant, and 30 held-out query vectors. It measures exact versus ANN top-10 overlap and p50/p95 client-observed SELECT latency on the **same authorized scope**. Synthetic geometry is not evidence of semantic relevance.
 
+An **exact** search establishes the nearest results for comparison. An **approximate nearest neighbor (ANN)** index searches a candidate set to reduce work, potentially missing some exact matches. **Recall at 10** measures how many of the exact top ten it retrieves. **Latency** measures elapsed time: p50 is the middle observed duration and p95 is the nearest-rank 95th-percentile duration here. With only 30 queries, these are small-experiment summaries, not production service-level guarantees.
+
+The “rare” tenant owns 1% of rows; the filter therefore keeps only a small fraction of the full dataset. This tests whether vector candidates still produce enough authorized results after filtering. Held-out queries are generated separately from the stored vectors. A fixed random seed makes the data generation repeatable, not the timings.
+
 Use a **dedicated scratch database** containing no `ai200_bench` objects. Install `psycopg[binary]`, `pgvector`, and `numpy` in an exercise environment. Enable `vector` as a setup identity first. Set `PG_CONNINFO`; require verified TLS for Azure. This file refuses existing benchmark objects instead of dropping anyone's data.
+
+**Follow the measurement sequence:** create and load the table; collect exact top-ten IDs separately for each tenant; build one ANN index; then measure each search-effort setting against those same queries and tenant-specific baselines. HNSW uses a graph of neighboring vectors; IVFFlat groups vectors into lists and searches selected lists. More search effort can improve recall but also adds work, so the experiment records both quality and time rather than assuming either wins.
+
+`measure` times the client-side SELECT through fetching all its rows, including communication overhead. `report` summarizes those durations and average recall. Transaction-local settings apply only to that measurement group. The JSON query plan check refuses to call a result an ANN timing unless the named ANN index appears in the plan.
 
 **Complete file: `vector_benchmark.py`**
 
@@ -1323,7 +1481,11 @@ Run `python .\vector_benchmark.py hnsw`, saving output to your own evidence file
 
 **Interpret the output, not an invented speedup:** recall is `|ANN IDs intersect exact IDs| / |exact IDs|`. An underfilled top-10 is penalized. Baselines never use ANN because there is no ANN index yet and scans are explicitly local to the transaction. An ANN plan is checked; if PostgreSQL prefers a sequential scan, inspect that cost decision instead of publishing mislabeled ANN timing. `SET LOCAL enable_seqscan=off` may be used for a **separate diagnostic**, never as a hidden benchmark/production default. The script warms each variant with its first query. Cache state still changes with sequence and index building: repeat exact queries after indexing, alternate variant order, run several trials, and report warm/cold conditions and concurrency before claiming a fair speedup. Keep recall and latency evidence separate.
 
+For example, finding eight of ten exact IDs gives recall 0.8, whether the ANN query returns eight rows or ten rows with two other IDs. A lower `p95_ms` is not automatically a better choice if recall falls below the application's need. `build_seconds` and `index_bytes` describe index creation time and storage, not query latency. The recorded server and extension versions help explain differences between runs.
+
 Read these **schematic plan fragments** (no measured durations or claimed speedup):
+
+Read each arrow as data flowing from the operation on the right toward the result on the left. A sequential scan reads table rows, Sort arranges qualifying rows by distance, and Limit returns at most ten. An index scan obtains distance-ordered candidates from the index, but the tenant filter may still remove candidates.
 
 ```text
 Exact: Limit -> Sort (top-N heapsort) -> Seq Scan on ai200_bench
@@ -1338,10 +1500,16 @@ The ANN index supplies distance ordering; the residual filter can discard most c
 
 **Controlled extensions:** compare a rare-tenant partial HNSW index with a matching predicate; evaluate partitioning; on pgvector **0.8+** try supported `hnsw.iterative_scan`/`ivfflat.iterative_scan` modes and version-specific scan budgets, then remeasure. Strict and relaxed ordering differ; do not claim strict global exactness from an ANN result. Keep the access filter throughout. For a realistic model, rerun with representative permitted dimensions/data and held-out relevance judgments.
 
+A **partial index** contains only rows matching its condition; partitioning divides table data into separate parts. Both change which data an index searches and must fit the actual query. Iterative scanning can search for additional candidates when filtering leaves too few results, within supported version-specific limits. These are controlled follow-ups: change one factor, keep the same authorized baseline, and explain the recall/latency trade-off you observe.
+
 **Azure resource exercise:** first record `az postgres flexible-server show --resource-group $rg --name $pg --output json` and `az postgres flexible-server list-skus --location $location --output table`. Inspect CPU/memory, storage used/IOPS/throughput and active connections over the **same load interval** in Azure Monitor; use `SHOW max_connections`, `SHOW work_mem`, `SHOW shared_buffers`, and `SELECT count(*) FROM pg_stat_activity` as SQL evidence. High CPU with low reads suggests different action from repeated buffer reads at the I/O ceiling. Index size and heap size both matter; float32 values alone are not RAM sizing.
 
 After checking regional SKU availability, storage rules, and price, a learner-approved change uses `az postgres flexible-server update --resource-group $rg --name $pg --sku-name $reviewedSku --tier GeneralPurpose`. Storage growth uses `--storage-size $reviewedGiB`; verify allowed growth increments and that **shrinking may not be supported** before executing. Compute changes can restart/disrupt the service. Record before/after configuration, repeat the same workload, and justify the change with measurements, not merely a lower single-query time. Recalculate pool budget for peak processes and rollout overlap; leave operational headroom.
 
+Keep resource diagnosis separate from index diagnosis. **IOPS** counts storage input/output operations per second; throughput measures bytes moved per second. A SKU identifies a compute size, while active connections and memory settings describe other limits on concurrent work. Evidence from the same load interval helps distinguish insufficient compute, storage pressure, and too many simultaneous connections. Increasing one resource does not necessarily fix pressure on another.
+
 **Azure-only DiskANN comparison:** allowlist `vector` and `pg_diskann` on a supporting Flexible Server, then `CREATE EXTENSION IF NOT EXISTS pg_diskann` after enabling `vector`. In another scratch dataset create `USING diskann (embedding vector_cosine_ops)` and retain `ORDER BY embedding <=> query LIMIT 10`. Inspect `pg_extension.extversion` first. Compare query-time `diskann.l_value_is` with HNSW/IVFFlat using the same exact baseline and filters; build `max_neighbors`/`l_value_ib` trade quality for build/index resources. Iterative search and product quantization are version/capability-sensitive; product quantization is Preview in the linked documentation. Relaxed-order search may require explicit reranking for ordered results. The local pgvector Docker image does **not** imply `pg_diskann` is installed or supported.
+
+DiskANN is another approximate vector-search approach, with its own extension and tuning controls. **Vector quantization** represents vectors with more compact approximations, trading some numerical detail for lower storage or memory needs. **Product quantization** does this by encoding groups of vector components with compact codes. Measure the effect on recall rather than assuming compression preserves every nearest neighbor. **Reranking** recalculates and sorts candidate scores when the search's output order does not meet the result contract; it cannot recover a relevant item that never entered the candidate set. Treat this as a separate supported-platform experiment, not an extra mode of the Python script above. To complete the checkpoint, explain your measured trade-off, show that the access filter remained intact, and state what the synthetic workload cannot prove.
 
 **Sources:** D-PG-TUNE, D-PG-UPSTREAM, D-PG-DISKANN, D-PG-CLI, D-POOL.

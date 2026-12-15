@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Store and manage data with lists</title></head><body><h1>Store and manage data with lists</h1><article id="unit">
+
+<div data-pivot="text">
+<p>A <strong>list</strong> is an ordered collection of values, written inside square brackets <code>[]</code> with items separated by commas. Lists are one of the most commonly used data structures in Python because they can hold any type of value and can be modified after creation.</p>
+<h2 id="creating-a-list">Creating a list</h2>
+<pre><code class="lang-python">colors = ["red", "green", "blue"]
+scores = [95, 82, 76, 91]
+</code></pre>
+<p>Lists can hold any data type, and can even mix types—although keeping one type per list makes your code easier to reason about.</p>
+<h2 id="accessing-items-by-index">Accessing items by index</h2>
+<p>Each item in a list has a numbered position called an <strong>index</strong>, starting at <code>0</code>:</p>
+<pre><code class="lang-python">colors = ["red", "green", "blue"]
+print(colors[0])  # Output: red
+print(colors[2])  # Output: blue
+</code></pre>
+<p>You can also use <strong>negative indexes</strong> to count from the end:</p>
+<pre><code class="lang-python">print(colors[-1])  # Output: blue  (last item)
+print(colors[-2])  # Output: green
+</code></pre>
+<h2 id="common-list-operations">Common list operations</h2>
+<p>Lists can be modified after creation. Here are the operations you'll use most often:</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>len(list)</code></td>
+<td>Returns the number of items</td>
+</tr>
+<tr>
+<td><code>list.append(value)</code></td>
+<td>Adds an item to the end of the list</td>
+</tr>
+<tr>
+<td><code>list.remove(value)</code></td>
+<td>Removes the first matching item</td>
+</tr>
+<tr>
+<td><code>list[i] = value</code></td>
+<td>Overwrites the item at index <code>i</code></td>
+</tr>
+<tr>
+<td><code>list.pop()</code></td>
+<td>Removes and returns the last item</td>
+</tr>
+<tr>
+<td><code>list.sort()</code></td>
+<td>Sorts the list in place</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="lang-python">colors = ["red", "green", "blue"]
+
+print(len(colors))        # Output: 3
+colors.append("yellow")   # Adds "yellow" to the end
+print(colors)             # Output: ['red', 'green', 'blue', 'yellow']
+
+colors.remove("red")      # Removes "red"
+print(colors)             # Output: ['green', 'blue', 'yellow']
+
+colors[0] = "purple"      # Replaces "green" with "purple"
+print(colors)             # Output: ['purple', 'blue', 'yellow']
+</code></pre>
+<h2 id="iterating-over-a-list">Iterating over a list</h2>
+<p>Lists work naturally with <code>for</code> loops:</p>
+<pre><code class="lang-python">scores = [95, 82, 76, 91]
+
+for score in scores:
+    print(score)
+</code></pre>
+<p>Output:</p>
+<pre><code class="lang-output">95
+82
+76
+91
+</code></pre>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/organize-data-with-collections-python/2-store-manage-data-with-lists">Microsoft Learn: Store and manage data with lists</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

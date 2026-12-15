@@ -1,0 +1,48 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fffaf0;
+  --ink: #402a29;
+  --muted: #725c50;
+  --line: #d9c3a5;
+  --accent: #802c40;
+  --note: #f2dedc;
+  font: 1.0625rem/1.7 system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #24191c; --ink: #f6ead7; --muted: #cfb8a4; --line: #6b4c52; --accent: #f1b3bd; --note: #302126; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); overflow-wrap: anywhere; }
+header, main, footer { width: min(100% - 2rem, 78ch); margin-inline: auto; }
+header, footer { padding-block: 1.25rem; }
+header { border-bottom: 1px solid var(--line); }
+footer { color: var(--muted); border-top: 1px solid var(--line); margin-top: 3rem; }
+a { color: var(--accent); text-underline-offset: .15em; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+h1, h2, h3, h4 { line-height: 1.25; text-wrap: balance; }
+h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
+h2 { font-size: 1.65rem; }
+h3 { font-size: 1.3rem; }
+h4, h5, h6 { font-size: 1.1rem; }
+section { scroll-margin-top: 1rem; }
+.notice, .alert, .NOTE, .TIP, .IMPORTANT, .WARNING, .CAUTION {
+  padding: .8rem 1rem; background: var(--note); border-left: 4px solid var(--accent); margin-block: 1rem;
+}
+.WARNING, .CAUTION { border-left-style: double; border-left-width: 6px; }
+.official-unit { margin-top: 3rem; border-top: 2px solid var(--line); padding-top: 1rem; }
+.attribution { font-size: .9rem; color: var(--muted); }
+pre { max-width: 100%; overflow: auto; padding: 1rem; border: 1px solid var(--line); border-radius: 4px; line-height: 1.55; }
+code { font: .9em/1.55 ui-monospace, Consolas, monospace; }
+pre code { font-size: .88rem; white-space: pre; overflow-wrap: normal; }
+table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+th, td { padding: .5rem; border: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 8rem; }
+img { max-width: 100%; height: auto; }
+summary { cursor: pointer; min-height: 44px; padding-block: .5rem; }
+li { margin-block: .35rem; }
+.official-question { margin-block: 2rem; }
+.skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media print {
+  :root { --paper: #fff; --ink: #111; --muted: #333; --line: #777; --accent: #402a29; --note: #eee; }
+  pre { white-space: pre-wrap; }
+  pre code { white-space: pre-wrap; }
+}

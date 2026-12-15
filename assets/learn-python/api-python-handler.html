@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Azure Functions HTTP trigger — selected sections: Python v1 HTTP trigger example: query parameters, JSON body, and HTTP response</title>
+<meta name="source-url" content="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-http-webhook-trigger?pivots=programming-language-python">
+<meta name="source-revision" content="https://github.com/MicrosoftDocs/azure-docs-pr/blob/615929844fa7af25e038b2c93bd23eaa9d9837da/articles/azure-functions/functions-bindings-http-webhook-trigger.md">
+<meta name="source-updated-at" content="2026-10-23T22:10:00Z">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-functions/functions-bindings-http-webhook-trigger.md">
+<meta name="public-source-sha256" content="8fb24f490ad9189b6e452cdc1edb7ecce4e838e95b3f8a97ed7e57efd1e7729e">
+<meta name="source-selection" content="{&quot;selector&quot;: &quot;[data-pivot=\&quot;programming-language-python\&quot;] section[data-tab=\&quot;python-v1\&quot;]&quot;, &quot;contains-code&quot;: &quot;req.get_json()&quot;, &quot;label&quot;: &quot;Python v1 HTTP trigger example: query parameters, JSON body, and HTTP response&quot;}">
+</head><body><h1>Azure Functions HTTP trigger — selected sections: Python v1 HTTP trigger example: query parameters, JSON body, and HTTP response</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-http-webhook-trigger?pivots=programming-language-python">Azure Functions HTTP trigger — selected sections: Python v1 HTTP trigger example: query parameters, JSON body, and HTTP response</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit"><section id="tabpanel_4_python-v1" role="tabpanel">
+<p>This example shows a trigger binding and a Python function that uses the binding. The function looks for a <code>name</code> parameter either in the query string or the body of the HTTP request.</p>
+<p>Here's the <em>function.json</em> file:</p>
+<pre><code class="lang-json">{
+    "scriptFile": "__init__.py",
+    "disabled": false,    
+    "bindings": [
+        {
+            "authLevel": "function",
+            "type": "httpTrigger",
+            "direction": "in",
+            "name": "req"
+        },
+        {
+            "type": "http",
+            "direction": "out",
+            "name": "$return"
+        }
+    ]
+}
+</code></pre>
+<p>The <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-http-webhook-trigger?pivots=programming-language-python#configuration">configuration</a> section explains these properties.</p>
+<p>Here's the Python code:</p>
+<pre><code class="lang-python">import logging
+import azure.functions as func
+
+
+def main(req: func.HttpRequest) -&gt; func.HttpResponse:
+    logging.info('Python HTTP trigger function processed a request.')
+
+    name = req.params.get('name')
+    if not name:
+        try:
+            req_body = req.get_json()
+        except ValueError:
+            pass
+        else:
+            name = req_body.get('name')
+
+    if name:
+        return func.HttpResponse(f"Hello {name}!")
+    else:
+        return func.HttpResponse(
+            "Please pass a name on the query string or in the request body",
+            status_code=400
+        )
+</code></pre>
+</section></article>
+</body></html>

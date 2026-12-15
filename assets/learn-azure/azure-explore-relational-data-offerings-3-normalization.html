@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Understand normalization — Microsoft Learn source</title></head><body><main><section class="official-unit" id="unit"><h2>Understand normalization</h2>
+<div class="official-source-text">
+
+<div class="zone has-pivot" data-pivot="text">
+<p>Normalization is a term used by database professionals for a schema design process that minimizes data duplication and enforces data integrity.</p>
+<p>While there are many complex rules that define the process of refactoring data into various levels (or <em>forms</em>) of normalization, a simple definition for practical purposes is:</p>
+<ol>
+<li>Separate each <em>entity</em> into its own table.</li>
+<li>Separate each discrete <em>attribute</em> into its own column.</li>
+<li>Uniquely identify each entity instance (row) using a <em>primary key</em>.</li>
+<li>Use <em>foreign key</em> columns to link related entities.</li>
+</ol>
+<p>To understand the core principles of normalization, suppose the following table represents a spreadsheet that a company uses to track its sales.</p>
+<table>
+<thead>
+<tr>
+<th>OrderNo</th>
+<th>CustomerName</th>
+<th>CustomerAddress</th>
+<th>ProductName</th>
+<th>UnitPrice</th>
+<th>Qty</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Jane Smith</td>
+<td>42 Oak St Seattle</td>
+<td>Widget A</td>
+<td>9.99</td>
+<td>2</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Jane Smith</td>
+<td>42 Oak St Seattle</td>
+<td>Widget B</td>
+<td>4.49</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Bob Jones</td>
+<td>18 Pine Ave Portland</td>
+<td>Widget A</td>
+<td>9.99</td>
+<td>5</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Bob Jones</td>
+<td>18 Pine Ave Portland</td>
+<td>Gadget X</td>
+<td>24.99</td>
+<td>1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Jane Smith</td>
+<td>42 Oak St Seattle</td>
+<td>Gadget X</td>
+<td>24.99</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Jane Smith</td>
+<td>42 Oak St Seattle</td>
+<td>Widget B</td>
+<td>4.49</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p>Notice that the customer and product details are duplicated for each individual item sold; and that the customer name and postal address, and the product name and price are combined in the same spreadsheet cells.</p>
+<p>The following diagram shows how normalization changes the way the data is stored.</p>
+<div class="mx-imgBorder">
+<p><img alt="Diagram showing an order data in a normalized tabular schema." data-linktype="relative-path" src="azure-explore-relational-data-offerings-normalized-data.png"/></p>
+</div>
+<p>Each entity that is represented in the data (customer, product, sales order, and line item) is stored in its own table, and each discrete attribute of those entities is in its own column.</p>
+<p>Recording each instance of an entity as a row in an entity-specific table removes duplication of data. For example, to change a customer's address, you need only modify the value in a single row.</p>
+<p>The decomposition of attributes into individual columns ensures that each value is constrained to an appropriate data type - for example, product prices must be decimal values, while line item quantities must be integer numbers. Additionally, the creation of individual columns provides a useful level of granularity in the data for querying - for example, you can easily filter customers to those who live in a specific city.</p>
+<p>Instances of each entity are uniquely identified by an ID or other key value, known as a <em>primary key</em>; and when one entity references another (for example, an order has an associated customer), the primary key of the related entity is stored as a <em>foreign key</em>. You can look up the address of the customer (which is stored only once) for each record in the <strong>Order</strong> table by referencing the corresponding record in the <strong>Customer</strong> table. Typically, a relational database management system (RDBMS) can enforce referential integrity to ensure that a value entered into a foreign key field has an existing corresponding primary key in the related table – for example, preventing orders for nonexistent customers.</p>
+<p>In some cases, a key (primary or foreign) can be defined as a <em>composite</em> key based on a unique combination of multiple columns. For example, the <strong>LineItem</strong> table in the example above uses a unique combination of <strong>OrderNo</strong> and <strong>ItemNo</strong> to identify a line item from an individual order.</p>
+</div>
+</div>
+<footer class="source-attribution"><p>Microsoft Learn, Microsoft and contributors. <a href="https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/3-normalization">Original lesson</a>; <a href="https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/3-normalization.yml">published source revision</a>; <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/3-normalization.yml">public licensed source snapshot</a>. <a href="azure-LICENSE">CC BY 4.0 documentation and images</a>; <a href="azure-LICENSE-CODE">MIT code</a>; <a href="azure-ThirdPartyNotices">legal notices</a>. Changes: extracted complete instructional text/code; removed portal/completion UI and video-only pivots; made links absolute and localized source-repository images. No instructional paragraphs or code examples abridged.</p></footer></section></main></body></html>

@@ -1,0 +1,362 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stream AI investigation updates with Azure Web PubSub | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Stream AI investigation updates with Azure Web PubSub</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/integrate-services/05-azure-web-pubsub.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/05-azure-web-pubsub.md">Pinned licensed source</a> · <a href="real-time-ai-web-pubsub.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p><p>Offline starter downloads: <a href="lab-asset-171ab02c3bc2b4f7.zip">azure-web-pubsub-python.zip</a>. Extract to a working folder before following the instructions.</p>
+                <h2>Stream AI investigation updates with Azure Web PubSub</h2>
+<p>Azure Web PubSub manages persistent client connections so a backend can broadcast updates to multiple observers without managing its own WebSocket infrastructure. For a long-running AI investigation, live notifications keep responders informed while durable storage preserves the findings independently of their browser connections.</p>
+<p>In this exercise, you deploy Azure Web PubSub and Azure Blob Storage, then complete a Python Flask app that shares one investigation with an on-call developer and a database specialist on a single page. A deterministic simulator supplies progress and findings about a fictional database incident, so you can focus on delivery and recovery without deploying an AI model. You generate scoped connection details, record and publish events, and batch findings before notifying both responders.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files.</li>
+<li>Deploy Azure Web PubSub and Blob Storage with Microsoft Entra ID access.</li>
+<li>Add Python code to connect observers and publish stored investigation updates.</li>
+<li>Run the app to verify shared delivery, independent connections, and recovery after a disconnect.</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>In this section you review the tools and permissions required to provision the resources and run the local app.</p>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with permission and quota to create Azure Web PubSub and storage resources, register resource providers, and assign Azure roles. <strong>Owner</strong>, or <strong>Contributor</strong> combined with <strong>Role Based Access Control Administrator</strong>, at the appropriate scope provides the required resource and role-assignment permissions.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest <a href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure CLI</a>. A later step installs or upgrades its <strong>webpubsub</strong> extension.</li>
+<li><strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+</ul>
+<p>The deployment uses the <strong>Standard_S1</strong> Web PubSub tier and a <strong>Standard_LRS</strong> storage account. These resources incur charges while provisioned. Review <a href="https://azure.microsoft.com/pricing/details/web-pubsub/">Azure Web PubSub pricing</a> and delete the resources when you finish.</p>
+<h3>Download project starter files and deploy Azure Web PubSub</h3>
+<p>In this section you download the project starter files and run the deployment script to create Azure Web PubSub, a storage account, and a private Blob container. You then verify Microsoft Entra ID access and load the resource values into your terminal.</p>
+<ol>
+<li>
+<p>Open a browser and enter the following URL to download the starter file. The file will be saved in your default download location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/main/downloads/python/azure-web-pubsub-python.zip
+</code></pre></li>
+<li>
+<p>Copy, or move, the file to a location in your system where you want to work on the project. Then unzip the file into a folder.</p>
+</li>
+<li>
+<p>Launch Visual Studio Code (VS Code) and select <strong>File &gt; Open Folder...</strong> in the menu, then choose the folder containing the project files.</p>
+</li>
+<li>
+<p>Open the <em>azdeploy.py</em> deployment script and change the two values at the top of the script to meet your needs, then save your changes. <strong>Note:</strong> Do not change anything else in the script.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">rg</span> <span class="o">=</span> <span class="s">&quot;&lt;your-resource-group-name&gt;&quot;</span>  <span class="c1"># Resource Group name
+</span><span class="n">location</span> <span class="o">=</span> <span class="s">&quot;&lt;your-azure-region&gt;&quot;</span>   <span class="c1"># Azure region for the resources
+</span></code></pre></div></div>
+<p>Choose a resource group dedicated to this exercise and an Azure region that supports Azure Web PubSub.</p>
+</li>
+<li>
+<p>In the menu bar, select <strong>Terminal &gt; New Terminal</strong> to open a terminal window in VS Code.</p>
+</li>
+<li>
+<p>Run the following command to <strong>sign in to Azure</strong>. Answer the prompts to select your Azure account and subscription for the exercise.</p>
+<pre><code>az login
+</code></pre></li>
+<li>
+<p>Run the following commands to <strong>register the resource providers needed for this exercise</strong>. They wait for registration to finish. The deployment script checks that both providers are registered before creating their resources.</p>
+<pre><code>az provider register --namespace Microsoft.SignalRService --wait
+az provider register --namespace Microsoft.Storage --wait
+</code></pre></li>
+<li>
+<p>Run the following command to <strong>install or upgrade the Web PubSub CLI extension</strong>. The deployment script uses the extension to provision Azure Web PubSub.</p>
+<pre><code>az extension add --upgrade --name webpubsub
+</code></pre></li>
+<li>
+<p>Run the following command to <strong>start the deployment script</strong>. The script provides a menu for provisioning the exercise resources in the required order.</p>
+<pre><code>python azdeploy.py
+</code></pre></li>
+<li>
+<p>When the script menu appears, enter <strong>1</strong> to run <strong>1. Create Azure Web PubSub and assign its Entra role</strong>. This option creates or configures:</p>
+<ul>
+<li>The resource group, if it doesn&#x27;t already exist.</li>
+<li>An Azure Web PubSub resource with a unique name and key authentication disabled.</li>
+<li>A <strong>Web PubSub Service Owner</strong> role assignment for your signed-in identity at the Web PubSub resource scope, allowing the backend to generate client connection tokens and publish updates using Microsoft Entra authentication.</li>
+</ul>
+<p>The script waits for the operation to finish and reports any deployment failure. If the deployment fails, refer to the <strong>Troubleshooting</strong> section. After each menu operation finishes, press <strong>Enter</strong> to return to the menu.</p>
+</li>
+<li>
+<p>Enter <strong>2</strong> to run <strong>2. Create storage account and assign its Entra role</strong>. This option creates or configures:</p>
+<ul>
+<li>A storage account with a unique name, shared-key access disabled, and anonymous Blob access disabled.</li>
+<li>A <strong>Storage Blob Data Contributor</strong> role assignment for your signed-in identity at the storage account scope, allowing the app to create, read, and update investigation state and results using Microsoft Entra authentication.</li>
+</ul>
+</li>
+<li>
+<p>Enter <strong>3</strong> to run <strong>3. Create the private Blob container</strong>. This option creates the private <strong>investigations</strong> container using your Microsoft Entra identity. The script retries briefly while a new storage role assignment takes effect.</p>
+</li>
+<li>
+<p>Enter <strong>4</strong> to run <strong>4. Verify deployment and create environment files</strong>. Confirm that both resources show <strong>Succeeded</strong> and that the Web PubSub client-token API and Blob container read-access checks show <strong>Ready</strong>.</p>
+<p>After verification succeeds, this option creates <em>.env</em> and <em>.env.ps1</em> in the project root with the <strong>WEBPUBSUB_ENDPOINT</strong>, <strong>WEBPUBSUB_HUB</strong>, <strong>BLOB_ACCOUNT_URL</strong>, and <strong>BLOB_CONTAINER</strong> values used by the app.</p>
+</li>
+<li>
+<p>Enter <strong>5</strong> to exit the deployment script.</p>
+</li>
+<li>
+<p>Run the appropriate command to <strong>load the Web PubSub and Blob Storage resource values into your terminal session</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .env
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="w"> </span><span class="o">.</span><span class="n">\.env.ps1</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you open a new terminal later, run the appropriate command again to reload the environment variables.</p>
+</blockquote>
+</li>
+</ol>
+<h3>Complete the app</h3>
+<p>In this section you complete four functions in <em>client/webpubsub_functions.py</em> to generate scoped connection details, store and publish updates, and batch findings. The Flask app, storage helper, simulator, and browser interface are prewritten. The app uses <strong>DefaultAzureCredential</strong> for Web PubSub and Blob Storage, and <strong>authorize()</strong> restricts starting an investigation to its on-call owner. Both responder views are demo roles on one page, not separate signed-in users.</p>
+<ol>
+<li>Open the <em>client/webpubsub_functions.py</em> file in VS Code. Leave the imports, constants, and helper functions outside the <strong>BEGIN / END</strong> markers unchanged.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the code flush with the left margin (column 1), select all of the pasted lines, and press <strong>Tab</strong> to align the block with the <strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong> to outdent if needed.</p>
+</blockquote>
+<h4>Add code to generate connection details</h4>
+<p>In this section you generate a short-lived connection URL that permits an observer to join only the selected investigation&#x27;s group.</p>
+<p>The <strong>connection_details()</strong> function checks access and requests a short-lived URL with permission to join or leave only that investigation&#x27;s group. The browser uses the URL to connect and join the group; it can&#x27;t publish messages.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN GENERATE CONNECTION DETAILS</strong> comment and add the following code under the comment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">connection_details</span><span class="p">(</span>
+    <span class="n">client</span><span class="p">:</span> <span class="n">WebPubSubServiceClient</span><span class="p">,</span> <span class="n">operation</span><span class="p">:</span> <span class="n">Operation</span><span class="p">,</span> <span class="n">observer</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+    <span class="s">&quot;&quot;&quot;Issue a short-lived connection URL and the authorized investigation group.&quot;&quot;&quot;</span>
+    <span class="n">authorize</span><span class="p">(</span><span class="n">operation</span><span class="p">,</span> <span class="n">observer</span><span class="p">)</span>
+    <span class="n">group</span> <span class="o">=</span> <span class="n">group_name</span><span class="p">(</span><span class="n">operation</span><span class="p">.</span><span class="n">operation_id</span><span class="p">)</span>
+    <span class="c1"># Scope group membership permission to this investigation; do not grant send permission.
+</span>    <span class="n">token</span> <span class="o">=</span> <span class="n">client</span><span class="p">.</span><span class="n">get_client_access_token</span><span class="p">(</span>
+        <span class="n">user_id</span><span class="o">=</span><span class="n">observer</span><span class="p">,</span>
+        <span class="n">roles</span><span class="o">=</span><span class="p">[</span><span class="sa">f</span><span class="s">&quot;webpubsub.joinLeaveGroup.</span><span class="si">{</span><span class="n">group</span><span class="si">}</span><span class="s">&quot;</span><span class="p">],</span>
+        <span class="n">minutes_to_expire</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s">&quot;url&quot;</span><span class="p">:</span> <span class="n">token</span><span class="p">[</span><span class="s">&quot;url&quot;</span><span class="p">],</span> <span class="s">&quot;group&quot;</span><span class="p">:</span> <span class="n">group</span><span class="p">}</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to record an event</h4>
+<p>In this section you persist investigation updates before attempting live delivery so a disconnected observer can recover the current state later.</p>
+<p>The <strong>record_event()</strong> function delegates to the provided <strong>OperationStore.record()</strong> method. That method updates the stored investigation and returns an event envelope containing the operation ID, event type, payload, sequence number, and stable event ID. The browser uses the sequence information to ignore duplicate events and reconcile its view with a stored snapshot when it detects a gap.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN RECORD EVENT</strong> comment and add the following code under the comment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">record_event</span><span class="p">(</span>
+    <span class="n">store</span><span class="p">:</span> <span class="n">OperationStore</span><span class="p">,</span> <span class="n">operation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">event_type</span><span class="p">:</span> <span class="n">EventType</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Event</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Persist an investigation update and return its sequenced event envelope.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">store</span><span class="p">.</span><span class="n">record</span><span class="p">(</span><span class="n">operation_id</span><span class="p">,</span> <span class="n">event_type</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to publish an event</h4>
+<p>In this section you publish each stored event to the investigation&#x27;s Web PubSub group and handle temporary delivery failures without discarding the saved findings.</p>
+<p>The <strong>publish_event()</strong> function calls <strong>send_to_group()</strong> with a JSON event. It makes up to three delivery attempts, waiting briefly between retries. If delivery still fails, it records a delivery warning and lets processing continue. A successful send clears the warning. Retries can produce duplicate notifications, so the browser uses the event&#x27;s stable ID and sequence rather than assuming exactly-once delivery.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN PUBLISH EVENT</strong> comment and add the following code under the comment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">publish_event</span><span class="p">(</span>
+    <span class="n">client</span><span class="p">:</span> <span class="n">WebPubSubServiceClient</span><span class="p">,</span> <span class="n">store</span><span class="p">:</span> <span class="n">OperationStore</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">Event</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="bp">None</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Deliver a stored event with bounded retries and track live-delivery problems.&quot;&quot;&quot;</span>
+    <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">PUBLISH_ATTEMPTS</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">client</span><span class="p">.</span><span class="n">send_to_group</span><span class="p">(</span>
+                <span class="n">group</span><span class="o">=</span><span class="n">group_name</span><span class="p">(</span><span class="n">event</span><span class="p">[</span><span class="s">&quot;operation_id&quot;</span><span class="p">]),</span>
+                <span class="n">message</span><span class="o">=</span><span class="n">event</span><span class="p">,</span> <span class="n">content_type</span><span class="o">=</span><span class="s">&quot;application/json&quot;</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="n">AzureError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">logger</span><span class="p">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s">&quot;Delivery attempt %s failed for event %s (%s).&quot;</span><span class="p">,</span>
+                <span class="n">attempt</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">event</span><span class="p">[</span><span class="s">&quot;event_id&quot;</span><span class="p">],</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">).</span><span class="n">__name__</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">attempt</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="n">PUBLISH_ATTEMPTS</span><span class="p">:</span>
+                <span class="n">time</span><span class="p">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">attempt</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+                <span class="k">continue</span>
+            <span class="c1"># Keep processing: observers can recover stored findings after reconnecting.
+</span>            <span class="n">store</span><span class="p">.</span><span class="n">delivery_problem</span><span class="p">(</span>
+                <span class="n">event</span><span class="p">[</span><span class="s">&quot;operation_id&quot;</span><span class="p">],</span>
+                <span class="s">&quot;Live delivery failed. Findings remain stored; reconnect this view to recover them.&quot;</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">store</span><span class="p">.</span><span class="n">delivery_problem</span><span class="p">(</span><span class="n">event</span><span class="p">[</span><span class="s">&quot;operation_id&quot;</span><span class="p">],</span> <span class="bp">None</span><span class="p">)</span>
+        <span class="k">return</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to run the investigation</h4>
+<p>In this section you connect the simulator to persistence and delivery, batching findings before publishing them.</p>
+<p>The <strong>run_investigation()</strong> function records progress and findings before publishing them, flushes the final batch, then publishes a reference to the stored result. If processing fails, it emits a failed event only while the investigation is still running. A delivery failure doesn&#x27;t stop the worker.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN RUN INVESTIGATION</strong> comment and add the following code under the comment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">run_investigation</span><span class="p">(</span>
+    <span class="n">store</span><span class="p">:</span> <span class="n">OperationStore</span><span class="p">,</span>
+    <span class="n">client</span><span class="p">:</span> <span class="n">WebPubSubServiceClient</span><span class="p">,</span>
+    <span class="n">operation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">fragments</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="bp">None</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Batch simulated findings, store each update, and notify connected observers.&quot;&quot;&quot;</span>
+    <span class="k">def</span> <span class="nf">emit</span><span class="p">(</span><span class="n">event_type</span><span class="p">:</span> <span class="n">EventType</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="bp">None</span><span class="p">:</span>
+        <span class="c1"># Persist first so a missed live message does not lose investigation state.
+</span>        <span class="n">event</span> <span class="o">=</span> <span class="n">record_event</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">operation_id</span><span class="p">,</span> <span class="n">event_type</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
+        <span class="n">publish_event</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">store</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
+
+    <span class="n">pending</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">current_stage</span> <span class="o">=</span> <span class="s">&quot;&quot;</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">stage</span><span class="p">,</span> <span class="n">fragment</span><span class="p">,</span> <span class="n">progress</span> <span class="ow">in</span> <span class="n">fragments</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">stage</span> <span class="o">!=</span> <span class="n">current_stage</span><span class="p">:</span>
+                <span class="n">emit</span><span class="p">(</span><span class="s">&quot;progress&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s">&quot;stage&quot;</span><span class="p">:</span> <span class="n">stage</span><span class="p">,</span> <span class="s">&quot;progress&quot;</span><span class="p">:</span> <span class="n">progress</span><span class="p">})</span>
+                <span class="n">current_stage</span> <span class="o">=</span> <span class="n">stage</span>
+            <span class="n">pending</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">fragment</span><span class="p">)</span>
+            <span class="c1"># Batch small fragments to reduce live-message traffic.
+</span>            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span> <span class="o">==</span> <span class="n">BATCH_FRAGMENTS</span><span class="p">:</span>
+                <span class="n">emit</span><span class="p">(</span><span class="s">&quot;findings&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s">&quot;text&quot;</span><span class="p">:</span> <span class="s">&quot;&quot;</span><span class="p">.</span><span class="n">join</span><span class="p">(</span><span class="n">pending</span><span class="p">)})</span>
+                <span class="n">pending</span><span class="p">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">pending</span><span class="p">:</span>
+            <span class="n">emit</span><span class="p">(</span><span class="s">&quot;findings&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s">&quot;text&quot;</span><span class="p">:</span> <span class="s">&quot;&quot;</span><span class="p">.</span><span class="n">join</span><span class="p">(</span><span class="n">pending</span><span class="p">)})</span>
+        <span class="c1"># Publish a reference to the stored result rather than resending all findings.
+</span>        <span class="n">emit</span><span class="p">(</span><span class="s">&quot;completed&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s">&quot;result_ref&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s">&quot;/api/operations/</span><span class="si">{</span><span class="n">operation_id</span><span class="si">}</span><span class="s">/result&quot;</span><span class="p">})</span>
+    <span class="k">except</span> <span class="p">(</span><span class="n">AzureError</span><span class="p">,</span> <span class="nb">ValueError</span><span class="p">,</span> <span class="nb">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="n">logger</span><span class="p">.</span><span class="n">exception</span><span class="p">(</span><span class="s">&quot;Investigation %s failed (%s).&quot;</span><span class="p">,</span> <span class="n">operation_id</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">).</span><span class="n">__name__</span><span class="p">)</span>
+        <span class="n">operation</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">store</span><span class="p">.</span><span class="n">load</span><span class="p">(</span><span class="n">operation_id</span><span class="p">)</span>
+        <span class="c1"># Do not replace a terminal status if the failure occurred after completion.
+</span>        <span class="k">if</span> <span class="n">operation</span><span class="p">.</span><span class="n">status</span> <span class="o">==</span> <span class="s">&quot;running&quot;</span><span class="p">:</span>
+            <span class="n">emit</span><span class="p">(</span><span class="s">&quot;failed&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s">&quot;error&quot;</span><span class="p">:</span> <span class="s">&quot;The investigation failed. Check the backend terminal for details.&quot;</span><span class="p">})</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h3>Configure the Python environment</h3>
+<p>In this section you navigate to the client app directory, create a Python virtual environment, activate it, and install the pinned application dependencies.</p>
+<ol>
+<li>
+<p>Run the following command to <strong>navigate to the client directory</strong>. Use the same terminal where you loaded the generated resource values.</p>
+<pre><code>cd client
+</code></pre></li>
+<li>
+<p>Run the following command to <strong>create a virtual environment</strong>. The environment keeps the exercise dependencies separate from other Python projects.</p>
+<pre><code>python -m venv .venv
+</code></pre></li>
+<li>
+<p>Run the appropriate command to <strong>activate the Python virtual environment</strong>. If you use Git Bash on Windows, run <strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .venv/bin/activate
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv\Scripts\Activate.ps1</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to <strong>install the app dependencies</strong>. The requirements include Flask, Microsoft Entra authentication, and the Web PubSub and Blob Storage SDKs.</p>
+<pre><code>pip install -r requirements.txt
+</code></pre></li>
+</ol>
+<h3>Run the app</h3>
+<p>In this section you verify that one backend investigation sends updates to both responder views, then disconnect one view and recover its findings without starting another worker.</p>
+<ol>
+<li>
+<p>Run the following command to <strong>start the Flask app</strong>. Make sure the virtual environment is active and the Web PubSub and Blob Storage environment variables are loaded in this terminal. Keep the terminal running while you use the browser.</p>
+<pre><code>python app.py
+</code></pre></li>
+<li>
+<p>Open a browser and navigate to <code>http://localhost:5000</code> to access the app. The page shows <strong>Investigation actions</strong>, <strong>On-call developer</strong>, and <strong>Database specialist</strong>.</p>
+</li>
+<li>
+<p>Select <strong>Create investigation</strong>. The app saves a new investigation in Blob Storage and connects both responder views to its Web PubSub group. Confirm both <strong>Connection</strong> indicators show <strong>Connected</strong> and <strong>Processing</strong> shows <strong>pending</strong>.</p>
+</li>
+<li>
+<p>Select <strong>Start investigation</strong>. The action runs as the on-call developer, who owns the investigation. Watch both views move through <strong>Inspecting application logs</strong>, <strong>Inspecting database connections</strong>, and <strong>Preparing the investigation result</strong>.</p>
+<p>Findings arrive in batches rather than one message for every simulated fragment. The <strong>Live events</strong> counters should increase, showing that the views receive Web PubSub messages rather than only retrieving stored snapshots.</p>
+</li>
+<li>
+<p>Wait until both views show <strong>Processing: completed</strong> and full progress bars. Confirm both display the same accumulated findings, including the final recommendation to validate a fix in a non-production environment. Each view should show <strong>Worker starts: 1</strong>.</p>
+<p><strong>Sequence</strong> includes updates recovered through stored snapshots; <strong>Live events</strong> counts only new Web PubSub notifications received on this page. <strong>Duplicates ignored</strong> can remain zero during normal delivery. <strong>Worker starts: 1</strong> confirms that connecting a second observer didn&#x27;t start another investigation worker.</p>
+</li>
+<li>
+<p>Select <strong>Create investigation</strong> again, then select <strong>Start investigation</strong>. As soon as findings begin appearing, select <strong>Disconnect</strong> in the <strong>Database specialist</strong> view.</p>
+<p>Confirm its connection changes to <strong>Disconnected by you</strong>. Its displayed findings stop updating, while the <strong>On-call developer</strong> view continues receiving findings from the same running investigation. The simulated analysis normally takes about 10 seconds, excluding service-request time.</p>
+</li>
+<li>
+<p>Let the on-call view reach <strong>completed</strong>, then select <strong>Reconnect</strong> in the database specialist view.</p>
+<p>The view establishes a connection, rejoins the investigation group, and retrieves the current stored snapshot. Confirm it recovers the complete findings and <strong>completed</strong> status, with <strong>Worker starts: 1</strong>. Its <strong>Live events</strong> count can be lower because the snapshot restores state without replaying every missed notification.</p>
+</li>
+<li>
+<p>Reload the page without changing its URL. The URL includes the selected investigation ID, so both views reconnect to that investigation and restore its saved state. Confirm the completed findings return without starting another investigation.</p>
+<p>The worker runs in the local Flask process, not in Azure Web PubSub. Blob Storage preserves saved state, but restarting Flask doesn&#x27;t resume unfinished work. Keep the backend running during the disconnect and reload checks.</p>
+</li>
+<li>
+<p>Close the browser and then return to the VS Code terminal and press <strong>Ctrl+C</strong> to stop the app.</p>
+</li>
+</ol>
+<h3>Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud resources you created to avoid unnecessary resource usage.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to delete the resource group, and all resources in the group. Replace <strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the exercise. The command will launch a background task in Azure to delete the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes
+</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all resources contained within it. If you chose an existing resource group for this exercise, any existing resources outside the scope of this exercise will also be deleted.</p>
+</blockquote>
+<h3>Troubleshooting</h3>
+<p>In this section you diagnose deployment, authentication, and delivery problems while keeping live connection state separate from investigation processing state.</p>
+<p><strong>Resolve deployment failures</strong></p>
+<ul>
+<li>Confirm your account can create resources, register providers, and assign Azure roles. A <strong>Contributor</strong> role alone doesn&#x27;t allow role assignment.</li>
+<li>If the Web PubSub SKU is unavailable, the region lacks capacity, or your subscription has insufficient quota, choose another supported region or request the required quota.</li>
+<li>To change regions, exit the script and update <strong>location</strong> above the divider in <em>azdeploy.py</em>. Existing resources can&#x27;t move regions. Remove the exercise resources in the old region before redeploying with the same names, or use a new dedicated resource group.</li>
+<li>Retry menu option <strong>1</strong> for Web PubSub or <strong>2</strong> for storage. The script detects failed or canceled resources, deletes them, and waits for deletion before attempting creation again. Don&#x27;t delete unrelated resources.</li>
+<li>If a provider registration is still in progress, wait for the registration command to finish before retrying deployment.</li>
+</ul>
+<p><strong>Check Microsoft Entra access</strong></p>
+<ul>
+<li>Use the same Azure account for deployment and local SDK authentication. If your Azure CLI session has expired, repeat the sign-in step.</li>
+<li>Menu option <strong>1</strong> assigns <strong>Web PubSub Service Owner</strong>; option <strong>2</strong> assigns <strong>Storage Blob Data Contributor</strong>. New assignments can take several minutes to become effective.</li>
+<li>If container creation reports an authorization error, allow time for role propagation, then retry option <strong>3</strong>. Retry option <strong>4</strong> until both data-plane checks succeed before starting the app.</li>
+<li>Don&#x27;t enable key authentication or add service keys to work around an access error. The exercise uses <strong>DefaultAzureCredential</strong> for service requests.</li>
+</ul>
+<p><strong>Verify generated configuration</strong></p>
+<ul>
+<li>The app requires <strong>WEBPUBSUB_ENDPOINT</strong>, <strong>WEBPUBSUB_HUB</strong>, <strong>BLOB_ACCOUNT_URL</strong>, and <strong>BLOB_CONTAINER</strong> in its process environment.</li>
+<li>Menu option <strong>4</strong> generates <em>.env</em> and <em>.env.ps1</em> only after verification succeeds. Rerun that option to regenerate configuration; don&#x27;t manually edit the files.</li>
+<li>Load the generated file in the terminal that will start the app. From the project root, run <strong>source .env</strong> in Bash or <strong>. ..env.ps1</strong> in PowerShell, then navigate to <em>client</em>. From <em>client</em>, use <strong>source ../.env</strong> or <strong>. ...env.ps1</strong> instead.</li>
+<li>After changing deployment settings, regenerate and reload the values, then restart the app.</li>
+</ul>
+<p><strong>Check code completeness and dependencies</strong></p>
+<ul>
+<li>Confirm all four code blocks are inside the matching <strong>BEGIN / END</strong> markers in <em>webpubsub_functions.py</em>. Keep the nested <strong>emit()</strong> helper inside <strong>run_investigation()</strong> and use consistent spaces for indentation.</li>
+<li>Leave the prewritten <strong>authorize()</strong> helper and the supporting app, storage, simulator, and browser files unchanged.</li>
+</ul>
+<p><strong>Check the Python environment</strong></p>
+<ul>
+<li>Confirm the virtual environment is active before running the app.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were installed successfully. If needed, activate the environment and run <strong>pip install -r requirements.txt</strong> from the <em>client</em> directory.</li>
+<li>Make sure you run <strong>python app.py</strong> from the <em>client</em> directory. On systems where Python is available only as <strong>python3</strong>, use that executable for the deployment script, virtual-environment creation, and app startup.</li>
+</ul>
+<p><strong>Investigate connection failures or missing live updates</strong></p>
+<ul>
+<li>Check the Flask terminal and the browser&#x27;s error messages. Both responder views must join the investigation group; a running backend alone doesn&#x27;t confirm live delivery.</li>
+<li>Ensure your browser can reach the Web PubSub endpoint over secure WebSockets and load the JavaScript SDK from <strong>esm.sh</strong>. A corporate firewall, proxy, or browser extension can block either connection.</li>
+<li>If <strong>Connection failed</strong>, <strong>Group recovery failed</strong>, or <strong>Stopped</strong> appears, resolve the reported problem and select <strong>Reconnect</strong> in the affected view.</li>
+<li>A <strong>completed</strong> status with a zero <strong>Live events</strong> count can mean the view recovered through snapshots rather than live delivery. Create a new investigation, connect both views before starting it, and verify that the counters increase while it runs.</li>
+<li>If the app reports a live-delivery warning, the findings remain in Blob Storage. Resolve the service-access or network problem and reconnect the affected view to recover its stored state.</li>
+<li>If an action reports an unknown observer context or asks you to reload, refresh the page so it receives current demo context and request-protection tokens.</li>
+</ul>
+<p><strong>Understand interrupted processing</strong></p>
+<ul>
+<li>Disconnecting a responder or reloading the browser doesn&#x27;t stop a worker while Flask remains running.</li>
+<li>Stopping Flask stops its background worker. At the next startup, the app marks abandoned running investigations <strong>interrupted</strong> rather than resuming them.</li>
+<li>Create a new investigation to run the analysis again after a backend restart. Don&#x27;t run multiple Flask instances against the same exercise container during this lab.</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

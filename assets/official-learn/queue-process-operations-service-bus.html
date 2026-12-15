@@ -1,0 +1,910 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Queue and Process AI Operations with Azure Service Bus | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Queue and Process AI Operations with Azure Service Bus</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-31-service-bus-i1.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-explore-service-bus-concepts">Explore Azure Service Bus Concepts and Messaging in AI Architectures</a></li><li><a href="#3-choose-queues-topics-subscriptions">Choose Between Queues and Topics with Subscriptions</a></li><li><a href="#4-structure-messages-ai-workloads">Structure Messages for AI Workloads</a></li><li><a href="#5-process-messages-reliably">Process Messages Reliably</a></li><li><a href="#6-exercise-process-messages">Exercise - Process Messages with Azure Service Bus</a></li><li><a href="#7-knowledge-check">Module Assessment</a></li><li><a href="#8-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/queue-process-operations-service-bus/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require asynchronous messaging to decouple request submission from inference processing and ensure reliable delivery under variable load. This module guides you through using Azure Service Bus to queue, distribute, and reliably process AI workloads on Azure.</p>
+<p>Imagine you&#x27;re a developer building a document analysis platform that uses large language models to extract structured data from uploaded contracts. Clients submit documents through a web API, and each document requires between five and 30 seconds of processing time depending on length and complexity. During peak hours, hundreds of documents arrive within minutes, but the inference service can only process a limited number concurrently. Without a buffer between the API and the processing layer, the API becomes unresponsive under load, clients receive timeout errors, and documents are lost when processing pods restart. Your team needs a messaging layer that absorbs traffic spikes, distributes work across multiple processors, and guarantees that every document is processed exactly once. Some downstream services also need to react to completed analyses, such as a notification service that alerts the submitter and an audit service that logs the result for compliance. The platform must handle processing failures gracefully, routing unprocessable documents to a separate queue for investigation rather than silently dropping them. Azure Service Bus provides the queuing, publish-subscribe, and dead-letter capabilities that this architecture requires.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain how Azure Service Bus decouples AI application components and identify when to apply messaging patterns such as load leveling, competing consumers, and publish-subscribe.</li>
+<li>Choose between Service Bus queues and topics with subscriptions based on whether an AI workflow requires single-consumer processing or fan-out to multiple consumers.</li>
+<li>Structure Service Bus messages for AI workloads, including serializing prompts and model parameters, handling large payloads with the claim-check pattern, and including correlation IDs for end-to-end request tracking.</li>
+<li>Process messages reliably using peek-lock receive mode, handle poison messages through dead-letter queues, and monitor the dead-letter queue for failed inferences.</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>azure-servicebus</code> library at the time of writing. The library is updated often and the recommendation is to visit the <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/servicebus-readme">Azure Service Bus Python SDK documentation</a> for the most up-to-date information.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-explore-service-bus-concepts"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/2-explore-service-bus-concepts">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/queue-process-operations-service-bus/2-explore-service-bus-concepts.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Explore Azure Service Bus concepts and messaging in AI architectures</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Service Bus is a fully managed enterprise message broker that provides queuing and publish-subscribe capabilities for distributed applications. For AI backends, Service Bus acts as the connective layer between components that produce work (such as API endpoints accepting inference requests) and components that consume work (such as model processors running predictions). Understanding the core concepts and messaging patterns helps you design AI architectures that handle variable latency, traffic spikes, and processing failures without losing requests.</p>
+<h3>What Azure Service Bus provides</h3>
+<p>Azure Service Bus delivers enterprise-grade messaging through two primary entity types: queues for point-to-point delivery and topics with subscriptions for publish-subscribe communication. Every Service Bus resource lives inside a namespace, which serves as the container for all messaging entities and provides a dedicated capacity allocation. The service uses the Advanced Message Queuing Protocol (AMQP) 1.0 as its primary wire protocol, which provides reliable, binary-level message transfer between clients and the broker. Service Bus also supports features such as message ordering, duplicate detection, and transactions that go beyond what basic queue services offer.</p>
+<p>A Service Bus namespace acts as the application boundary for your messaging infrastructure. You can create multiple queues and topics within a single namespace, and each namespace provides its own connection endpoint in the form <code>&lt;namespace-name&gt;.servicebus.windows.net</code>. Authentication uses either shared access signatures (SAS) or Microsoft Entra ID with role-based access control. For AI applications, Microsoft Entra ID with managed identity is the recommended approach because it eliminates the need to manage connection strings or rotate keys.</p>
+<h3>Why AI architectures need messaging</h3>
+<p>AI inference operations have unpredictable latency that makes synchronous request-response patterns fragile under load. A text summarization request might complete in two seconds, while a complex document extraction takes thirty. When a web API calls an inference service synchronously, clients must wait for the slowest operation to finish, and the API&#x27;s thread pool fills with blocked requests during traffic spikes. This coupling between request rate and processing capacity means that a burst of incoming requests can exhaust compute resources, cause cascading timeouts, and ultimately drop client requests.</p>
+<p>Messaging decouples the producer (the component that creates work) from the consumer (the component that processes work). The producer sends a message to a Service Bus queue and immediately returns an acknowledgment to the client. The consumer retrieves messages from the queue at its own pace, processes them, and writes results to a results store that the client can poll or receive through a callback. This separation lets each side scale independently. The API layer can accept thousands of requests per second, and the processing layer can work through them at whatever rate the model infrastructure supports.</p>
+<h3>Core messaging patterns for AI workloads</h3>
+<p>Several messaging patterns address common challenges in AI architectures. Each pattern solves a specific problem that arises when you decouple request submission from processing.</p>
+<h4>Load leveling</h4>
+<p>The load leveling pattern uses a queue to absorb bursts of incoming requests, allowing processors to consume at a steady, sustainable rate. During a traffic spike, messages accumulate in the queue rather than overwhelming the processing layer. As the spike subsides, processors work through the backlog without any requests being dropped. This pattern eliminates the need to provision compute resources for peak traffic. Instead, you size your processing layer for average throughput and let the queue absorb the difference between peak arrival rate and processing capacity.</p>
+<p>For AI workloads, load leveling is valuable because inference operations are compute-intensive. Provisioning GPU or high-memory instances for peak demand adds significant cost. A queue lets you maintain a smaller, steady-state pool of processors that handles the workload over time rather than all at once.</p>
+<h4>Competing consumers</h4>
+<p>The competing consumers pattern places multiple worker instances as receivers on the same queue. Service Bus delivers each message to exactly one consumer, so all workers read from the same queue without processing the same message twice. This pattern provides horizontal scaling for processing-intensive AI tasks. Each worker processes at its own maximum rate, and adding workers increases throughput without code changes. If one worker crashes, the remaining workers continue processing, and the failed worker&#x27;s unacknowledged messages become available for redelivery.</p>
+<p>This pattern is the foundation for scaling AI inference services. You can start with one worker and add more as queue depth increases. The workers can run on different compute services, such as Azure Container Apps, Azure Kubernetes Service (AKS), or Azure Functions, as long as each worker connects to the same queue.</p>
+<h4>Temporal decoupling</h4>
+<p>Temporal decoupling means that producers and consumers don&#x27;t need to be online simultaneously. An API can enqueue inference requests even when all processors are offline for maintenance, a deployment update, or a scaling event. Messages persist durably in the queue (with triple-redundant storage across availability zones in zone-enabled namespaces) until processors come back online and consume them. This pattern is critical for AI platforms where model services might be restarted for deployments, where GPU instances cycle through scaling operations, or where a processing outage shouldn&#x27;t result in lost customer requests.</p>
+<h3>Manage backpressure with queue depth monitoring</h3>
+<p>When AI processing falls behind the rate of incoming requests, messages accumulate in the queue. Rather than treating this accumulation as a problem, you can use queue depth as a scaling signal. Azure Monitor provides metrics for active message count on each queue, and you can set alerts that trigger when the count exceeds thresholds. Azure Container Apps and Azure Functions support KEDA-based scalers that automatically add processing instances based on Service Bus queue length. This creates a feedback loop where queue depth drives scaling decisions, ensuring that throughput increases proportionally with demand.</p>
+<p>Monitoring queue depth also provides operational visibility into your AI pipeline&#x27;s health. A consistently growing queue indicates that processing capacity isn&#x27;t sufficient for the current request rate. A consistently empty queue might indicate over-provisioning. The queue depth metric gives your operations team a single number that summarizes the relationship between input rate and processing capacity.</p>
+<h3>Select the right Service Bus tier</h3>
+<p>Azure Service Bus offers Standard and Premium tiers, each with different capabilities and performance characteristics. Choosing the right tier for your AI workload depends on message size requirements, latency sensitivity, and security needs.</p>
+<p>The Standard tier supports queues, topics, and subscriptions with shared broker capacity. It handles messages up to 256 KB in size and provides variable throughput based on load. For many AI workloads where payloads are small (such as JSON-serialized prompts and parameters) and some latency variation is acceptable, the Standard tier provides a cost-effective option.</p>
+<p>The Premium tier provides dedicated resources, which means your messaging workload doesn&#x27;t share compute with other tenants. It supports messages up to 100 MB when using the AMQP protocol (1 MB for HTTP), offers predictable latency, and includes features such as virtual network integration and private endpoints. AI workloads that send large payloads (such as base64-encoded images or serialized embedding vectors) or require predictable submillisecond broker latency benefit from the Premium tier. The Premium tier also supports availability zones for higher reliability.</p>
+<p>The Premium tier&#x27;s larger message size limit (100 MB via AMQP versus 256 KB in Standard) can simplify architectures for AI scenarios that handle medium-sized payloads like document text or small images, allowing you to send payloads directly rather than implementing the claim-check pattern described in a later unit.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-messaging-overview">What is Azure Service Bus?</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions">Service Bus queues, topics, and subscriptions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-premium-messaging">Service Bus Premium messaging tier</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-choose-queues-topics-subscriptions"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/3-choose-queues-topics-subscriptions">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/queue-process-operations-service-bus/3-choose-queues-topics-subscriptions.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Choose between queues and topics with subscriptions</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>9 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>When you design a messaging layer for an AI workflow, the first architectural decision is whether to use a Service Bus queue or a topic with subscriptions. This choice determines how messages flow through your system, how many consumers can act on each message, and how easily you can add new consumers in the future. The right entity type depends on whether each message needs single-consumer processing or fan-out to multiple independent consumers.</p>
+<h3>Use queues for single-consumer AI processing</h3>
+<p>A Service Bus queue delivers each message to exactly one competing consumer. When you have multiple worker instances reading from the same queue, Service Bus ensures that each message is processed by only one worker. This pattern suits AI workloads where a single processing step handles each request, such as an inference service that receives prompts, runs a model, and writes results to a database. You can scale processing horizontally by adding more workers without changing any code. Each worker independently connects to the queue, pulls messages, and processes them.</p>
+<p>Queues support two receive modes that control how delivery acknowledgment works. In receive-and-delete mode, Service Bus removes the message from the queue immediately upon delivery. In peek-lock mode (the default), Service Bus locks the message for a configurable duration and waits for the consumer to explicitly complete, abandon, or dead-letter the message. Peek-lock is the recommended mode for AI workloads because it provides at-least-once delivery. If a worker crashes during processing, the lock expires and Service Bus makes the message available for another worker to pick up.</p>
+<p>Queues also support sessions, which enable first-in-first-out (FIFO) processing guarantees and single-receiver semantics per session group. For AI workloads that need to process related messages in order, such as a multi-step document pipeline where extraction must precede classification, sessions allow you to group related messages using a session ID and ensure they&#x27;re processed sequentially by a single consumer.</p>
+<h3>Use topics and subscriptions for fan-out AI workflows</h3>
+<p>A Service Bus topic accepts messages from senders and distributes copies to each attached subscription. Each subscription acts like an independent virtual queue with its own consumer. This pattern fits scenarios where multiple downstream services need to react to the same event independently. For example, when a document analysis completes, a notification subscription sends an alert to the user, an audit subscription logs the result for compliance, and a metrics subscription updates a processing dashboard. Each subscription processes its copy of the message independently, so a failure in one subscription doesn&#x27;t affect the others.</p>
+<p>Topics decouple the sender from the receivers. The sender publishes to a single topic without knowing how many subscriptions exist or what each subscriber does with the message. You can add new subscriptions at any time without modifying the producer&#x27;s code. This extensibility is valuable in AI architectures that evolve over time. You might start with a single inference pipeline that writes results to a database, then later add a subscription for a quality-assurance service that spot-checks model outputs, and another subscription for a retraining pipeline that collects input-output pairs for model improvement.</p>
+<h3>Filter messages with subscription rules</h3>
+<p>Subscriptions support filter rules that select messages based on properties, allowing you to route messages selectively without writing filtering logic in each consumer. Service Bus evaluates filter rules at the broker level, so messages that don&#x27;t match a subscription&#x27;s filter are never delivered to that subscription&#x27;s consumer. This reduces unnecessary message delivery and processing.</p>
+<p>Three filter types are available. Boolean filters accept all messages (<code>TrueFilter</code>, the default) or reject all messages (<code>FalseFilter</code>). SQL filters use a SQL-like expression syntax that evaluates against application properties and system properties of the message. Correlation filters match against specific property values and are more efficient than SQL filters for exact-match scenarios.</p>
+<p>For AI workloads, you can tag messages with application properties such as <code>model_name</code>, <code>priority</code>, or <code>document_type</code>, and each subscription receives only messages that match its filter. A high-priority subscription can filter on <code>priority = &#x27;high&#x27;</code> to route urgent inference requests to a dedicated processor with reserved GPU capacity. A subscription for a specific model version can filter on <code>model_name = &#x27;gpt-4o&#x27;</code> to process only requests targeting that model.</p>
+<pre><code class="lang-python"># Code fragment - focus on creating a subscription rule with the management client
+from azure.servicebus.management import ServiceBusAdministrationClient, SqlRuleFilter
+
+admin_client = ServiceBusAdministrationClient(
+    fully_qualified_namespace=&quot;&lt;namespace&gt;.servicebus.windows.net&quot;,
+    credential=credential
+)
+
+admin_client.create_rule(
+    topic_name=&quot;inference-results&quot;,
+    subscription_name=&quot;high-priority&quot;,
+    rule_name=&quot;filter-high-priority&quot;,
+    filter=SqlRuleFilter(&quot;priority = &#x27;high&#x27;&quot;)
+)
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<p>Code examples in this module are patterns to adapt to your specific requirements. They illustrate the SDK&#x27;s API surface and aren&#x27;t intended for direct copy-paste into production applications.</p>
+</div>
+<h3>Decide between queues and topics</h3>
+<p>The following decision framework helps you match the right entity type to common AI messaging scenarios.</p>
+<p>You can use a <strong>queue</strong> when:</p>
+<ul>
+<li><strong>A single processing pipeline handles each request.</strong> A document extraction service receives a prompt, runs a model, and writes results. Only one consumer needs to act on each message.</li>
+<li><strong>You need competing consumers for horizontal scaling.</strong> Multiple workers pull from the same queue. Service Bus ensures each message reaches only one worker.</li>
+<li><strong>No other service needs the same message.</strong> The message represents a task that&#x27;s complete once a single consumer processes it.</li>
+</ul>
+<p>You can use a <strong>topic with subscriptions</strong> when:</p>
+<ul>
+<li><strong>Multiple independent services need to react to the same message.</strong> A completed inference result needs to trigger notifications, auditing, and dashboard updates simultaneously.</li>
+<li><strong>You need content-based routing.</strong> Different consumers should receive different subsets of messages based on properties like priority level, model name, or document type.</li>
+<li><strong>You want to add new consumers without modifying the producer.</strong> New subscriptions can be created at any time, and the publisher&#x27;s code doesn&#x27;t change.</li>
+</ul>
+<h3>Send messages with queue senders and topic senders</h3>
+<p>The Python <code>azure-servicebus</code> SDK uses the same <code>ServiceBusClient</code> class for both queues and topics. The difference is in how you create senders and receivers. You can call <code>get_queue_sender()</code> to send to a queue or <code>get_topic_sender()</code> to publish to a topic. On the receiving side, you can call <code>get_queue_receiver()</code> for queue consumers or <code>get_subscription_receiver()</code> for subscription consumers. This consistent API makes it straightforward to switch between patterns or use both patterns in the same application.</p>
+<pre><code class="lang-python"># Code fragment - focus on sending to a queue versus a topic
+from azure.servicebus import ServiceBusClient, ServiceBusMessage
+from azure.identity import DefaultAzureCredential
+
+credential = DefaultAzureCredential()
+
+with ServiceBusClient(
+    fully_qualified_namespace=&quot;&lt;namespace&gt;.servicebus.windows.net&quot;,
+    credential=credential
+) as client:
+    # Send to a queue (point-to-point)
+    with client.get_queue_sender(&quot;inference-requests&quot;) as queue_sender:
+        queue_sender.send_messages(
+            ServiceBusMessage(&quot;queue message body&quot;)
+        )
+
+    # Send to a topic (publish-subscribe)
+    with client.get_topic_sender(&quot;inference-results&quot;) as topic_sender:
+        topic_sender.send_messages(
+            ServiceBusMessage(&quot;topic message body&quot;)
+        )
+</code></pre>
+<p>On the receiving side, a subscription receiver connects to a specific subscription on a topic. Each subscription maintains its own copy of the messages, so consuming from one subscription doesn&#x27;t affect the message availability in other subscriptions.</p>
+<pre><code class="lang-python"># Code fragment - focus on receiving from a subscription
+with client.get_subscription_receiver(
+    topic_name=&quot;inference-results&quot;,
+    subscription_name=&quot;notifications&quot;
+) as receiver:
+    for msg in receiver:
+        print(str(msg))
+        receiver.complete_message(msg)
+</code></pre>
+<p>The <code>ServiceBusClient</code> uses context managers (<code>with</code> statements) to ensure connections are properly closed. You can also manage the client lifecycle manually by calling <code>client.close()</code>, but context managers are the recommended approach because they guarantee cleanup even when exceptions occur.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions">Service Bus queues, topics, and subscriptions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/topic-filters">Topic filters and actions</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-structure-messages-ai-workloads"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/4-structure-messages-ai-workloads">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/queue-process-operations-service-bus/4-structure-messages-ai-workloads.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Structure messages for AI workloads</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>How you structure a Service Bus message determines how efficiently your AI pipeline processes requests, how effectively you can trace failures, and how well your system handles payloads of varying sizes. A well-structured message carries all the information the processor needs, includes metadata for routing and tracking, and stays within the size limits of your Service Bus tier. This unit covers message anatomy, payload serialization, correlation tracking, large payload handling, TTL configuration, and batch sending.</p>
+<h3>Understand message anatomy</h3>
+<p>A Service Bus message consists of three parts: the body, application properties, and system properties. The body carries the message payload, which is the primary data you want to transmit. Application properties are custom key-value metadata that you define, useful for routing, filtering, and tracking. System properties are set by Service Bus or the SDK and include values such as <code>message_id</code>, <code>correlation_id</code>, <code>content_type</code>, <code>time_to_live</code>, <code>session_id</code>, and <code>sequence_number</code>.</p>
+<p>For AI workloads, the body typically carries serialized inference request data, such as a JSON object containing a prompt, model parameters, and context documents. Application properties carry metadata that processors and subscriptions use for routing decisions and operational tracking, such as the model name, priority level, and document type. System properties provide delivery infrastructure like unique message identification and TTL enforcement.</p>
+<h3>Serialize prompts and model parameters</h3>
+<p>The most common serialization format for AI workload messages is JSON, because it&#x27;s human-readable, widely supported across languages, and integrates naturally with REST APIs and model serving frameworks. You can structure the message body as a JSON payload containing the fields the processor needs: the prompt text, model name, temperature, maximum tokens, and any context documents or reference data.</p>
+<p>Setting the <code>content_type</code> property to <code>application/json</code> signals clients and processors about the encoding format. The processor deserializes the body on receipt using standard JSON parsing and passes the extracted parameters to the model inference call.</p>
+<pre><code class="lang-python"># Code fragment - focus on creating a message with a JSON payload
+import json
+import uuid
+from azure.servicebus import ServiceBusMessage
+
+request_payload = {
+    &quot;prompt&quot;: &quot;Extract the contract parties and effective date from this document.&quot;,
+    &quot;model&quot;: &quot;gpt-4o&quot;,
+    &quot;temperature&quot;: 0.1,
+    &quot;max_tokens&quot;: 2000,
+    &quot;document_id&quot;: &quot;doc-2025-0142&quot;
+}
+
+message = ServiceBusMessage(
+    body=json.dumps(request_payload),
+    content_type=&quot;application/json&quot;,
+    message_id=str(uuid.uuid4()),
+    correlation_id=&quot;req-abc-12345&quot;,
+    application_properties={
+        &quot;model_name&quot;: &quot;gpt-4o&quot;,
+        &quot;priority&quot;: &quot;standard&quot;,
+        &quot;document_type&quot;: &quot;contract&quot;
+    }
+)
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<p>Code examples in this module are patterns to adapt to your specific requirements. They illustrate the SDK&#x27;s API surface and aren&#x27;t intended for direct copy-paste into production applications.</p>
+</div>
+<p>The <code>message_id</code> uniquely identifies the message within Service Bus. If you enable duplicate detection on the queue, Service Bus uses this ID to discard duplicate submissions within the detection window. Always generate a unique <code>message_id</code> per message to avoid accidental deduplication of distinct requests.</p>
+<h3>Track requests with correlation IDs</h3>
+<p>The <code>correlation_id</code> property provides end-to-end request tracking across your entire AI pipeline. You can set this property to a unique identifier that the client generates when it submits the original request, such as a UUID or a request ID from the API layer. This same ID follows the request from the API that enqueues it, through the processor that runs inference, into any downstream services that handle results, and back to the results store that the client polls.</p>
+<p>When troubleshooting a failed inference, you can search logs, dead-letter queues, and result stores by correlation ID to trace the full lifecycle of a request. This is especially valuable in AI systems where requests flow through multiple asynchronous stages and a failure at any stage can be difficult to correlate with the original request without a consistent tracking ID.</p>
+<p>If your system uses distributed tracing with OpenTelemetry, you can propagate the trace context as application properties. This approach connects the message processing span to the originating request span in your tracing backend, providing a unified view of the request&#x27;s journey across synchronous and asynchronous boundaries.</p>
+<pre><code class="lang-python"># Code fragment - focus on propagating trace context in application properties
+from opentelemetry import trace
+
+current_span = trace.get_current_span()
+span_context = current_span.get_span_context()
+
+message = ServiceBusMessage(
+    body=json.dumps(request_payload),
+    correlation_id=correlation_id,
+    application_properties={
+        &quot;traceparent&quot;: f&quot;00-{format(span_context.trace_id, &#x27;032x&#x27;)}-{format(span_context.span_id, &#x27;016x&#x27;)}-01&quot;,
+        &quot;model_name&quot;: &quot;gpt-4o&quot;
+    }
+)
+</code></pre>
+<h3>Handle large payloads with the claim-check pattern</h3>
+<p>Service Bus Standard tier supports messages up to 256 KB, and Premium tier supports up to 100 MB. AI workloads sometimes need to send payloads that exceed these limits, such as full document text for summarization, images for classification, or large batches of embedding vectors. The claim-check pattern addresses this constraint by separating the payload from the message.</p>
+<p>With the claim-check pattern, the producer uploads the large payload to Azure Blob Storage (or another durable store) and sends a Service Bus message that contains only the blob URI as a reference. The message body stays small, typically just a JSON object with the storage location and metadata. The processor retrieves the full payload from storage using the URI, processes it, and optionally deletes the blob after successful processing.</p>
+<pre><code class="lang-python"># Code fragment - focus on the claim-check pattern for large payloads
+import json
+from azure.storage.blob import BlobServiceClient
+from azure.servicebus import ServiceBusMessage
+
+# Producer: upload the large payload to Blob Storage
+blob_service = BlobServiceClient(
+    account_url=&quot;https://&lt;storage-account&gt;.blob.core.windows.net&quot;,
+    credential=credential
+)
+container_client = blob_service.get_container_client(&quot;documents&quot;)
+blob_client = container_client.get_blob_client(&quot;doc-2025-0142.pdf&quot;)
+blob_client.upload_blob(large_document_bytes)
+
+# Send a claim-check message with the blob URI
+claim_check = {
+    &quot;blob_uri&quot;: f&quot;https://&lt;storage-account&gt;.blob.core.windows.net/documents/doc-2025-0142.pdf&quot;,
+    &quot;document_id&quot;: &quot;doc-2025-0142&quot;,
+    &quot;model&quot;: &quot;gpt-4o&quot;,
+    &quot;operation&quot;: &quot;extract&quot;
+}
+
+message = ServiceBusMessage(
+    body=json.dumps(claim_check),
+    content_type=&quot;application/json&quot;,
+    correlation_id=&quot;req-abc-12345&quot;,
+    application_properties={&quot;pattern&quot;: &quot;claim-check&quot;}
+)
+</code></pre>
+<p>The claim-check pattern offers several benefits beyond working within message size limits. It reduces broker throughput costs because the broker transfers only small reference messages rather than large payloads. It works within any tier&#x27;s size limits, so you don&#x27;t need to upgrade to Premium solely for large message sizes. It also lets you apply separate access controls to the message metadata and the actual payload, since Blob Storage access can be scoped independently from Service Bus access.</p>
+<h3>Set message time-to-live</h3>
+<p>The <code>time_to_live</code> property defines how long a message remains in the queue before expiring. For time-sensitive AI requests, such as real-time classification where a stale result doesn&#x27;t have value, you can set a shorter TTL so that the message disappears if the processor doesn&#x27;t reach it in time. Expired messages can be routed to the dead-letter queue when dead-lettering on message expiration is enabled on the queue, providing visibility into messages that weren&#x27;t processed in time.</p>
+<pre><code class="lang-python"># Code fragment - focus on setting time-to-live
+from datetime import timedelta
+from azure.servicebus import ServiceBusMessage
+
+# Real-time classification: expire after five minutes
+urgent_message = ServiceBusMessage(
+    body=json.dumps(request_payload),
+    time_to_live=timedelta(minutes=5)
+)
+
+# Batch processing: expire after 24 hours
+batch_message = ServiceBusMessage(
+    body=json.dumps(batch_payload),
+    time_to_live=timedelta(hours=24)
+)
+</code></pre>
+<p>For batch processing with relaxed latency requirements, set a longer TTL or omit the property to use the queue&#x27;s default TTL. The appropriate TTL depends on how time-sensitive the request is and how long the client is willing to wait for a result. Setting TTL values thoughtfully prevents stale requests from consuming processing resources while ensuring legitimate requests have enough time to be processed during load spikes.</p>
+<h3>Batch messages for throughput</h3>
+<p>When you need to send multiple inference requests at once, use <code>ServiceBusMessageBatch</code> to group messages into a single send operation. Batching reduces the number of network round trips between your application and the Service Bus broker, which improves throughput when you&#x27;re sending a large volume of messages. The SDK manages the batch size automatically, ensuring that the total batch doesn&#x27;t exceed the maximum message size for your tier.</p>
+<pre><code class="lang-python"># Code fragment - focus on batch message sending
+from azure.servicebus import ServiceBusClient, ServiceBusMessage
+from azure.servicebus.exceptions import MessageSizeExceededError
+import json
+
+with client.get_queue_sender(&quot;inference-requests&quot;) as sender:
+    batch = sender.create_message_batch()
+
+    for request in pending_requests:
+        message = ServiceBusMessage(
+            body=json.dumps(request),
+            content_type=&quot;application/json&quot;
+        )
+        try:
+            batch.add_message(message)
+        except MessageSizeExceededError:
+            # Batch is full, send the current batch and start a new one
+            sender.send_messages(batch)
+            batch = sender.create_message_batch()
+            batch.add_message(message)
+
+    # Send any remaining messages in the last batch
+    if len(batch) &gt; 0:
+        sender.send_messages(batch)
+</code></pre>
+<p>The <code>add_message()</code> method raises a <code>MessageSizeExceededError</code> when the message would exceed the batch&#x27;s size limit. The previous pattern handles this by sending the full batch and starting a new one. This approach ensures that all messages are sent even when the full list doesn&#x27;t fit in a single batch. For AI workloads that generate many small inference requests in a short period, such as a document processing pipeline that splits a large document into page-level requests, batching significantly reduces send latency.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-messages-payloads">Service Bus messages, payloads, and serialization</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/claim-check">Claim-check pattern</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-quotas">Service Bus quotas</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-process-messages-reliably"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/5-process-messages-reliably">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/queue-process-operations-service-bus/5-process-messages-reliably.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Process messages reliably</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Reliable message processing ensures that your AI pipeline handles every inference request exactly as intended, even when processors crash, models return errors, or payloads contain unexpected data. Azure Service Bus provides receive modes, message settlement operations, dead-letter queues, and lock management features that give developers fine-grained control over delivery guarantees. This unit covers how to receive and process messages with the appropriate reliability level for AI workloads.</p>
+<h3>Choose a receive mode</h3>
+<p>Service Bus offers two receive modes that control how the broker handles message delivery acknowledgment. The choice between them determines whether your system prioritizes throughput or delivery guarantees.</p>
+<h4>Receive-and-delete mode</h4>
+<p>In receive-and-delete mode, Service Bus removes the message from the queue immediately when it delivers the message to the consumer. If the processor crashes after receiving the message but before completing inference, the system loses the message. This mode provides the highest throughput because it eliminates the lock management and settlement round trip. It suits scenarios where occasional message loss is acceptable and processing speed is the priority, such as real-time telemetry ingestion or noncritical logging where missing a few data points doesn&#x27;t affect overall system correctness.</p>
+<h4>Peek-lock mode</h4>
+<p>Peek-lock mode is the default and the recommended mode for AI workloads. Service Bus locks the message for a configurable duration and delivers it to the consumer without removing it from the queue. The consumer must explicitly settle the message (complete, abandon, dead-letter, or defer) within the lock duration. If the lock expires before settlement, Service Bus releases the lock and makes the message available for another consumer to receive. This two-phase approach provides at-least-once delivery, which is essential for AI workloads where losing an inference request is unacceptable.</p>
+<p>The trade-off with peek-lock is slightly lower throughput compared to receive-and-delete, because each message requires a settlement call. For most AI workloads, this overhead is negligible compared to the time spent on inference processing, and the delivery guarantee far outweighs the minor throughput difference.</p>
+<h3>Settle messages after processing</h3>
+<p>After receiving a message in peek-lock mode, the processor calls one of four settlement operations to report the processing outcome to Service Bus. Each operation signals a different outcome and instructs the broker to handle the message accordingly.</p>
+<h4>Complete a message</h4>
+<p>The <code>complete_message()</code> method marks the message as successfully processed and removes it from the queue permanently. You can call this method after the processor finishes inference and writes the result to the results store. Completing a message is the normal success path in the processing loop.</p>
+<h4>Abandon a message</h4>
+<p>The <code>abandon_message()</code> method releases the lock without removing the message from the queue, making it immediately available for redelivery. You can use this method when the processor encounters a transient error that might succeed on a retry, such as a model service timeout or a temporary network failure. Service Bus increments the message&#x27;s delivery count each time it&#x27;s abandoned, so the message eventually moves to the dead-letter queue if transient errors persist beyond the maximum delivery count.</p>
+<h4>Dead-letter a message</h4>
+<p>The <code>dead_letter_message()</code> method moves the message to the dead-letter subqueue with a reason string and an error description. You can use this method when the processor can never successfully handle the message, such as when it contains a malformed JSON payload, references an unsupported model, or fails validation checks that won&#x27;t pass on retry. Dead-lettering immediately removes the message from normal processing and preserves it for investigation without consuming further retry attempts.</p>
+<h4>Defer a message</h4>
+<p>The <code>defer_message()</code> method keeps the message in the queue but removes it from regular delivery. You can only retrieve the message later by its sequence number using <code>receive_deferred_messages()</code>. This suits scenarios where the processor can&#x27;t handle the message right now but expects to handle it later, such as when a required dependency isn&#x27;t available yet or when messages need processing in a specific order but arrive out of sequence.</p>
+<p>The following example shows the peek-lock receive pattern with complete and dead-letter settlements in an AI processing loop.</p>
+<pre><code class="lang-python"># Code fragment - focus on peek-lock receive with settlement
+import json
+from azure.servicebus import ServiceBusClient, ServiceBusReceiveMode
+from azure.identity import DefaultAzureCredential
+
+credential = DefaultAzureCredential()
+
+with ServiceBusClient(
+    fully_qualified_namespace=&quot;&lt;namespace&gt;.servicebus.windows.net&quot;,
+    credential=credential
+) as client:
+    with client.get_queue_receiver(
+        queue_name=&quot;inference-requests&quot;,
+        receive_mode=ServiceBusReceiveMode.PEEK_LOCK,
+        max_wait_time=30
+    ) as receiver:
+        for msg in receiver:
+            try:
+                payload = json.loads(str(msg))
+                result = run_inference(payload)
+                save_result(result, payload.get(&quot;document_id&quot;))
+                receiver.complete_message(msg)
+            except json.JSONDecodeError:
+                receiver.dead_letter_message(
+                    msg,
+                    reason=&quot;MalformedPayload&quot;,
+                    error_description=&quot;Message body is not valid JSON&quot;
+                )
+            except ModelNotFoundError:
+                receiver.dead_letter_message(
+                    msg,
+                    reason=&quot;UnsupportedModel&quot;,
+                    error_description=f&quot;Model {payload.get(&#x27;model&#x27;)} is not available&quot;
+                )
+            except TransientServiceError:
+                receiver.abandon_message(msg)
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<p>Code examples in this module are patterns to adapt to your specific requirements. They illustrate the SDK&#x27;s API surface and aren&#x27;t intended for direct copy-paste into production applications.</p>
+</div>
+<h3>Handle poison messages with max delivery count</h3>
+<p>Service Bus tracks how many times it delivers each message. When the delivery count exceeds the queue&#x27;s <code>max_delivery_count</code> (the default is 10), Service Bus automatically moves the message to the dead-letter queue with the reason <code>MaxDeliveryCountExceeded</code>. This mechanism prevents a consistently failing message from blocking the queue indefinitely. Without max delivery count, a message that always causes an error would cycle through delivery and abandonment in an infinite loop, consuming processing resources without making progress.</p>
+<p>For AI workloads, you can adjust <code>max_delivery_count</code> based on your retry strategy. A lower count (such as three to five) moves poison messages to the dead-letter queue faster, freeing processing capacity for healthy messages. A higher count gives transient errors more opportunities to resolve, which is useful when model services experience intermittent availability issues. Consider the nature of the errors your pipeline encounters: if failures are typically transient (network timeouts, temporary resource constraints), a higher count provides better recovery. If failures are typically permanent (malformed data, unsupported parameters), a lower count reduces wasted processing.</p>
+<h3>Monitor and process the dead-letter queue</h3>
+<p>The dead-letter queue (DLQ) is a subqueue attached to every queue and subscription. It holds messages that expire, exceed the max delivery count, or that application code explicitly dead-letters. The DLQ exists automatically, and you don&#x27;t need to create or manage it separately. Messages in the DLQ persist until you explicitly receive and complete them.</p>
+<p>Each dead-lettered message carries <code>dead_letter_reason</code> and <code>dead_letter_error_description</code> properties that explain why Service Bus moved it. For messages that exceed the max delivery count, the reason is <code>MaxDeliveryCountExceeded</code>. For messages that application code dead-letters, the reason and description are whatever strings you pass to <code>dead_letter_message()</code>. These properties provide the diagnostic context needed to understand systemic issues in your AI pipeline.</p>
+<p>Monitoring the DLQ is critical for AI applications because it reveals patterns of failure. A sudden increase in dead-lettered messages might indicate that a model deployment isn&#x27;t working, that the processor doesn&#x27;t handle a new input format, or that an upstream service is sending malformed requests. You can set Azure Monitor alerts on the dead-letter message count metric to detect these issues early.</p>
+<pre><code class="lang-python"># Code fragment - focus on receiving and inspecting dead-letter messages
+from azure.servicebus import ServiceBusClient, ServiceBusSubQueue
+from azure.identity import DefaultAzureCredential
+
+credential = DefaultAzureCredential()
+
+with ServiceBusClient(
+    fully_qualified_namespace=&quot;&lt;namespace&gt;.servicebus.windows.net&quot;,
+    credential=credential
+) as client:
+    with client.get_queue_receiver(
+        queue_name=&quot;inference-requests&quot;,
+        sub_queue=ServiceBusSubQueue.DEAD_LETTER,
+        max_wait_time=10
+    ) as dlq_receiver:
+        for msg in dlq_receiver:
+            print(f&quot;Dead-letter reason: {msg.dead_letter_reason}&quot;)
+            print(f&quot;Error description: {msg.dead_letter_error_description}&quot;)
+            print(f&quot;Correlation ID: {msg.correlation_id}&quot;)
+            print(f&quot;Delivery count: {msg.delivery_count}&quot;)
+            print(f&quot;Body: {str(msg)}&quot;)
+            # Inspect and decide whether to resubmit or discard
+            dlq_receiver.complete_message(msg)
+</code></pre>
+<p>You access the DLQ using the <code>sub_queue=ServiceBusSubQueue.DEAD_LETTER</code> parameter on the receiver. Use this approach instead of constructing the path manually (such as <code>&lt;queue_name&gt;/$deadletterqueue</code>), because the SDK handles the path formatting internally from the <code>ServiceBusSubQueue</code> enum.</p>
+<h3>Reprocess dead-lettered messages</h3>
+<p>After fixing the root cause of failures, such as updating the model, correcting input validation, or expanding payload handling, you can resubmit dead-lettered messages to the original queue. The reprocessing pattern involves reading each message from the DLQ, creating a new message with the same body and properties, sending the new message to the original queue, and completing the dead-letter message to remove it from the DLQ.</p>
+<pre><code class="lang-python"># Code fragment - focus on resubmitting dead-lettered messages
+with client.get_queue_receiver(
+    queue_name=&quot;inference-requests&quot;,
+    sub_queue=ServiceBusSubQueue.DEAD_LETTER,
+    max_wait_time=10
+) as dlq_receiver:
+    with client.get_queue_sender(&quot;inference-requests&quot;) as sender:
+        for msg in dlq_receiver:
+            # Create a new message with the original body and properties
+            new_message = ServiceBusMessage(
+                body=msg.body,
+                content_type=msg.content_type,
+                correlation_id=msg.correlation_id,
+                application_properties=msg.application_properties
+            )
+            sender.send_messages(new_message)
+            dlq_receiver.complete_message(msg)
+</code></pre>
+<p>Automated reprocessing scripts can handle bulk resubmission when a systemic fix resolves multiple failures at once. Before resubmitting, confirm that your fix genuinely resolves the root cause. Otherwise, the messages cycle back through processing and land in the DLQ again, wasting resources and obscuring the real failure count.</p>
+<h3>Manage lock duration for long-running AI operations</h3>
+<p>Some AI operations, such as processing a long document or running a complex model pipeline, take longer than the default lock duration. Service Bus queue lock duration is configurable up to a maximum of five minutes, with a default of one minute. If the lock expires before the processor settles the message, Service Bus makes the message available for another consumer, which leads to duplicate processing.</p>
+<p>For operations that might exceed the lock duration, you have two options. You can extend the lock by calling <code>receiver.renew_message_lock()</code> periodically during processing. Alternatively, you can use the <code>AutoLockRenewer</code> class, which automatically renews the lock in the background until the specified maximum renewal duration elapses. The <code>AutoLockRenewer</code> is the simpler option for long-running AI operations because it handles the renewal timing without requiring manual calls in your processing loop.</p>
+<pre><code class="lang-python"># Code fragment - focus on automatic lock renewal for long-running processing
+from azure.servicebus import ServiceBusClient, AutoLockRenewer
+from azure.identity import DefaultAzureCredential
+
+credential = DefaultAzureCredential()
+
+with ServiceBusClient(
+    fully_qualified_namespace=&quot;&lt;namespace&gt;.servicebus.windows.net&quot;,
+    credential=credential
+) as client:
+    renewer = AutoLockRenewer()
+    with client.get_queue_receiver(
+        queue_name=&quot;inference-requests&quot;,
+        max_wait_time=30
+    ) as receiver:
+        for msg in receiver.receive_messages():
+            # Renew the lock for up to 10 minutes
+            renewer.register(receiver, msg, max_lock_renewal_duration=600)
+            result = run_long_inference(msg)
+            receiver.complete_message(msg)
+    renewer.close()
+</code></pre>
+<p>For long operations that consistently exceed even the extended renewal period, consider a two-phase processing approach. In the first phase, the processor receives the message, records the request in a tracking store, and completes the message quickly. In the second phase, a separate process picks up work from the tracking store and performs the long-running inference. This approach avoids lock management entirely for the long-running portion and uses the queue solely for reliable initial delivery.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement#settling-receive-operations">Settling receive operations</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues">Overview of Service Bus dead-letter queues</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions">Service Bus message sessions</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-exercise-process-messages"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/6-exercise-process-messages">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/queue-process-operations-service-bus/6-exercise-process-messages.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Process messages with Azure Service Bus</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>AI workflows often rely on messaging to decouple request intake from model inference and to route results to multiple downstream consumers. Azure Service Bus provides the reliability and routing layer that connects these components so each piece can scale and fail independently.</p>
+<p>In this exercise, you create an Azure Service Bus namespace and build a Python Flask web application that demonstrates core messaging patterns using an AI inference scenario. You work with queues to send and receive inference requests using peek-lock delivery, inspect the dead-letter queue for malformed payloads that failed processing, and use topics with filtered subscriptions to fan out inference results by priority level.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure Service Bus namespace</li>
+<li>Create messaging entities using the Azure CLI</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app to perform messaging operations</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-queue-process-operations-service-bus.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+
+		</a></div><a href="lab-queue-process-operations-service-bus.html">
+		<div class="modular-content-container">
+		</div>
+	</a></div><a href="lab-queue-process-operations-service-bus.html">
+</a></div><a href="lab-queue-process-operations-service-bus.html">
+</a></div></section><section class="official-unit" id="7-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/7-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/queue-process-operations-service-bus/7-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>Your AI platform completes a document analysis, and three independent services need to react to the result: a notification service alerts the user, an audit service logs the result for compliance, and a dashboard service updates metrics. Which Service Bus entity type supports this requirement?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A topic with three subscriptions</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A queue with three competing consumers</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Three separate queues with the sender publishing to each one</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>You&#x27;re building an AI inference pipeline where losing a customer&#x27;s request is unacceptable. If a worker crashes while processing a message, the message must become available to another worker. Which receive mode should you configure?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Peek-lock mode</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Receive-and-delete mode</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Deferred receive mode</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>A message in your inference queue consistently causes a processing error every time a worker attempts it. After 10 delivery attempts, what does Service Bus do with the message?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Moves the message to the dead-letter queue with the reason MaxDeliveryCountExceeded</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Deletes the message permanently from the queue</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Returns the message to the back of the queue for continued retry attempts</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>Your AI pipeline needs to process 500-MB document files, but Azure Service Bus Premium tier supports messages up to 100 MB via AMQP. Which pattern addresses this constraint?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The claim-check pattern, uploading files to Azure Blob Storage and sending only the blob URI in the message</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Splitting the document into five 100-MB messages and reassembling them at the consumer</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Encoding the document as base64 and sending it as the message body on the Premium tier</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>You set the correlation_id property on every Service Bus message in your AI pipeline. What is the primary purpose of this property?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Tracking a request end-to-end across all pipeline stages, from the API through processing to result delivery</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Enabling duplicate detection so Service Bus discards repeated submissions of the same request</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Routing messages to specific subscriptions based on filter rules</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>Your AI platform completes a document analysis, and three independent services need to react to the result: a notification service alerts the user, an audit service logs the result for compliance, and a dashboard service updates metrics. Which Service Bus entity type supports this requirement?</p><ol type="A"><li>A topic with three subscriptions</li><li>A queue with three competing consumers</li><li>Three separate queues with the sender publishing to each one</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> A topic distributes copies of each message to all attached subscriptions. Each subscription acts as an independent virtual queue, so the notification, audit, and dashboard services each receive and process their own copy of the message independently.</li><li><strong>Incorrect:</strong> A queue delivers each message to exactly one competing consumer. With three consumers on one queue, only one service would receive each message, so the other two services wouldn&#x27;t receive the result.</li><li><strong>Incorrect:</strong> While sending to three separate queues would deliver messages to all three services, this approach tightly couples the sender to each consumer. Topics with subscriptions decouple the sender from the receivers, allowing you to add or remove subscribers without modifying the producer&#x27;s code.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>You&#x27;re building an AI inference pipeline where losing a customer&#x27;s request is unacceptable. If a worker crashes while processing a message, the message must become available to another worker. Which receive mode should you configure?</p><ol type="A"><li>Peek-lock mode</li><li>Receive-and-delete mode</li><li>Deferred receive mode</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Peek-lock mode locks the message without removing it from the queue. If the worker crashes before settling the message, the lock expires and Service Bus makes the message available for another consumer. This provides at-least-once delivery, which is essential when losing requests isn&#x27;t acceptable.</li><li><strong>Incorrect:</strong> Receive-and-delete mode removes the message from the queue immediately upon delivery. If the worker crashes before completing inference, the message is permanently lost because it&#x27;s already been removed from the queue.</li><li><strong>Incorrect:</strong> Deferred receive isn&#x27;t a receive mode. Deferral is a settlement operation that keeps a message in the queue but removes it from regular delivery, requiring retrieval by sequence number. The two receive modes are peek-lock and receive-and-delete.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>A message in your inference queue consistently causes a processing error every time a worker attempts it. After 10 delivery attempts, what does Service Bus do with the message?</p><ol type="A"><li>Moves the message to the dead-letter queue with the reason MaxDeliveryCountExceeded</li><li>Deletes the message permanently from the queue</li><li>Returns the message to the back of the queue for continued retry attempts</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Service Bus tracks the delivery count for each message. When the count exceeds the queue&#x27;s max_delivery_count (default 10), Service Bus automatically moves the message to the dead-letter subqueue with the reason MaxDeliveryCountExceeded. This prevents a poison message from blocking the queue indefinitely.</li><li><strong>Incorrect:</strong> Service Bus doesn&#x27;t silently delete messages that exceed the max delivery count. It preserves them in the dead-letter queue so developers can inspect the failures, diagnose the root cause, and resubmit the messages after fixing the issue.</li><li><strong>Incorrect:</strong> Service Bus doesn&#x27;t continue retrying indefinitely. The max_delivery_count setting exists specifically to prevent a poison message from cycling through delivery and failure in an infinite loop. Once the count is exceeded, the message moves to the dead-letter queue.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>Your AI pipeline needs to process 500-MB document files, but Azure Service Bus Premium tier supports messages up to 100 MB via AMQP. Which pattern addresses this constraint?</p><ol type="A"><li>The claim-check pattern, uploading files to Azure Blob Storage and sending only the blob URI in the message</li><li>Splitting the document into five 100-MB messages and reassembling them at the consumer</li><li>Encoding the document as base64 and sending it as the message body on the Premium tier</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The claim-check pattern separates the large payload from the message. The producer uploads the file to Azure Blob Storage and sends a small Service Bus message containing only the blob URI. The consumer retrieves the full payload from storage using the URI. This works within any tier&#x27;s size limits and reduces broker throughput costs.</li><li><strong>Incorrect:</strong> While splitting could technically work, it adds significant complexity for message ordering, reassembly, and partial failure handling. The claim-check pattern is the recommended approach because it keeps messages small, works within any tier&#x27;s limits, and avoids the complexity of splitting and reassembling payloads.</li><li><strong>Incorrect:</strong> Base64 encoding increases the payload size by approximately 33%, making a 500-MB file even larger (~667 MB). This exceeds the Premium tier&#x27;s 100-MB AMQP limit. The claim-check pattern is the correct approach for payloads that exceed Service Bus message size limits.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>You set the correlation_id property on every Service Bus message in your AI pipeline. What is the primary purpose of this property?</p><ol type="A"><li>Tracking a request end-to-end across all pipeline stages, from the API through processing to result delivery</li><li>Enabling duplicate detection so Service Bus discards repeated submissions of the same request</li><li>Routing messages to specific subscriptions based on filter rules</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The correlation_id provides end-to-end request tracking. The client generates a unique identifier when submitting the original request, and this ID follows the message through every stage of the pipeline. When troubleshooting a failed inference, you can search logs, dead-letter queues, and result stores by correlation ID to trace the full lifecycle of a request.</li><li><strong>Incorrect:</strong> Duplicate detection uses the message_id property, not correlation_id. When duplicate detection is enabled on a queue, Service Bus checks the message_id within the detection window to discard duplicates. The correlation_id serves a different purpose: tracking a request across pipeline stages.</li><li><strong>Incorrect:</strong> While correlation filters can match on the correlation_id property, routing isn&#x27;t the primary purpose of setting correlation_id on every message. The primary purpose is end-to-end request tracking across pipeline stages. Routing decisions are typically based on application properties like model_name or priority that describe the message&#x27;s content, not its tracking identifier.</li></ol></details></section></section><section class="official-unit" id="8-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/queue-process-operations-service-bus/8-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/queue-process-operations-service-bus/8-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how Azure Service Bus provides enterprise-grade messaging capabilities that decouple AI application components and ensure reliable delivery of inference requests. You explored the core concepts of namespaces, queues, and topics with subscriptions. You also explored how messaging patterns like load leveling, competing consumers, and temporal decoupling address common AI architecture challenges such as variable inference latency and traffic spikes. You learned how to choose between queues for single-consumer processing and topics with subscriptions for fan-out workflows where multiple services react to the same event. You examined how to structure messages for AI workloads by serializing prompts and model parameters as JSON payloads. You also learned how to include correlation IDs for end-to-end request tracking and apply the claim-check pattern when payloads exceed message size limits. Finally, you learned how to process messages reliably using peek-lock receive mode and settle messages with complete, abandon, and dead-letter operations. You also explored how to handle poison messages through max delivery count and monitor the dead-letter queue to detect systemic processing failures.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/">Azure Service Bus documentation</a></li>
+<li><a href="https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/servicebus/azure-servicebus/samples">Azure Service Bus Python SDK samples</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-performance-improvements">Service Bus best practices for performance improvements</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/claim-check">Claim-check pattern</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

@@ -109,6 +109,19 @@ class FoundationExamples(unittest.TestCase):
         )
         self.assertEqual(self.run_snippet(14, injected)[0], "[]")
 
+    def test_relational_walkthrough_matches_its_results_and_tenant_boundary(self):
+        section = GUIDE.split("### Relational and container basics\n", 1)[1].split("\n## ", 1)[0]
+        code = re.findall(r"```python\n(.*?)```", section, re.S)[0]
+        cases = [
+            ("tenant-a", "[('Safety guide', 'Design team'), ('Introduction', 'Design team')]"),
+            ("tenant-b", "[('Private notes', 'Other team')]"),
+            ("tenant-a' OR 1=1 --", "[]"),
+        ]
+        for tenant, expected in cases:
+            with self.subTest(tenant=tenant):
+                variant = code.replace('("tenant-a",)', f"({tenant!r},)")
+                self.assertEqual(self.run_snippet("SQL", variant)[0], expected)
+
     def test_resource_example_cleans_up_its_own_file(self):
         previous = Path.cwd()
         try:

@@ -1,0 +1,4 @@
+# Source manifests verify snapshot bytes; retain original line endings and EOF whitespace.
+/assets/learn-azure/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/assets/learn-python/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/assets/official-learn/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol

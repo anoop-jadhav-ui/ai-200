@@ -1,0 +1,1236 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deliver Real-Time AI Experiences with Azure Web PubSub | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Deliver Real-Time AI Experiences with Azure Web PubSub</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-33-azure-functions-i3-i4.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-choose-real-time-client-delivery">Choose a Real-Time Client Delivery Approach</a></li><li><a href="#3-separate-client-delivery-backend-coordination">Separate Client Delivery from Backend Coordination</a></li><li><a href="#4-negotiate-authenticated-client-connections">Negotiate Authenticated Client Connections</a></li><li><a href="#5-publish-ai-updates-operation-groups">Publish AI Updates to Operation Groups</a></li><li><a href="#6-design-reconnection-operation-recovery">Design Reconnection and Operation Recovery</a></li><li><a href="#7-batch-updates-support-slow-clients">Batch Updates and Support Slow Clients</a></li><li><a href="#8-exercise-stream-ai-investigation-updates">Exercise - Stream AI Investigation Updates with Azure Web PubSub</a></li><li><a href="#9-knowledge-check">Module Assessment</a></li><li><a href="#10-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications often need to share live updates from one background operation with several users. Azure Functions, Service Bus, Event Grid, and Durable Functions address backend execution and coordination, while <a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/overview">Azure Web PubSub</a> manages persistent client connections and group-based message delivery. This module guides you through using that client-facing fan-out to deliver progress updates, generated findings, and completion notifications in an AI solution on Azure.</p>
+<p>Imagine you&#x27;re a developer building an AI incident-investigation assistant for a production application on Azure. During an outage, the assistant analyzes logs to identify likely causes. The on-call developer, incident commander, and database specialist follow the same investigation from separate browsers. Each responder needs the latest progress and generated findings before the final report is ready. A response streamed only to the developer who starts the investigation doesn&#x27;t reach the other responders. With Web PubSub, a worker publishes each update once to the investigation&#x27;s authorized group. The service distributes the update to every connected group member without the worker managing individual browser connections. If a responder disconnects, the investigation continues. Durable backend state lets returning responders recover the current findings and final report. The assistant supports shared investigation rather than executing remediation actions.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Choose a client delivery approach based on communication direction, fan-out, and connection-scale requirements.</li>
+<li>Explain how Azure Web PubSub complements durable backend messaging and workflow coordination.</li>
+<li>Implement authenticated client negotiation with operation-scoped group access.</li>
+<li>Build group-based delivery for AI updates from backend workers.</li>
+<li>Implement recovery and bounded update delivery for slow or disconnected clients.</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All Python code examples and Python-related content in this module target Python 3.12 or later. The examples use the most recent versions of the <code>azure-messaging-webpubsubservice</code> and <code>azure-messaging-webpubsubclient</code> libraries at the time of writing. The libraries are updated often. Visit the <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/messaging-webpubsubservice-readme">Azure Web PubSub service library for Python</a> and the <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/messaging-webpubsubclient-readme">Azure Web PubSub client library for Python</a> for the most up-to-date information.</p>
+<p>Client-side algorithms use Python for teaching consistency, not because Python runs in the browser.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-choose-real-time-client-delivery"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/2-choose-real-time-client-delivery">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/2-choose-real-time-client-delivery.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Choose a real-time client delivery approach</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>An AI application doesn&#x27;t need a managed WebSocket service for every incremental response. An assistant that streams one log summary to one developer has different requirements from an incident workspace where several responders observe the same background investigation. You can choose among HTTP streaming, Server-Sent Events (SSE), polling, and Azure Web PubSub by examining the communication direction, number of recipients, and lifetime of the work.</p>
+<h3>Match the response channel to the operation</h3>
+<p>A response channel determines how the browser receives updates, not how reliably the backend processes work. Begin with the client experience you need rather than with a preferred protocol. The simplest design is often sufficient when one caller waits for one result.</p>
+<p>With <strong>direct HTTP streaming</strong>, the server writes portions of a response before the entire result is available. For example, an incident-investigation assistant can stream a generated log summary through the HTTP response to one developer&#x27;s request. The browser reads the response incrementally through a streaming API instead of waiting for the complete body.</p>
+<p>The output channel remains tied to that HTTP request. Another tab needs a separate subscription or relay to observe the same operation. After a disconnect, the application decides whether to restart, resume retained output, or query the result.</p>
+<p>An HTTP stream isn&#x27;t automatically visible to the user as soon as the backend writes a chunk. A reverse proxy, compression layer, or application framework can buffer the response. You need to verify incremental delivery through the actual hosting path, not just through a direct local connection. Connection idle timeouts also matter when model processing pauses between updates.</p>
+<h3>Use Server-Sent Events for a one-way event stream</h3>
+<p>Server-Sent Events (SSE) adds an event format to a long-lived HTTP response with the <code>text/event-stream</code> content type. Unlike an arbitrary stream of text or bytes, the SSE format defines fields for event data, event names, and event identifiers. SSE fits an AI application that needs server-to-browser progress events but doesn&#x27;t need client messages on the same channel.</p>
+<p>The browser&#x27;s <code>EventSource</code> API manages an SSE connection and normally attempts to reconnect after an interruption. An SSE server can assign event IDs, and the browser can send the last received ID when it reconnects. However, the server still needs retained events and resume logic to make those IDs useful. Automatic reconnection doesn&#x27;t reconstruct output that the server never stores.</p>
+<p>SSE is one-way at the application-message level. A user can submit an approval or cancellation through a separate authenticated HTTP request. That separation is often desirable because the command needs input validation, authorization, and a durable business outcome regardless of the update transport.</p>
+<p>For Azure hosting paths that include Application Gateway, the <a href="https://learn.microsoft.com/en-us/azure/application-gateway/use-server-sent-events">SSE guidance</a> explains response buffering and timeout considerations. Those settings affect whether the browser receives events promptly even when the application emits them correctly.</p>
+<h3>Use polling when updates are infrequent</h3>
+<p>Polling asks an authorized status endpoint for the current operation state at an application-defined interval. The server reads a durable record rather than maintaining a continuous delivery connection for the browser. Polling is a practical choice when operations change state infrequently or users only need a final result.</p>
+<p>For example, an archived-log analysis might take several minutes but expose only queued, processing, and completed states. A periodic status request can meet that experience without a live messaging channel. The same status endpoint also supports recovery when a streaming connection fails.</p>
+<p>Shorter polling intervals improve freshness but increase requests, including checks that return unchanged state. Longer intervals reduce traffic but delay visible completion. More observers multiply that request load.</p>
+<p>You can use retry delays and bounded backoff during outages. An asynchronous API can return a status URL with <code>202 Accepted</code> and provide <code>Retry-After</code> guidance. The browser must still stop or reduce polling after a terminal outcome rather than continue checking a completed operation indefinitely.</p>
+<h3>Use Azure Web PubSub for independent connections and fan-out</h3>
+<p><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/overview">Azure Web PubSub</a> manages WebSocket connections between the service and application clients. A backend worker can publish an update once to a group that contains several authorized browser connections. The delivery channel can remain independent of the HTTP request that starts the AI operation.</p>
+<p>This model fits an incident workspace where the on-call developer, incident commander, and database specialist observe the same AI investigation. One worker update, such as &quot;Log analysis complete&quot; or &quot;Likely cause: database connection exhaustion,&quot; reaches each authorized responder through the operation group. The worker doesn&#x27;t need to hold each browser socket or run inside the web API process. Web PubSub handles connection distribution while your application defines who can join each group.</p>
+<p>WebSockets support bidirectional communication, but your application doesn&#x27;t have to expose client broadcasting. A receive-only browser can observe worker notifications while commands continue to use authenticated HTTP APIs. If you use client-to-server WebSocket events, the backend still needs an authorized handler that validates the requested action.</p>
+<p>Managed connections still require capacity planning for concurrent connections, message volume, fan-out, and backend publishing.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Azure Web PubSub tiers, quotas, and pricing change regularly. For current capacity and cost information, see <a href="https://azure.microsoft.com/pricing/details/web-pubsub/">Azure Web PubSub pricing</a>.</p>
+</div>
+<h3>Compare delivery choices before adding infrastructure</h3>
+<p>Transport selection works best when you compare concrete requirements rather than label one option as more advanced. A single-recipient response and a shared operation dashboard can both be real-time experiences, but they place different demands on your application. The following comparison summarizes those differences.</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Application-message direction</th>
+<th>Relationship to the request</th>
+<th>Fan-out</th>
+<th>Live connection owner</th>
+<th>Recovery responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct HTTP streaming</td>
+<td>Response flows to caller</td>
+<td>Uses the response to the initiating or subscription request</td>
+<td>Application implements shared delivery</td>
+<td>Application hosting stack</td>
+<td>Application defines resume or replacement</td>
+</tr>
+<tr>
+<td>SSE</td>
+<td>Server to client</td>
+<td>Uses a long-lived subscription response</td>
+<td>Application serves or distributes streams</td>
+<td>Application hosting stack</td>
+<td>Browser reconnects; server implements retained-event replay</td>
+</tr>
+<tr>
+<td>Polling</td>
+<td>Client requests; server responds</td>
+<td>Separate short status requests</td>
+<td>Each client queries status</td>
+<td>No continuous application delivery connection</td>
+<td>Durable state supplies the latest status</td>
+</tr>
+<tr>
+<td>Web PubSub</td>
+<td>Bidirectional capability with explicit permissions</td>
+<td>Separate WebSocket connection</td>
+<td>Groups distribute updates to connected members</td>
+<td>Managed service</td>
+<td>SDK handles bounded session recovery; application restores durable state</td>
+</tr>
+</tbody>
+</table>
+<p>For a single generated answer, start by evaluating HTTP streaming or SSE. For infrequent background status changes, evaluate polling. Choose Web PubSub when independently connected recipients, group-based delivery, or connection-scale requirements justify the additional service.</p>
+<p>Azure SignalR Service is a related but distinct choice. SignalR provides an application programming model with hubs, client method invocation, and transport negotiation. Web PubSub is suited to WebSocket-oriented applications that define their own messaging contract. Existing SignalR applications should evaluate the SignalR integration rather than assume a Web PubSub client is a drop-in replacement.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources expand on transport and application-design choices beyond the comparison in this unit. You can use them to evaluate an existing client stack before changing your architecture.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/resource-faq#how-do-i-choose-between-azure-signalr-service-and-azure-web-pubsub-service">Choose between Azure Web PubSub and Azure SignalR Service</a> explains how the services differ.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply">Asynchronous request-reply pattern</a> describes an API contract for long-running work and status retrieval.</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-separate-client-delivery-backend-coordination"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/3-separate-client-delivery-backend-coordination">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/3-separate-client-delivery-backend-coordination.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Separate client delivery from backend coordination</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>An AI incident investigation can outlive the browser tab that starts it. The application needs a durable record of the work even when no responder receives live updates. Azure Web PubSub supplies the client-facing delivery channel, while backend messaging, workflow services, and data stores retain responsibility for processing.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The examples in this unit are architecture and data-contract patterns to adapt to your application. They don&#x27;t define a complete queue processor, database schema, or authentication implementation.</p>
+</div>
+<h3>Separate work submission from progress delivery</h3>
+<p>The API that accepts an AI request shouldn&#x27;t require a browser connection to remain open until processing finishes. An <a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply">asynchronous request-reply design</a> returns an operation identifier and a status URL while work continues independently. Web PubSub adds a live observation channel to that design rather than replacing the durable status endpoint.</p>
+<p>For the incident-investigation assistant, the API authenticates the responder and validates the requested log-analysis scope. The application records the investigation operation before making the work available to a backend processor. The worker retrieves authorized logs and calls the model to generate findings. It writes current progress and findings to durable storage. A notification describes each meaningful change to connected responders.</p>
+<p>The following diagram separates the work path from the observation path. The status API remains available even when the live channel is disconnected.</p>
+<pre><code class="lang-text">Work path
+Browser -&gt; Authenticated API -&gt; Durable operation record
+                            -&gt; Queue or workflow -&gt; Worker -&gt; AI services
+
+Observation path
+Worker -&gt; Durable state update -&gt; Web PubSub operation group -&gt; Browsers
+Browser -&gt; Authorized status API -&gt; Durable operation record
+</code></pre>
+<p>A production design must also account for failure between recording an operation and submitting its work. A durable workflow or an outbox-based handoff can prevent an accepted operation from remaining permanently unscheduled. The same principle applies later when state changes must produce notifications.</p>
+<h3>Keep backend coordination in the appropriate service</h3>
+<p>Backend coordination determines which component performs work, when a step can run, and what happens after failure. Client delivery determines which connected users see the resulting updates. Treating those responsibilities separately avoids making a transient browser connection part of a durable business transaction.</p>
+<p>Different Azure services address different backend needs:</p>
+<ul>
+<li><strong>Azure Service Bus:</strong> A queue buffers submitted work for backend consumers. Message settlement and application idempotency support safe processing when workers fail or retry.</li>
+<li><strong>Azure Event Grid:</strong> Event subscriptions route notifications about backend state changes to interested handlers. An application handler can translate a backend event into a client-facing update.</li>
+<li><strong>Azure Durable Functions:</strong> An orchestration coordinates long-running steps, durable waits, and human decisions. An activity can publish a client notification without putting external calls inside replaying orchestrator logic.</li>
+<li><strong>Azure Web PubSub:</strong> A worker or notification component sends updates to connected clients. Groups organize recipients, not work ownership or durable execution history.</li>
+</ul>
+<p>A Web PubSub group isn&#x27;t a Service Bus subscription or a competing-consumer queue. Publishing an investigation request to a group doesn&#x27;t assign that task to one reliable worker. Group members receive broadcasts while they participate in the group; the application still needs a backend processing mechanism.</p>
+<p>You don&#x27;t need all three backend services for every solution. An existing queue-based application can add Web PubSub without adopting Durable Functions. A durable workflow can notify clients without introducing Event Grid solely to forward each progress update.</p>
+<h3>Make the operation record authoritative</h3>
+<p>A durable operation record gives clients a reliable answer to &quot;What is happening now?&quot; even after missed notifications. The record must contain enough state to reconstruct the user experience, not just a flag that says a worker started. Decide which fields the browser needs before defining the live event contract.</p>
+<p>For example, an authorized status response can expose the following snapshot. The backend retains ownership and tenant information for access checks; the response includes only fields the authorized client needs.</p>
+<pre><code class="lang-json">{
+    &quot;operationId&quot;: &quot;op42&quot;,
+    &quot;status&quot;: &quot;processing&quot;,
+    &quot;progress&quot;: {
+        &quot;stage&quot;: &quot;analyze-database-logs&quot;,
+        &quot;percent&quot;: 60
+    },
+    &quot;currentText&quot;: &quot;The database logs indicate&quot;,
+    &quot;pendingApproval&quot;: null,
+    &quot;resultPath&quot;: null,
+    &quot;stateVersion&quot;: 18,
+    &quot;lastSequence&quot;: 14
+}
+</code></pre>
+<p>The <code>stateVersion</code> identifies a revision of durable application state. The <code>lastSequence</code> identifies the latest notification sequence represented by the snapshot. Those values don&#x27;t have to match because some internal state changes don&#x27;t produce client notifications.</p>
+<p>The watermark must be consistent with the snapshot. A response that claims to include sequence 14 must actually contain the effects of updates through sequence 14. Otherwise, a recovering client might discard a notification for output that the snapshot doesn&#x27;t contain. You can maintain the state and sequence together in a database transaction or use an equivalent consistency mechanism.</p>
+<p>The owner, tenant, assigned incident responders, and operation ID belong to the authorization model. Identifiers aren&#x27;t passwords. Every status, result, negotiation, approval, and cancellation endpoint checks the caller&#x27;s access to the referenced operation.</p>
+<h3>Persist state before notification delivery</h3>
+<p>A notification should describe a change that clients can already verify through the status API. Persisting state first prevents a browser from receiving &quot;completed&quot; and then discovering that the result doesn&#x27;t exist. However, a database write and a Web PubSub publish aren&#x27;t one atomic transaction.</p>
+<p>Consider a worker that stores a completed report and then crashes before publishing completion. The work succeeds, but connected browsers might continue showing an older progress value. Recovery through the status endpoint resolves that stale view without repeating the AI operation.</p>
+<p>When eventual notification publishing is a requirement, you can record a notification alongside the state change in a transactional outbox. A separate publisher reads pending notifications, sends them to Web PubSub, and marks them as sent. A failure after sending but before recording success can cause a duplicate, so the publisher reuses the same event ID and sequence on retry.</p>
+<p>An outbox improves the reliability of the handoff to the delivery service. It doesn&#x27;t prove that every browser receives or displays the event. Disconnected clients still need state recovery, and connected clients still need deduplication.</p>
+<p>For text generation, the durable snapshot must include the text covered by its sequence watermark. If the application checkpoints text less often than it publishes deltas, it needs retained deltas or a recovery policy that explicitly handles that difference. Don&#x27;t advertise a complete snapshot while silently omitting acknowledged output.</p>
+<h3>Treat approvals and cancellation as backend commands</h3>
+<p>An approval prompt tells an authorized decision-maker that a decision is required; it isn&#x27;t the decision itself. For example, the incident commander might need to approve draft findings before the assistant finalizes its investigation report. The application must validate the decision-maker and the current approval version before changing durable state. This boundary remains necessary even when Web PubSub supports bidirectional messaging.</p>
+<p>You can include an approval request ID and an operation-relative action path in the notification. The browser submits the decision to an authenticated backend endpoint. The backend verifies the decision-maker, rejects stale decisions, and records an audit entry before resuming report preparation.</p>
+<p>The same rule applies to cancellation. Closing a tab or losing a connection doesn&#x27;t automatically cancel backend work. A deliberate cancellation request needs its own authorization and business policy, including what happens if the AI call already finishes.</p>
+<p>Client-visible outcomes should distinguish processing success from delivery problems. A completed report remains completed even if a progress notification fails. The UI can show that live updates are unavailable while the status endpoint continues to expose the authoritative result.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources provide deeper implementation guidance for the durability boundaries in this unit. You can use them when a notification must survive a worker restart or a workflow requires a human decision.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-outbox-cosmos">Transactional outbox pattern with Azure Cosmos DB</a> describes a durable state-to-message handoff.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-human-interaction">Durable Functions human interaction pattern</a> explains persistent approval waits and timeout decisions.</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-negotiate-authenticated-client-connections"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/4-negotiate-authenticated-client-connections">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/4-negotiate-authenticated-client-connections.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Negotiate authenticated client connections</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>AI investigation updates can reveal log excerpts, affected resource names, or generated findings that belong to a particular incident or tenant. Before a browser connects to Azure Web PubSub, your backend must verify who the caller is and which operation the caller can observe. Negotiation is the application step that turns those decisions into a scoped client connection.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The code examples in this unit are patterns to adapt to your application. They use the Python service and client libraries. The Python client represents the connection algorithm for teaching purposes; it doesn&#x27;t run in the browser. Authentication middleware, HTTP handling, and browser interactions remain outside these fragments.</p>
+</div>
+<h3>Authorize the operation before generating a token</h3>
+<p>A <a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/howto-generate-client-access-url">client access URL</a> contains the WebSocket endpoint and a bearer token that permits a connection to the service. Anyone who obtains a valid URL can attempt to use that connection authorization. The backend must therefore apply application access checks before returning the URL.</p>
+<p>The negotiation endpoint verifies the signed-in user and checks the target operation&#x27;s tenant and access policy. Only then does the backend derive the user ID and permitted group.</p>
+<p>Access might include the assigned on-call developer, incident commander, and database specialist, not every user in the tenant. Status and result endpoints enforce the same policy.</p>
+<p>Identity comes from trusted middleware or a validated access token. Browser-supplied user IDs, tenant IDs, and group names aren&#x27;t identity assertions.</p>
+<h3>Choose the smallest useful recipient scope</h3>
+<p>A Web PubSub user can have several connections, including multiple browser tabs. A group collects connections that should receive a particular stream of updates. Choose group membership from application relationships rather than from whatever group string the browser requests.</p>
+<p>Common scopes have different consequences:</p>
+<ul>
+<li><strong>User scope:</strong> A notification reaches connections associated with one application user. Use an opaque, tenant-qualified identity if the same local user identifier can appear in different tenants.</li>
+<li><strong>Incident scope:</strong> Several authorized responders observe updates across an incident. Membership must reflect current incident access rather than possession of its ID.</li>
+<li><strong>Operation scope:</strong> Connections observe one background investigation within the incident. This scope limits the audience for progress, generated findings, and completion.</li>
+</ul>
+<p>For an operation group, a backend can derive a stable, opaque name by hashing an unambiguous encoding of the tenant and operation IDs. This approach avoids collisions when IDs contain delimiters and avoids exposing those IDs in routing names. Avoid credentials, access tokens, personal details, and forward slashes in group names or user IDs. Group names are routing identifiers, not secrets.</p>
+<p>For a browser that only observes updates, a group-specific role such as <code>webpubsub.joinLeaveGroup.operation-&lt;opaque-id&gt;</code> permits joining and leaving that group. The role doesn&#x27;t permit publishing messages to the group. Don&#x27;t add <code>webpubsub.sendToGroup</code> or unrestricted <code>webpubsub.joinLeaveGroup</code> just because a sample chat application uses those roles.</p>
+<p>The <a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/concept-client-protocols#permissions">client protocol permissions</a> govern group operations. Any upstream application event handlers still need their own authorization checks. A connection token isn&#x27;t proof that every command received over that connection is allowed.</p>
+<h3>Keep backend credentials separate from client permissions</h3>
+<p>The backend service client authenticates to Azure using a trusted service credential, while the browser receives a scoped connection token. These are separate authorization boundaries. Browser token roles don&#x27;t replace Azure RBAC permissions for the backend identity, and Azure RBAC assignments don&#x27;t define which operations an application user can view.</p>
+<p>You can use <a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/howto-use-azure-identity">Azure Identity with the service client</a> instead of placing service keys in application code. For token generation with Microsoft Entra ID, the backend identity needs both <code>Microsoft.SignalRService/WebPubSub/clientConnection/generateToken/action</code> and <code>Microsoft.SignalRService/WebPubSub/clientConnection/write</code>. The built-in <strong>Web PubSub Service Owner</strong> role includes both but provides broader data-plane access. A custom role can restrict the identity to the required operations.</p>
+<p>A publisher needs the relevant send permissions. Separate backend identities can receive different permissions. Assign deployed managed identities their own roles; developer assignments don&#x27;t transfer.</p>
+<p>The following fragment generates an operation-scoped URL in a Python business-logic function. The HTTP layer supplies an authenticated principal and the requested operation ID. The authorization helper raises an access error instead of returning a default operation; the HTTP layer translates that error into the appropriate response. A successful response serializes the returned dictionary as JSON with <code>Cache-Control: no-store</code>.</p>
+<pre><code class="lang-python"># Code fragment - focus on authorized operation negotiation
+import hashlib
+import json
+import os
+
+from azure.identity import DefaultAzureCredential
+from azure.messaging.webpubsubservice import WebPubSubServiceClient
+
+
+def opaque_identity(prefix: str, *parts: str) -&gt; str:
+    encoded_parts = json.dumps(
+        parts, ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;)
+    ).encode(&quot;utf-8&quot;)
+    digest = hashlib.sha256(encoded_parts).hexdigest()
+    return f&quot;{prefix}-{digest}&quot;
+
+
+credential = DefaultAzureCredential()
+service_client = WebPubSubServiceClient(
+    endpoint=os.environ[&quot;WEBPUBSUB_ENDPOINT&quot;],
+    hub=&quot;incident_updates&quot;,
+    credential=credential,
+)
+
+
+def negotiate_operation(principal, operation_id: str) -&gt; dict:
+    operation = load_authorized_operation(principal, operation_id)
+    group = opaque_identity(
+        &quot;operation&quot;, str(operation.tenant_id), str(operation.id)
+    )
+    user_id = opaque_identity(
+        &quot;user&quot;, str(principal.tenant_id), str(principal.user_id)
+    )
+
+    access = service_client.get_client_access_token(
+        user_id=user_id,
+        minutes_to_expire=5,
+        roles=[f&quot;webpubsub.joinLeaveGroup.{group}&quot;],
+    )
+    return {&quot;url&quot;: access[&quot;url&quot;], &quot;group&quot;: group}
+</code></pre>
+<p>The five-minute lifetime is illustrative. Reuse the credential and service client within the process, then close them during application shutdown.</p>
+<p>Keep service keys and connection strings out of browser bundles. Exclude access URLs, tokens, and credential-bearing query strings from logs and diagnostic captures.</p>
+<h3>Connect through a fresh negotiation callback</h3>
+<p>The service client generates tokens on the backend, while a connection client uses the resulting URL. The next Python fragment illustrates that client-side decision without introducing browser code. In a web application, the provided browser client performs the equivalent operation.</p>
+<p>The Python SDK&#x27;s <code>WebPubSubClientCredential</code> accepts a function that supplies a fresh access URL. The application-defined <code>request_operation_access()</code> calls the authenticated negotiation endpoint for <code>operation_id</code>; HTTP authentication and failures belong to that helper. The fragment validates the response and remembers the authorized group for the later join.</p>
+<pre><code class="lang-python"># Code fragment - focus on fresh negotiation for a connection
+from azure.messaging.webpubsubclient import (
+    WebPubSubClient,
+    WebPubSubClientCredential,
+)
+
+connection_details = {}
+
+
+def get_client_access_url() -&gt; str:
+    access = request_operation_access(operation_id)
+    if (
+        not isinstance(access, dict)
+        or not isinstance(access.get(&quot;url&quot;), str)
+        or not access[&quot;url&quot;].startswith(&quot;wss://&quot;)
+        or not isinstance(access.get(&quot;group&quot;), str)
+        or not access[&quot;group&quot;]
+    ):
+        raise ValueError(&quot;Invalid negotiation response&quot;)
+
+    connection_details[&quot;group&quot;] = access[&quot;group&quot;]
+    return access[&quot;url&quot;]
+
+
+client = WebPubSubClient(
+    WebPubSubClientCredential(get_client_access_url)
+)
+</code></pre>
+<p>Register handlers before <code>client.open()</code>. After connection, wait for the group join to succeed before declaring live delivery ready. Close the client when the application no longer needs it.</p>
+<p>Denied negotiation requests must surface as authentication or authorization errors rather than retry indefinitely.</p>
+<p>Cross-origin deployments need explicit allowed origins and credential behavior, not public negotiation with unrestricted group roles.</p>
+<h3>Restore membership without assuming permanent access</h3>
+<p>Clients can join groups themselves, receive initial membership through the token&#x27;s <code>groups</code> option, or be added by the server. Those alternatives differ in how a new connection reconstructs its memberships. Choose the mechanism with both authorization and recovery in mind.</p>
+<p>With explicit client joins, the client SDK can remember groups joined by client code and attempt to rejoin them after a new connection. Those joins can still fail if the new token lacks permission. Membership assigned through server APIs isn&#x27;t automatically restored by the SDK&#x27;s client-join tracking. Token-assigned initial membership must be included again when the backend authorizes a new connection.</p>
+<p>Token expiration limits use of the access token for new connections. It doesn&#x27;t immediately revoke an active connection or invalidate an already-issued token. When application access changes, the backend denies future negotiation attempts. For each affected connection, the backend revokes group-join permission with <code>revoke_permission()</code> and removes the connection from the group with <code>remove_connection_from_group()</code>. Track active connection IDs so the backend can apply the change to every affected tab or device.</p>
+<p>A token that already grants a group role can still be used to create another connection until it expires. Applications that require current authorization at each connection handshake need a <a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/concept-service-internals#client-authentication">connect event handler</a>. The handler checks current access, then rejects unauthorized handshakes or assigns only currently authorized roles. Otherwise, use short-lived tokens to limit the time that previously issued group permissions remain usable.</p>
+<p>Brief reliable-session recovery can reuse session recovery credentials without calling the negotiation endpoint again. Include active sessions in the revocation policy, and don&#x27;t rely on a new negotiation check to revoke a recovered connection.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources provide language-specific details for the two credential boundaries in this unit. You can use them to verify the exact APIs and connection lifecycle controls in your selected SDK version.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/python/api/azure-messaging-webpubsubservice/azure.messaging.webpubsubservice.webpubsubserviceclient">Python service client reference</a> documents token generation and connection management methods.</li>
+<li><a href="https://learn.microsoft.com/en-us/python/api/azure-messaging-webpubsubclient/azure.messaging.webpubsubclient.webpubsubclientcredential">Python client credentials</a> describes the callback used to obtain a client access URL.</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-publish-ai-updates-operation-groups"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/5-publish-ai-updates-operation-groups">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/5-publish-ai-updates-operation-groups.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Publish AI updates to operation groups</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>11 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>An AI incident investigation can produce progress updates and generated findings before its final report is ready. Azure Web PubSub groups let a backend worker deliver those updates to authorized responders&#x27; browser connections without tracking every socket. A consistent event contract helps clients interpret generated text, progress, approvals, and terminal outcomes.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The code examples in this unit are patterns to adapt to your application. They reuse the Python service and connection clients from the negotiation unit. Client fragments illustrate message-handling decisions, not browser rendering code. Persistence, state updates, and authorization use application-defined helpers.</p>
+</div>
+<h3>Organize recipients with hubs and groups</h3>
+<p>A <a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/key-concepts">hub</a> is a logical boundary for a set of Web PubSub connections. A group is a subset of connections within that hub. Use a stable hub for the application scenario and operation groups for changing audiences.</p>
+<p>The incident-investigation assistant uses the <code>incident_updates</code> hub and a stable, opaque group name derived from the tenant and operation IDs. The on-call developer, incident commander, and database specialist join that group when authorized for the investigation. The worker doesn&#x27;t need their connection IDs.</p>
+<p>One user can have several connections across tabs or devices. A group can include different users. Assigning a user ID doesn&#x27;t automatically subscribe its connections to operation groups.</p>
+<p>Group membership isn&#x27;t a durable audience record. Store operation ownership and incident-responder assignments separately to authorize later connections.</p>
+<h3>Define an event contract for the client</h3>
+<p>A notification needs enough context to identify its operation and apply the right UI change. It also needs stable identifiers for deduplication and recovery. Define that contract before connecting worker output directly to the browser.</p>
+<p>The following envelope represents one batch of generated findings about database connection failures. The sequence belongs to the application&#x27;s operation stream, not to the transport protocol.</p>
+<pre><code class="lang-json">{
+    &quot;schemaVersion&quot;: 1,
+    &quot;operationId&quot;: &quot;op42&quot;,
+    &quot;eventId&quot;: &quot;op42-event-15&quot;,
+    &quot;sequence&quot;: 15,
+    &quot;type&quot;: &quot;text.batch&quot;,
+    &quot;data&quot;: {
+        &quot;text&quot;: &quot; exhausted connections during the incident.&quot;
+    }
+}
+</code></pre>
+<p>Each envelope field has a distinct purpose:</p>
+<ul>
+<li><strong>Schema version:</strong> Identifies the contract. Reject unsupported versions explicitly.</li>
+<li><strong>Operation ID:</strong> Associates the update with the displayed operation.</li>
+<li><strong>Event ID:</strong> Identifies the logical notification across retries.</li>
+<li><strong>Sequence:</strong> Defines the position for duplicate and gap detection.</li>
+<li><strong>Type:</strong> Selects the client behavior.</li>
+<li><strong>Data:</strong> Contains the compact, type-specific update.</li>
+</ul>
+<p>The event types in this module use the following payloads:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Payload fields</th>
+<th>Client behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text.batch</code></td>
+<td><code>text</code></td>
+<td>Append a generated-text delta after sequence checks</td>
+</tr>
+<tr>
+<td><code>progress</code></td>
+<td><code>stage</code>, <code>percent</code></td>
+<td>Replace the displayed progress snapshot</td>
+</tr>
+<tr>
+<td><code>approval.requested</code></td>
+<td><code>approvalId</code></td>
+<td>Show that an authorized decision is required</td>
+</tr>
+<tr>
+<td><code>operation.completed</code></td>
+<td><code>resultPath</code></td>
+<td>Show completion and enable result retrieval</td>
+</tr>
+<tr>
+<td><code>operation.failed</code></td>
+<td><code>message</code></td>
+<td>Show a sanitized business-facing failure message</td>
+</tr>
+</tbody>
+</table>
+<p>Approval IDs and result paths identify resources, not access rights. Their backend endpoints still authorize each request.</p>
+<h3>Publish stored notifications from the worker</h3>
+<p>The worker publishes a notification after the corresponding durable update succeeds. This order lets a receiving client immediately verify progress or retrieve the referenced result. A stored event envelope also lets a retry preserve the same event ID and sequence.</p>
+<p>The <a href="https://learn.microsoft.com/en-us/python/api/azure-messaging-webpubsubservice/azure.messaging.webpubsubservice.webpubsubserviceclient#azure-messaging-webpubsubservice-webpubsubserviceclient-send-to-group">Python service client</a> sends JSON to a group through <code>send_to_group()</code>. The following fragment assumes the worker loads an already persisted notification and its authorized destination from application storage. It reuses the service client initialized in the negotiation unit.</p>
+<pre><code class="lang-python"># Code fragment - focus on publishing a persisted operation notification
+operation_group = load_notification_group(&quot;op42-event-15&quot;)
+notification = load_pending_notification(&quot;op42-event-15&quot;)
+
+service_client.send_to_group(
+    group=operation_group,
+    message=notification,
+    content_type=&quot;application/json&quot;,
+)
+mark_notification_sent(notification[&quot;eventId&quot;])
+</code></pre>
+<p>The storage helpers aren&#x27;t SDK methods. A publish error leaves the notification pending. A crash after sending but before marking success can produce a duplicate on retry.</p>
+<p>For completion, the worker flushes the remaining text, stores the final report, and records the terminal operation state. It then publishes completion with an operation-relative result path. The client shouldn&#x27;t treat the last text batch as proof that the operation succeeds because validation or result persistence can still fail afterward.</p>
+<p>A successful publish doesn&#x27;t prove browser processing or human receipt. Business acknowledgments need a separate application action when required.</p>
+<h3>Route worker messages to validated client handlers</h3>
+<p>The Python client SDK delivers service-published group notifications through <code>CallbackType.GROUP_MESSAGE</code>. <code>CallbackType.SERVER_MESSAGE</code> applies to messages the server sends directly to a connection or user, not to group broadcasts. Client callbacks can run on separate threads, so route notifications through the operation-scoped lock described in the recovery unit before mutating shared view state.</p>
+<p>The following Python fragment illustrates validation and routing before any displayed state changes. The application-defined handlers stand in for the provided client&#x27;s behavior; their implementations aren&#x27;t part of the lesson. The shared <code>accept_in_sequence()</code> guard invokes the selected handler only when its event is ready to apply.</p>
+<pre><code class="lang-python"># Code fragment - focus on envelope validation and event routing
+from azure.messaging.webpubsubclient.models import CallbackType
+from threading import Lock
+
+operation_lock = Lock()
+view_state = {&quot;last_sequence&quot;: 0, &quot;synchronized&quot;: False}
+handlers = {
+    &quot;text.batch&quot;: append_generated_text,
+    &quot;progress&quot;: replace_progress,
+    &quot;approval.requested&quot;: show_approval_request,
+    &quot;operation.completed&quot;: show_completed_result,
+    &quot;operation.failed&quot;: show_operation_failure,
+}
+
+
+def on_group_message(message) -&gt; None:
+    if message.group != connection_details[&quot;group&quot;]:
+        show_delivery_error(&quot;Notification arrived from an unexpected group&quot;)
+        return
+
+    event = message.data
+    valid_envelope = (
+        isinstance(event, dict)
+        and type(event.get(&quot;schemaVersion&quot;)) is int
+        and event[&quot;schemaVersion&quot;] == 1
+        and event.get(&quot;operationId&quot;) == operation_id
+        and isinstance(event.get(&quot;eventId&quot;), str)
+        and bool(event[&quot;eventId&quot;])
+        and type(event.get(&quot;sequence&quot;)) is int
+        and 0 &lt; event[&quot;sequence&quot;] &lt;= 2**53 - 1
+        and isinstance(event.get(&quot;type&quot;), str)
+        and isinstance(event.get(&quot;data&quot;), dict)
+    )
+    handler = handlers.get(event[&quot;type&quot;]) if valid_envelope else None
+    if handler is None:
+        show_delivery_error(&quot;Invalid or unsupported operation notification&quot;)
+        return
+
+    accept_in_sequence(
+        view_state,
+        event,
+        lambda: handler(event[&quot;data&quot;]),
+        operation_lock,
+    )
+
+
+client.subscribe(CallbackType.GROUP_MESSAGE, on_group_message)
+</code></pre>
+<p>Handlers validate payloads before mutation: text must be a string, progress must be in range, and result paths must be permitted application-relative references. The sequence limit keeps JSON numbers interoperable with browser clients.</p>
+<p>Render generated text as text. Sanitize any Markdown-to-HTML output because model output isn&#x27;t trusted browser markup.</p>
+<h3>Wait for membership before trusting live updates</h3>
+<p>Connection establishment and group membership are separate milestones. A browser can connect successfully but fail to join the operation group. The UI mustn&#x27;t present the live subscription as ready until the authorized join succeeds.</p>
+<p>After registering the handlers, you can open the client and join the group returned by negotiation. The following Python fragment illustrates the order that the provided browser client also follows. A failed connection or join must reach an application error handler instead of declaring live delivery ready.</p>
+<pre><code class="lang-python"># Code fragment - focus on initial subscription readiness
+client.open()
+client.join_group(connection_details[&quot;group&quot;])
+synchronize_operation(view_state)
+</code></pre>
+<p>The application-defined <code>synchronize_operation()</code> fetches durable state and reconciles events that arrive during startup. A worker might publish before the browser joins, so joining alone can&#x27;t provide the complete initial state. The next unit explains how a snapshot watermark closes that gap.</p>
+<p>A database specialist who joins an existing investigation uses negotiation, group membership, and status recovery to see the same findings as the other responders. Joining doesn&#x27;t start duplicate AI work. Another tab belonging to an authorized responder can follow the same path.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources cover other server delivery targets and client message APIs. You can use them to extend the operation-group design without changing its durable-state boundary.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/quickstarts-push-messages-from-server">Push messages from a server</a> introduces service SDK publishing.</li>
+<li><a href="https://learn.microsoft.com/en-us/python/api/azure-messaging-webpubsubclient/azure.messaging.webpubsubclient.webpubsubclient">Python client API reference</a> documents message callbacks, joins, and client lifecycle methods.</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-design-reconnection-operation-recovery"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/6-design-reconnection-operation-recovery">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/6-design-reconnection-operation-recovery.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Design reconnection and operation recovery</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>11 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>A responder&#x27;s browser can lose its connection while an AI worker continues investigating an incident. Restoring the WebSocket is only part of restoring the experience: the browser also needs the correct group membership, current generated findings, and authoritative operation status. Python fragments illustrate the recovery decisions without requiring browser implementation code.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The Python examples in this unit are teaching patterns for client behavior, not Python code executed in the browser. They focus on notification sequencing and state reconciliation. Buffering, status requests, and displayed-state changes use application-defined helpers rather than a complete application.</p>
+</div>
+<h3>Distinguish session recovery from a new connection</h3>
+<p>The Python client SDK uses a <a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/howto-develop-reliable-clients">reliable Web PubSub subprotocol</a> by default. The protocol supports acknowledgments and limited recovery of an interrupted connection session. That capability helps with brief network interruptions, but it doesn&#x27;t make the service a durable application event log.</p>
+<p>The SDK attempts recovery with the connection ID and recovery credentials. The service retains session information and unacknowledged messages within bounded conditions. Don&#x27;t add manual protocol acknowledgments alongside the SDK.</p>
+<p>If recovery fails, the SDK can attempt a new connection according to its configuration. That connection needs fresh negotiation and appropriate group membership.</p>
+<p>A page reload loses in-memory text, the last applied application sequence, and SDK state. The new page reconstructs its view from durable operation state.</p>
+<p>These distinctions lead to different outcomes:</p>
+<ul>
+<li><strong>Recovered session:</strong> Protocol recovery can restore retained messages.</li>
+<li><strong>New connection:</strong> The client reauthorizes, restores membership, and reconciles durable state.</li>
+<li><strong>Stopped client:</strong> The UI offers retry, sign-in, or status-only access instead of claiming reconnection continues.</li>
+</ul>
+<h3>Define an application sequence for each operation</h3>
+<p>Transport and application identifiers have different lifetimes. The reliable protocol&#x27;s <code>sequenceId</code> belongs to a connection session, while an application sequence belongs to the operation stream shared by all authorized observers. A page that reconnects later needs the application sequence to relate a snapshot to live notifications.</p>
+<p>The examples use contiguous, monotonically increasing sequences for one operation&#x27;s entire client-visible stream. The next notification must have the previous value plus one.</p>
+<p>Filtered subsets need separate sequences or a contract that explains intentional gaps. Don&#x27;t apply contiguous-sequence checks to arbitrary subsets of a global stream.</p>
+<p>Assign the event ID and sequence when recording the notification. Reuse both on publish retries so one logical update doesn&#x27;t appear to be several.</p>
+<p>Multiple workers need a durable sequence allocator or a single operation publisher. Allocation alone doesn&#x27;t ensure publish order. A single ordered publisher simplifies delivery; otherwise clients need buffering or reconciliation for out-of-order arrivals.</p>
+<h3>Apply each notification at most once in the current view</h3>
+<p>A repeated text delta duplicates words, even if repeated progress snapshots look harmless. A shared sequence guard rejects duplicates before changing the displayed state and identifies gaps in the generated findings.</p>
+<p>Suppose the responder&#x27;s browser displays all updates through sequence 14. It compares each arriving sequence with the last one it applies before changing the displayed findings.</p>
+<table>
+<thead>
+<tr>
+<th>Last applied sequence</th>
+<th>Incoming sequence</th>
+<th>Decision</th>
+<th>Effect on the displayed findings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14</td>
+<td>14</td>
+<td>Duplicate</td>
+<td>Ignore the repeated update</td>
+</tr>
+<tr>
+<td>14</td>
+<td>15</td>
+<td>Next expected update</td>
+<td>Apply the update and remember sequence 15</td>
+</tr>
+<tr>
+<td>15</td>
+<td>17</td>
+<td>Gap; sequence 16 is missing</td>
+<td>Hold the update and retrieve current operation state</td>
+</tr>
+</tbody>
+</table>
+<p>These decisions don&#x27;t depend on a particular programming language. The Python SDK dispatches client callbacks on separate threads, so those callbacks and snapshot updates must serialize access to each operation&#x27;s view state. The following Python fragment supplies the publishing unit&#x27;s <code>accept_in_sequence()</code> helper and uses a per-operation lock for that serialization. The <code>apply</code> parameter is a callback: a function that updates local application state only after the sequence checks pass.</p>
+<p>The <code>state</code> dictionary holds the last applied sequence and whether the view is synchronized. Until the initial state is loaded, arriving notifications go into a size-limited temporary buffer. Create one lock for each operation. Apply snapshot replacement and buffered-event reconciliation under the same lock. Keep network requests outside the critical section.</p>
+<pre><code class="lang-python"># Code fragment - focus on duplicate and gap detection
+from collections.abc import Callable
+from threading import Lock
+
+operation_lock = Lock()
+
+
+def accept_in_sequence(
+    state: dict,
+    event: dict,
+    apply: Callable[[], None],
+    state_lock,
+) -&gt; str:
+    with state_lock:
+        if not state[&quot;synchronized&quot;]:
+            buffer_for_reconciliation(state, event)
+            return &quot;buffered&quot;
+        if event[&quot;sequence&quot;] &lt;= state[&quot;last_sequence&quot;]:
+            return &quot;duplicate&quot;
+        if event[&quot;sequence&quot;] == state[&quot;last_sequence&quot;] + 1:
+            apply()
+            state[&quot;last_sequence&quot;] = event[&quot;sequence&quot;]
+            return &quot;applied&quot;
+
+        state[&quot;synchronized&quot;] = False
+        buffer_for_reconciliation(state, event)
+
+    request_reconciliation(state)
+    return &quot;gap&quot;
+</code></pre>
+<p>The callback validates its payload before changing the view. If the update fails, <code>last_sequence</code> doesn&#x27;t advance. The application&#x27;s error handler must show the failure and request a fresh copy of operation state. <code>buffer_for_reconciliation()</code> only changes local bounded state while the lock is held. <code>request_reconciliation()</code> runs after the lock is released so a network request doesn&#x27;t block event processing.</p>
+<p>The buffering and recovery-request helpers are application functions, not SDK methods. The buffer limits both notification count and total bytes. Only one recovery request should run at a time.</p>
+<p>Client deduplication doesn&#x27;t provide exactly-once backend processing. Business side effects still need idempotency.</p>
+<h3>Reconcile a snapshot with live notifications</h3>
+<p>A snapshot is a copy of the operation&#x27;s current durable text, progress, and status. Its <code>lastSequence</code> value is a watermark: the highest notification sequence whose effects the snapshot includes. The live stream supplies changes after that point.</p>
+<p>For example, a snapshot with <code>lastSequence</code> set to 18 already includes the effects of notification 17. The browser can discard a buffered copy of notification 17, then apply notification 19. It doesn&#x27;t need to reconstruct every missed text delta because the snapshot supplies the current text.</p>
+<p>The client must subscribe before requesting the snapshot. That order lets it buffer updates that arrive while the HTTP request is in progress.</p>
+<p>You can use the following recovery flow for an operation:</p>
+<ol>
+<li>Register handlers and mark the view as unsynchronized.</li>
+<li>Establish the connection and wait for operation-group membership.</li>
+<li>Buffer notifications while requesting the authorized status snapshot.</li>
+<li>Validate the operation ID, schema, and watermark. Snapshot state must consistently represent that watermark.</li>
+<li>Replace the displayed text and status with the snapshot, then set the client state&#x27;s <code>last_sequence</code> to the snapshot&#x27;s <code>lastSequence</code>.</li>
+<li>Discard buffered notifications at or below the watermark, then apply newer notifications in order.</li>
+<li>Declare synchronization only when updates are contiguous. A remaining gap requires a newer snapshot or application-provided replay.</li>
+</ol>
+<p>Keep incoming events buffered while replacing the view and applying the buffered updates under the same operation lock used by <code>accept_in_sequence()</code>. Don&#x27;t let a new event change the old view halfway through replacement. Ignore late status responses from an earlier connection or recovery attempt.</p>
+<p>A status response can be older than updates the browser already displays, such as when the backend reads from a lagging database replica. Don&#x27;t replace newer output with that older snapshot. Keep the view marked as resynchronizing until a sufficiently recent response arrives, subject to a retry limit.</p>
+<p>Without retained history, replace partial text from the snapshot rather than replay missed deltas. A completed snapshot restores the result even after a missed completion event.</p>
+<h3>Restore group membership explicitly</h3>
+<p>Membership restoration depends on how the connection joins a group. The Python SDK&#x27;s <code>auto_rejoin_groups</code> behavior tracks groups joined by client code. It doesn&#x27;t automatically recreate every membership that a server previously assigns.</p>
+<p>Automatic rejoin can fail if the new token lacks permission. A <code>connected</code> event doesn&#x27;t prove that membership is restored.</p>
+<p>Token-assigned groups need authorization and inclusion in the new token. Server-assigned groups need backend restoration for the new connection ID.</p>
+<p>The following Python callback runs when the SDK reports a failed group rejoin. It marks the view as unsynchronized and reports a delivery error. The application-defined status-only mode retrieves current state through the authorized status endpoint with bounded polling.</p>
+<pre><code class="lang-python"># Code fragment - focus on an explicit group-restoration failure
+from azure.messaging.webpubsubclient.models import CallbackType
+
+
+def on_rejoin_failed(event) -&gt; None:
+    view_state[&quot;synchronized&quot;] = False
+    show_delivery_error(f&quot;Live updates are unavailable for group {event.group}&quot;)
+    enter_status_only_mode()
+
+
+client.subscribe(CallbackType.REJOIN_GROUP_FAILED, on_rejoin_failed)
+</code></pre>
+<p>Offer reauthentication or retry when appropriate. If access is revoked, stop requesting the denied stream.</p>
+<h3>Recover when no later event reveals the gap</h3>
+<p>Sequence checks only reveal a missing notification when another notification arrives. If completion is the last event and the browser misses it, no later sequence necessarily exposes the loss. Recovery therefore needs triggers beyond gap detection.</p>
+<p>Reconcile after new connections, page reloads, or unexpected inactivity. Account for normal model pauses rather than repeatedly reconnect during expected silence.</p>
+<p>Show delivery state separately from business state. Reconnecting means uncertain delivery; resynchronizing means view recovery. Durable completed or failed status remains the operation&#x27;s outcome.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources provide details for implementing the recovery contract with the client SDK. You can use them to check lifecycle events and protocol behavior without building a second protocol implementation in your application.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/reference-client-specification">Web PubSub client specification</a> describes reliable protocol responsibilities.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/reference-client-sdk-python">Python client SDK</a> explains connection callbacks, retry options, and automatic group rejoin.</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-batch-updates-support-slow-clients"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/7-batch-updates-support-slow-clients">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/7-batch-updates-support-slow-clients.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Batch updates and support slow clients</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>An AI model can generate incident findings faster than responders&#x27; browsers can usefully redraw the page. Publishing one notification per token adds message overhead, increases fan-out traffic, and makes slow clients harder to support. Batching and explicit buffer policies help an Azure Web PubSub application remain responsive without making live delivery the only record of progress.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The Python example in this unit is a pattern to adapt to your application. It uses a bounded asynchronous queue and an application-defined durable persistence helper. It doesn&#x27;t implement a complete model client, outbox publisher, or production admission-control policy.</p>
+</div>
+<h3>Choose batch thresholds from the user experience</h3>
+<p>A text batch combines several generated fragments into one notification. A larger batch reduces publish operations but delays the first visible update and creates more work for one browser callback. Choose thresholds by measuring the full path from model output to visible text.</p>
+<p>You can flush a batch when any of the following conditions occurs:</p>
+<ul>
+<li><strong>Time threshold:</strong> The oldest buffered fragment reaches the allowed batching delay.</li>
+<li><strong>Item threshold:</strong> The batch contains the maximum number of fragments.</li>
+<li><strong>Size threshold:</strong> Adding another fragment would exceed the application&#x27;s payload budget.</li>
+<li><strong>Operation boundary:</strong> Generation finishes, fails, or pauses for a business decision.</li>
+</ul>
+<p>For an initial evaluation, a 100-millisecond interval gives the batcher a concrete target without intentionally waiting for the complete investigation findings. That value isn&#x27;t an Azure guarantee or a universal recommendation. Model output cadence, storage latency, publish latency, and rendering time all contribute to what the responder sees.</p>
+<p>Message size means serialized bytes, not Python characters or model tokens. Escaped characters and envelope metadata add bytes. Validate the complete serialized envelope before publishing, even when the batcher separately limits its text payload.</p>
+<h3>Flush on time even when no new fragment arrives</h3>
+<p>A batcher that checks elapsed time only when another token arrives can leave a short batch buffered during a model pause. A timer or timed queue wait avoids that problem. The batcher should also flush remaining text before the application records completion.</p>
+<p>The following fragment reads from a bounded <code>asyncio.Queue</code>. A producer adds text with <code>await fragments.put(text)</code> and adds <code>None</code> after generation finishes. Empty fragments contain no new output, so the batcher doesn&#x27;t create notifications for them.</p>
+<p>The application-defined <code>persist_text_batch()</code> atomically appends text to durable operation state, allocates the next application sequence, and records the notification for publishing. An ordered outbox publisher then sends stored notifications using the service SDK pattern from the publishing unit. The persistence helper must use the same data serialization assumptions and enforce the complete-envelope budget.</p>
+<pre><code class="lang-python"># Code fragment - focus on bounded time, count, and size batching
+import asyncio
+import json
+
+FLUSH_INTERVAL = 0.1
+MAX_ITEMS = 32
+MAX_DATA_BYTES = 4096
+
+
+def data_size(text: str) -&gt; int:
+    payload = json.dumps(
+        {&quot;text&quot;: text}, ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;)
+    )
+    return len(payload.encode(&quot;utf-8&quot;))
+
+
+async def batch_text_updates(
+    fragments: asyncio.Queue[str | None],
+) -&gt; None:
+    if fragments.maxsize &lt;= 0:
+        raise ValueError(&quot;The fragment queue must be bounded&quot;)
+
+    loop = asyncio.get_running_loop()
+    pending = &quot;&quot;
+    item_count = 0
+    deadline = 0.0
+
+    async def flush() -&gt; None:
+        nonlocal pending, item_count
+        if pending:
+            await persist_text_batch(pending)
+            pending = &quot;&quot;
+            item_count = 0
+
+    while True:
+        timeout = None
+        if pending:
+            timeout = max(0.0, deadline - loop.time())
+            if timeout == 0:
+                await flush()
+                continue
+
+        try:
+            fragment = await asyncio.wait_for(
+                fragments.get(), timeout=timeout
+            )
+        except TimeoutError:
+            await flush()
+            continue
+
+        if fragment is None:
+            await flush()
+            return
+        if fragment == &quot;&quot;:
+            continue
+        if data_size(fragment) &gt; MAX_DATA_BYTES:
+            raise ValueError(&quot;A fragment exceeds the text payload budget&quot;)
+        if pending and data_size(pending + fragment) &gt; MAX_DATA_BYTES:
+            await flush()
+
+        if not pending:
+            deadline = loop.time() + FLUSH_INTERVAL
+        pending += fragment
+        item_count += 1
+
+        if item_count &gt;= MAX_ITEMS or data_size(pending) &gt;= MAX_DATA_BYTES:
+            await flush()
+</code></pre>
+<p>The maximum data size in this example applies to the serialized <code>data</code> object, not the entire event envelope. The final publisher needs room for the operation ID, event ID, sequence, and other metadata. A producer should split oversized fragments safely before enqueueing them; the example raises an explicit error instead of truncating text.</p>
+<p>The producer must await bounded queue insertion rather than create an unbounded number of pending tasks. The queue limits item count, so the producer also needs a bound on each fragment&#x27;s size. Without both limits, one oversized queued item can still consume excessive memory.</p>
+<p>The batching interval limits deliberate waiting while the event loop and persistence helper remain responsive. Slow storage can still delay flushing. The worker should await the batcher&#x27;s final flush before persisting terminal status and recording completion. Unexpected batcher cancellation or persistence failure needs an explicit worker recovery path rather than a success notification.</p>
+<h3>Match overflow behavior to the update type</h3>
+<p>Not every update has the same recovery requirements. A newer progress snapshot can replace an older one, but a text delta usually depends on earlier deltas. Define which updates can be coalesced before selecting an overflow policy.</p>
+<p>Useful policies include:</p>
+<ul>
+<li><strong>Progress snapshots:</strong> Keep the newest stage and percentage instead of retaining every intermediate value. The snapshot describes current state, so earlier values don&#x27;t need to appear individually.</li>
+<li><strong>Generated-text deltas:</strong> Preserve order and content. If the application abandons a backlog, mark the client view as incomplete and replace its text from durable state.</li>
+<li><strong>Approval requests:</strong> Persist the pending decision and its version. A missed prompt must remain discoverable through the status API.</li>
+<li><strong>Terminal outcomes:</strong> Persist completed or failed status independently of delivery. A returning user must see the final outcome even if every live notification is missed.</li>
+</ul>
+<p>Coalescing also interacts with sequencing. If you remove a notification before assigning sequences, the published stream can remain contiguous. If you skip already assigned notifications, a client can see a gap. Either reconcile through a snapshot or use a contract that explicitly represents the skipped range; don&#x27;t silently weaken the gap rule.</p>
+<h3>Bound browser work separately from network delivery</h3>
+<p>A browser can receive messages successfully while rendering falls behind. Parsing, text layout, Markdown processing, and repeated DOM updates can consume more time than message delivery. Separate the receive rate from the visual update rate.</p>
+<p>You can accumulate validated changes in an in-memory view model and schedule visual updates at a controlled cadence. A text node can render the latest accumulated text without rebuilding the whole document for each fragment. Keep that view model bounded and avoid repeatedly rendering all generated findings as rich content while the investigation continues.</p>
+<p>The recovery buffer needs limits on both notification count and serialized bytes. If the buffer overflows, show a stale or resynchronizing state and request a fresh durable snapshot. Don&#x27;t keep appending to an unlimited array while the status endpoint is unavailable.</p>
+<p>The same policy applies to the outbox. A durable queue can absorb temporary delay, but it isn&#x27;t an excuse for unlimited retention. Track publisher backlog age and size. Choose whether stale progress notifications can be compacted into a current-state notification without removing the durable approval or terminal record.</p>
+<h3>Continue work without a connected browser</h3>
+<p>An AI operation shouldn&#x27;t require every observer to remain online. A disconnected browser doesn&#x27;t need an unlimited private backlog of progress updates. Preserve the operation state that the browser needs to recover, then use Web PubSub for clients that currently participate in delivery.</p>
+<p>The reliable protocol provides only bounded session recovery. A slow client that can&#x27;t keep up can lose its recoverable session. The application must still restore that client&#x27;s current text, progress, and final outcome through its authorized status endpoint.</p>
+<p>Notification publishing failures also need a separate policy from processing failures. You can use bounded retries for transient service errors and retain unresolved notifications for later dispatch. Every retry reuses the stored event ID and sequence.</p>
+<p>Don&#x27;t retry authorization errors indefinitely. A forbidden publish usually needs a role or configuration correction. Record the delivery failure and alert on persistent problems without changing an already completed AI operation into a failed model operation.</p>
+<h3>Measure fan-out and visible update latency</h3>
+<p>One group publish can deliver data to many browser connections. The number of SDK calls therefore doesn&#x27;t describe the total service traffic. Capacity planning needs the number of connected recipients as well as the size and rate of updates.</p>
+<p>The <a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/concept-performance">Web PubSub performance guide</a> describes how workload patterns affect throughput. The <a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/concept-billing-model">billing model</a> explains outbound message accounting. Batching reduces envelope and operation overhead, but sending a large batch to many recipients still creates outbound traffic for those recipients.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Azure Web PubSub tiers, quotas, and pricing change regularly. For current details, see <a href="https://azure.microsoft.com/pricing/details/web-pubsub/">Azure Web PubSub pricing</a> and the service&#x27;s current capacity guidance in the linked performance guide.</p>
+</div>
+<p>Useful application measurements include batch payload bytes, fragments per batch, time to first visible update, and publish failures. You also need reconnect counts, snapshot reconciliation frequency, publisher backlog age, and browser backlog size. Define latency targets under an expected load rather than infer user experience from a successful publish response.</p>
+<p>You can use operation IDs and event IDs to correlate delivery diagnostics. Don&#x27;t log prompts, incident logs, generated findings, bearer tokens, or access URLs just to measure notification timing.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources help you observe behavior that application batching alone can&#x27;t explain. You can use them to distinguish a service capacity problem from a slow publisher or browser.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/howto-azure-monitor">Monitor Azure Web PubSub</a> describes metrics, diagnostics, and alerts.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/howto-monitor-data-reference">Web PubSub monitoring data reference</a> lists the resource&#x27;s available monitoring data.</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="8-exercise-stream-ai-investigation-updates"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/8-exercise-stream-ai-investigation-updates">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/8-exercise-stream-ai-investigation-updates.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Stream AI investigation updates with Azure Web PubSub</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Azure Web PubSub manages persistent client connections so a backend can broadcast updates to multiple observers without managing its own WebSocket infrastructure. For a long-running AI investigation, live notifications keep responders informed while durable storage preserves the findings independently of their browser connections.</p>
+<p>In this exercise, you deploy Azure Web PubSub and Azure Blob Storage, then complete a Python Flask app that shares one investigation with an on-call developer and a database specialist on a single page. A deterministic simulator supplies progress and findings about a fictional database incident, so you can focus on delivery and recovery without deploying an AI model. You generate scoped connection details, record and publish events, and batch findings before notifying both responders.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files.</li>
+<li>Deploy Azure Web PubSub and Blob Storage with Microsoft Entra ID access.</li>
+<li>Add Python code to connect observers and publish stored investigation updates.</li>
+<li>Run the app to verify shared delivery, independent connections, and recovery after a disconnect.</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>In this section you review the tools and permissions required to provision the resources and run the local app.</p>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with permission and quota to create Azure Web PubSub and storage resources, register resource providers, and assign Azure roles. <strong>Owner</strong>, or <strong>Contributor</strong> combined with <strong>Role Based Access Control Administrator</strong>, at the appropriate scope provides the required resource and role-assignment permissions.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>. A later step installs or upgrades its <strong>webpubsub</strong> extension.</li>
+<li><strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+</ul>
+<p>The deployment uses the <strong>Standard_S1</strong> Web PubSub tier and a <strong>Standard_LRS</strong> storage account. These resources incur charges while provisioned. Review <a href="https://azure.microsoft.com/pricing/details/web-pubsub/">Azure Web PubSub pricing</a> and delete the resources when you finish.</p>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-real-time-ai-web-pubsub.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+
+		</a></div><a href="lab-real-time-ai-web-pubsub.html">
+		<div class="modular-content-container">
+		</div>
+	</a></div><a href="lab-real-time-ai-web-pubsub.html">
+</a></div><a href="lab-real-time-ai-web-pubsub.html">
+</a></div></section><section class="official-unit" id="9-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/9-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/9-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>An AI incident investigation already uses a durable backend workflow. Several authorized responders need the same live findings in separate browsers. The team wants a managed service to own the browser connections and distribute each worker update to the group. Which service should the team add?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Azure Service Bus topics with subscriptions</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Azure Web PubSub</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Azure Event Grid event subscriptions</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>A negotiation endpoint verifies that a responder can view operation <code>op42</code> in tenant <code>t7</code>. The browser must join that operation&#x27;s group to receive worker updates but mustn&#x27;t publish group messages. Which client token role grants the required access without granting access to unrelated groups?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>webpubsub.joinLeaveGroup</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>webpubsub.sendToGroup.tenant-t7-operation-op42</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>webpubsub.joinLeaveGroup.tenant-t7-operation-op42</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>A worker must preserve an investigation&#x27;s completed result and eventually publish its completion notification even if it crashes. Which design addresses the state-to-notification handoff without treating a Web PubSub publish as a database transaction?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Persist completion and its notification in a transactional outbox, then publish pending notifications with stable event IDs and sequences.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Publish completion to the Web PubSub group, then persist the completed result.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Persist completion, then make a direct Web PubSub publish call without storing a notification record.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>After a page reload, a browser joins the investigation group and buffers live notifications. Its authorized status snapshot has <code>lastSequence</code> set to 18 and contains all output through that sequence. The buffer contains notifications 17, 18, and 19. What should the browser do?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Replace the displayed state with the snapshot, then apply buffered notifications 17, 18, and 19.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Replace the displayed state with the snapshot, discard buffered notifications at or below 18, then apply notification 19.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Keep the empty page state and apply only buffered notification 19.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>A worker buffers a short batch of generated findings, but the model pauses before producing another fragment. The batch is below its count and size limits. Which batching policy prevents the findings from waiting indefinitely while preserving completion order?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Check elapsed time only when a new model fragment arrives.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Flush only when the fragment count or serialized payload-size threshold is reached.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use a timer or timed queue wait to flush when the oldest fragment reaches its delay limit, then flush remaining text before recording completion.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>An AI incident investigation already uses a durable backend workflow. Several authorized responders need the same live findings in separate browsers. The team wants a managed service to own the browser connections and distribute each worker update to the group. Which service should the team add?</p><ol type="A"><li>Azure Service Bus topics with subscriptions</li><li>Azure Web PubSub</li><li>Azure Event Grid event subscriptions</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> Service Bus topics distribute durable messages to backend subscribers. They don&#x27;t provide the managed browser WebSocket connections and operation-group delivery required here.</li><li><strong>Correct:</strong> Web PubSub manages client connections and lets a worker publish once to a group of authorized browser connections. The existing workflow retains responsibility for durable processing.</li><li><strong>Incorrect:</strong> Event Grid subscriptions route events to interested handlers. They don&#x27;t provide the managed browser WebSocket connection layer described in this requirement.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>A negotiation endpoint verifies that a responder can view operation `op42` in tenant `t7`. The browser must join that operation&#x27;s group to receive worker updates but mustn&#x27;t publish group messages. Which client token role grants the required access without granting access to unrelated groups?</p><ol type="A"><li>`webpubsub.joinLeaveGroup`</li><li>`webpubsub.sendToGroup.tenant-t7-operation-op42`</li><li>`webpubsub.joinLeaveGroup.tenant-t7-operation-op42`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> This role permits joining and leaving any group in the hub. It grants broader group access than the authorized operation requires.</li><li><strong>Incorrect:</strong> This role permits publishing to the named group. It doesn&#x27;t grant the required group-join permission and adds a publishing capability the browser doesn&#x27;t need.</li><li><strong>Correct:</strong> This role permits joining and leaving only the authorized operation group. It doesn&#x27;t grant group publishing, and the backend still checks access before issuing the token.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>A worker must preserve an investigation&#x27;s completed result and eventually publish its completion notification even if it crashes. Which design addresses the state-to-notification handoff without treating a Web PubSub publish as a database transaction?</p><ol type="A"><li>Persist completion and its notification in a transactional outbox, then publish pending notifications with stable event IDs and sequences.</li><li>Publish completion to the Web PubSub group, then persist the completed result.</li><li>Persist completion, then make a direct Web PubSub publish call without storing a notification record.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The outbox records the notification with the durable state change so a publisher can retry after a crash. Reusing identifiers supports client deduplication if a send succeeds before the publisher records success.</li><li><strong>Incorrect:</strong> Clients can receive completion before the result exists. A crash between publishing and persistence can leave the notification inconsistent with authoritative operation state.</li><li><strong>Incorrect:</strong> A crash after persistence but before publishing leaves no durable notification record for a publisher to retry. Status recovery can restore a browser&#x27;s view, but this design doesn&#x27;t ensure eventual notification publishing.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>After a page reload, a browser joins the investigation group and buffers live notifications. Its authorized status snapshot has `lastSequence` set to 18 and contains all output through that sequence. The buffer contains notifications 17, 18, and 19. What should the browser do?</p><ol type="A"><li>Replace the displayed state with the snapshot, then apply buffered notifications 17, 18, and 19.</li><li>Replace the displayed state with the snapshot, discard buffered notifications at or below 18, then apply notification 19.</li><li>Keep the empty page state and apply only buffered notification 19.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> The snapshot already contains the effects of notifications 17 and 18. Applying those text deltas again duplicates output.</li><li><strong>Correct:</strong> The snapshot watermark identifies the notifications already represented in durable state. Discarding those notifications prevents duplicates, while notification 19 is the next contiguous update.</li><li><strong>Incorrect:</strong> A page reload loses the earlier in-memory output. Notification 19 doesn&#x27;t reconstruct output through sequence 18, so the browser needs the snapshot before applying newer deltas.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>A worker buffers a short batch of generated findings, but the model pauses before producing another fragment. The batch is below its count and size limits. Which batching policy prevents the findings from waiting indefinitely while preserving completion order?</p><ol type="A"><li>Check elapsed time only when a new model fragment arrives.</li><li>Flush only when the fragment count or serialized payload-size threshold is reached.</li><li>Use a timer or timed queue wait to flush when the oldest fragment reaches its delay limit, then flush remaining text before recording completion.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> No new fragment arrives during the pause, so this policy can&#x27;t detect that the buffered batch has reached its time limit.</li><li><strong>Incorrect:</strong> Neither threshold is reached in this scenario. A short batch can remain buffered even though responders need its findings.</li><li><strong>Correct:</strong> A timer or timed wait can trigger a flush without another model fragment. Awaiting the final flush before recording completion preserves the order between remaining text and the terminal outcome.</li></ol></details></section></section><section class="official-unit" id="10-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/real-time-ai-web-pubsub/10-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/10-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to choose a client delivery approach for an AI application on Azure. You compared direct HTTP streaming, SSE, polling, and Azure Web PubSub based on communication direction, fan-out, and connection ownership. You explored how durable queues and workflows coordinate backend processing while Web PubSub delivers updates to connected clients. You kept operation ownership, current output, approval state, and terminal outcomes in a durable source of truth. You also explored authenticated negotiation that verifies operation access before issuing a scoped client access URL. You separated backend Azure RBAC permissions from the group permissions granted to a browser connection. You defined an application event envelope for text batches, progress, approval requests, and terminal notifications. You used operation groups to share one AI investigation&#x27;s progress and findings with authorized incident responders without making the worker manage individual browser sockets. Additionally, you distinguished bounded SDK session recovery from application-state recovery after a new connection or page reload. You used application sequence values, deduplication, and snapshot watermarks to restore a consistent view. Finally, you explored batching thresholds and bounded buffers for high-frequency output. You defined explicit behavior for slow or disconnected clients so delivery problems don&#x27;t erase successful backend work.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources provide implementation and operational details for a production delivery channel. You can use them to verify current SDK behavior and investigate the connection path independently of your AI processing workflow.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/concept-client-protocols#authorization">Web PubSub authentication and authorization</a> describes connection tokens and client permissions.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/reference-client-sdk-python">Python client SDK</a> explains connection lifecycle callbacks, message handlers, and group rejoin.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/howto-troubleshoot-resource-logs">Web PubSub resource log troubleshooting</a> describes resource logs and live tracing.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-web-pubsub/howto-azure-monitor">Monitor Azure Web PubSub</a> explains metrics, alerts, and diagnostic integration with Azure Monitor.</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

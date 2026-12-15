@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Handle strings and Unicode</title></head><body><h1>Handle strings and Unicode</h1><article id="unit"><aside><p>Source-selection notice (local edition): only these complete conceptual sections are reproduced, not the full article: Handle binary strings separately. Original instructional prose and examples below are unchanged.</p></aside><h3 id="handle-binary-strings-separately">Handle binary strings separately</h3>
+<p>Distinguish between text strings (Python <code>str</code>, SQL <code>nvarchar</code>) and binary data (Python <code>bytes</code>, SQL <code>varbinary</code>) to avoid encoding problems.</p>
+<pre><code class="lang-python">binary_data = b'\x00\x01\x02'  # bytes - use varbinary
+text_data = "Hello"            # str - use nvarchar
+</code></pre>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/string-unicode?view=sql-server-ver17">Microsoft Learn: Handle strings and Unicode</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Selected complete conceptual sections retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

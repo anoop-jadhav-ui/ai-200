@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Azure Core shared client library for Python - version 1.40.0 — selected sections: Azure Core Library Exceptions; Logging</title>
+<meta name="source-url" content="https://learn.microsoft.com/en-us/python/api/overview/azure/core-readme?view=azure-python">
+<meta name="source-revision" content="https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/b72700cf738feb2df608cbe3190342549940a1af/docs-ref-services/latest/core-readme.md">
+<meta name="source-updated-at" content="2026-05-01T11:08:00Z">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/docs-ref-services/latest/core-readme.md">
+<meta name="public-source-sha256" content="d91952b07e159356fb8672ee9dfae2c21d26dd85ae4f98005ef1f5534a9d8732">
+<meta name="source-selection" content="{&quot;sections&quot;: [&quot;azure-core-library-exceptions&quot;, &quot;logging&quot;]}">
+</head><body><h1>Azure Core shared client library for Python - version 1.40.0 — selected sections: Azure Core Library Exceptions; Logging</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/core-readme?view=azure-python">Azure Core shared client library for Python - version 1.40.0 — selected sections: Azure Core Library Exceptions; Logging</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit"><h3 id="azure-core-library-exceptions">Azure Core Library Exceptions</h3>
+<h4 id="azureerror">AzureError</h4>
+<p>AzureError is the base exception for all errors.</p>
+<pre><code class="lang-python">class AzureError(Exception):
+    def __init__(self, message, *args, **kwargs):
+        self.inner_exception = kwargs.get("error")
+        self.exc_type, self.exc_value, self.exc_traceback = sys.exc_info()
+        self.exc_type = self.exc_type.__name__ if self.exc_type else type(self.inner_exception)
+        self.exc_msg = "{}, {}: {}".format(message, self.exc_type, self.exc_value)  # type: ignore
+        self.message = str(message)
+        self.continuation_token = kwargs.get("continuation_token")
+        super(AzureError, self).__init__(self.message, *args)
+</code></pre>
+<p><em>message</em> is any message (str) to be associated with the exception.</p>
+<p><em>args</em> are any additional args to be included with exception.</p>
+<p><em>kwargs</em> are keyword arguments to include with the exception. Use the keyword <em>error</em> to pass in an internal exception and <em>continuation_token</em> for a token reference to continue an incomplete operation.</p>
+<p><strong>The following exceptions inherit from AzureError:</strong></p>
+<h4 id="servicerequesterror">ServiceRequestError</h4>
+<p>An error occurred while attempt to make a request to the service. No request was sent.</p>
+<h4 id="serviceresponseerror">ServiceResponseError</h4>
+<p>The request was sent, but the client failed to understand the response.
+The connection may have timed out. These errors can be retried for idempotent or safe operations.</p>
+<h4 id="httpresponseerror">HttpResponseError</h4>
+<p>A request was made, and a non-success status code was received from the service.</p>
+<pre><code class="lang-python">class HttpResponseError(AzureError):
+    def __init__(self, message=None, response=None, **kwargs):
+        self.reason = None
+        self.response = response
+        if response:
+            self.reason = response.reason
+            self.status_code = response.status_code
+        self.error = self._parse_odata_body(ODataV4Format, response)  # type: Optional[ODataV4Format]
+        if self.error:
+            message = str(self.error)
+        else:
+            message = message or "Operation returned an invalid status '{}'".format(
+                self.reason
+            )
+
+        super(HttpResponseError, self).__init__(message=message, **kwargs)
+</code></pre>
+<p><em>message</em> is the HTTP response error message (optional)</p>
+<p><em>response</em> is the HTTP response (optional).</p>
+<p><em>kwargs</em> are keyword arguments to include with the exception.</p>
+<p><strong>The following exceptions inherit from HttpResponseError:</strong></p>
+<h4 id="decodeerror">DecodeError</h4>
+<p>An error raised during response de-serialization.</p>
+<h4 id="incompletereaderror">IncompleteReadError</h4>
+<p>An error raised if peer closes the connection before we have received the complete message body.</p>
+<h4 id="resourceexistserror">ResourceExistsError</h4>
+<p>An error response with status code 4xx. This will not be raised directly by the Azure core pipeline.</p>
+<h4 id="resourcenotfounderror">ResourceNotFoundError</h4>
+<p>An error response, typically triggered by a 412 response (for update) or 404 (for get/post).</p>
+<h4 id="resourcemodifiederror">ResourceModifiedError</h4>
+<p>An error response with status code 4xx, typically 412 Conflict. This will not be raised directly by the Azure core pipeline.</p>
+<h4 id="resourcenotmodifiederror">ResourceNotModifiedError</h4>
+<p>An error response with status code 304. This will not be raised directly by the Azure core pipeline.</p>
+<h4 id="clientauthenticationerror">ClientAuthenticationError</h4>
+<p>An error response with status code 4xx. This will not be raised directly by the Azure core pipeline.</p>
+<h4 id="toomanyredirectserror">TooManyRedirectsError</h4>
+<p>An error raised when the maximum number of redirect attempts is reached. The maximum amount of redirects can be configured in the RedirectPolicy.</p>
+<pre><code class="lang-python">class TooManyRedirectsError(HttpResponseError):
+    def __init__(self, history, *args, **kwargs):
+        self.history = history
+        message = "Reached maximum redirect attempts."
+        super(TooManyRedirectsError, self).__init__(message, *args, **kwargs)
+</code></pre>
+<p><em>history</em> is used to document the requests/responses that resulted in redirected requests.</p>
+<p><em>args</em> are any additional args to be included with exception.</p>
+<p><em>kwargs</em> are keyword arguments to include with the exception.</p>
+<h4 id="streamconsumederror">StreamConsumedError</h4>
+<p>An error thrown if you try to access the stream of <code>azure.core.rest.HttpResponse</code> or <code>azure.core.rest.AsyncHttpResponse</code> once
+the response stream has been consumed.</p>
+<h4 id="streamclosederror">StreamClosedError</h4>
+<p>An error thrown if you try to access the stream of the <code>azure.core.rest.HttpResponse</code> or <code>azure.core.rest.AsyncHttpResponse</code> once
+the response stream has been closed.</p>
+<h4 id="responsenotreaderror">ResponseNotReadError</h4>
+<p>An error thrown if you try to access the <code>content</code> of <code>azure.core.rest.HttpResponse</code> or <code>azure.core.rest.AsyncHttpResponse</code> before
+reading in the response's bytes first.</p>
+<h2 id="logging">Logging</h2>
+<p>Azure libraries follow the guidance of Python's standard <a href="https://docs.python.org/3/library/logging.html">logging</a> module. By following the Python documentation on logging, you should be able to configure logging for Azure libraries effectively.</p>
+<p>Azure library loggers use a dot-based separated syntax, where the first section is always <code>azure</code>, followed by the package name. For example, the Azure Core library uses logger names that start with <code>azure.core</code>.</p>
+<p>Here's an example of how to configure logging for Azure libraries:</p>
+<pre><code class="lang-python">import logging
+import sys
+
+# Enable detailed console logs across Azure libraries
+azure_logger = logging.getLogger("azure")
+azure_logger.setLevel(logging.DEBUG)
+azure_logger.addHandler(logging.StreamHandler(stream=sys.stdout))
+
+# Exclude detailed logs for network calls associated with getting Entra ID token.
+identity_logger = logging.getLogger("azure.identity")
+identity_logger.setLevel(logging.ERROR)
+
+# Make sure regular (redacted) detailed azure.core logs are not shown, as we are about to
+# turn on non-redacted logs by passing 'logging_enable=True' to the client constructor 
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
+logger.setLevel(logging.ERROR)
+</code></pre>
+</article>
+</body></html>

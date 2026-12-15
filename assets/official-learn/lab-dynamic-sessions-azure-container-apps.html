@@ -1,0 +1,401 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Execute AI-generated code securely in Azure Container Apps dynamic sessions | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Execute AI-generated code securely in Azure Container Apps dynamic sessions</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/azure-container-apps/04-aca-dynamic-sessions.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-container-apps/04-aca-dynamic-sessions.md">Pinned licensed source</a> · <a href="dynamic-sessions-azure-container-apps.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p><p>Offline starter downloads: <a href="lab-asset-fb7012d6af2af25c.zip">aca-dynamic-sessions-python.zip</a>. Extract to a working folder before following the instructions.</p>
+                <h2>Execute AI-generated code securely in Azure Container Apps dynamic sessions</h2>
+<p>Azure Container Apps dynamic sessions provide fast access to isolated execution environments for running AI-generated or user-submitted code. A code interpreter session keeps generated code outside the application process, preserves temporary files across related requests, and automatically removes the environment after a configurable idle period.</p>
+<p>In this exercise, you deploy a Python code interpreter session pool, authorize your account with Microsoft Entra ID, and complete a Flask app that calls the Dynamic Sessions REST API. The app uploads sample data, executes a supplied analysis payload, validates the result, retrieves a generated chart from the reused session, detects an expected code failure, and explicitly deletes the session.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files and deploy a dynamic session pool</li>
+<li>Create a secure client with an application-generated session identifier</li>
+<li>Authenticate REST requests using Microsoft Entra ID</li>
+<li>Upload data and execute Python code in an isolated session</li>
+<li>List and download files from the reused session</li>
+<li>Detect an execution failure and explicitly delete the session</li>
+<li>Run the Flask app and inspect the REST operation results</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>In this section you review the tools and Azure permissions required to complete the exercise.</p>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with permissions to create a resource group and Azure Container Apps session pool, and to assign an Azure role.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li>A region that supports Azure Container Apps dynamic sessions.</li>
+<li><strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+</ul>
+<h3>Download project starter files and deploy a dynamic session pool</h3>
+<p>In this section you download the project starter files, create a Python code interpreter session pool, assign the session executor role, and load the generated environment variables before you begin coding. The deployment typically completes within a few minutes.</p>
+<ol>
+<li>
+<p>Open a browser and enter the following URL to download the starter file. The file will be saved in your default download location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/main/downloads/python/aca-dynamic-sessions-python.zip
+</code></pre></li>
+<li>
+<p>Copy, or move, the file to a location in your system where you want to work on the project. Then unzip the file into a folder.</p>
+</li>
+<li>
+<p>Launch Visual Studio Code (VS Code) and select <strong>File &gt; Open Folder...</strong> in the menu, then choose the folder containing the project files.</p>
+</li>
+<li>
+<p>Open the <em>azdeploy.py</em> deployment script and change the two values at the top of the script to meet your needs, then save your changes. <strong>Note:</strong> Do not change anything else in the script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources
+</code></pre></li>
+<li>
+<p>In the menu bar select <strong>Terminal &gt; New Terminal</strong> to open a terminal window in VS Code.</p>
+</li>
+<li>
+<p>Run the following command to <strong>sign in to your Azure account</strong>. Answer the prompts to select the Azure account and subscription for the exercise.</p>
+<pre><code>az login
+</code></pre></li>
+<li>
+<p>Run the following command to <strong>install or upgrade the Azure Container Apps extension</strong>. Dynamic session commands are provided by this extension.</p>
+<pre><code>az extension add --name containerapp --upgrade --allow-preview true --yes
+</code></pre></li>
+<li>
+<p>Run the following command to <strong>register the Azure Container Apps resource provider</strong>.</p>
+<pre><code>az provider register --namespace Microsoft.App
+</code></pre></li>
+</ol>
+<h4>Create resources in Azure</h4>
+<p>In this section you run the deployment script to create the session pool, assign the role required to call the pool management API, and save the resource values used by the client.</p>
+<ol>
+<li>
+<p>Run the following command to <strong>start the deployment script</strong>. The script provides a menu for provisioning the exercise resources in the required order.</p>
+<pre><code>python azdeploy.py
+</code></pre></li>
+<li>
+<p>When the script is running, enter <strong>1</strong> to select <strong>Create the code interpreter session pool</strong>. This option creates the resource group and a PythonLTS session pool with a five-session concurrency limit, a 300-second idle cooldown, and outbound network access disabled.</p>
+<p>When the operation succeeds, the script saves the resource group, pool name, management endpoint, and location to <em>.env</em> and <em>.env.ps1</em>.</p>
+</li>
+<li>
+<p>Enter <strong>2</strong> to select <strong>Assign the session executor role</strong>. This option checks whether your signed-in identity has the <strong>Azure ContainerApps Session Executor</strong> role at the session pool scope and assigns it when needed. The role allows the client to execute code and exchange files using Microsoft Entra authentication. If the script reports that the role is already assigned, continue to the next step.</p>
+</li>
+<li>
+<p>Enter <strong>3</strong> to select <strong>Check deployment status</strong>. Confirm that the session pool status is <strong>Succeeded</strong> and the executor role shows <strong>Yes</strong>.</p>
+</li>
+<li>
+<p>Enter <strong>4</strong> to exit the deployment script.</p>
+</li>
+<li>
+<p>Run the following command to <strong>load the resource values into your terminal session</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .env
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="w"> </span><span class="o">.</span><span class="n">\.env.ps1</span><span class="w">
+</span></code></pre></div></div>
+<p>Keep this terminal open. If you open a new terminal later, run the appropriate command again before starting the app.</p>
+</li>
+</ol>
+<h3>Complete the app</h3>
+<p>In this section you add the Dynamic Sessions REST client code to <em>dynamic_sessions_functions.py</em>. The prewritten Flask app in <em>app.py</em> calls these functions and presents the session workflow and REST operation results in the browser. You don&#x27;t need to edit <em>app.py</em>.</p>
+<ol>
+<li>Open the <em>client/dynamic_sessions_functions.py</em> file to begin adding code.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the code flush with the left margin (column 1), select all of the pasted lines, and press <strong>Tab</strong> to align the block with the <strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong> to outdent if needed.</p>
+</blockquote>
+<h4>Add code to create the session client</h4>
+<p>In this section you create a Dynamic Sessions client with an unpredictable identifier controlled by the application. Reusing the identifier routes related requests to the same temporary environment, while keeping the complete value away from the browser prevents a user from targeting another session.</p>
+<p>The <strong>get_session_client()</strong> function reads the pool management endpoint from <strong>SESSION_POOL_ENDPOINT</strong>, generates a UUID, and creates <strong>DefaultAzureCredential</strong>. The credential uses your Azure CLI sign-in during local development and can use a managed identity when an application is hosted in Azure.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN CREATE SESSION CLIENT CODE SECTION</strong> comment and add the following code under the comment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">get_session_client</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="s">&quot;DynamicSessionClient&quot;</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Create a client from the session pool endpoint in the environment.&quot;&quot;&quot;</span>
+    <span class="n">endpoint</span> <span class="o">=</span> <span class="n">os</span><span class="p">.</span><span class="n">environ</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;SESSION_POOL_ENDPOINT&quot;</span><span class="p">,</span> <span class="s">&quot;&quot;</span><span class="p">).</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">endpoint</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="nb">ValueError</span><span class="p">(</span><span class="s">&quot;SESSION_POOL_ENDPOINT environment variable must be set&quot;</span><span class="p">)</span>
+
+    <span class="c1"># The backend creates the identifier instead of accepting one from the
+</span>    <span class="c1"># browser. Reusing this unpredictable value keeps related operations in the
+</span>    <span class="c1"># same session without letting a user target another session.
+</span>    <span class="n">identifier</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid4</span><span class="p">())</span>
+
+    <span class="c1"># DefaultAzureCredential uses developer credentials locally and can use a
+</span>    <span class="c1"># managed identity after the application is hosted in Azure.
+</span>    <span class="n">credential</span> <span class="o">=</span> <span class="n">DefaultAzureCredential</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">DynamicSessionClient</span><span class="p">(</span>
+        <span class="n">endpoint</span><span class="p">,</span>
+        <span class="n">credential</span><span class="o">=</span><span class="n">credential</span><span class="p">,</span>
+        <span class="n">identifier</span><span class="o">=</span><span class="n">identifier</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to authenticate session requests</h4>
+<p>In this section you authenticate each REST request and add the query parameters that select the API version and session. Every call to the pool management endpoint requires a Microsoft Entra token for the Dynamic Sessions audience.</p>
+<p>The <strong>_headers()</strong> method requests a valid token for <strong><a href="https://dynamicsessions.io/.default">https://dynamicsessions.io/.default</a></strong> and adds it as a bearer token. The <strong>_params()</strong> method sends the same application-generated identifier with every operation so uploads, executions, and downloads use one session.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN AUTHENTICATE SESSION REQUESTS CODE SECTION</strong> comment and add the following code under the comment. Ensure the methods are indented inside the <strong>DynamicSessionClient</strong> class.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code>    <span class="k">def</span> <span class="nf">_headers</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+        <span class="c1"># Request a token for the dynamic sessions audience on every operation.
+</span>        <span class="c1"># DefaultAzureCredential handles token caching and renewal.
+</span>        <span class="n">token</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">credential</span><span class="p">.</span><span class="n">get_token</span><span class="p">(</span><span class="n">TOKEN_SCOPE</span><span class="p">).</span><span class="n">token</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s">&quot;Authorization&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s">&quot;Bearer </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s">&quot;</span><span class="p">}</span>
+
+    <span class="k">def</span> <span class="nf">_params</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+        <span class="c1"># The identifier routes every request to the same temporary environment.
+</span>        <span class="c1"># A request allocates the session automatically if it does not exist.
+</span>        <span class="k">return</span> <span class="p">{</span>
+            <span class="s">&quot;api-version&quot;</span><span class="p">:</span> <span class="n">API_VERSION</span><span class="p">,</span>
+            <span class="s">&quot;identifier&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="p">.</span><span class="n">identifier</span><span class="p">,</span>
+        <span class="p">}</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to upload a file to the session</h4>
+<p>In this section you upload the sample CSV file that the supplied analysis code processes. The code interpreter stores uploaded files in <em>/mnt/data</em>, and subsequent requests with the same identifier can access them.</p>
+<p>The <strong>upload_file()</strong> method opens the local file in binary mode and sends it to the <strong>POST /files</strong> endpoint as multipart form data. The context manager closes the file after the request, including when the API returns an error.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN UPLOAD SESSION FILE CODE SECTION</strong> comment and add the following code under the comment. Ensure the method is indented inside the <strong>DynamicSessionClient</strong> class.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code>    <span class="k">def</span> <span class="nf">upload_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+        <span class="s">&quot;&quot;&quot;Upload a local file into the session&#x27;s /mnt/data directory.&quot;&quot;&quot;</span>
+        <span class="c1"># The service stores uploaded files in /mnt/data. Analysis code sent
+</span>        <span class="c1"># with the same identifier can access the file without another upload.
+</span>        <span class="k">with</span> <span class="n">file_path</span><span class="p">.</span><span class="nb">open</span><span class="p">(</span><span class="s">&quot;rb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">source</span><span class="p">:</span>
+            <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">_request</span><span class="p">(</span>
+                <span class="s">&quot;POST&quot;</span><span class="p">,</span>
+                <span class="s">&quot;/files&quot;</span><span class="p">,</span>
+                <span class="n">files</span><span class="o">=</span><span class="p">{</span><span class="s">&quot;file&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">file_path</span><span class="p">.</span><span class="n">name</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="s">&quot;text/csv&quot;</span><span class="p">)},</span>
+                <span class="n">timeout</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">30</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">_json_object</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to execute and validate Python code</h4>
+<p>In this section you send the supplied analysis payload to the isolated Python interpreter and distinguish REST transport success from code execution success. Isolation protects the Flask process, but the application must still validate whether the submitted code completed successfully.</p>
+<p>The <strong>execute_code()</strong> method calls <strong>POST /executions</strong> with an inline, synchronous execution request and a bounded timeout. After validating the HTTP response, the method checks for a <strong>Succeeded</strong> execution status. If Python raises an exception or the service reports an execution error, the method raises <strong>CodeExecutionError</strong> instead of returning a success-shaped result.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN EXECUTE CODE AND CHECK RESULT CODE SECTION</strong> comment and add the following code under the comment. Ensure the method is indented inside the <strong>DynamicSessionClient</strong> class.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code>    <span class="k">def</span> <span class="nf">execute_code</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+        <span class="s">&quot;&quot;&quot;Execute Python code synchronously and verify its final status.&quot;&quot;&quot;</span>
+        <span class="c1"># The code runs in the isolated interpreter session, not in the Flask
+</span>        <span class="c1"># process. The backend must still authorize and validate the task.
+</span>        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">_request</span><span class="p">(</span>
+            <span class="s">&quot;POST&quot;</span><span class="p">,</span>
+            <span class="s">&quot;/executions&quot;</span><span class="p">,</span>
+            <span class="n">json</span><span class="o">=</span><span class="p">{</span>
+                <span class="s">&quot;codeInputType&quot;</span><span class="p">:</span> <span class="s">&quot;Inline&quot;</span><span class="p">,</span>
+                <span class="s">&quot;executionType&quot;</span><span class="p">:</span> <span class="s">&quot;Synchronous&quot;</span><span class="p">,</span>
+                <span class="s">&quot;code&quot;</span><span class="p">:</span> <span class="n">code</span><span class="p">,</span>
+                <span class="s">&quot;timeoutInSeconds&quot;</span><span class="p">:</span> <span class="mi">60</span><span class="p">,</span>
+                <span class="s">&quot;outputStreamsMaxLength&quot;</span><span class="p">:</span> <span class="mi">4096</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">timeout</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">90</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">execution</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">_json_object</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+
+        <span class="c1"># A successful HTTP request only proves that the service accepted and
+</span>        <span class="c1"># ran the operation. Python can still raise an execution-level error.
+</span>        <span class="k">if</span> <span class="n">execution</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;status&quot;</span><span class="p">)</span> <span class="o">!=</span> <span class="s">&quot;Succeeded&quot;</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">execution</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;result&quot;</span><span class="p">)</span>
+            <span class="n">stderr</span> <span class="o">=</span> <span class="n">result</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;stderr&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="bp">None</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="n">execution</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;error&quot;</span><span class="p">)</span>
+            <span class="n">message</span> <span class="o">=</span> <span class="bp">None</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="n">error</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;message&quot;</span><span class="p">)</span>
+                <span class="n">nested_error</span> <span class="o">=</span> <span class="n">error</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;error&quot;</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">message</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">nested_error</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                    <span class="n">message</span> <span class="o">=</span> <span class="n">nested_error</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;message&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="n">CodeExecutionError</span><span class="p">(</span>
+                <span class="nb">str</span><span class="p">(</span><span class="n">stderr</span> <span class="ow">or</span> <span class="n">message</span> <span class="ow">or</span> <span class="s">&quot;Code execution failed&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">execution</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to list and download session files</h4>
+<p>In this section you list the files retained in the reused session and download the SVG chart generated by the analysis payload. The file listing demonstrates that the uploaded CSV and generated artifact remain available across related calls.</p>
+<p>The <strong>list_files()</strong> method calls <strong>GET /files</strong> and validates the returned collection. The <strong>download_file()</strong> method rejects directory components in the requested name, URL-encodes the safe filename, and calls <strong>GET /files/{name}/content</strong>. Validating the name prevents a caller from using path traversal to address an unintended location.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN MANAGE SESSION FILES CODE SECTION</strong> comment and add the following code under the comment. Ensure both methods are indented inside the <strong>DynamicSessionClient</strong> class.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code>    <span class="k">def</span> <span class="nf">list_files</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+        <span class="s">&quot;&quot;&quot;List files retained in the current session.&quot;&quot;&quot;</span>
+        <span class="c1"># The same identifier used for upload and execution exposes both the
+</span>        <span class="c1"># original input and artifacts created by the generated code.
+</span>        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">_request</span><span class="p">(</span><span class="s">&quot;GET&quot;</span><span class="p">,</span> <span class="s">&quot;/files&quot;</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">15</span><span class="p">))</span>
+        <span class="n">body</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">_json_object</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+        <span class="n">files</span> <span class="o">=</span> <span class="n">body</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;value&quot;</span><span class="p">,</span> <span class="p">[])</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">files</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">files</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="n">DynamicSessionRequestError</span><span class="p">(</span>
+                <span class="s">&quot;Dynamic sessions API returned an unexpected file list&quot;</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">files</span>
+
+    <span class="k">def</span> <span class="nf">download_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+        <span class="s">&quot;&quot;&quot;Download one file from the current session.&quot;&quot;&quot;</span>
+        <span class="c1"># Reject directory components before placing the name in the URL. This
+</span>        <span class="c1"># keeps file retrieval within the session&#x27;s managed data directory.
+</span>        <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">file_name</span><span class="p">).</span><span class="n">name</span> <span class="o">!=</span> <span class="n">file_name</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="nb">ValueError</span><span class="p">(</span><span class="s">&quot;A file name without a directory is required&quot;</span><span class="p">)</span>
+        <span class="n">safe_name</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="n">file_name</span><span class="p">,</span> <span class="n">safe</span><span class="o">=</span><span class="s">&quot;&quot;</span><span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">_request</span><span class="p">(</span>
+            <span class="s">&quot;GET&quot;</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s">&quot;/files/</span><span class="si">{</span><span class="n">safe_name</span><span class="si">}</span><span class="s">/content&quot;</span><span class="p">,</span>
+            <span class="n">timeout</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">30</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">response</span><span class="p">.</span><span class="n">content</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to delete the session</h4>
+<p>In this section you explicitly delete the session when the workflow is complete. The pool eventually removes an idle session after its cooldown period, but early deletion immediately releases temporary data and concurrent-session capacity.</p>
+<p>The <strong>delete_session()</strong> method calls <strong>DELETE /session</strong> with the retained identifier and returns the HTTP status code. The app displays <strong>204 No Content</strong> when the service confirms that the session was deleted.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN DELETE SESSION CODE SECTION</strong> comment and add the following code under the comment. Ensure the method is indented inside the <strong>DynamicSessionClient</strong> class.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code>    <span class="k">def</span> <span class="nf">delete_session</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="s">&quot;&quot;&quot;Immediately release the current dynamic session.&quot;&quot;&quot;</span>
+        <span class="c1"># The pool cooldown eventually removes idle sessions, but explicit
+</span>        <span class="c1"># deletion releases capacity and temporary data as soon as work ends.
+</span>        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">_request</span><span class="p">(</span><span class="s">&quot;DELETE&quot;</span><span class="p">,</span> <span class="s">&quot;/session&quot;</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">15</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">response</span><span class="p">.</span><span class="n">status_code</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h3>Configure the Python environment</h3>
+<p>In this section you create an isolated Python environment and install the Flask, Requests, and Azure Identity packages required by the client.</p>
+<ol>
+<li>
+<p>Run the following command to <strong>navigate to the client directory</strong>.</p>
+<pre><code>cd client
+</code></pre></li>
+<li>
+<p>Run the following command to <strong>create a Python virtual environment</strong>.</p>
+<pre><code>python -m venv .venv
+</code></pre></li>
+<li>
+<p>Run the following command to <strong>activate the Python environment</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .venv/bin/activate
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv\Scripts\Activate.ps1</span><span class="w">
+</span></code></pre></div></div>
+<p>If you use Git Bash on Windows, run <strong>source .venv/Scripts/activate</strong>.</p>
+</li>
+<li>
+<p>Run the following command to <strong>install the application dependencies</strong>.</p>
+<pre><code>pip install -r requirements.txt
+</code></pre></li>
+</ol>
+<h3>Run the app</h3>
+<p>In this section you run the completed Flask app and follow the dynamic session workflow. The left panel shows completed, next, and pending actions, while the right panel displays curated results from each REST operation.</p>
+<ol>
+<li>
+<p>Run the following command to <strong>start the Flask app</strong>. Make sure the virtual environment is active and the environment variables loaded earlier are still available in the terminal.</p>
+<pre><code>python app.py
+</code></pre></li>
+<li>
+<p>Open a browser and navigate to <code>http://localhost:5000</code>.</p>
+</li>
+<li>
+<p>Select <strong>1. Upload Sample Data</strong>. The app generates a secure identifier and calls <strong>POST /files</strong>, which automatically allocates a session and uploads <em>operational-data.csv</em> to <em>/mnt/data</em>. This establishes the application-controlled session identity that routes later operations to the same isolated environment.</p>
+<p>Confirm that step 1 changes to <strong>Completed</strong>, step 2 changes to <strong>Next</strong>, and the results show the shortened session identifier and uploaded file metadata.</p>
+</li>
+<li>
+<p>Select <strong>2. Execute Analysis</strong>. The app reads <em>analysis_payload.py</em>, sends it to <strong>POST /executions</strong>, verifies the execution status, and validates the JSON written to standard output. This demonstrates the main security boundary: AI-generated code runs in the isolated session instead of the Flask application process.</p>
+<p>Confirm that the results show a <strong>Succeeded</strong> status, the execution duration, and the following summary:</p>
+<ul>
+<li>Four months</li>
+<li>1,000 total requests</li>
+<li>An average of 250 requests</li>
+<li>April as the peak month</li>
+</ul>
+</li>
+<li>
+<p>Select <strong>3. List Session Files</strong>. The app calls <strong>GET /files</strong> using the same session identifier. This verifies that the identifier preserves session state across separate REST operations.</p>
+<p>Confirm that the results include both <em>operational-data.csv</em> and <em>trend.svg</em>. The generated chart shows that execution output persisted alongside the uploaded input.</p>
+</li>
+<li>
+<p>Select <strong>4. Download Generated Chart</strong>. The app calls <strong>GET /files/trend.svg/content</strong>, reports the content type and byte count, and downloads <em>trend.svg</em> to your browser&#x27;s download location. This demonstrates how an application can retrieve an artifact produced by executed code without exposing the session file system directly.</p>
+<p>Confirm that every workflow step now shows <strong>Completed</strong>. Open <em>trend.svg</em> and verify that the chart contains four bars with increasing heights.</p>
+</li>
+<li>
+<p>Select <strong>Test Failure Handling</strong>. The app submits a small payload that raises a Python exception. This tests the difference between a successful REST exchange and unsuccessful code execution inside the session.</p>
+<p>Confirm that the REST request completed but the execution status reports failure and displays the expected <strong>RuntimeError</strong>.</p>
+</li>
+<li>
+<p>Select <strong>Delete Session</strong>. The app calls <strong>DELETE /session</strong>, clears the local workflow state, and resets the workflow actions. This demonstrates explicit session lifecycle management instead of waiting for the idle cooldown.</p>
+<p>Confirm that the result shows <strong>204 No Content</strong>, the temporary data and session capacity were released, and the workflow actions reset.</p>
+</li>
+</ol>
+<h2>Clean up resources</h2>
+<p>Now that you finished the exercise, you should delete the cloud resources you created to avoid unnecessary resource usage.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to delete the resource group, and all resources in the group. Replace <strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the exercise. The command will launch a background task in Azure to delete the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes
+</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all resources contained within it. If you chose an existing resource group for this exercise, any existing resources outside the scope of this exercise will also be deleted.</p>
+</blockquote>
+<h3>Troubleshooting</h3>
+<p>In this section you review common deployment, authentication, environment, and code issues that can occur during the exercise.</p>
+<p><strong>Resolve session pool deployment failures</strong></p>
+<ul>
+<li>If the session pool fails to deploy, the selected region might not support dynamic sessions or might not have available capacity.</li>
+<li>Change the <strong>location</strong> variable near the top of <em>azdeploy.py</em> to another supported region, run <code>python azdeploy.py</code> again, and select option 1.</li>
+<li>The script automatically deletes a session pool in the <strong>Failed</strong> or <strong>Canceled</strong> state before retrying.</li>
+</ul>
+<p><strong>Check authentication and role assignment</strong></p>
+<ul>
+<li>Run <code>az account show</code> to confirm that Azure CLI is signed in to the intended subscription.</li>
+<li>Run the deployment script and select <strong>Check deployment status</strong> to confirm the session pool is ready and the executor role is assigned.</li>
+<li>If the app reports an authorization error immediately after deployment, wait a few minutes for the role assignment to propagate and try the action again.</li>
+<li>Confirm that your identity has the <strong>Azure ContainerApps Session Executor</strong> role scoped to the session pool.</li>
+</ul>
+<p><strong>Verify environment variables</strong></p>
+<ul>
+<li>Confirm that both the <em>.env</em> and <em>.env.ps1</em> files exist in the project root and contain <strong>SESSION_POOL_ENDPOINT</strong>.</li>
+<li>Run <code>source .env</code> in Bash or <code>. .\.env.ps1</code> in PowerShell from the project root to load the environment values.</li>
+<li>If you open a new terminal, load the environment values again before running the app.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure every code block was added between the matching BEGIN and END markers in <em>dynamic_sessions_functions.py</em>.</li>
+<li>Confirm that methods inside <strong>DynamicSessionClient</strong> are indented four spaces and that nested blocks use consistent indentation.</li>
+<li>Verify that no code outside the designated sections was removed or modified.</li>
+</ul>
+<p><strong>Recover from an expired session</strong></p>
+<ul>
+<li>The session pool removes a session after 300 seconds without a request.</li>
+<li>If the app reports that <em>operational-data.csv</em> is missing after a long pause, select <strong>1. Upload Sample Data</strong> again to allocate a session and restore the input before continuing.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm that the virtual environment is active before running the app.</li>
+<li>Run <code>pip install -r requirements.txt</code> again if Flask, Requests, or Azure Identity can&#x27;t be imported.</li>
+<li>If port 5000 is already in use, stop the other process before running <code>python app.py</code>.</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

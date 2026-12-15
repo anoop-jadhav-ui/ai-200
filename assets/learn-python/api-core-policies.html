@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Azure Core shared client library for Python - version 1.40.0 — selected sections: Configurations</title>
+<meta name="source-url" content="https://learn.microsoft.com/en-us/python/api/overview/azure/core-readme?view=azure-python">
+<meta name="source-revision" content="https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/b72700cf738feb2df608cbe3190342549940a1af/docs-ref-services/latest/core-readme.md">
+<meta name="source-updated-at" content="2026-05-01T11:08:00Z">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/docs-ref-services/latest/core-readme.md">
+<meta name="public-source-sha256" content="d91952b07e159356fb8672ee9dfae2c21d26dd85ae4f98005ef1f5534a9d8732">
+<meta name="source-selection" content="{&quot;sections&quot;: [&quot;configurations&quot;]}">
+</head><body><h1>Azure Core shared client library for Python - version 1.40.0 — selected sections: Configurations</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/core-readme?view=azure-python">Azure Core shared client library for Python - version 1.40.0 — selected sections: Configurations</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit"><h3 id="configurations">Configurations</h3>
+<p>When calling the methods, some properties can be configured by passing in as kwargs arguments.</p>
+<table>
+<thead>
+<tr>
+<th>Parameters</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>headers</td>
+<td>The HTTP Request headers.</td>
+</tr>
+<tr>
+<td>request_id</td>
+<td>The request id to be added into header.</td>
+</tr>
+<tr>
+<td>user_agent</td>
+<td>If specified, this will be added in front of the user agent string.</td>
+</tr>
+<tr>
+<td>logging_enable</td>
+<td>Use to enable per operation. Defaults to <code>False</code>.</td>
+</tr>
+<tr>
+<td>logger</td>
+<td>If specified, it will be used to log information.</td>
+</tr>
+<tr>
+<td>response_encoding</td>
+<td>The encoding to use if known for this service (will disable auto-detection).</td>
+</tr>
+<tr>
+<td>raw_request_hook</td>
+<td>Callback function. Will be invoked on request.</td>
+</tr>
+<tr>
+<td>raw_response_hook</td>
+<td>Callback function. Will be invoked on response.</td>
+</tr>
+<tr>
+<td>network_span_namer</td>
+<td>A callable to customize the span name.</td>
+</tr>
+<tr>
+<td>tracing_attributes</td>
+<td>Attributes to set on all created spans.</td>
+</tr>
+<tr>
+<td>permit_redirects</td>
+<td>Whether the client allows redirects. Defaults to <code>True</code>.</td>
+</tr>
+<tr>
+<td>redirect_max</td>
+<td>The maximum allowed redirects. Defaults to <code>30</code>.</td>
+</tr>
+<tr>
+<td>retry_total</td>
+<td>Total number of retries to allow. Takes precedence over other counts. Default value is <code>10</code>.</td>
+</tr>
+<tr>
+<td>retry_connect</td>
+<td>How many connection-related errors to retry on. These are errors raised before the request is sent to the remote server, which we assume has not triggered the server to process the request. Default value is <code>3</code>.</td>
+</tr>
+<tr>
+<td>retry_read</td>
+<td>How many times to retry on read errors. These errors are raised after the request was sent to the server, so the request may have side-effects. Default value is <code>3</code>.</td>
+</tr>
+<tr>
+<td>retry_status</td>
+<td>How many times to retry on bad status codes. Default value is <code>3</code>.</td>
+</tr>
+<tr>
+<td>retry_backoff_factor</td>
+<td>A backoff factor to apply between attempts after the second try (most errors are resolved immediately by a second try without a delay). Retry policy will sleep for: <code>{backoff factor} * (2 ** ({number of total retries} - 1))</code> seconds. If the backoff_factor is 0.1, then the retry will sleep for [0.0s, 0.2s, 0.4s, ...] between retries. The default value is <code>0.8</code>.</td>
+</tr>
+<tr>
+<td>retry_backoff_max</td>
+<td>The maximum back off time. Default value is <code>120</code> seconds (2 minutes).</td>
+</tr>
+<tr>
+<td>retry_mode</td>
+<td>Fixed or exponential delay between attempts, default is <code>Exponential</code>.</td>
+</tr>
+<tr>
+<td>timeout</td>
+<td>Timeout setting for the operation in seconds, default is <code>604800</code>s (7 days).</td>
+</tr>
+<tr>
+<td>connection_timeout</td>
+<td>A single float in seconds for the connection timeout. Defaults to <code>300</code> seconds.</td>
+</tr>
+<tr>
+<td>read_timeout</td>
+<td>A single float in seconds for the read timeout. Defaults to <code>300</code> seconds.</td>
+</tr>
+<tr>
+<td>connection_verify</td>
+<td>SSL certificate verification. Enabled by default. Set to False to disable, alternatively can be set to the path to a CA_BUNDLE file or directory with certificates of trusted CAs.</td>
+</tr>
+<tr>
+<td>connection_cert</td>
+<td>Client-side certificates. You can specify a local cert to use as client side certificate, as a single file (containing the private key and the certificate) or as a tuple of both files' paths.</td>
+</tr>
+<tr>
+<td>proxies</td>
+<td>Dictionary mapping protocol or protocol and hostname to the URL of the proxy.</td>
+</tr>
+<tr>
+<td>cookies</td>
+<td>Dict or CookieJar object to send with the <code>Request</code>.</td>
+</tr>
+<tr>
+<td>connection_data_block_size</td>
+<td>The block size of data sent over the connection. Defaults to <code>4096</code> bytes.</td>
+</tr>
+</tbody>
+</table>
+</article>
+</body></html>

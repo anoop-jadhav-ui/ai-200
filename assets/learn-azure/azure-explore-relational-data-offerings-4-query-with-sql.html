@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Explore SQL — Microsoft Learn source</title></head><body><main><section class="official-unit" id="unit"><h2>Explore SQL</h2>
+<div class="official-source-text">
+
+<div class="zone has-pivot" data-pivot="text">
+<p>SQL stands for <em>Structured Query Language</em>, and is used to communicate with a relational database. It's the standard language for relational database management systems. SQL statements are used to perform tasks such as update data in a database, or retrieve data from a database. Some common relational database management systems that use SQL include Microsoft SQL Server, Azure SQL Database, Azure SQL Managed Instance, SQL Server on Azure Virtual Machines, MySQL, PostgreSQL, and Oracle.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>SQL was originally standardized by the American National Standards Institute (ANSI) in 1986, and by the International Organization for Standardization (ISO) in 1987. Since then, the standard has been extended several times as relational database vendors have added new features to their systems. Additionally, most database vendors include their own proprietary extensions that aren't part of the standard, which has resulted in a variety of dialects of SQL.</p>
+</div>
+<p>You can use SQL statements such as <strong>SELECT</strong>, <strong>INSERT</strong>, <strong>UPDATE</strong>, <strong>DELETE</strong>, <strong>CREATE</strong>, and <strong>DROP</strong> to accomplish almost everything that you need to do with a database. Although these SQL statements are part of the SQL standard, many database management systems also have their own additional proprietary extensions to handle the specifics of that database management system. These extensions provide functionality not covered by the SQL standard, and include areas such as security management and programmability. For example, Microsoft SQL Server, and Azure database services that are based on the SQL Server database engine, use Transact-SQL. This implementation includes proprietary extensions for writing stored procedures and triggers (application code that can be stored in the database), and managing user accounts. PostgreSQL and MySQL also have their own versions of these features.</p>
+<p>Some popular dialects of SQL include:</p>
+<ul>
+<li><p><em>Transact-SQL (T-SQL)</em>. This version of SQL is used by Microsoft SQL Server, Azure SQL Database, Azure SQL Managed Instance, and SQL Server on Azure Virtual Machines.</p>
+</li>
+<li><p><em>PL/pgSQL</em>. This is the procedural language dialect implemented in PostgreSQL.</p>
+</li>
+<li><p><em>PL/SQL</em>. This is the dialect used by Oracle. PL/SQL stands for Procedural Language/SQL.</p>
+</li>
+</ul>
+<p>Users who plan to work specifically with a single database system should learn the intricacies of their preferred SQL dialect and platform.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Microsoft Copilot in Azure includes capabilities for Azure SQL Database that you can use to ask questions about your database and generate T-SQL queries using natural language.</p>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>The SQL code examples in this module are based on the Transact-SQL dialect, unless otherwise indicated. The syntax for other dialects is generally similar, but may vary in some details.</p>
+</div>
+<h2 id="sql-statement-types">SQL statement types</h2>
+<p>SQL statements are grouped into three main logical groups:</p>
+<ul>
+<li>Data Definition Language (DDL)</li>
+<li>Data Control Language (DCL)</li>
+<li>Data Manipulation Language (DML)</li>
+</ul>
+<h3 id="ddl-statements">DDL statements</h3>
+<p>You use DDL statements to create, modify, and remove tables and other objects in a database (table, stored procedures, views, and so on).</p>
+<p>The most common DDL statements are:</p>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CREATE</code></td>
+<td>Create a new object in the database, such as a table or a view.</td>
+</tr>
+<tr>
+<td><code>ALTER</code></td>
+<td>Modify the structure of an object. For instance, altering a table to add a new column.</td>
+</tr>
+<tr>
+<td><code>DROP</code></td>
+<td>Remove an object from the database.</td>
+</tr>
+<tr>
+<td><code>RENAME</code></td>
+<td>Rename an existing object.</td>
+</tr>
+</tbody>
+</table>
+<div class="WARNING">
+<p>Warning</p>
+<p>The <strong>DROP</strong> statement permanently removes an object. When you drop a table, all the rows in that table are lost. Unless you have a backup, you can't retrieve this data.</p>
+</div>
+<p>The following example creates a new database table. The items between the parentheses specify the details of each column, including the name, the data type, whether the column must always contain a value (NOT NULL), and whether the data in the column is used to uniquely identify a row (PRIMARY KEY). Each table should have a primary key, although SQL doesn't enforce this rule.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Columns marked as <strong>NOT NULL</strong> are referred to as <em>mandatory</em> columns. If you omit the <em>NOT NULL</em> clause, you can create rows that don't contain a value in the column. An empty column in a row is said to have a <em>NULL</em> value.</p>
+</div>
+<pre><code class="lang-SQL">CREATE TABLE Product
+(
+    ID INT PRIMARY KEY,
+    Name VARCHAR(20) NOT NULL,
+    Price DECIMAL NULL
+);
+</code></pre>
+<p>The datatypes available for columns in a table vary between database management systems. However, most database management systems support numeric types such as INT (an integer, or whole number), DECIMAL (a decimal number), and string types such as VARCHAR (<em>VARCHAR</em> stands for variable length character data). For more information, see the documentation for your selected database management system.</p>
+<h3 id="dcl-statements">DCL statements</h3>
+<p>Database administrators generally use DCL statements to manage access to objects in a database by granting, denying, or revoking permissions to specific users or groups.</p>
+<p>The three main DCL statements are:</p>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GRANT</code></td>
+<td>Grant permission to perform specific actions</td>
+</tr>
+<tr>
+<td><code>DENY</code></td>
+<td>Deny permission to perform specific actions</td>
+</tr>
+<tr>
+<td><code>REVOKE</code></td>
+<td>Remove a previously granted permission</td>
+</tr>
+</tbody>
+</table>
+<p>For example, the following <strong>GRANT</strong> statement permits a user named <em>user1</em> to read, insert, and modify data in the <strong>Product</strong> table.</p>
+<pre><code class="lang-SQL">GRANT SELECT, INSERT, UPDATE
+ON Product
+TO user1;
+</code></pre>
+<h3 id="dml-statements">DML statements</h3>
+<p>You use DML statements to manipulate the rows in tables. These statements enable you to retrieve (query) data, insert new rows, or modify existing rows. You can also delete rows if you don't need them anymore.</p>
+<p>The four main DML statements are:</p>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SELECT</code></td>
+<td>Read rows from a table</td>
+</tr>
+<tr>
+<td><code>INSERT</code></td>
+<td>Insert new rows into a table</td>
+</tr>
+<tr>
+<td><code>UPDATE</code></td>
+<td>Modify data in existing rows</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td>Delete existing rows</td>
+</tr>
+</tbody>
+</table>
+<p>The basic form of an <strong>INSERT</strong> statement inserts one row at a time. By default, the <strong>SELECT</strong>, <strong>UPDATE</strong>, and <strong>DELETE</strong> statements are applied to every row in a table. You usually apply a <strong>WHERE</strong> clause with these statements to specify criteria; only rows that match these criteria are selected, updated, or deleted.</p>
+<div class="WARNING">
+<p>Warning</p>
+<p>SQL doesn't provide <em>are you sure?</em> prompts, so be careful when using DELETE or UPDATE without a WHERE clause because you can lose or modify a lot of data.</p>
+</div>
+<p>The following code is an example of a SQL statement that selects all columns (indicated by *) from the <strong>Customer</strong> table where the <strong>City</strong> column value is "Seattle":</p>
+<pre><code class="lang-SQL">SELECT *
+FROM Customer
+WHERE City = 'Seattle';
+</code></pre>
+<p>To retrieve only a specific subset of columns from the table, you list them in the <strong>SELECT</strong> clause, like this:</p>
+<pre><code class="lang-SQL">SELECT FirstName, LastName, Address, City
+FROM Customer
+WHERE City = 'Seattle';
+</code></pre>
+<p>If a query returns many rows, they don't necessarily appear in any specific sequence. If you want to sort the data, you can add an <strong>ORDER BY</strong> clause. The data is sorted by the specified column:</p>
+<pre><code class="lang-SQL">SELECT FirstName, LastName, Address, City
+FROM Customer
+WHERE City = 'Seattle'
+ORDER BY LastName;
+</code></pre>
+<p>You can also run SELECT statements that retrieve data from multiple tables using a <strong>JOIN</strong> clause. Joins indicate how the rows in one table are connected with rows in the other to determine what data to return. A typical join condition matches a foreign key from one table and its associated primary key in the other table.</p>
+<p>The following query shows an example that joins <strong>Customer</strong> and <strong>Order</strong> tables. The query makes use of table <em>aliases</em> to abbreviate the table names when specifying which columns to retrieve in the <strong>SELECT</strong> clause and which columns to match in the <strong>JOIN</strong> clause. Because ORDER is a reserved keyword in Transact-SQL, the table name is enclosed in square brackets.</p>
+<pre><code class="lang-SQL">SELECT o.OrderNo, o.OrderDate, c.Address, c.City
+FROM [Order] AS o
+JOIN Customer AS c
+ON o.Customer = c.ID
+</code></pre>
+<p>The next example shows how to modify an existing row using SQL. It changes the value of the <strong>Address</strong> column in the <strong>Customer</strong> table for rows that have the value 1 in the <strong>ID</strong> column. All other rows are left unchanged:</p>
+<pre><code class="lang-SQL">UPDATE Customer
+SET Address = '123 High St.'
+WHERE ID = 1;
+</code></pre>
+<div class="WARNING">
+<p>Warning</p>
+<p>If you omit the <strong>WHERE</strong> clause, an <strong>UPDATE</strong> statement modifies <strong>every</strong> row in the table.</p>
+</div>
+<p>Use the <strong>DELETE</strong> statement to remove rows. You specify the table to delete from, and a <strong>WHERE</strong> clause that identifies the rows to be deleted:</p>
+<pre><code class="lang-SQL">DELETE FROM Product
+WHERE ID = 162;
+</code></pre>
+<div class="WARNING">
+<p>Warning</p>
+<p>If you omit the <strong>WHERE</strong> clause, a <strong>DELETE</strong> statement removes <strong>every</strong> row from the table.</p>
+</div>
+<p>The <strong>INSERT</strong> statement takes a slightly different form. You specify a table and columns in an <strong>INTO</strong> clause, and a list of values to be stored in these columns. The following example inserts one row. Some dialects, including Transact-SQL, also allow you to specify multiple lists of values to add several rows in one statement:</p>
+<pre><code class="lang-SQL">INSERT INTO Product(ID, Name, Price)
+VALUES (99, 'Drill', 4.99);
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<p>This topic describes some basic SQL statements and syntax in order to help you understand how SQL is used to work with objects in a database. If you want to learn more about querying data with SQL, review the <a data-linktype="absolute-path" href="https://learn.microsoft.com/en-us/training/paths/get-started-querying-with-transact-sql?azure-portal=true">Query and modify data with Transact-SQL</a> learning path on Microsoft Learn.</p>
+</div>
+</div>
+</div>
+<footer class="source-attribution"><p>Microsoft Learn, Microsoft and contributors. <a href="https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/4-query-with-sql">Original lesson</a>; <a href="https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/4-query-with-sql.yml">published source revision</a>; <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/4-query-with-sql.yml">public licensed source snapshot</a>. <a href="azure-LICENSE">CC BY 4.0 documentation and images</a>; <a href="azure-LICENSE-CODE">MIT code</a>; <a href="azure-ThirdPartyNotices">legal notices</a>. Changes: extracted complete instructional text/code; removed portal/completion UI and video-only pivots; made links absolute and localized source-repository images. No instructional paragraphs or code examples abridged.</p></footer></section></main></body></html>

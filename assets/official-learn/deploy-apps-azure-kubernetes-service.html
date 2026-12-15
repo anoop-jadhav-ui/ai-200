@@ -1,0 +1,878 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deploy Applications to Azure Kubernetes Service | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Deploy Applications to Azure Kubernetes Service</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-14-aks-manifests-and-application-management-c6.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-create-deployment-manifests">Creating Kubernetes Deployment Manifests</a></li><li><a href="#3-expose-applications">Expose Applications in Azure Kubernetes Services</a></li><li><a href="#4-deploy-verify-results">Deploy Applications to Azure Kubernetes Services</a></li><li><a href="#5-exercise-deploy-ai-api">Exercise - Deploy an AI Inference API to Azure Kubernetes Service</a></li><li><a href="#6-module-assessment">Module Assessment</a></li><li><a href="#7-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>Azure Kubernetes Service (AKS) is a managed Kubernetes cluster running on Azure infrastructure, allowing you to deploy and manage containerized applications without managing the control plane. This module guides you through deploying and exposing AI workloads—like model inference APIs, vector search services, and other containerized applications—on AKS.</p>
+<p>Imagine you built a Python FastAPI application that provides AI model inference capabilities. Your application is containerized and ready to run, but you need to deploy it where multiple users can access it with high availability. Without AKS, you&#x27;d manage Kubernetes infrastructure yourself or use other deployment methods with limited scalability. With AKS, you define simple YAML manifests and deploy your containerized app to a fully managed Kubernetes cluster—your application automatically scales, survives pod crashes, and becomes accessible to external clients through a load balancer.</p>
+<h3>After completing this module, you&#x27;ll be able to:</h3>
+<ul>
+<li>Explain how Deployments, Services, and Pods work together in AKS</li>
+<li>Create Kubernetes Deployment manifests to define how your containerized applications run</li>
+<li>Write Service manifests to expose applications for internal or external access</li>
+<li>Use kubectl to deploy manifests and verify applications are running</li>
+<li>Troubleshoot common deployment issues using kubectl commands</li>
+<li>Deploy and expose an AI inference API on an AKS cluster</li>
+</ul>
+<h3>Key Concepts</h3>
+<p>Before diving into manifests and deployment, understand these core Kubernetes concepts:</p>
+<p><strong>Pods</strong>: The smallest deployable unit in Kubernetes. A Pod wraps your containerized application (for example, a Docker image containing your Python API). While you could run a single Pod directly, you typically don&#x27;t—Deployments manage Pods for you.</p>
+<p><strong>Deployments</strong>: Define how many copies (replicas) of your application should run. If a Pod crashes, the Deployment automatically restarts it. Deployments are how you specify your container image, resource requirements, environment variables, and other configuration—all in a YAML manifest.</p>
+<p><strong>Services</strong>: Provide a stable, persistent endpoint for accessing Pods. Services use selectors (labels) to find which Pods to send traffic to. Different Service types (ClusterIP, NodePort, LoadBalancer) determine whether traffic comes from within the cluster or the internet.</p>
+<p><strong>kubectl</strong>: The command-line tool for interacting with Kubernetes. You use kubectl to apply manifests, check pod status, view logs, and troubleshoot issues.</p>
+<p>These four concepts—Pods, Deployments, Services, and kubectl—are all you need to deploy and expose applications on AKS.</p>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-create-deployment-manifests"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/2-create-deployment-manifests">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/2-create-deployment-manifests.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Create Kubernetes deployment manifests</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>A Kubernetes Deployment manifest is a YAML file that tells Azure Kubernetes Service (AKS) exactly how to run your containerized application. It specifies the container image, how many copies should run, resource requirements, environment variables, and configuration. Instead of manually managing containers, you describe your desired state in the manifest, apply it to the cluster, and Kubernetes makes it reality.</p>
+<p>Imagine you&#x27;re deploying a Python FastAPI application that performs AI model inference. Your application is already containerized in an image stored in Azure Container Registry. The Deployment manifest describes: &quot;Run two copies of this image from my registry, each with 2GB memory and one CPU core, with these environment variables set.&quot; Once applied, AKS pulls the image, launches two Pods, monitors their health, and restarts any that crash.</p>
+<h3>Deployment Manifest Structure</h3>
+<p>A Deployment manifest has a specific YAML structure that Kubernetes recognizes:</p>
+<pre><code class="lang-yaml"># Code fragment - focus on Deployment manifest structure
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-inference-api     # Name of your Deployment
+  namespace: default          # Kubernetes namespace (default is fine for most scenarios)
+spec:
+  replicas: 2                # Number of Pods to run
+  selector:
+    matchLabels:
+      app: inference-api     # Label selector—Deployment manages Pods with this label
+  template:
+    metadata:
+      labels:
+        app: inference-api   # Pod label—must match selector above
+    spec:
+      containers:
+      - name: api
+        image: myregistry.azurecr.io/inference-api:v1.0
+        ports:
+        - containerPort: 8080 # Port your app listens on inside the container
+        resources:
+          requests:
+            memory: &quot;2Gi&quot;
+            cpu: &quot;1000m&quot;      # 1 CPU core
+          limits:
+            memory: &quot;4Gi&quot;
+            cpu: &quot;2000m&quot;
+        env:
+        - name: MODEL_NAME
+          value: &quot;gpt-4&quot;
+        - name: API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: api-secrets
+              key: api-key
+</code></pre>
+<p>The manifest tells Kubernetes: &quot;Maintain 2 running Pods of the <code>inference-api</code> image, each with these resources and environment variables.&quot;</p>
+<h3>Container Image Specification</h3>
+<p>Your Deployment references a container image that contains your application. The image path follows this format: <code>registryname.azurecr.io/imagename:tag</code></p>
+<ul>
+<li><strong>Registry name</strong>: Your Azure Container Registry name (for example, <code>myregistry.azurecr.io</code>)</li>
+<li><strong>Image name</strong>: The name of your image (for example, <code>inference-api</code>)</li>
+<li><strong>Tag</strong>: The image version (for example, <code>v1.0</code> or <code>latest</code>)</li>
+</ul>
+<p>The full path looks like: <code>myregistry.azurecr.io/inference-api:v1.0</code></p>
+<pre><code class="lang-yaml"># Code fragment - focus on image specification
+containers:
+- name: api
+  image: myregistry.azurecr.io/inference-api:v1.0  # Full image path with tag
+</code></pre>
+<p>Ensure your image is:</p>
+<ul>
+<li>Already built and pushed to your registry</li>
+<li>Accessible from your AKS cluster</li>
+<li>Includes your application code and all dependencies</li>
+</ul>
+<h3>Replicas for High Availability</h3>
+<p>The <code>replicas</code> field determines how many copies of your application run simultaneously. For AI workloads, typically 2-3 replicas are sufficient to ensure your application keeps running if a Pod crashes.</p>
+<pre><code class="lang-yaml"># Code fragment - focus on replicas configuration
+spec:
+  replicas: 2  # Run 2 Pods
+</code></pre>
+<p>Why replicas matter: If you run only one Pod and it crashes (memory error, bug, out-of-memory), your application is temporarily down until Kubernetes detects the crash and restarts it. With 2-3 replicas, even if one Pod crashes, the others keep handling requests. The Deployment controller monitors Pod health and automatically restarts crashed Pods.</p>
+<p>For an AI inference API:</p>
+<ul>
+<li><strong>2 replicas</strong>: Basic resilience against single pod failures. Good for development and noncritical services.</li>
+<li><strong>3 replicas</strong>: Better resilience. Recommended for production APIs serving external users.</li>
+<li><strong>4+ replicas</strong>: Only if traffic is high and you need load distribution. Keep in mind—each replica consumes resources, so balance resilience with cost.</li>
+</ul>
+<h3>Resource Requests and Limits</h3>
+<p>Kubernetes needs to know how much CPU and memory your application requires. You specify two values:</p>
+<p><strong>Requests</strong>: The amount your app needs to run properly. Kubernetes uses this value to schedule Pods on nodes with enough resources. If a Pod requests 2GB memory and nodes only have 1GB free, the Pod stays Pending.</p>
+<p><strong>Limits</strong>: The maximum your app can consume. If your app tries to exceed this value, Kubernetes terminates and restarts it (OOMKill for memory).</p>
+<pre><code class="lang-yaml"># Code fragment - focus on resource requests and limits
+resources:
+  requests:
+    memory: &quot;2Gi&quot;      # This Pod needs 2GB memory to start
+    cpu: &quot;1000m&quot;       # This Pod needs 1 CPU core (1000 millicores)
+  limits:
+    memory: &quot;4Gi&quot;      # Pod can&#x27;t exceed 4GB; terminated if it tries
+    cpu: &quot;2000m&quot;       # Pod can&#x27;t exceed 2 CPU cores
+</code></pre>
+<p>For an AI inference Pod:</p>
+<ul>
+<li><strong>Memory requests/limits</strong>: Depends on your model size. A small language model might need 2-4GB; larger models need more. Start with your model&#x27;s documented requirements, then add 20% for overhead.</li>
+<li><strong>CPU requests/limits</strong>: For inference, typically 1-2 CPU cores per Pod is sufficient. Adjust based on expected throughput.</li>
+</ul>
+<p>Setting requests too low causes Pod crashes (OOMKill). Setting them too high wastes cluster resources and costs money. You refine these values based on observing actual usage.</p>
+<h3>Environment Variables and Secrets</h3>
+<p>Your application likely needs configuration: model names, API endpoints, API keys, database connection strings. Kubernetes provides two mechanisms:</p>
+<p><strong>Environment Variables</strong> for nonsensitive configuration:</p>
+<pre><code class="lang-yaml"># Code fragment - focus on environment variables
+env:
+- name: MODEL_NAME
+  value: &quot;gpt-4&quot;
+- name: API_ENDPOINT
+  value: &quot;https://api.example.com&quot;
+</code></pre>
+<p><strong>Secrets</strong> for sensitive data (API keys, credentials):</p>
+<pre><code class="lang-yaml"># Code fragment - focus on secret references
+env:
+- name: API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: api-secrets      # Name of the Secret object
+      key: api-key           # Key within the Secret
+</code></pre>
+<p>Create the Secret separately using kubectl:</p>
+<pre><code class="lang-bash"># Code fragment - focus on kubectl secret creation
+kubectl create secret generic api-secrets --from-literal=api-key=your-secret-key
+</code></pre>
+<p>Never hardcode secrets in your manifest. Using Secrets keeps sensitive data out of source control and version history.</p>
+</div>
+<h3>Additional Resources</h3>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Kubernetes Deployments Documentation</a> - Official reference for Deployment specifications</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-intro">Azure Container Registry Documentation</a> - Build and store container images on Azure</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/developer-best-practices-pod-security#kubernetes-secrets">Managing Kubernetes Secrets</a> - Best practices for handling sensitive data</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-expose-applications"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/3-expose-applications">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/3-expose-applications.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Expose applications in Azure Kubernetes Services</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>A Kubernetes Service provides a stable endpoint for accessing your application. Without a Service, your Pods have internal IP addresses that change whenever they restart—not reliable for consistent access. A Service abstracts the changing Pod IPs by giving your application a persistent IP (or DNS name) that clients use and automatically routing traffic to Pods based on selector labels.</p>
+<p>Imagine your AI inference API is running in two Pods behind a Service. A client calls the Service&#x27;s IP address, and the Service routes the request to one of the Pods (load balancing). If a Pod crashes and restarts with a new IP, the Service still routes traffic correctly—the client never knows the Pod&#x27;s IP changed.</p>
+<h3>Choosing the Right Service Type</h3>
+<p>The Service type determines how your application is accessed. Choose based on whether your application is internal or external:</p>
+<p><strong>ClusterIP (default)</strong>: Internal IP address within the cluster only. Pods access the service using the Service&#x27;s DNS name. Use when:</p>
+<ul>
+<li>Your application serves other pods in the cluster (for example, a vector database service accessed by multiple AI workers)</li>
+<li>You don&#x27;t need external access</li>
+<li>You&#x27;re building a backend service in your architecture</li>
+</ul>
+<p>Example: Your vector search service running in two Pods, accessed internally by other AI workloads.</p>
+<p><strong>NodePort</strong>: Exposes the service on a port across all cluster nodes. External clients access using <code>node-ip:nodeport</code>. Use when:</p>
+<ul>
+<li>You&#x27;re testing or developing and want simple external access</li>
+<li>You don&#x27;t need a managed load balancer</li>
+<li>You&#x27;re integrating with external load balancers (less common)</li>
+</ul>
+<p>Example: During development, you access your API via <code>192.168.1.10:30080</code> (a node&#x27;s IP and the exposed port).</p>
+<p><strong>LoadBalancer</strong>: Creates an external Azure Load Balancer with a public IP address. Traffic arriving at the public IP is routed to your Service and then to Pods. Use when:</p>
+<ul>
+<li>Your application needs to be accessible from the internet (production AI APIs)</li>
+<li>You want a managed, Azure-integrated load balancer</li>
+<li>You&#x27;re serving external clients</li>
+</ul>
+<p>Example: Your AI inference API is accessible at <code>40.89.123.45</code> (a public IP assigned by Azure Load Balancer), serving requests from external users.</p>
+<p><strong>ExternalName</strong>: Maps the service to an external DNS name (no load balancing). Use when:</p>
+<ul>
+<li>Your pods need to call external services outside the cluster</li>
+<li>You want to represent an external service as a Kubernetes Service (less common for this module)</li>
+</ul>
+<h3>Service Manifest Structure</h3>
+<p>A Service manifest specifies the service type, port mapping, and selector (which Pods to route to):</p>
+<pre><code class="lang-yaml"># Code fragment - focus on LoadBalancer Service manifest
+apiVersion: v1
+kind: Service
+metadata:
+  name: inference-api-service
+spec:
+  type: LoadBalancer              # External load balancer with public IP
+  selector:
+    app: inference-api            # Route to Pods with this label
+  ports:
+  - protocol: TCP
+    port: 80                       # External port (what clients connect to)
+    targetPort: 8080              # Container port (what your app listens on)
+</code></pre>
+<p>The <code>selector</code> matches Pod labels from your Deployment. The selector automatically connects the Service to your Pods—when traffic arrives at the Service, it routes to Pods with matching labels.</p>
+<h3>Port Configuration</h3>
+<p>The Service exposes one port and forwards traffic to your application&#x27;s port:</p>
+<ul>
+<li><strong>port</strong>: The external port clients connect to (usually 80 for HTTP, 443 for HTTPS)</li>
+<li><strong>targetPort</strong>: The port your application listens on inside the container (typically 8080, 5000, 3000, etc.)</li>
+</ul>
+<pre><code class="lang-yaml"># Code fragment - focus on port mapping
+ports:
+- protocol: TCP
+  port: 80              # Clients connect on port 80
+  targetPort: 8080      # Your app listens on port 8080
+</code></pre>
+<p>This is the critical connection: when a client connects to the Service&#x27;s port 80, the Service forwards the connection to the Pod&#x27;s port 8080 (where your Flask, FastAPI, or Express app is listening).</p>
+<h3>Accessing the Service</h3>
+<p>How you access the service depends on its type:</p>
+<p><strong>ClusterIP</strong>: Use the DNS name <code>servicename.namespace.svc.cluster.local</code> from within other pods. Example: Inside a pod, call <code>http://inference-api-service.default.svc.cluster.local:8080</code> to reach your service.</p>
+<p><strong>NodePort</strong>: Use <code>node-ip:nodeport</code> from outside the cluster. Get the nodeport using <code>kubectl get svc</code>—it&#x27;s usually a high port number (30000+). Example: <code>http://192.168.1.10:30080</code></p>
+<p><strong>LoadBalancer</strong>: Use the public IP assigned by Azure. Get the IP using <code>kubectl get svc</code>—the EXTERNAL-IP column shows the public address. Example: <code>http://40.89.123.45</code></p>
+<pre><code class="lang-bash"># Code fragment - focus on checking Service status
+kubectl get svc inference-api-service
+
+# Output:
+# NAME                      TYPE          CLUSTER-IP     EXTERNAL-IP    PORT(S)
+# inference-api-service     LoadBalancer  10.0.12.45     40.89.123.45   80:30523/TCP
+</code></pre>
+<p>The EXTERNAL-IP field shows the public IP clients use (for LoadBalancer) or node IPs (for NodePort). CLUSTER-IP is only for internal access.</p>
+<h3>Service-to-Pod Connection</h3>
+<p>The magic that connects Services to Pods is the selector. When you create a Service with <code>selector: app: inference-api</code>, Kubernetes finds all Pods with the label <code>app: inference-api</code> and routes traffic to them automatically.</p>
+<pre><code class="lang-yaml"># Code fragment - focus on selector matching
+# In your Deployment:
+template:
+  metadata:
+    labels:
+      app: inference-api     # Pods get this label
+
+# In your Service:
+selector:
+  app: inference-api         # Service routes to Pods with this label
+</code></pre>
+<p>If the labels don&#x27;t match, the Service has no Pods to route to (no endpoints). Always verify that Pod labels and Service selectors match—this is a common troubleshooting issue.</p>
+</div>
+<h3>Additional Resources</h3>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/services-networking/service/">Kubernetes Services Documentation</a> - Official reference for Service specifications and types</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-overview">Azure Load Balancer Documentation</a> - Understanding Azure&#x27;s load balancing service</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/concepts-network">Exposing Applications on AKS</a> - AKS networking and service exposure patterns</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-deploy-verify-results"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/4-deploy-verify-results">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/4-deploy-verify-results.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Deploy applications to Azure Kubernetes Services</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>After writing your Deployment and Service manifests, deploying to AKS is straightforward. Use <code>kubectl apply</code> to send the manifests to your cluster. Kubernetes then reconciles the current state with your desired state by pulling images, launching Pods, creating Services, and assigning public IPs if needed.</p>
+<p>Imagine writing your Deployment and Service manifests and saving them as <code>deployment.yaml</code> and <code>service.yaml</code>. You run <code>kubectl apply</code>, and moments later, your AI inference API is running on AKS with a public IP address.</p>
+<h3>Deploying with kubectl apply</h3>
+<p>The <code>kubectl apply</code> command is your primary tool for deploying to AKS. It reads your YAML manifests and tells the cluster to create or update resources:</p>
+<pre><code class="lang-bash"># Code fragment - focus on kubectl apply commands
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+
+# Or deploy both in one command:
+kubectl apply -f deployment.yaml -f service.yaml
+
+# Or deploy all YAML files in a directory:
+kubectl apply -f .
+</code></pre>
+<p>Kubernetes processes the manifests and:</p>
+<ol>
+<li>Pulls your container image from the registry</li>
+<li>Schedules Pods on cluster nodes</li>
+<li>Starts your containers</li>
+<li>Creates the Service and assigns networking</li>
+</ol>
+<p>The deployment is asynchronous—<code>kubectl apply</code> returns immediately, but Pods may take a few seconds to start (pulling images, initializing containers).</p>
+<h3>Verifying Deployment Status</h3>
+<p>After deploying, verify everything is running:</p>
+<pre><code class="lang-bash"># Code fragment - focus on verifying deployment status
+# Check Pod status
+kubectl get pods
+
+# Output:
+# NAME                             READY  STATUS    RESTARTS   AGE
+# inference-api-7d8b4f9c6-abc12    1/1    Running   0          2m
+# inference-api-7d8b4f9c6-xyz78    1/1    Running   0          2m
+
+# Check Deployment status
+kubectl get deployment
+
+# Output:
+# NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+# inference-api    2/2     2            2           2m
+</code></pre>
+<p><strong>READY</strong>: How many replicas are ready. &quot;2/2&quot; means both replicas are running.</p>
+<p><strong>STATUS</strong>: Pod state. &quot;Running&quot; is what you want. &quot;Pending&quot; means the Pod is still starting (pulling image, waiting for resources). &quot;CrashLoopBackOff&quot; means your app is crashing—read logs to diagnose.</p>
+<pre><code class="lang-bash"># Code fragment - focus on checking logs
+# View logs from a specific Pod
+kubectl logs inference-api-7d8b4f9c6-abc12
+
+# View logs from the last 10 minutes
+kubectl logs inference-api-7d8b4f9c6-abc12 --since=10m
+
+# View logs from all Pods in the Deployment
+kubectl logs -l app=inference-api
+</code></pre>
+<p>Check Service status:</p>
+<pre><code class="lang-bash"># Code fragment - focus on verifying services
+kubectl get svc
+
+# Output:
+# NAME                      TYPE           CLUSTER-IP    EXTERNAL-IP    PORT(S)
+# inference-api-service     LoadBalancer   10.0.12.45    40.89.123.45   80:30523/TCP
+</code></pre>
+<p>The EXTERNAL-IP (for LoadBalancer) or node IPs (for NodePort) is what clients use to reach your service. If EXTERNAL-IP is <code>&lt;pending&gt;</code>, the load balancer is still being provisioned—wait a moment and check again.</p>
+<h3>Checking Connectivity</h3>
+<p>Verify your application is actually responding to requests:</p>
+<p><strong>For ClusterIP services (internal only)</strong>: Run a test Pod and call the service DNS name:</p>
+<pre><code class="lang-bash"># Code fragment - focus on testing internal services
+# Run a test Pod
+kubectl run -it --rm debug --image=alpine:latest --restart=Never -- sh
+
+# Inside the debug Pod, test the service
+wget http://inference-api-service:80
+</code></pre>
+<p><strong>For LoadBalancer services (external)</strong>: Use the public IP to test from your machine:</p>
+<pre><code class="lang-bash"># Code fragment - focus on testing external services
+# Get the external IP
+kubectl get svc inference-api-service
+
+# Test with curl
+curl http://40.89.123.45
+
+# Or test a specific endpoint
+curl http://40.89.123.45/predict -X POST -d &#x27;{&quot;input&quot;: &quot;test&quot;}&#x27;
+</code></pre>
+<p>If the service is reachable, you get a response from your application. If it times out or refuses connection, troubleshoot using the scenarios below.</p>
+<h3>Troubleshooting Common Issues</h3>
+<p>When deployments don&#x27;t work, diagnose systematically using kubectl commands:</p>
+<h4>ImagePullBackOff</h4>
+<p><strong>Symptom</strong>: Pod status is &quot;ImagePullBackOff&quot;</p>
+<p><strong>Cause</strong>: Kubernetes can&#x27;t pull your container image from the registry.</p>
+<p><strong>Diagnosis</strong>:</p>
+<pre><code class="lang-bash"># Code fragment - focus on diagnosing ImagePullBackOff
+kubectl describe pod inference-api-7d8b4f9c6-abc12
+
+# Look for events section—you&#x27;ll see an error like:
+# Failed to pull image &quot;myregistry.azurecr.io/inference-api:v1.0&quot;: image not found
+</code></pre>
+<p><strong>Solutions</strong>:</p>
+<ul>
+<li>Verify the image path, tag, and registry are correct in your manifest</li>
+<li>Confirm the image was built and pushed to your registry: <code>az acr repository list --name myregistry</code></li>
+<li>Ensure your AKS cluster has credentials to pull from your registry (usually automatic with Azure Container Registry)</li>
+<li>Try pulling the image manually to test: <code>docker pull myregistry.azurecr.io/inference-api:v1.0</code></li>
+</ul>
+<h4>CrashLoopBackOff</h4>
+<p><strong>Symptom</strong>: Pod status is &quot;CrashLoopBackOff&quot;—your application keeps crashing and restarting</p>
+<p><strong>Cause</strong>: Your application is exiting or crashing on startup.</p>
+<p><strong>Diagnosis</strong>:</p>
+<pre><code class="lang-bash"># Code fragment - focus on diagnosing CrashLoopBackOff
+# View the application&#x27;s error logs
+kubectl logs inference-api-7d8b4f9c6-abc12
+
+# View logs including previous crashes
+kubectl logs inference-api-7d8b4f9c6-abc12 --previous
+
+# Get detailed Pod information and events
+kubectl describe pod inference-api-7d8b4f9c6-abc12
+</code></pre>
+<p><strong>Solutions</strong>:</p>
+<ul>
+<li>Check application logs for error messages (missing environment variables, configuration errors, etc.)</li>
+<li>Verify all environment variables and secrets are configured and accessible</li>
+<li>Ensure configuration files (if your app uses them) are mounted correctly</li>
+<li>Test your container image locally to ensure the application starts: <code>docker run myregistry.azurecr.io/inference-api:v1.0</code></li>
+</ul>
+<h4>Pending Pods</h4>
+<p><strong>Symptom</strong>: Pods stay in &quot;Pending&quot; status and never transition to &quot;Running&quot;</p>
+<p><strong>Cause</strong>: Kubernetes can&#x27;t schedule Pods—likely insufficient resources (memory, CPU) or node issues.</p>
+<p><strong>Diagnosis</strong>:</p>
+<pre><code class="lang-bash"># Code fragment - focus on diagnosing pending pods
+kubectl describe pod inference-api-7d8b4f9c6-abc12
+
+# Look for events section—you&#x27;ll see:
+# Insufficient memory, Insufficient cpu
+
+# Check node resources
+kubectl get nodes
+kubectl describe node &lt;node-name&gt;
+</code></pre>
+<p><strong>Solutions</strong>:</p>
+<ul>
+<li>Check cluster capacity: <code>kubectl top nodes</code> (requires metrics server)</li>
+<li>Review your resource requests—they might be too large for available nodes</li>
+<li>Add more nodes to the cluster if capacity is exhausted: <code>az aks scale --resource-group mygroup --name myaks --node-count 3</code></li>
+<li>If using resource limits that are too aggressive, increase them or remove limits</li>
+</ul>
+<h4>Service Has No Endpoints</h4>
+<p><strong>Symptom</strong>: Service exists but <code>kubectl describe svc</code> shows &quot;Endpoints: &lt;none&gt;&quot;</p>
+<p><strong>Cause</strong>: No Pods are matching the Service&#x27;s selector—traffic has nowhere to go.</p>
+<p><strong>Diagnosis</strong>:</p>
+<pre><code class="lang-bash"># Code fragment - focus on diagnosing endpoint issues
+kubectl get pods -L app
+
+# Shows all Pods and their labels
+
+kubectl describe svc inference-api-service
+
+# Look for &quot;Selector&quot; and &quot;Endpoints&quot;
+# If Endpoints is empty, the selector isn&#x27;t matching Pods
+</code></pre>
+<p><strong>Solutions</strong>:</p>
+<ul>
+<li>Verify Pod labels match the Service selector: compare <code>kubectl get pods --show-labels</code> with the Service&#x27;s selector</li>
+<li>Update either the Pod labels or Service selector so they match</li>
+<li>Ensure the Deployment&#x27;s Pod template has the correct label matching the Service selector</li>
+</ul>
+</div>
+<h3>Additional Resources</h3>
+<ul>
+<li><a href="https://kubernetes.io/docs/reference/kubectl/overview/">kubectl Command Reference</a> - Complete kubectl command documentation</li>
+<li><a href="https://kubernetes.io/docs/tasks/debug-application-cluster/debug-application/">Kubernetes Troubleshooting Guide</a> - Debugging applications in Kubernetes</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/best-practices">AKS Best Practices</a> - Production readiness practices for AKS</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-exercise-deploy-ai-api"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/5-exercise-deploy-ai-api">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/5-exercise-deploy-ai-api.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Deploy an AI inference API to Azure Kubernetes Service</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you deploy Azure resources including a Microsoft Foundry AI model, Azure Container Registry (ACR), and Azure Kubernetes Service (AKS) cluster. You then complete Kubernetes manifest files to define container specifications, health probes, resource limits, and load balancing. After deploying the containerized API to AKS, you use a Python client application to test the deployed API endpoints including health checks, readiness validation, and AI model inference requests.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy resources to Azure</li>
+<li>Complete the <em>deployment.yaml</em> and <em>service.yaml</em> files and deploy the container to AKS</li>
+<li>Run the client app to test the API</li>
+</ul>
+<p>This exercise takes approximately <strong>30-40</strong> minutes to complete.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a pay-as-you-go, or another paid plan.</p>
+</div>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli?view=azure-cli-latest&amp;preserve-view=true">Azure CLI</a>.</li>
+<li>The Kubernetes command-line tool, <a href="https://kubernetes.io/docs/tasks/tools/">kubectl</a>.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-deploy-apps-azure-kubernetes-service.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/6-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/6-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>Which Service type should you use when you need to expose an application to the internet with an Azure-managed load balancer?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>LoadBalancer</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>ClusterIP</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>NodePort</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>What happens if a Pod&#x27;s resource requests exceed the available capacity on all cluster nodes?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The Pod stays in Pending status until sufficient resources become available</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Kubernetes automatically scales the cluster to add more nodes</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The Pod starts but with reduced resource allocation</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>What must match between a Deployment and a Service for traffic to route correctly?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The Pod labels in the Deployment template must match the Service selector</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The container port in the Deployment must match the Service port</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The Deployment name must match the Service name</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>Which kubectl command should you use to view logs from a Pod that crashed and restarted?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>kubectl logs &lt;pod-name&gt; --previous</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>kubectl logs &lt;pod-name&gt;</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>kubectl describe pod &lt;pod-name&gt;</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>What does the <code>replicas</code> field in a Deployment manifest control?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The number of Pod copies that should run simultaneously</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The number of containers in each Pod</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The number of Services that can connect to the Deployment</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>Which Service type should you use when you need to expose an application to the internet with an Azure-managed load balancer?</p><ol type="A"><li>LoadBalancer</li><li>ClusterIP</li><li>NodePort</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> LoadBalancer creates an external Azure Load Balancer with a public IP address, making your application accessible from the internet.</li><li><strong>Incorrect:</strong> ClusterIP provides only internal cluster access and doesn&#x27;t expose applications to the internet.</li><li><strong>Incorrect:</strong> NodePort exposes services on node IPs but doesn&#x27;t provide a managed Azure load balancer with a public IP.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>What happens if a Pod&#x27;s resource requests exceed the available capacity on all cluster nodes?</p><ol type="A"><li>The Pod stays in Pending status until sufficient resources become available</li><li>Kubernetes automatically scales the cluster to add more nodes</li><li>The Pod starts but with reduced resource allocation</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> When resource requests can&#x27;t be satisfied, Kubernetes can&#x27;t schedule the Pod, so it remains in Pending status until nodes have enough capacity.</li><li><strong>Incorrect:</strong> Kubernetes doesn&#x27;t automatically add nodes. You need to manually scale the cluster or configure cluster autoscaling separately.</li><li><strong>Incorrect:</strong> Kubernetes respects resource requests strictly. If they can&#x27;t be met, the Pod doesn&#x27;t start.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>What must match between a Deployment and a Service for traffic to route correctly?</p><ol type="A"><li>The Pod labels in the Deployment template must match the Service selector</li><li>The container port in the Deployment must match the Service port</li><li>The Deployment name must match the Service name</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The Service uses its selector to find Pods with matching labels. If labels don&#x27;t match, the Service has no endpoints and traffic can&#x27;t route.</li><li><strong>Incorrect:</strong> The Service port is what clients connect to. The targetPort in the Service must match the container port in the Deployment, not the Service port.</li><li><strong>Incorrect:</strong> Names don&#x27;t need to match. The Service uses label selectors to find Pods, not names.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>Which kubectl command should you use to view logs from a Pod that crashed and restarted?</p><ol type="A"><li>`kubectl logs &lt;pod-name&gt; --previous`</li><li>`kubectl logs &lt;pod-name&gt;`</li><li>`kubectl describe pod &lt;pod-name&gt;`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The `--previous` flag shows logs from the previous container instance before it crashed, which is essential for diagnosing CrashLoopBackOff issues.</li><li><strong>Incorrect:</strong> Without `--previous`, this command shows logs from the current container instance, which might not contain the crash information.</li><li><strong>Incorrect:</strong> While describe shows events and status, it doesn&#x27;t show the application logs needed to diagnose why the crash occurred.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>What does the `replicas` field in a Deployment manifest control?</p><ol type="A"><li>The number of Pod copies that should run simultaneously</li><li>The number of containers in each Pod</li><li>The number of Services that can connect to the Deployment</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The `replicas` field determines how many identical Pods Kubernetes maintains. This provides high availability and load distribution.</li><li><strong>Incorrect:</strong> The number of containers per Pod is defined in the containers section of the Pod template, not by the replicas field.</li><li><strong>Incorrect:</strong> Services can connect to Deployments regardless of the replica count. The replicas field only controls Pod copies.</li></ol></details></section></section><section class="official-unit" id="7-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/7-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/7-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to create Kubernetes Deployment manifests. These manifests define container images, replicas, resource requirements, and environment variables for running containerized applications on AKS. You also explored how to expose applications using Kubernetes Services. You learned to choose between ClusterIP for internal access, NodePort for testing, and LoadBalancer for external production access with Azure-managed public IPs. Additionally, you learned how to deploy manifests using <code>kubectl apply</code> and verify deployment status by checking Pod and Service states. You practiced troubleshooting common issues like ImagePullBackOff, CrashLoopBackOff, and pending Pods using <code>kubectl logs</code> and <code>kubectl describe</code> commands. Finally, you deployed an AI inference API to AKS, exposed it through a LoadBalancer Service, and verified connectivity using the public IP address.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/">Azure Kubernetes Service documentation</a> - Comprehensive AKS guides and best practices</li>
+<li><a href="https://kubernetes.io/docs/">Kubernetes official documentation</a> - Complete Kubernetes reference and concepts</li>
+<li><a href="https://kubernetes.io/docs/reference/kubectl/cheatsheet/">kubectl cheat sheet</a> - Quick reference for kubectl commands</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/best-practices">AKS best practices</a> - Production-ready practices for running applications on AKS</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

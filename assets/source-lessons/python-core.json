@@ -1,0 +1,232 @@
+{
+  "lessons": [
+    {
+      "lesson": "guide-p1-environment-packages-and-imports.html",
+      "sources": [
+        {
+          "path": "assets/learn-python/core-environments.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/install-configure-visual-studio-code-python/3-understand-environments-packages",
+          "title": "Understand environments and packages",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/de937ac3c0ba7302378d0b9ec983856166d618d7/learn-pr/wwl-data-ai/install-configure-visual-studio-code-python/3-understand-environments-packages.yml",
+          "sha256": "048a8c3c8c63167b36c996ef77aa25b2fa642bef5ef849827f5edacb97d6ec2f"
+        },
+        {
+          "path": "assets/learn-python/core-modules.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/5-create-importable-modules",
+          "title": "Create importable modules",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/5-create-importable-modules.yml",
+          "sha256": "1ead76739eccfde4a796bb741501a2a0e208ea97922468b37670240f1915e48b"
+        }
+      ],
+      "note": "Complete Microsoft Learn units introduce isolated environments, pip, imports, and importable modules. Installation and package troubleshooting beyond these units belong in optional annotations."
+    },
+    {
+      "lesson": "guide-p2-values-dictionaries-lists-and-loops.html",
+      "sources": [
+        {
+          "path": "assets/learn-python/core-variables.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/work-with-data-python/2-understand-variables-dynamic-typing",
+          "title": "Understand variables and dynamic typing",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/de937ac3c0ba7302378d0b9ec983856166d618d7/learn-pr/wwl-data-ai/work-with-data-python/2-understand-variables-dynamic-typing.yml",
+          "sha256": "f6235f2f5a53f9b7c10628afba5aa0793b5b678d8fa887c95fe27d786ec56b03"
+        },
+        {
+          "path": "assets/learn-python/core-lists.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/organize-data-with-collections-python/2-store-manage-data-with-lists",
+          "title": "Store and manage data with lists",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/organize-data-with-collections-python/2-store-manage-data-with-lists.yml",
+          "sha256": "5ff5869ac70a6c2ad9c17d0f5ae2811f8f5d51a521e15943b8c3114c4d92a488"
+        },
+        {
+          "path": "assets/learn-python/core-dictionaries.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/organize-data-with-collections-python/3-store-organize-data-with-dictionaries",
+          "title": "Store and organize data with dictionaries",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/organize-data-with-collections-python/3-store-organize-data-with-dictionaries.yml",
+          "sha256": "8995e2ab1fa313715d7db17cb4fbd678e1547e61cececdf00ecd57f6d5b109c4"
+        },
+        {
+          "path": "assets/learn-python/core-loops.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/repeat-actions-loops-python/2-choose-between-for-while-loops",
+          "title": "Choose between for and while loops",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/repeat-actions-loops-python/2-choose-between-for-while-loops.yml",
+          "sha256": "736561d0d4f515f0df516748e669af93312264eddd36937e64d08c2ebfc89cd9"
+        },
+        {
+          "path": "assets/learn-python/core-loop-control.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/repeat-actions-loops-python/3-controlling-loop-execution-with-break-continue",
+          "title": "Controlling loop execution with break and continue",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/repeat-actions-loops-python/3-controlling-loop-execution-with-break-continue.yml",
+          "sha256": "a42e9009f6e12236c1bfd4c679a0995cec712c3397ddb9aac1d5207939ab8520"
+        }
+      ],
+      "note": "Complete beginner units cover values and types, lists, dictionaries, for/while loops, break, and continue. Additional application-specific validation examples are optional annotations."
+    },
+    {
+      "lesson": "guide-p3-functions-arguments-modules-and-methods.html",
+      "sources": [
+        {
+          "path": "assets/learn-python/core-functions.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/2-create-functions-with-parameters",
+          "title": "Create functions with parameters",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/2-create-functions-with-parameters.yml",
+          "sha256": "3a13717df1700e1233851d7e98a05af5b14d97e904bd678939e15e2df4a37948"
+        },
+        {
+          "path": "assets/learn-python/core-returns.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/3-return-values-from-functions",
+          "title": "Return values from functions",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/3-return-values-from-functions.yml",
+          "sha256": "bc57038962245e837e987f7ee77c3b8e274d7273c2e309447840892e5b291c1f"
+        },
+        {
+          "path": "assets/learn-python/core-scope.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/4-manage-variable-scope",
+          "title": "Manage variable scope",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/4-manage-variable-scope.yml",
+          "sha256": "5768b5a8cddeaefc644961d86fc677cff9054ec01745852b29f3f5957e6c294c"
+        },
+        {
+          "path": "assets/learn-python/core-modules.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/5-create-importable-modules",
+          "title": "Create importable modules",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/5-create-importable-modules.yml",
+          "sha256": "1ead76739eccfde4a796bb741501a2a0e208ea97922468b37670240f1915e48b"
+        }
+      ],
+      "note": "Complete beginner units teach parameters, positional/keyword/default arguments, return values, scope, and modules. Instance methods and advanced argument unpacking are not taught by these units and require optional annotations."
+    },
+    {
+      "lesson": "guide-p4-json-text-bytes-and-validation.html",
+      "sources": [
+        {
+          "path": "assets/learn-python/core-strings.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/write-first-python-code/4-manipulate-strings",
+          "title": "Manipulate strings",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/de937ac3c0ba7302378d0b9ec983856166d618d7/learn-pr/wwl-data-ai/write-first-python-code/4-manipulate-strings.yml",
+          "sha256": "b64c9e026a855733d7c41e7154f520cc3a3cf7db62badd681b062a4e65ecc576"
+        },
+        {
+          "path": "assets/learn-python/core-unicode.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/string-unicode?view=sql-server-ver17",
+          "title": "Handle strings and Unicode",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/sql-docs-pr/blob/f61ebb1b49145d7c6f06b3116a6de300d93c4e15/docs/connect/python/mssql-python/string-unicode.md",
+          "sha256": "a552512d9759b74fbbe50a15f5e06d092ff5026176ed952694e867b9dabfad38"
+        },
+        {
+          "path": "assets/learn-python/core-exceptions.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/code-defensively-with-best-practices/4-implement-error-handling",
+          "title": "Validate input and handle exceptions",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/aafee2c2e0c4c4c91f39effa92efd2fca8fa0e5d/learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
+          "sha256": "cef5e2f403f80ba02f55f62726fb83e36bb669097d47f505492a42f0ee4d32bb"
+        }
+      ],
+      "note": "Primary material is the complete beginner Manipulate strings and Validate input and handle exceptions units, plus only the complete Handle binary strings separately subsection from the Microsoft Learn Unicode article. No SQL statements, driver setup, or database execution are included. Precise source gap: no suitable publicly licensed, beginner Microsoft Learn unit/independent conceptual section teaching general Python json.dumps/json.loads or encode/decode was verified; the available SQL JSON sections depend on database operations and are deliberately excluded. JSON serialization/parsing, explicit encoding/decoding, and schema validation therefore remain separately labeled optional annotations, not claimed as imported Learn instruction."
+    },
+    {
+      "lesson": "guide-p5-environment-variables-and-required-configuration.html",
+      "sources": [
+        {
+          "path": "assets/learn-python/core-configuration.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python",
+          "title": "Azure Functions developer reference guide for Python apps",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/d5edbde84fb3eed427fe7845265301ea5a5f0884/articles/azure-functions/functions-reference-python.md",
+          "sha256": "505e344cfe2d39b4f8e4df80ca7f21687e336afd80875096dd41f295086a7687"
+        },
+        {
+          "path": "assets/learn-python/core-required-configuration.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/app-service/configure-language-python",
+          "title": "Configure a Linux Python app for Azure App Service",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/a2bb9daf205d2a6acb013573d10d7f52b6381ee3/articles/app-service/configure-language-python.md",
+          "sha256": "185cf82dd54124553cbce36d4887b04980291ac737dc641c22f48a1f258705c4"
+        }
+      ],
+      "note": "Selected complete conceptual sections only, not full articles: Environment variables from the Azure Functions Python reference and Access app settings as environment variables from Configure a Linux Python app on Azure App Service. They teach os.getenv with a default and required os.environ indexing using genuine official prose/code. Azure App Configuration setup and cloud deployment steps are excluded; no Azure account or resource is needed to read the Python patterns. Whitespace validation, startup fail-fast errors, and local shell-setting examples require optional annotations."
+    },
+    {
+      "lesson": "guide-p6-exceptions-tracebacks-and-safe-logging.html",
+      "sources": [
+        {
+          "path": "assets/learn-python/core-exceptions.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/code-defensively-with-best-practices/4-implement-error-handling",
+          "title": "Validate input and handle exceptions",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/aafee2c2e0c4c4c91f39effa92efd2fca8fa0e5d/learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
+          "sha256": "cef5e2f403f80ba02f55f62726fb83e36bb669097d47f505492a42f0ee4d32bb"
+        }
+      ],
+      "note": "The complete beginner unit teaches traceback reading, specific try/except handlers, input validation, and raising useful exceptions. Redaction, safe production logging, and service-specific Azure exception handling require optional annotations."
+    },
+    {
+      "lesson": "guide-p7-with-async-with-and-client-lifetime.html",
+      "sources": [
+        {
+          "path": "assets/learn-python/core-context-managers.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/read-write-files-python/2-open-files-safely-with-context-managers",
+          "title": "Open files safely with context managers",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/read-write-files-python/2-open-files-safely-with-context-managers.yml",
+          "sha256": "3226e8b7f0ce7b105d3a49c28b8dc03dbeb15c6597b71035f11e27edac298cd3"
+        }
+      ],
+      "note": "The complete beginner unit teaches with, automatic file cleanup, error paths, and file modes. It does not teach async with or Azure SDK client ownership/lifetimes; those are explicitly additional optional annotations."
+    },
+    {
+      "lesson": "guide-p8-iterators-generators-and-pagination.html",
+      "sources": [
+        {
+          "path": "assets/learn-python/core-file-iteration.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/training/modules/read-write-files-python/3-read-data-from-files",
+          "title": "Read data from files",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/read-write-files-python/3-read-data-from-files.yml",
+          "sha256": "18748eb00458713885c8a307cb6f15aff40f10ba7bd8130862ac076337119183"
+        },
+        {
+          "path": "assets/learn-python/core-pagination.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/pagination?view=sql-server-ver17",
+          "title": "Implement pagination",
+          "license": "assets/learn-python/core-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/sql-docs-pr/blob/96e9d3c167a61aaf57f4af783a9250e14db4e0a3/docs/connect/python/mssql-python/pagination.md",
+          "sha256": "516d6df71633b7c4c0aa8e13d1a7b26422c80c32a07f8fcde3a02411db87ef2f"
+        }
+      ],
+      "note": "The complete beginner Read data from files unit introduces memory-friendly iteration. Only the complete Generator-based iteration section, including Iterate all results in pages, is selected from the Microsoft Learn pagination article; all other SQL pagination/driver sections are excluded. Its single example uses an existing database cursor as a concrete page source; read it to follow yield, empty-page termination, and page-size progression, not as a required SQL Server exercise. Running that optional database example would require SQL Server. General iterator protocol and Azure SDK continuation tokens are not taught by these sources and need optional annotations."
+    }
+  ]
+}

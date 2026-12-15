@@ -1,0 +1,817 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Store and Manage Containers in Azure Container Registry | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Store and Manage Containers in Azure Container Registry</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-11-azure-container-registry-and-acr-tasks-c1-c2.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-image-storage">Registries, Repositories, and Artifacts</a></li><li><a href="#3-build-run-acr-tasks">Build and Run Images with ACR Tasks</a></li><li><a href="#4-tag-version-images">Tag and Version Images</a></li><li><a href="#5-exercise-build-manage-acr-tasks">Exercise - Build and Manage a Container Image with ACR Tasks</a></li><li><a href="#6-module-assessment">Module Assessment</a></li><li><a href="#7-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require a secure, scalable location to store container images that serve inference APIs, data pipelines, and backend services. This module guides you through using Azure Container Registry (ACR) to store, build, and manage container images for AI solutions on Azure.</p>
+<p>Imagine you&#x27;re a developer building an AI inference service that processes customer requests in real time. Your team maintains several container images: a model serving API, a preprocessing service, and a monitoring sidecar. Each image requires updates as models improve and dependencies change. Currently, your team builds images locally and pushes them from developer workstations, leading to inconsistent builds and unclear versioning. Your client expects reliable deployments with traceable image versions and the ability to roll back to previous releases. You need a centralized registry that supports cloud-based builds, enforces consistent tagging, and integrates with your deployment pipelines.</p>
+<h3>Learning objectives</h3>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain how Azure Container Registry organizes images using registries, repositories, and artifacts</li>
+<li>Build and manage container images in the cloud using ACR Tasks</li>
+<li>Implement tagging and versioning strategies for reliable container deployments</li>
+<li>Use the Azure CLI to manage container images and run ACR quick tasks</li>
+</ul>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-image-storage"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/2-image-storage">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/2-image-storage.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Registries, repositories, and artifacts</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Understanding how Azure Container Registry (ACR) organizes container images helps you design an effective storage strategy for AI applications. This unit explains the registry hierarchy and shows how manifests, layers, and digests enable efficient storage and retrieval of container artifacts.</p>
+<h3>Understand Azure Container Registry</h3>
+<p>Azure Container Registry is a managed, private Docker registry service that stores and distributes container images and related artifacts. Unlike public registries such as Docker Hub, ACR provides direct control over access, geo-replication for global distribution, and integration with Azure services like Azure Kubernetes Service  and Azure Container Apps.</p>
+<p>For AI workloads, ACR offers several important capabilities:</p>
+<ul>
+<li><strong>Private storage:</strong> Keep model serving images, preprocessing containers, and inference APIs secure within your Azure environment</li>
+<li><strong>Geo-replication:</strong> Distribute images close to deployment regions for faster pulls and reduced latency</li>
+<li><strong>Integration:</strong> Connect directly to Azure Kubernetes Service, Azure Container Apps, and Azure App Service for seamless deployments</li>
+<li><strong>Content formats:</strong> Store Docker images, Helm charts, and OCI artifacts in a single registry</li>
+</ul>
+<p>ACR supports Basic, Standard, and Premium service tiers. Most developer workflows work identically across tiers, though features like content trust and private endpoints require Premium tier. The Basic tier works well for development and learning scenarios. Standard adds more storage and throughput for production workloads. Premium includes geo-replication, private endpoints, and content trust for enterprise deployments.</p>
+<h3>Registry hierarchy</h3>
+<p>ACR uses a three-level hierarchy to organize content. Understanding this structure helps you plan how to arrange images for your AI applications.</p>
+<h4>Registry</h4>
+<p>The registry is the top-level resource that hosts all container content. Each registry has a unique login server URL in the format <code>&lt;registry-name&gt;.azurecr.io</code>. When you create a registry, you choose a name that becomes part of this URL. For example, a registry named <code>contosoinference</code> has the login server <code>contosoinference.azurecr.io</code>.</p>
+<p>A registry contains multiple repositories and provides authentication, access control, and management capabilities. You can configure who has access to push and pull images, set retention policies, and enable features like geo-replication at the registry level.</p>
+<h4>Repository</h4>
+<p>A repository is a collection of container images with the same name but different tags. For example, a repository named <code>inference-api</code> contains all versions of your inference API image. Each time you push a new version with a different tag, it appears in the same repository.</p>
+<p>Repositories support namespaces using forward slashes for organization. This feature lets you group related images logically:</p>
+<ul>
+<li><code>production/inference-api</code> for production-ready images</li>
+<li><code>staging/inference-api</code> for images under validation</li>
+<li><code>ml-team/model-server</code> for team-specific images</li>
+</ul>
+<p>Namespaces help with access control. You can grant a team permission to push images only to their namespace while restricting access to production images.</p>
+<h4>Artifact</h4>
+<p>An artifact is the actual container image or other content stored in a repository. Each artifact has tags that identify it, layers that make up its content, and a manifest that describes its structure. Artifacts can include Docker images, Helm charts, or any OCI-compliant content.</p>
+<h3>Tags, layers, and manifests</h3>
+<p>Each component of an artifact serves a specific purpose. Understanding these components helps you make informed decisions about image management.</p>
+<h4>Tags</h4>
+<p>Tags identify specific versions of an artifact within a repository. The format <code>repository:tag</code> provides a human-readable reference. For example, <code>inference-api:v1.2.0</code> refers to version 1.2.0 of the inference API image. If you push or pull without specifying a tag, Docker uses <code>latest</code> by default.</p>
+<p>A single artifact can have multiple tags pointing to it. You might tag an image as both <code>inference-api:v1.2.0</code> and <code>inference-api:stable</code> to indicate it&#x27;s the current stable release. Both tags reference the same underlying image.</p>
+<p>Tags are mutable. When you push a new image with an existing tag, the tag moves to point to the new image. This behavior is useful for tags like <code>latest</code> but can cause problems in production deployments where consistency matters.</p>
+<h4>Layers</h4>
+<p>Container images consist of one or more layers. Each layer corresponds to an instruction in the Dockerfile that modifies the filesystem. For example, installing a package or copying files creates a new layer. Layers are content-addressable, meaning you can identify them by a hash of their content.</p>
+<p>ACR shares common layers across images, reducing storage costs and speeding up pulls. When multiple images share a base layer such as <code>python:3.11</code>, only one copy exists in the registry. This deduplication is valuable for AI applications where many images might share common ML framework layers.</p>
+<h4>Manifests</h4>
+<p>Every artifact has a manifest that lists its layers and configuration. The manifest is identified by a SHA-256 digest in the format <code>sha256:abc123...</code>. Unlike tags, digests are immutable. Once an image is pushed, its digest never changes.</p>
+<p>Pulling by digest guarantees you get the exact image you expect, even if someone pushes a new image with the same tag. This immutability is critical for production AI deployments where you need consistency across all nodes.</p>
+<h3>Address artifacts for push and pull operations</h3>
+<p>ACR supports two addressing formats for pushing and pulling images. Each approach has different use cases.</p>
+<h4>By tag</h4>
+<p>Tag-based addressing uses the format <code>registry/repository:tag</code>. This approach provides human-readable references that are easy to remember and use in deployment configurations.</p>
+<pre><code class="lang-azurecli"># Pull an image by tag
+docker pull myregistry.azurecr.io/inference-api:v1.2.0
+
+# Push an image with a tag
+docker push myregistry.azurecr.io/inference-api:v1.2.0
+</code></pre>
+<p>Tag-based addressing works well during development and for images where you want to receive automatic updates. However, tags can change, so deployments using tags might not be perfectly reproducible.</p>
+<h4>By digest</h4>
+<p>Digest-based addressing uses the format <code>registry/repository@sha256:hash</code>. This approach guarantees you reference a specific, immutable image regardless of tag changes.</p>
+<pre><code class="lang-azurecli"># Pull an image by digest
+docker pull myregistry.azurecr.io/inference-api@sha256:0a2e01852872580b2c2fea9380ff8d7b637d3928783c55beb3f21a6e58d5d108
+</code></pre>
+<p>Pull by digest when you need guaranteed reproducibility. Production deployments where consistency across nodes is critical should use digests. You can find an image&#x27;s digest in the Azure portal, through the Azure CLI, or in the output when pushing an image.</p>
+<h3>Best practices for organizing registries</h3>
+<p>Following these practices helps you maintain an organized and efficient registry:</p>
+<ul>
+<li><strong>Use namespaces:</strong> Organize repositories by team, environment, or project using forward-slash notation. This structure simplifies access control and makes it easier to find related images.</li>
+<li><strong>Plan repository structure:</strong> Group related images logically. Consider whether images belong together based on deployment patterns, team ownership, or lifecycle management needs.</li>
+<li><strong>Enable geo-replication:</strong> For global AI deployments, replicate images to regions where your services run. This reduces pull latency and improves deployment reliability.</li>
+<li><strong>Monitor storage:</strong> Track storage consumption and implement retention policies to remove untagged manifests. Container images accumulate over time, and cleanup policies prevent unnecessary storage costs.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-concepts">About registries, repositories, and artifacts</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus">Azure Container Registry service tiers</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-best-practices">Best practices for Azure Container Registry</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-build-run-acr-tasks"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/3-build-run-acr-tasks">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/3-build-run-acr-tasks.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Build and run images with ACR Tasks</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>ACR Tasks provide cloud-based container image building without requiring a local Docker installation. This capability addresses common challenges for AI development teams, including inconsistent builds across developer machines and the need for automated continuous integration. This unit covers quick tasks for on-demand builds, automatic triggers for continuous integration, and multi-step workflows for complex build scenarios.</p>
+<h3>Understand ACR Tasks</h3>
+<p>ACR Tasks is a suite of features that offload container image builds to Azure. Instead of building images locally and pushing them to the registry, you send your source code to Azure Container Registry and let the cloud handle the build process. This approach provides several benefits for AI application development:</p>
+<ul>
+<li><strong>Consistent builds:</strong> Eliminate &quot;works on my machine&quot; problems by building in a controlled cloud environment. Every build uses the same infrastructure regardless of which developer initiates it.</li>
+<li><strong>No local Docker required:</strong> Build images from source code without installing Docker on developer workstations. This simplifies development setup and enables builds from environments where Docker isn&#x27;t available.</li>
+<li><strong>CI/CD integration:</strong> Trigger builds automatically from source code commits or base image updates. ACR Tasks integrates with GitHub and Azure DevOps for automated pipelines.</li>
+<li><strong>Multi-platform support:</strong> Build images for Linux and Windows, including ARM processor architectures (such as ARM64) for edge AI deployments. ACR handles cross-platform builds without requiring you to maintain different build environments.</li>
+</ul>
+<p>ACR Tasks supports three main scenarios: quick tasks for on-demand builds, automatically triggered tasks for continuous integration, and multi-step tasks for complex workflows.</p>
+<h3>Quick tasks for on-demand builds</h3>
+<p>Quick tasks provide the fastest way to build and push a single container image. The <code>az acr build</code> command sends your source code context to ACR, builds the image in the cloud, and pushes it to your registry. The process mirrors running <code>docker build</code> followed by <code>docker push</code>, but everything happens in Azure.</p>
+<p>The following command builds an image from a local Dockerfile and pushes it to the registry:</p>
+<pre><code class="lang-azurecli">az acr build --registry myregistry --image inference-api:v1.0.0 .
+</code></pre>
+<p>The command accepts a build context, which is the location of your source files. ACR uploads the context, runs the Docker build using your Dockerfile, and pushes the resulting image. The period (<code>.</code>) at the end specifies the current directory as the build context.</p>
+<h4>Context locations</h4>
+<p>The build context determines where ACR retrieves your source files. Choosing the right context location affects your workflow efficiency and integration with existing tools. ACR Tasks accepts build contexts from multiple locations:</p>
+<ul>
+<li><strong>Local directory:</strong> Files on your local file system. ACR compresses and uploads the directory contents.</li>
+<li><strong>Git repository:</strong> Public or private GitHub or Azure DevOps repositories. Specify the repository URL directly.</li>
+<li><strong>Remote tarball:</strong> Compressed archives on a remote web server accessible via URL.</li>
+</ul>
+<p>Building from a Git repository enables builds without cloning the repository locally:</p>
+<pre><code class="lang-azurecli">az acr build --registry myregistry \
+  --image inference-api:v1.0.0 \
+  https://github.com/myorg/inference-api.git
+</code></pre>
+<h4>When to use quick tasks</h4>
+<p>Quick tasks work best when you need immediate, one-time builds without setting up persistent automation. They bridge the gap between local development and full CI/CD pipelines. Quick tasks are ideal for:</p>
+<ul>
+<li>Validating Dockerfile changes before committing to source control</li>
+<li>Building images during development without installing Docker locally</li>
+<li>One-off builds in CI/CD pipelines where you need a simple build step</li>
+<li>Testing new base images or dependency updates</li>
+</ul>
+<h3>Automatically triggered tasks</h3>
+<p>ACR Tasks support automatic triggers that rebuild images when conditions change. These triggers enable continuous integration workflows where images stay current without manual intervention.</p>
+<h4>Source code triggers</h4>
+<p>Source code triggers initiate builds when code is committed or pull requests are created in GitHub or Azure DevOps. ACR creates a webhook in your repository that fires on commits, automatically starting a build.</p>
+<p>The following command creates a task that triggers on commits to the main branch:</p>
+<pre><code class="lang-azurecli">az acr task create \
+  --registry myregistry \
+  --name build-inference-api \
+  --image inference-api:{{.Run.ID}} \
+  --context https://github.com/myorg/inference-api.git#main \
+  --file Dockerfile \
+  --git-access-token $PAT
+</code></pre>
+<p>The <code>{{.Run.ID}}</code> syntax creates a unique tag for each build using the ACR task run identifier. This ensures each triggered build produces a distinctly tagged image.</p>
+<p>The personal access token (PAT) grants ACR permission to access your repository and create webhooks. Store tokens securely using Azure Key Vault rather than hardcoding them in scripts.</p>
+<h4>Base image triggers</h4>
+<p>Base image triggers automatically rebuild application images when their base image updates. This capability is critical for AI applications that depend on base images containing ML frameworks, CUDA drivers, or other runtime components.</p>
+<p>When you update a base image like <code>python:3.11</code> or a custom PyTorch image in your registry, ACR detects the change and rebuilds all images that specify that base image in their Dockerfile <code>FROM</code> statement. This automation ensures your application images receive security patches and updates from base images without manual intervention.</p>
+<p>Base image triggers work for base images stored in the same ACR registry or in Docker Hub and other public registries. For private base images, both the base and application images should be in the same registry for automatic trigger detection.</p>
+<h4>Scheduled triggers</h4>
+<p>Scheduled triggers run tasks on a defined schedule using cron expressions. Use scheduled triggers for:</p>
+<ul>
+<li>Nightly builds that incorporate the latest dependencies</li>
+<li>Periodic rebuilds to pick up base image patches even when detection doesn&#x27;t trigger automatically</li>
+<li>Regular security scans of images</li>
+<li>Cleanup tasks that remove old untagged images</li>
+</ul>
+<p>The following command creates a task that runs daily at midnight UTC:</p>
+<pre><code class="lang-azurecli">az acr task create \
+  --registry myregistry \
+  --name nightly-build \
+  --image inference-api:nightly \
+  --context https://github.com/myorg/inference-api.git \
+  --schedule &quot;0 0 * * *&quot; \
+  --file Dockerfile \
+  --git-access-token $PAT
+</code></pre>
+<h3>Multi-step tasks</h3>
+<p>Multi-step tasks extend quick tasks with sequential workflows defined in YAML. Each step can build images, run containers, or execute commands, with dependencies between steps. This capability enables build-test-push workflows entirely within ACR.</p>
+<p>A multi-step task uses a YAML file that defines the workflow:</p>
+<pre><code class="lang-yaml">version: v1.1.0
+steps:
+  - build: -t {{.Run.Registry}}/inference-api:{{.Run.ID}} .
+  - push:
+    - {{.Run.Registry}}/inference-api:{{.Run.ID}}
+  - cmd: {{.Run.Registry}}/inference-api:{{.Run.ID}} python -m pytest tests/
+</code></pre>
+<p>This task builds the image, pushes it to the registry, then runs the container to execute tests. If the tests fail, you know before the image is used in deployment.</p>
+<p>Multi-step tasks support:</p>
+<ul>
+<li>Build and test workflows that validate images before pushing</li>
+<li>Sequential operations with dependencies between steps</li>
+<li>Parallel execution of independent steps</li>
+<li>Conditional logic based on previous step results</li>
+</ul>
+<p>Create the task from your YAML file:</p>
+<pre><code class="lang-azurecli">az acr task create \
+  --registry myregistry \
+  --name build-test-push \
+  --context https://github.com/myorg/inference-api.git \
+  --file acr-task.yaml \
+  --git-access-token $PAT
+</code></pre>
+<h3>Run a container image for testing</h3>
+<p>ACR Tasks can run a built image to validate it works correctly. This capability helps catch configuration issues before deployment. The <code>az acr run</code> command executes a command in a container using an image from your registry.</p>
+<pre><code class="lang-azurecli">az acr run --registry myregistry \
+  --cmd &#x27;inference-api:v1.0.0 python --version&#x27; \
+  /dev/null
+</code></pre>
+<p>The <code>/dev/null</code> context indicates no source files are needed since you&#x27;re running an existing image. Use this approach to:</p>
+<ul>
+<li>Verify an image starts correctly</li>
+<li>Check that required tools and frameworks are available</li>
+<li>Run smoke tests against the container</li>
+<li>Execute health check commands</li>
+</ul>
+<h3>Best practices for ACR Tasks</h3>
+<p>Follow these practices to get the most from ACR Tasks:</p>
+<ul>
+<li><strong>Use run variables:</strong> Incorporate <code>{{.Run.ID}}</code> or <code>{{.Run.Date}}</code> in tags for unique, traceable builds. These variables create distinct tags that link images to specific task runs.</li>
+<li><strong>Secure access tokens:</strong> Store personal access tokens for Git triggers in Azure Key Vault. Avoid committing tokens to repositories or including them in scripts.</li>
+<li><strong>Monitor task logs:</strong> Review task output to diagnose build failures using <code>az acr task logs</code>. Logs show the complete build process including any errors.</li>
+<li><strong>Optimize build context:</strong> Use <code>.dockerignore</code> to exclude unnecessary files from the context upload. Large contexts slow down builds and consume bandwidth.</li>
+<li><strong>Layer caching:</strong> ACR Tasks cache layers between builds. Order Dockerfile instructions to maximize cache hits by placing frequently changing instructions late in the file.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-overview">ACR Tasks overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tutorial-quick-task">Build and deploy container images with ACR Tasks</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-multi-step">Run multi-step build, test, and patch tasks</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-tag-version-images"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/4-tag-version-images">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/4-tag-version-images.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Tag and version images</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>The tagging strategy you choose affects deployment reliability, rollback capabilities, and image maintenance. This unit covers tagging approaches, versioning schemes, and lifecycle management practices that support production AI deployments.</p>
+<h3>Understand tagging strategies</h3>
+<p>Tags provide human-readable references to container images. The choice between stable and unique tags determines how deployments behave when images update and whether you can reliably roll back to previous versions.</p>
+<h4>Stable tags</h4>
+<p>Stable tags like <code>v1</code>, <code>v1.2</code>, or <code>latest</code> are reused across multiple image pushes. When you push a new image with an existing tag, the tag moves to point to the new image. The previous image remains in the registry but loses that tag reference.</p>
+<p>Stable tags work well in specific scenarios:</p>
+<ul>
+<li><strong>Base images receiving security updates:</strong> When you patch a base image and want dependent builds to pick up changes automatically</li>
+<li><strong>Development environments:</strong> When you want the latest changes without updating deployment configurations</li>
+<li><strong>Continuous delivery:</strong> When consumers should always receive the most current version</li>
+</ul>
+<p>The tradeoff with stable tags is predictability. Different nodes might pull the same tag at different times and receive different images. For AI applications serving inference requests, this inconsistency can cause unexpected behavior when nodes run different model versions.</p>
+<h4>Unique tags</h4>
+<p>Unique tags like <code>v1.2.0-build456</code> or <code>20260102-abc123</code> are never reused. Each image push creates a new tag, preserving all previous versions in the registry.</p>
+<p>Unique tags work well for:</p>
+<ul>
+<li><strong>Production deployments:</strong> Every node in your cluster pulls the exact same image</li>
+<li><strong>Audit trails:</strong> You can trace exactly which image was deployed at any point in time</li>
+<li><strong>Rollback scenarios:</strong> Reference any previous build to restore a known-good state</li>
+<li><strong>Compliance requirements:</strong> Demonstrate which specific image version was running during an incident</li>
+</ul>
+<p>The tradeoff is that unique tags require updating deployment configurations when you release new versions. This explicit update process is considered a benefit for production environments where changes should be intentional.</p>
+<h3>Implement semantic versioning</h3>
+<p>Semantic versioning uses the <code>MAJOR.MINOR.PATCH</code> format to communicate the nature of changes to image consumers. This convention provides a clear contract about compatibility.</p>
+<ul>
+<li><strong>MAJOR:</strong> Increment for breaking changes that require consumer updates, such as API changes or removed features</li>
+<li><strong>MINOR:</strong> Increment for new features that are backward compatible</li>
+<li><strong>PATCH:</strong> Increment for bug fixes and security patches that don&#x27;t change the API</li>
+</ul>
+<p>For an AI inference API, version tags might follow this progression:</p>
+<pre><code class="lang-text">inference-api:1.0.0    # Initial release
+inference-api:1.0.1    # Bug fix in preprocessing
+inference-api:1.1.0    # Added new model endpoint
+inference-api:2.0.0    # Breaking API change
+</code></pre>
+<p>Combine semantic versions with stable tags for flexibility. The following approach lets consumers choose their update strategy:</p>
+<pre><code class="lang-text">inference-api:1        # Points to latest 1.x.x (stable tag)
+inference-api:1.1      # Points to latest 1.1.x (stable tag)
+inference-api:1.1.0    # Specific patch version (unique tag)
+</code></pre>
+<p>Consumers who reference <code>inference-api:1</code> receive automatic updates within the major version. Those referencing <code>inference-api:1.1.0</code> receive only the specific patch version they specify.</p>
+<h3>Generate unique tags for deployments</h3>
+<p>Production deployments benefit from unique tags that guarantee consistency. Several patterns provide traceability to your build and source code.</p>
+<h4>Build ID tags</h4>
+<p>Build IDs from your CI/CD system create a direct link between container images and the pipeline runs that produced them. When you need to investigate an issue or audit a deployment, the build ID points you to the exact pipeline execution with its logs, test results, and artifacts. Use your CI/CD system&#x27;s build identifier to link images to specific pipeline runs.</p>
+<pre><code class="lang-text">inference-api:build-4567
+</code></pre>
+<h4>Git commit SHA tags</h4>
+<p>Git commit hashes provide the most direct connection between a container image and its source code. Unlike build IDs that require access to your CI/CD system, anyone with repository access can look up the exact code state that produced the image. Tag with the short or full Git commit hash to link the image directly to source code.</p>
+<pre><code class="lang-text">inference-api:abc123f
+</code></pre>
+<h4>Timestamp tags</h4>
+<p>Timestamps provide immediate visual context about image age without requiring lookups in external systems. When reviewing a list of images, you can quickly identify the build sequence and spot outdated versions. Include the build date and time for chronological ordering.</p>
+<pre><code class="lang-text">inference-api:20260102-143022
+</code></pre>
+<h4>Combined approach</h4>
+<p>For production systems where traceability is critical, combining multiple identifiers in a single tag provides comprehensive information at a glance. This approach is valuable during incident response when you need to quickly determine the semantic version, locate the build pipeline, and find the source code. Combine multiple identifiers for maximum traceability.</p>
+<pre><code class="lang-text">inference-api:v1.2.0-build4567-abc123f
+</code></pre>
+<p>When using ACR Tasks, the <code>{{.Run.ID}}</code> variable automatically generates unique identifiers for each build:</p>
+<pre><code class="lang-azurecli">az acr build --registry myregistry \
+  --image inference-api:v1.2.0-{{.Run.ID}} .
+</code></pre>
+<h3>Manage the latest tag</h3>
+<p>The <code>latest</code> tag has special behavior in Docker. When you push or pull without specifying a tag, Docker uses <code>latest</code> by default. This convenience can cause problems in production environments.</p>
+<p>Consider these issues with <code>latest</code>:</p>
+<ul>
+<li><strong>Inconsistent deployments:</strong> Different nodes might pull <code>latest</code> at different times and receive different images</li>
+<li><strong>Unpredictable updates:</strong> Deployments change when someone pushes a new image, even without intentional deployment</li>
+<li><strong>Difficult troubleshooting:</strong> When investigating issues, you don&#x27;t know which version is running</li>
+</ul>
+<p>For production deployments, specify explicit tags in Kubernetes manifests and deployment configurations:</p>
+<pre><code class="lang-yaml"># Avoid this in production
+image: myregistry.azurecr.io/inference-api:latest
+
+# Use explicit versions instead
+image: myregistry.azurecr.io/inference-api:v1.2.0
+</code></pre>
+<p>If your workflow requires <code>latest</code>, consider using it only in development environments where the convenience outweighs the consistency concerns.</p>
+<h3>Lock deployed images</h3>
+<p>ACR allows you to lock images to prevent accidental deletion or modification. Locking is a best practice for production images actively serving traffic.</p>
+<p>The following command locks an image by disabling write operations:</p>
+<pre><code class="lang-azurecli">az acr repository update \
+  --name myregistry \
+  --image inference-api:v1.2.0 \
+  --write-enabled false
+</code></pre>
+<p>Locked images have these characteristics:</p>
+<ul>
+<li><strong>Cannot be deleted:</strong> Even administrators can&#x27;t accidentally remove them</li>
+<li><strong>Cannot be overwritten:</strong> Pushing a new image with the same tag fails</li>
+<li><strong>Survive retention policies:</strong> Automatic cleanup rules don&#x27;t remove locked images</li>
+<li><strong>Provide deployment assurance:</strong> Production workloads remain stable because the image stays available</li>
+</ul>
+<p>Unlock an image when you&#x27;re ready to retire it:</p>
+<pre><code class="lang-azurecli">az acr repository update \
+  --name myregistry \
+  --image inference-api:v1.2.0 \
+  --write-enabled true
+</code></pre>
+<h3>Clean up untagged images</h3>
+<p>When you push a new image with an existing stable tag, the previous image becomes untagged. These &quot;orphan&quot; images consume storage, and no tag references them. Over time, untagged images accumulate and increase storage costs.</p>
+<h4>Auto-purge untagged images</h4>
+<p>The <code>acr purge</code> command runs as a container within ACR Tasks, allowing you to clean up images on demand or as part of automated workflows. You specify filters to target specific repositories and age thresholds to protect recent images. Use the <code>acr purge</code> command to delete untagged manifests older than a specified duration:</p>
+<pre><code class="lang-azurecli">az acr run --registry myregistry \
+  --cmd &quot;acr purge --filter &#x27;inference-api:.*&#x27; --untagged --ago 30d&quot; \
+  /dev/null
+</code></pre>
+<p>This command removes untagged images in the <code>inference-api</code> repository that are older than 30 days. The filter uses a regular expression to match repository names.</p>
+<h4>Schedule automatic cleanup</h4>
+<p>Automating cleanup through scheduled tasks ensures consistent registry maintenance without manual intervention. By running purge operations on a regular schedule, you prevent storage accumulation and keep costs predictable. Create a scheduled ACR Task to run cleanup automatically:</p>
+<pre><code class="lang-azurecli">az acr task create \
+  --registry myregistry \
+  --name cleanup-untagged \
+  --cmd &quot;acr purge --filter &#x27;.*:.*&#x27; --untagged --ago 7d&quot; \
+  --schedule &quot;0 0 * * 0&quot; \
+  --context /dev/null
+</code></pre>
+<p>This task runs weekly and removes untagged images older than seven days across all repositories.</p>
+<h4>Retention policies</h4>
+<p>Retention policies offer a simpler alternative to scheduled purge tasks for Premium tier registries. Instead of managing task schedules and filters, you configure a single policy that applies registry-wide. For Premium tier registries, you can set retention policies at the registry level. These policies automatically remove untagged manifests after a specified number of days without requiring scheduled tasks.</p>
+<h3>Best practices for tagging and versioning</h3>
+<p>Follow these practices to maintain a reliable container image strategy:</p>
+<ul>
+<li><strong>Use unique tags for production:</strong> Guarantee consistency across all nodes in your deployment. Unique tags prevent surprises when images update.</li>
+<li><strong>Reserve stable tags for base images:</strong> Allow security updates to flow automatically to dependent images through base image triggers.</li>
+<li><strong>Lock production images:</strong> Prevent accidental deletion of images actively serving traffic. Unlock only when retiring versions.</li>
+<li><strong>Implement retention policies:</strong> Clean up orphaned images to control storage costs. Schedule regular purge tasks.</li>
+<li><strong>Include build metadata:</strong> Add traceability information to tags for debugging and auditing. Link images to builds and source commits.</li>
+<li><strong>Document your tagging scheme:</strong> Ensure your team follows consistent conventions. Document which tags are stable versus unique and when to use each.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-image-tag-version">Recommendations for tagging and versioning container images</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-image-lock">Lock a container image in Azure Container Registry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-auto-purge">Automatically purge images from an Azure container registry</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-exercise-build-manage-acr-tasks"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/5-exercise-build-manage-acr-tasks">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/5-exercise-build-manage-acr-tasks.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Build and manage a container image with ACR Tasks</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you use Azure Container Registry (ACR) Tasks to build and manage container images entirely in the cloud, without requiring a local Docker installation.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy Azure Container Registry</li>
+<li>Build and verify container images using ACR Tasks</li>
+<li>Manage image versions and protect production images</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a pay-as-you-go, or another paid plan.</p>
+</div>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli?view=azure-cli-latest&amp;preserve-view=true">Azure CLI</a>.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-store-manage-containers-azure-container-registry.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/6-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/6-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>Your team builds container images on developer workstations, leading to inconsistent results. You need to ensure all images are built in a controlled environment. Which Azure Container Registry feature addresses this requirement?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>ACR Tasks quick build</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Geo-replication</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Repository namespaces</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>You need to deploy a container image to production and ensure every node in your Kubernetes cluster runs the exact same image version, even if someone pushes a new image with the same tag. How should you reference the image?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>By manifest digest</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>By the latest tag</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>By semantic version tag</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>Your AI application depends on a base image containing PyTorch. When the PyTorch team releases security patches to the base image, you want your application image to rebuild automatically. Which ACR Tasks trigger type provides this capability?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Base image update trigger</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Source code commit trigger</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Scheduled trigger</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>You&#x27;re implementing a tagging strategy for production deployments. Your requirements include traceability to the source code commit and the ability to roll back to any previous version. Which tagging pattern best meets these requirements?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Unique tags with Git commit SHA</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Stable tags like v1 and v2</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Using only the latest tag</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>You deployed a critical AI inference API to production and need to prevent the container image from being accidentally deleted. Which ACR feature should you use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Image locking with write-enabled false</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Repository namespaces</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Geo-replication</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>Your team builds container images on developer workstations, leading to inconsistent results. You need to ensure all images are built in a controlled environment. Which Azure Container Registry feature addresses this requirement?</p><ol type="A"><li>ACR Tasks quick build</li><li>Geo-replication</li><li>Repository namespaces</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> ACR Tasks quick build offloads image building to Azure, providing a consistent cloud environment that eliminates &#x27;works on my machine&#x27; problems. Quick tasks use the az acr build command to build images in a controlled Azure environment.</li><li><strong>Incorrect:</strong> Geo-replication distributes images across multiple Azure regions for faster pulls but doesn&#x27;t affect how images are built.</li><li><strong>Incorrect:</strong> Repository namespaces organize images using forward-slash notation for logical grouping. They help with access control and organization but don&#x27;t affect how images are built.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>You need to deploy a container image to production and ensure every node in your Kubernetes cluster runs the exact same image version, even if someone pushes a new image with the same tag. How should you reference the image?</p><ol type="A"><li>By manifest digest</li><li>By the latest tag</li><li>By semantic version tag</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Manifest digests are immutable SHA-256 hashes that uniquely identify an image regardless of tags. Pulling by digest guarantees you get the exact image, even if someone pushes a new image with the same tag.</li><li><strong>Incorrect:</strong> The latest tag can change whenever a new image is pushed without specifying a tag. This makes deployments unpredictable and can result in different nodes running different image versions.</li><li><strong>Incorrect:</strong> Semantic version tags like v1.2.0 can be overwritten with new images. While this is less common than overwriting latest, only digests provide guaranteed immutability.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>Your AI application depends on a base image containing PyTorch. When the PyTorch team releases security patches to the base image, you want your application image to rebuild automatically. Which ACR Tasks trigger type provides this capability?</p><ol type="A"><li>Base image update trigger</li><li>Source code commit trigger</li><li>Scheduled trigger</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Base image update triggers detect changes to parent images and automatically rebuild dependent images. This capability keeps your application images current with security patches in base images.</li><li><strong>Incorrect:</strong> Source code triggers respond to commits in your application&#x27;s Git repository. They don&#x27;t detect changes to base images in the registry.</li><li><strong>Incorrect:</strong> Scheduled triggers run at fixed intervals using cron expressions. While they can periodically rebuild images, they don&#x27;t respond immediately to base image updates.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>You&#x27;re implementing a tagging strategy for production deployments. Your requirements include traceability to the source code commit and the ability to roll back to any previous version. Which tagging pattern best meets these requirements?</p><ol type="A"><li>Unique tags with Git commit SHA</li><li>Stable tags like v1 and v2</li><li>Using only the latest tag</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Unique tags with Git commit SHA provide direct traceability to source code and guarantee each build is distinct for rollback. The immutable nature of unique tags ensures you can reference any specific build.</li><li><strong>Incorrect:</strong> Stable tags are reused across multiple image pushes, causing the tag to point to new images over time. This approach doesn&#x27;t preserve previous versions for rollback.</li><li><strong>Incorrect:</strong> The latest tag provides no version tracking or rollback capability. It changes with each push and can&#x27;t reference specific builds.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>You deployed a critical AI inference API to production and need to prevent the container image from being accidentally deleted. Which ACR feature should you use?</p><ol type="A"><li>Image locking with write-enabled false</li><li>Repository namespaces</li><li>Geo-replication</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Setting write-enabled to false locks the image to prevent deletion or modification. Locked images remain available even when retention policies run, ensuring production deployments are protected.</li><li><strong>Incorrect:</strong> Repository namespaces organize images using forward-slash notation but don&#x27;t provide protection against deletion. Any image in a namespace can still be deleted by users with appropriate permissions.</li><li><strong>Incorrect:</strong> Geo-replication creates copies of images across regions for faster pulls. However, deleting an image in one region removes it from all replicated regions, so it doesn&#x27;t protect against accidental deletion.</li></ol></details></section></section><section class="official-unit" id="7-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/7-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/7-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how Azure Container Registry (ACR) organizes container images using a hierarchy of registries, repositories, and artifacts. You explored how manifests, layers, and digests enable efficient storage and precise image identification. Tags provide human-readable references, while digests offer immutable identifiers for guaranteed reproducibility. You also learned to use ACR Tasks to build container images in the cloud without requiring a local Docker installation. Quick tasks enable on-demand builds from local files or Git repositories, while automatic triggers respond to source code commits and base image updates. Multi-step tasks support complex build-test-push workflows entirely within ACR. Additionally, you implemented tagging and versioning strategies that support reliable production deployments. Semantic versioning communicates the nature of changes, unique tags guarantee deployment consistency, and image locking prevents accidental deletion of production images. Finally, you applied these concepts in a hands-on exercise that demonstrated building, tagging, and running container images using the Azure CLI.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/">Azure Container Registry documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tutorial-quick-task">Tutorial: Build and deploy container images in the cloud with ACR Tasks</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-best-practices">Best practices for Azure Container Registry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-image-tag-version">Recommendations for tagging and versioning container images</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

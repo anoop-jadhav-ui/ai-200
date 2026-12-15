@@ -10,7 +10,7 @@ The gap was integrated depth, not an entirely untested service. The six cases be
 
 ### Service-by-service question map
 
-These are illustrative verified question locations, not exhaustive counts. A/B/C refer to the three papers. KEDA, managed identity, OpenTelemetry, and KQL are capabilities/cross-cutting topics, not additional standalone services or exam domains.
+These are illustrative verified question locations, not exhaustive counts. A/B/C refer to the three papers. L numbers identify labs in the [lab workbook](03-lab-workbook.md); W numbers identify worked examples in the [worked companion](08-worked-implementation-examples.md). KEDA, managed identity, OpenTelemetry, and KQL are capabilities/cross-cutting topics, not additional standalone services or exam domains.
 
 | Service or capability | Existing focused scenario questions | Existing cross-service question evidence | Added integrated case |
 |---|---|---|---|
@@ -115,7 +115,7 @@ D. Give work-mi Service Bus Data Sender and retain its current receive permissio
 
 ![Case 3 architecture: Cosmos DB source, a Cosmos-triggered Python Function, and a Redis representation.](assets/diagrams/case-3.svg)
 
-Cosmos source items contain tenant ID, document ID, and a monotonic application version per document. A correctly configured Function observes inserts/updates using a precreated lease container. Redis is already provisioned with the required supported vector capabilities. The downstream handler must tolerate replays and stale update attempts.
+Cosmos source items contain tenant ID, document ID, and a monotonic application version per document: a version number that increases with each change to that document. A correctly configured Function observes inserts/updates using a precreated lease container. Redis is already provisioned with the required supported vector capabilities. The downstream handler must tolerate replays and stale update attempts.
 
 ### S3.1
 
@@ -227,7 +227,7 @@ The API reads nonsecret retrieval settings from App Configuration. A referenced 
 The intended study-labeled `retrieval:k=5` is being overridden by unlabeled `retrieval:k=3`. The application loads study selectors first and defaults last, copies the value once, and calls refresh only at startup. What repair matches the intended dynamic setting behavior?
 
 A. Change HTTP response cache-control  
-B. Defaults first; study overrides next; labeled refresh and live reads  
+B. Load defaults before study-labeled overrides; refresh the study-labeled settings during execution and read current values  
 C. Update the default sentinel while watching only the study label  
 D. Refresh the provider but keep using the integer copied once at process startup
 
@@ -264,14 +264,14 @@ Objective IDs resolve in the [topic tracker](01-topic-based-plan.md). Source cod
 | 2.1 | B | C5, D10 | The app has 120 connections available; eight pools of 15 consume that budget. A ignores reserves; C/D exceed it. This cap still requires appropriate query/work concurrency and acquisition timeouts. | W2/W4; L4/L9; C-SCALE, D-PSYCOPG |
 | 2.2 | D | I1, D5 | Claim and effect must commit atomically in the shared store. Early completion can lose work; send deduplication covers a different boundary; committing the claim first can suppress unfinished work after a crash. External nontransactional effects need additional design. | W11; L6/L9; I-BUS, D-PSYCOPG |
 | 2.3 | C | C5, I1 | Scaler activation and application receive are separate identity/operation boundaries. Management Reader and Data Sender do not grant receive; adding another scaler grant does not authorize work-mi. | W2/W11; C-SCALE, I-BUS-PY |
-| 3.1 | A | D4, I3 | Trigger retry policy/exhaustion and recovery must be explicit, with replay-safe effects. B misidentifies leases; C invents a Python processor API/cross-service transaction; D acknowledges an unhandled downstream failure without recovery. | W7; L8; I-FUNC-FEED, I-RETRIES, D-FEED |
+| 3.1 | A | D4, I3 | Trigger retry policy/exhaustion and recovery must be explicit, with replay-safe effects. B misidentifies leases; C proposes a .NET processor-builder API that is not available on the Python SDK client; D acknowledges an unhandled downstream failure without recovery. | W7; L8; I-FUNC-FEED, I-RETRIES, D-FEED |
 | 3.2 | C | D4, D11 | Atomically compare version and update the representation. Arrival order is not version order; TTL does not prevent stale replacement; separate read/compare/write commands allow races. W12 implements the equivalent atomic version contract in PostgreSQL, not Redis. | W12; L8/L10; D-FEED, D-REDIS-PY |
 | 3.3 | B | D4, D11 | Latest-version mode is not a universal delete stream. An explicit tombstone/delete workflow must reach the consumer, remove derived data, and retain sufficient version/tombstone state to prevent older retries resurrecting it. A/C/D do not establish that contract. | Guide 3.2-3.4; L8/L10; D-FEED, D-PULL |
 | 4.1 | D | I2, I3 | Subscription routing uses the envelope/data paths and configured filters. Handler checks occur after delivery; downstream rules do not change this hop; a filter-like event object does not configure a subscription. | W8; L7; I-FILTER, I-EVENT-PY |
 | 4.2 | B | I1, I2 | Service Bus rules without actions combine as alternatives, so the true rule still accepts everything. JSON body fields are not this correlation-filter surface; sharing a subscription creates competition; adding another rule does not narrow the existing true rule. | Guide 4.1; W6/W8; I-BUS-FILTER |
 | 4.3 | A | I1, I2, I3 | Preserve stable identity across at-least-once hops and protect business effects. Fresh IDs defeat deduplication, send deduplication alone does not protect consumer effects, and early success can acknowledge work never durably sent. | W6-W8/W11; L6-L7; I-EVENT, I-BUS |
 | 5.1 | C | D9, D11 | Enforce authorization on cache hits, not just SQL misses. Short TTL leaves an unacceptable leak window; client-supplied tenant strings do not establish authorized scope. Retire unsafe old entries rather than continue serving them. | Guide 3.1/3.4; W5; L9-L10; D-REDIS-VECTOR |
-| 5.2 | A | D7, D9, D12 | Model/metric/data/cache compatibility must be migrated deliberately. Equal dimensions are insufficient; TTL does not re-embed data; an operator-class edit is not a model conversion. | Guide 3.1-3.4; L9-L10; D-PGVECTOR, D-REDIS-VECTOR |
+| 5.2 | A | D7, D9, D12 | Model/metric/data/cache compatibility must be migrated deliberately. Equal dimensions are insufficient; TTL does not re-embed data; changing only the HNSW distance metric does not make old-model vectors compatible with the new model. | Guide 3.1-3.4; L9-L10; D-PGVECTOR, D-REDIS-VECTOR |
 | 5.3 | D | C6, C7, D11 | Optional-cache failure should not disqualify a healthy authorized uncached path. Retain diagnostics and bounded fallback load. A removes healthy backends, B creates restart churn, and C reports false empty success. | L5/L10; Guide 2.4/3.4; C-MANIFEST, D-REDIS-PY |
 | 6.1 | B | C4, S2 | Selector order, watched label, repeated refresh, and live consumption all matter. HTTP cache headers, an unwatched sentinel, and a copied startup integer do not supply the intended provider lifecycle. | W9; L1/L4; S-CONFIG, S-REFRESH |
 | 6.2 | C | S1, S2 | App Configuration read/write access does not imply vault secret access. Grant the actual resolver the required secret permission; labels and grants to a different worker identity leave this caller unauthorized. | W9; L1; S-CONFIG, S-VAULT |

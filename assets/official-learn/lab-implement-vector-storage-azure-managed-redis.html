@@ -1,0 +1,417 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Implement semantic search in Azure Managed Redis | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Implement semantic search in Azure Managed Redis</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/azure-managed-redis/03-amr-vector-storage.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-managed-redis/03-amr-vector-storage.md">Pinned licensed source</a> · <a href="implement-vector-storage-azure-managed-redis.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p><p>Offline starter downloads: <a href="lab-asset-9475ab509d9a0972.zip">amr-vector-query-python.zip</a>. Extract to a working folder before following the instructions.</p>
+                <h2>Implement semantic search in Azure Managed Redis</h2>
+<p>In this exercise, you deploy Azure Managed Redis and complete a Python Flask web app that stores product embeddings and metadata, creates a vector index, and performs similarity search using cosine distance. You add code to connect with Microsoft Entra ID, create the index, store product vectors, and query for similar products from a browser-based interface.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure Managed Redis resource</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app to load products, store vectors, and perform similarity searches</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>In this section you review the prerequisites needed for the exercise.</p>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with the permissions and quota to provision the necessary Azure services.</li>
+<li>
+<a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>
+<a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li>The Azure CLI <strong>redisenterprise</strong> extension, version 2.75.0 or greater. A later step installs or upgrades the extension for you.</li>
+<li>
+<strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+</ul>
+<h3>Download project starter files and deploy Azure Managed Redis</h3>
+<p>In this section you download the starter files for the app and use a script to initialize the deployment of Azure Managed Redis to your subscription. The Azure Managed Redis deployment takes 5-10 minutes to complete, so you start the deployment first and add code to the app while it provisions.</p>
+<ol>
+<li>
+<p>Open a browser and enter the following URL to download the starter file. The file will be saved in your default download location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/main/downloads/python/amr-vector-query-python.zip
+</code></pre>
+</li>
+<li>
+<p>Copy, or move, the file to a location in your system where you want to work on the project. Then unzip the file into a folder.</p>
+</li>
+<li>
+<p>Launch Visual Studio Code (VS Code) and select <strong>File &gt; Open Folder...</strong> in the menu, then choose the folder containing the project files.</p>
+</li>
+<li>
+<p>Open the <em>azdeploy.py</em> deployment script and change the two values at the top of the script to meet your needs, then save your changes. <strong>Note:</strong> Do not change anything else in the script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources
+</code></pre>
+</li>
+<li>
+<p>In the menu bar select <strong>Terminal &gt; New Terminal</strong> to open a terminal window in VS Code.</p>
+</li>
+<li>
+<p>Run the following command to login to your Azure account. Answer the prompts to select your Azure account and subscription for the exercise.</p>
+<pre><code>az login
+</code></pre>
+</li>
+<li>
+<p>Run the following command to ensure your subscription has the necessary resource provider for Azure Managed Redis.</p>
+<pre><code>az provider register --namespace Microsoft.Cache
+</code></pre>
+</li>
+<li>
+<p>Run the following command to install or upgrade the <strong>redisenterprise</strong> extension for Azure CLI. Version 2.75.0 or greater is required to configure Microsoft Entra ID access on the database.</p>
+<pre><code>az extension add --upgrade --name redisenterprise
+</code></pre>
+</li>
+<li>
+<p>Run the following command in the terminal to launch the deployment script.</p>
+<pre><code>python azdeploy.py
+</code></pre>
+</li>
+<li>
+<p>When the script is running, enter <strong>1</strong> to launch the <strong>1. Create Azure Managed Redis resource</strong> option.</p>
+<p>This option creates the resource group if it doesn&#x27;t already exist, then deploys Azure Managed Redis. The script waits for the deployment to finish, which takes 5-10 minutes, and reports the result in the terminal. Leave the script running and continue to the next section to add code while the deployment provisions. Check back on the terminal periodically to watch for errors.</p>
+<p>When the deployment succeeds, a confirmation message like the following appears and the menu returns:</p>
+<p><em>Azure Managed Redis resource created successfully: amr-exercise-&lt;hash&gt;</em></p>
+</li>
+</ol>
+<h3>Complete the app</h3>
+<p>In this section you add code to the <em>client/vector_functions.py</em> file to complete vector storage and search operations. The Flask app in <em>client/app.py</em> calls these functions to execute the workflow from the browser. You don&#x27;t need to edit <em>client/app.py</em>. You run the app later in the exercise.</p>
+<ol>
+<li>Open the <em>client/vector_functions.py</em> file to begin adding code.</li>
+</ol>
+<h4>Add code to connect to Azure Managed Redis</h4>
+<p>In this section you add code to create a Redis client that authenticates with Microsoft Entra ID. Using Entra ID means the app never handles an access key.</p>
+<p>The <strong>get_client()</strong> function reads the Redis endpoint from the <strong>REDIS_HOST</strong> environment variable and calls <strong>create_from_default_azure_credential()</strong> to build a credential provider. The provider uses <strong>DefaultAzureCredential</strong> to acquire a Microsoft Entra token and refreshes it automatically in the background.</p>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the code flush with the left margin (column 1), select all of the pasted lines, and press <strong>Tab</strong> to align the block with the <strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong> to outdent if needed.</p>
+</blockquote>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN CONNECTION CODE SECTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">get_client</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">redis</span><span class="p">.</span><span class="n">Redis</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;Create a Redis client for Azure Managed Redis using Microsoft Entra ID.&quot;&quot;&quot;</span>
+    <span class="n">redis_host</span> <span class="o">=</span> <span class="n">os</span><span class="p">.</span><span class="n">environ</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;REDIS_HOST&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">redis_host</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="nb">ValueError</span><span class="p">(</span><span class="s">&quot;REDIS_HOST environment variable must be set&quot;</span><span class="p">)</span>
+
+    <span class="n">credential_provider</span> <span class="o">=</span> <span class="n">create_from_default_azure_credential</span><span class="p">(</span>
+        <span class="p">(</span><span class="s">&quot;https://redis.azure.com/.default&quot;</span><span class="p">,),</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">redis</span><span class="p">.</span><span class="n">Redis</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="n">redis_host</span><span class="p">,</span>
+        <span class="n">port</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span>
+        <span class="n">ssl</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span>
+        <span class="n">decode_responses</span><span class="o">=</span><span class="bp">False</span><span class="p">,</span>
+        <span class="n">credential_provider</span><span class="o">=</span><span class="n">credential_provider</span><span class="p">,</span>
+        <span class="n">socket_timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+        <span class="n">socket_connect_timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to create the vector index</h4>
+<p>In this section you add code to create the RediSearch index used by similarity search.</p>
+<p>The <strong>_create_vector_index()</strong> function defines text fields and a vector field named <strong>embedding</strong>. The vector field uses the HNSW algorithm with cosine distance and an embedding dimension of 8, matching the sample data.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN CREATE VECTOR INDEX CODE SECTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">_create_vector_index</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="s">&quot;&quot;&quot;Create a RediSearch index for product semantic search.&quot;&quot;&quot;</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">TextField</span><span class="p">(</span><span class="s">&quot;name&quot;</span><span class="p">),</span>
+            <span class="n">TextField</span><span class="p">(</span><span class="s">&quot;category&quot;</span><span class="p">),</span>
+            <span class="n">TextField</span><span class="p">(</span><span class="s">&quot;product_id&quot;</span><span class="p">),</span>
+            <span class="n">VectorField</span><span class="p">(</span>
+                <span class="s">&quot;embedding&quot;</span><span class="p">,</span>
+                <span class="s">&quot;HNSW&quot;</span><span class="p">,</span>
+                <span class="p">{</span>
+                    <span class="s">&quot;TYPE&quot;</span><span class="p">:</span> <span class="s">&quot;FLOAT32&quot;</span><span class="p">,</span>
+                    <span class="s">&quot;DIM&quot;</span><span class="p">:</span> <span class="n">VECTOR_DIM</span><span class="p">,</span>
+                    <span class="s">&quot;DISTANCE_METRIC&quot;</span><span class="p">:</span> <span class="s">&quot;COSINE&quot;</span><span class="p">,</span>
+                <span class="p">},</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+
+        <span class="n">definition</span> <span class="o">=</span> <span class="n">IndexDefinition</span><span class="p">(</span>
+            <span class="n">prefix</span><span class="o">=</span><span class="p">[</span><span class="s">&quot;product:&quot;</span><span class="p">],</span>
+            <span class="n">index_type</span><span class="o">=</span><span class="n">IndexType</span><span class="p">.</span><span class="n">HASH</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="bp">self</span><span class="p">.</span><span class="n">r</span><span class="p">.</span><span class="n">ft</span><span class="p">(</span><span class="n">VECTOR_INDEX_NAME</span><span class="p">).</span><span class="n">create_index</span><span class="p">(</span>
+            <span class="n">fields</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span>
+            <span class="n">definition</span><span class="o">=</span><span class="n">definition</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="n">redis</span><span class="p">.</span><span class="n">ResponseError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s">&quot;already exists&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="nb">Exception</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Error creating vector index: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+    <span class="k">except</span> <span class="nb">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="nb">Exception</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Error creating vector index: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to store product vectors</h4>
+<p>In this section you add code to store a product embedding and metadata in Redis.</p>
+<p>The <strong>store_product()</strong> function converts the embedding list to <strong>float32</strong> bytes with numpy and writes the embedding plus metadata to a Redis hash using <strong>hset()</strong>.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN STORE PRODUCT CODE SECTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">store_product</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span>
+    <span class="n">vector_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">vector</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+    <span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="bp">None</span> <span class="o">=</span> <span class="bp">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+    <span class="s">&quot;&quot;&quot;Store or update a product hash containing embedding and metadata.&quot;&quot;&quot;</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">embedding</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="n">array</span><span class="p">(</span><span class="n">vector</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="p">.</span><span class="n">float32</span><span class="p">)</span>
+        <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s">&quot;embedding&quot;</span><span class="p">:</span> <span class="n">embedding</span><span class="p">.</span><span class="n">tobytes</span><span class="p">()}</span>
+
+        <span class="k">if</span> <span class="n">metadata</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">metadata</span><span class="p">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+
+        <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">r</span><span class="p">.</span><span class="n">hset</span><span class="p">(</span><span class="n">vector_key</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="n">data</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">result</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">True</span><span class="p">,</span> <span class="sa">f</span><span class="s">&quot;Product stored successfully under key &#x27;</span><span class="si">{</span><span class="n">vector_key</span><span class="si">}</span><span class="s">&#x27;&quot;</span>
+        <span class="k">return</span> <span class="bp">True</span><span class="p">,</span> <span class="sa">f</span><span class="s">&quot;Product updated successfully under key &#x27;</span><span class="si">{</span><span class="n">vector_key</span><span class="si">}</span><span class="s">&#x27;&quot;</span>
+    <span class="k">except</span> <span class="nb">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">False</span><span class="p">,</span> <span class="sa">f</span><span class="s">&quot;Error storing product: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s">&quot;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to search similar products</h4>
+<p>In this section you add code to run KNN similarity search against the vector index.</p>
+<p>The <strong>search_similar_products()</strong> function converts the query embedding to bytes, builds a RediSearch KNN query, and returns the closest product matches ordered by score.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN SEARCH SIMILAR PRODUCTS CODE SECTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">search_similar_products</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span>
+    <span class="n">query_vector</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+    <span class="n">top_k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="nb">str</span><span class="p">]:</span>
+    <span class="s">&quot;&quot;&quot;Run a KNN vector query against product embeddings.&quot;&quot;&quot;</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">query_bytes</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="n">array</span><span class="p">(</span><span class="n">query_vector</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="p">.</span><span class="n">float32</span><span class="p">).</span><span class="n">tobytes</span><span class="p">()</span>
+
+        <span class="n">knn_query</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">Query</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;*=&gt;[KNN </span><span class="si">{</span><span class="n">top_k</span><span class="si">}</span><span class="s"> @embedding $query_vec AS score]&quot;</span><span class="p">)</span>
+            <span class="p">.</span><span class="n">return_fields</span><span class="p">(</span><span class="s">&quot;name&quot;</span><span class="p">,</span> <span class="s">&quot;category&quot;</span><span class="p">,</span> <span class="s">&quot;product_id&quot;</span><span class="p">,</span> <span class="s">&quot;score&quot;</span><span class="p">)</span>
+            <span class="p">.</span><span class="n">sort_by</span><span class="p">(</span><span class="s">&quot;score&quot;</span><span class="p">)</span>
+            <span class="p">.</span><span class="n">dialect</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="n">results</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">r</span><span class="p">.</span><span class="n">ft</span><span class="p">(</span><span class="n">VECTOR_INDEX_NAME</span><span class="p">).</span><span class="n">search</span><span class="p">(</span>
+            <span class="n">knn_query</span><span class="p">,</span>
+            <span class="n">query_params</span><span class="o">=</span><span class="p">{</span><span class="s">&quot;query_vec&quot;</span><span class="p">:</span> <span class="n">query_bytes</span><span class="p">},</span>
+        <span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">results</span><span class="p">.</span><span class="n">total</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">False</span><span class="p">,</span> <span class="s">&quot;No products found in Redis. Load sample products first.&quot;</span>
+
+        <span class="n">similarities</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">results</span><span class="p">.</span><span class="n">docs</span><span class="p">:</span>
+            <span class="n">similarities</span><span class="p">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s">&quot;key&quot;</span><span class="p">:</span> <span class="n">doc</span><span class="p">.</span><span class="nb">id</span><span class="p">,</span>
+                    <span class="s">&quot;similarity&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">doc</span><span class="p">.</span><span class="n">score</span><span class="p">),</span>
+                    <span class="s">&quot;product_id&quot;</span><span class="p">:</span> <span class="n">doc</span><span class="p">.</span><span class="n">product_id</span><span class="p">.</span><span class="n">decode</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">doc</span><span class="p">.</span><span class="n">product_id</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="n">doc</span><span class="p">.</span><span class="n">product_id</span><span class="p">,</span>
+                    <span class="s">&quot;name&quot;</span><span class="p">:</span> <span class="n">doc</span><span class="p">.</span><span class="n">name</span><span class="p">.</span><span class="n">decode</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">doc</span><span class="p">.</span><span class="n">name</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="n">doc</span><span class="p">.</span><span class="n">name</span><span class="p">,</span>
+                    <span class="s">&quot;category&quot;</span><span class="p">:</span> <span class="n">doc</span><span class="p">.</span><span class="n">category</span><span class="p">.</span><span class="n">decode</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">doc</span><span class="p">.</span><span class="n">category</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="n">doc</span><span class="p">.</span><span class="n">category</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+
+        <span class="k">return</span> <span class="bp">True</span><span class="p">,</span> <span class="n">similarities</span>
+    <span class="k">except</span> <span class="nb">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">False</span><span class="p">,</span> <span class="sa">f</span><span class="s">&quot;Error searching products: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s">&quot;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h3>Verify resource deployment</h3>
+<p>In this section you return to the running deployment script to create the vector database, configure Microsoft Entra ID access, and generate the environment variable files with the Redis endpoint.</p>
+<ol>
+<li>
+<p>Return to the terminal where the deployment script is running. After the script reports that the Azure Managed Redis resource was created successfully, select <strong>Enter</strong> to return to the deployment menu.</p>
+</li>
+<li>
+<p>Enter <strong>2</strong> to run the <strong>2. Create database and configure access</strong> option. This creates the vector-ready database with the RediSearch module, assigns a data access policy to your account, and creates the <em>.env</em> and <em>.env.ps1</em> files with <strong>REDIS_HOST</strong>.</p>
+</li>
+<li>
+<p>Enter <strong>3</strong> to run the <strong>3. Check deployment status</strong> option as a final check.</p>
+</li>
+<li>
+<p>Enter <strong>4</strong> to exit the deployment script.</p>
+</li>
+<li>
+<p>Run the appropriate command to load the environment variables into your terminal session from the file created in the previous step.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .env
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="w"> </span><span class="o">.</span><span class="n">\.env.ps1</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and create a new terminal, you need to run this command again to reload the environment variables.</p>
+</blockquote>
+</li>
+</ol>
+<h3>Configure the Python environment</h3>
+<p>In this section you navigate to the client directory, create the Python environment, and install the dependencies.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to navigate to the <em>client</em> directory.</p>
+<pre><code>cd client
+</code></pre>
+</li>
+<li>
+<p>Run the following command to create the Python environment.</p>
+<pre><code>python -m venv .venv
+</code></pre>
+</li>
+<li>
+<p>Run the following command to activate the Python environment. <strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows, use the PowerShell command. If using Git Bash on Windows, use <strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .venv/bin/activate
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv\Scripts\Activate.ps1</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Run the following command in the VS Code terminal to install the dependencies.</p>
+<pre><code>pip install -r requirements.txt
+</code></pre>
+</li>
+</ol>
+<h3>Run the app</h3>
+<p>In this section you run the completed Flask application to perform vector storage and similarity search from a single web page.</p>
+<ol>
+<li>
+<p>Run the following command in the terminal to start the app. Refer to the commands from earlier in the exercise to activate the environment and load the environment variables, if needed, before running the command. If you navigated away from the <em>client</em> directory, run <strong>cd client</strong> first.</p>
+<pre><code>python app.py
+</code></pre>
+</li>
+<li>
+<p>Open a browser and navigate to <code>http://localhost:5000</code> to access the app.</p>
+</li>
+</ol>
+<h4>Load sample data and perform similarity search</h4>
+<p>In this section you load sample product embeddings and run your first similarity search.</p>
+<ol>
+<li>
+<p>In <strong>Data Operations</strong>, select <strong>Load Sample Products</strong>.</p>
+</li>
+<li>
+<p>Select <strong>List All Products</strong> and confirm product keys are displayed in <strong>Operation Results</strong>.</p>
+</li>
+<li>
+<p>In <strong>Similarity Search</strong>, enter <strong>product:001</strong> and leave <strong>top_k</strong> set to <strong>5</strong>, then select <strong>Find Similar</strong>.</p>
+</li>
+<li>
+<p>Review the returned products and their distance scores in <strong>Operation Results</strong>.</p>
+</li>
+</ol>
+<h4>Store a new product and search again</h4>
+<p>In this section you store a new product embedding and run similarity search again to see how nearest neighbors change.</p>
+<ol>
+<li>
+<p>In <strong>Store Product</strong>, enter the following values and select <strong>Store Product</strong>.</p>
+<p>Product key:</p>
+<pre><code>product:011
+</code></pre>
+<p>Embedding:</p>
+<pre><code>[0.53, 0.63, 0.58, 0.37, 0.68, 0.47, 0.73, 0.57]
+</code></pre>
+<p>Metadata:</p>
+<pre><code>product_id=011
+name=Gym Bag
+category=Sports
+</code></pre>
+</li>
+<li>
+<p>In <strong>Similarity Search</strong>, enter <strong>product:009</strong> and select <strong>Find Similar</strong>.</p>
+</li>
+<li>
+<p>Review the results and verify that product similarity ordering reflects the newly stored vector.</p>
+</li>
+</ol>
+<h4>Remove a product</h4>
+<p>In this section you remove one product key to validate delete behavior.</p>
+<ol>
+<li>
+<p>In <strong>Remove Product</strong>, enter <strong>product:011</strong> and select <strong>Remove</strong>.</p>
+</li>
+<li>
+<p>Select <strong>List All Products</strong> and confirm <strong>product:011</strong> no longer appears in the product list.</p>
+</li>
+</ol>
+<h3>Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud resources you created to avoid unnecessary resource usage.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to delete the resource group, and all resources in the group. Replace <strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the exercise. The command will launch a background task in Azure to delete the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes
+</code></pre>
+</li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all resources contained within it. If you chose an existing resource group for this exercise, any existing resources outside the scope of this exercise will also be deleted.</p>
+</blockquote>
+<h3>Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the following troubleshooting steps:</p>
+<p><strong>Verify Azure Managed Redis resource deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a> and locate your resource group.</li>
+<li>Confirm that the Azure Managed Redis resource shows a <strong>Provisioning State</strong> of <strong>Succeeded</strong>.</li>
+<li>Run the deployment script&#x27;s <strong>Check deployment status</strong> option and confirm the cluster and database are ready before running the app.</li>
+</ul>
+<p><strong>Resolve deployment failures</strong></p>
+<ul>
+<li>If the deployment fails, it&#x27;s most often due to a temporary lack of capacity for the SKU in your chosen region.</li>
+<li>Follow the on-screen guidance to exit the script, change the <strong>location</strong> variable near the top of the script to a different region such as eastus2, australiaeast, or canadacentral, then run the script again and choose option 1.</li>
+<li>The failed resource is deleted automatically before the next attempt.</li>
+</ul>
+<p><strong>Check authentication and access</strong></p>
+<ul>
+<li>Confirm you are logged in to Azure CLI by running <strong>az account show</strong>.</li>
+<li>Ensure the deployment script&#x27;s <strong>Create database and configure access</strong> option completed successfully so your account has a data access policy on the database.</li>
+<li>If the app reports an authentication error, wait a moment and try again, as the access policy assignment can take a short time to take effect.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure all code blocks were added to the correct sections in <em>client/vector_functions.py</em> between the appropriate BEGIN/END comment markers.</li>
+<li>Verify that Python indentation is consistent (use spaces, not tabs).</li>
+<li>Confirm that no code was accidentally removed or modified outside the designated sections.</li>
+</ul>
+<p><strong>Verify environment variables</strong></p>
+<ul>
+<li>Check that both the <em>.env</em> and <em>.env.ps1</em> files exist in the project root and contain the <strong>REDIS_HOST</strong> value.</li>
+<li>Run <strong>source .env</strong> in Bash or <strong>. ..env.ps1</strong> in PowerShell to load the environment variables into your terminal session.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm the virtual environment is activated before running the app.</li>
+<li>Verify that all packages from <em>client/requirements.txt</em> were installed successfully by running <strong>pip list</strong>.</li>
+</ul>
+<p><strong>No search results or missing products</strong></p>
+<ul>
+<li>Confirm you loaded sample products before running similarity searches.</li>
+<li>Verify the query product key exists by selecting <strong>List All Products</strong>.</li>
+<li>Ensure embeddings contain 8 numeric values to match the index configuration.</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

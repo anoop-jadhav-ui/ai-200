@@ -1,0 +1,997 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optimize Vector Search in Azure Database for PostgreSQL | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Optimize Vector Search in Azure Database for PostgreSQL</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-23-azure-database-for-postgresql-and-pgvector-d5-d10.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-tune-postgresql-pgvector">Tune PostgreSQL for pgvector</a></li><li><a href="#3-choose-configure-vector-indexes">Choose and Configure Vector Indexes</a></li><li><a href="#4-optimize-data-layout">Optimize Data Layout</a></li><li><a href="#5-scale-high-volume-workloads">Scale for High-Volume Workloads</a></li><li><a href="#6-connection-optimization">Connection Optimization</a></li><li><a href="#7-exercise-optimize-vector-search">Exercise - Optimize Vector Search Performance in Azure Database for PostgreSQL</a></li><li><a href="#8-knowledge-check">Module Assessment</a></li><li><a href="#9-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require fast, reliable vector search to power features like semantic retrieval, recommendation engines, and RAG pipelines. Poorly tuned databases create latency bottlenecks that degrade user experience and limit throughput. This module guides you through optimizing Azure Database for PostgreSQL and pgvector to achieve the performance your AI solutions demand.</p>
+<p>Imagine you&#x27;re a developer building a product recommendation engine for an e-commerce platform. The system uses vector embeddings to find similar products based on user behavior, product descriptions, and visual features. When users browse the site, recommendations must appear in under 100 milliseconds to avoid disrupting the shopping experience. During flash sales and holiday peaks, the platform handles tens of thousands of concurrent users requesting personalized recommendations.</p>
+<p>Your initial deployment performs well with a catalog of 50,000 products, but as the inventory grows to two million items and traffic spikes during promotions, query latency climbs from 30 milliseconds to over one second. Conversion rates drop as users abandon slow-loading pages. You need to tune the database, select the right vector index, and scale the infrastructure to deliver fast recommendations without overspending on compute resources.</p>
+<p>This scenario represents challenges common across AI applications: vector search performance degrades as data grows, concurrent users strain connection limits, and the trade-off between accuracy and speed becomes critical. The techniques you learn in this module apply whether you&#x27;re building recommendation systems, semantic search, RAG pipelines, or other vector-powered features.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Tune PostgreSQL and pgvector configuration parameters to optimize query latency and memory usage for AI workloads</li>
+<li>Select and configure the appropriate vector index type based on dataset size, query patterns, and accuracy requirements</li>
+<li>Design data layouts that optimize vector storage and metadata filtering performance</li>
+<li>Scale Azure Database for PostgreSQL to handle high-volume vector workloads</li>
+<li>Implement connection pooling and session management strategies for AI applications</li>
+</ul>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-tune-postgresql-pgvector"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/2-tune-postgresql-pgvector">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/2-tune-postgresql-pgvector.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Tune PostgreSQL for pgvector</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>15 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Vector search workloads place different demands on PostgreSQL compared to traditional transactional or analytical queries. Understanding these differences helps you tune configuration parameters to optimize query latency, memory usage, and compute efficiency for AI applications.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Code examples in this unit demonstrate configuration patterns for PostgreSQL and pgvector. Parameter values shown are starting points for tuning. Optimal settings depend on your specific workload, dataset size, and hardware. Always benchmark changes in a test environment before applying them to production.</p>
+</div>
+<h3>Pgvector compute and memory requirements</h3>
+<p>Vector similarity search involves computing distances between a query vector and potentially millions of stored vectors. This computational pattern differs fundamentally from traditional database operations that filter rows based on indexed columns or join tables on key values.</p>
+<p>When you execute a vector similarity query, pgvector must calculate the distance between your query vector and candidate vectors. For a 1536-dimensional embedding (common with OpenAI models), each distance calculation involves 1,536 floating-point operations. Searching one million vectors without an index requires over 1.5 billion floating-point operations per query. The three distance functions have different computational costs that affect your choice based on your data characteristics and performance requirements.</p>
+<ul>
+<li><strong>L2 (Euclidean) distance:</strong> Uses the <code>&lt;-&gt;</code> operator and calculates the square root of the sum of squared differences. This is the most computationally expensive option.</li>
+<li><strong>Cosine distance:</strong> Uses the <code>&lt;=&gt;</code> operator and measures the angle between vectors. It normalizes vectors internally, adding computation but providing scale-invariant similarity.</li>
+<li><strong>Inner product:</strong> Uses the <code>&lt;#&gt;</code> operator and calculates the dot product. This is the fastest operation but requires pre-normalized vectors for meaningful similarity comparisons.</li>
+</ul>
+<p>For recommendation engines and semantic search, cosine distance is often preferred because it handles vectors of varying magnitudes consistently. If your embeddings are already normalized (many embedding APIs return normalized vectors), inner product provides equivalent results with less computation.</p>
+<p>Vector columns consume substantial storage compared to traditional data types. A single 1536-dimensional vector stored as <code>float4</code> (single precision) requires 6,144 bytes, plus overhead. A table with one million product embeddings needs approximately 6 GB just for the vector column. When PostgreSQL processes vector queries, it loads vector data into memory. The relationship between available memory and vector data size directly affects whether queries can execute efficiently in memory or must repeatedly read from disk.</p>
+<p>Higher-dimensional embeddings provide more semantic resolution but increase both storage and computation costs quadratically. A 3072-dimensional vector (used by some newer embedding models) requires four times the distance calculation work and twice the storage of a 1536-dimensional vector. Consider your accuracy requirements when choosing embedding dimensions. For many recommendation and search applications, 768 or 1,024 dimensions provide sufficient quality with meaningfully lower resource consumption.</p>
+<h3>Memory configuration for vector workloads</h3>
+<p>PostgreSQL&#x27;s memory parameters significantly affect vector query performance. Proper tuning ensures vector indexes and frequently accessed data remain in memory, reducing expensive disk operations.</p>
+<p>The <code>shared_buffers</code> parameter controls PostgreSQL&#x27;s shared memory cache, where frequently accessed data pages reside. For vector workloads, this cache should be large enough to hold your vector indexes and hot data. A cache hit ratio below 99% for vector-heavy workloads indicates that <code>shared_buffers</code> might be too small. On Azure Database for PostgreSQL, this parameter is tuned automatically based on your compute tier, but you can adjust it within the allowed range for your tier. For dedicated vector search workloads, aim for <code>shared_buffers</code> large enough to hold your vector indexes plus a margin for other cached data. A starting point is 25% of available memory, with increases based on monitoring. The following queries help you check your current settings and cache performance.</p>
+<pre><code class="lang-sql">-- Check current setting
+SHOW shared_buffers;
+
+-- View buffer cache hit ratio
+SELECT
+    sum(heap_blks_hit) / (sum(heap_blks_hit) + sum(heap_blks_read)) AS cache_hit_ratio
+FROM pg_statio_user_tables;
+</code></pre>
+<p>The <code>work_mem</code> parameter controls memory available for individual query operations like sorts and hash joins. Vector similarity queries, especially those combining vector search with filtering and ordering, benefit from adequate <code>work_mem</code>. The default <code>work_mem</code> (typically 4 MB) is often too small for vector operations that must sort results by similarity. You can increase this value for sessions or queries that perform vector searches with large result sets using <code>SET work_mem = &#x27;256MB&#x27;;</code>. Be cautious with global increases to <code>work_mem</code> because the setting applies per-operation per-connection, so a server handling 100 concurrent connections with complex queries could consume 100 × <code>work_mem</code> × operations-per-query in memory. For vector workloads, consider setting <code>work_mem</code> at the session level for specific queries rather than globally.</p>
+<p>The <code>effective_cache_size</code> parameter tells the query planner how much memory is available for caching, including both PostgreSQL&#x27;s <code>shared_buffers</code> and the operating system&#x27;s file cache. This setting doesn&#x27;t allocate memory but influences whether the planner chooses index scans over sequential scans. Set <code>effective_cache_size</code> to approximately 75% of total system memory on dedicated database servers. Higher values encourage the planner to use indexes, which is typically beneficial for vector search. On Azure Database for PostgreSQL, this is configured automatically based on your tier.</p>
+<h3>Query planner settings for vector search</h3>
+<p>PostgreSQL&#x27;s query planner makes decisions about how to execute queries based on cost estimates. Several parameters affect these estimates, and tuning them for modern SSD storage improves vector query planning.</p>
+<p>The <code>random_page_cost</code> parameter estimates the cost of reading a random disk page relative to a sequential page. The default value of 4.0 reflects spinning disk characteristics where random access is significantly slower than sequential access. Azure Database for PostgreSQL uses SSD storage where random and sequential access have similar performance. Lowering <code>random_page_cost</code> to 1.1-1.5 encourages the planner to use index scans more readily, which benefits vector searches that access scattered data pages. You can adjust this setting with <code>SET random_page_cost = 1.1;</code>.</p>
+<p>The <code>effective_io_concurrency</code> parameter tells PostgreSQL how many concurrent disk I/O operations the storage system can handle. Higher values enable bitmap heap scans to prefetch more pages in parallel. SSD storage handles concurrent I/O well, so set <code>effective_io_concurrency</code> to 200 for SSD-based Azure Database for PostgreSQL instances. This improves performance for queries that combine vector similarity with metadata filtering.</p>
+<p>The <code>parallel_tuple_cost</code> and <code>parallel_setup_cost</code> parameters control when PostgreSQL uses parallel query execution. Vector operations can benefit from parallelism, especially for sequential scans on large tables. Lower values for <code>parallel_tuple_cost</code> (default 0.1) and <code>parallel_setup_cost</code> (default 1000) encourage parallel execution. For vector workloads with large tables, enabling parallelism can significantly reduce query time when indexes aren&#x27;t being used. You can check your current parallel settings using <code>SHOW parallel_tuple_cost;</code>, <code>SHOW parallel_setup_cost;</code>, and <code>SHOW max_parallel_workers_per_gather;</code>.</p>
+<h3>Configure pgvector-specific parameters</h3>
+<p>The pgvector extension provides configuration parameters that control the accuracy-speed trade-off for index-based searches. These parameters are critical for tuning vector query performance.</p>
+<p>When using IVFFlat indexes, the <code>ivfflat.probes</code> parameter controls how many index partitions (lists) are searched for each query. Higher values increase recall (finding more of the true nearest neighbors) but slow queries. This trade-off is central to IVFFlat performance tuning. You&#x27;re balancing the risk of missing good matches against the cost of searching more partitions. The default value of <strong>1</strong> searches only the single most promising partition, which is fast but might miss relevant results stored in adjacent partitions. For recommendation engines where missing a good match degrades user experience, start with <code>ivfflat.probes</code> set to 5-10% of your <code>lists</code> parameter and adjust based on measured recall.</p>
+<pre><code class="lang-sql">-- Configure IVFFlat search depth
+SET ivfflat.probes = 10;
+
+-- Execute vector search
+SELECT id, name, embedding &lt;=&gt; $1 AS distance
+FROM products
+ORDER BY embedding &lt;=&gt; $1
+LIMIT 10;
+</code></pre>
+<p>For HNSW indexes, the <code>hnsw.ef_search</code> parameter controls the size of the dynamic candidate list during search. Larger values explore more of the graph, improving recall at the cost of speed. Unlike IVFFlat&#x27;s discrete partitions, HNSW&#x27;s graph structure means this parameter affects how thoroughly the algorithm explores neighbor connections before returning results. The default value of 40 provides a reasonable balance for many workloads. For high-accuracy requirements (such as finding the true top-10 matches), increase to 100-200. For latency-critical applications where approximate results are acceptable, values as low as 20 can work. Configure <code>hnsw.ef_search</code> with <code>SET hnsw.ef_search = 100;</code> before executing your vector search. The optimal value depends on your accuracy requirements and latency budget. Benchmark with representative queries to find the right balance for your application.</p>
+<h3>Monitor and measure performance</h3>
+<p>Tuning without measurement is guesswork. Use PostgreSQL&#x27;s built-in tools and Azure Monitor to understand query behavior and validate configuration changes.</p>
+<p>The <code>EXPLAIN ANALYZE</code> command shows how PostgreSQL executes a query and provides actual timing information. For vector queries, this reveals whether indexes are being used and where time is spent. Understanding the execution plan helps you identify whether poor performance stems from missing indexes, suboptimal parameter settings, or data distribution issues. Run <code>EXPLAIN ANALYZE</code> before your vector query to see the execution plan. Look for <strong>Index Scan using [index_name]</strong> (indicates the vector index is being used), <strong>Seq Scan</strong> (indicates a sequential scan, which is slow for large tables), <strong>actual time</strong> values (show where execution time is spent), and <strong>rows</strong> counts (help identify if filtering is working efficiently). If you see sequential scans when you expect index usage, check that the query&#x27;s distance operator matches the index&#x27;s operator class (for example, using <code>&lt;=&gt;</code> with an index created using <code>vector_cosine_ops</code>).</p>
+<p>Sometimes PostgreSQL chooses not to use an available index. Common reasons for vector queries include queries that return a large portion of the table (index overhead exceeds sequential scan), outdated statistics after significant data changes, or a distance operator that doesn&#x27;t match the index&#x27;s operator class. Run <code>ANALYZE products;</code> to update statistics for accurate planning. You can check index information with <code>SELECT indexname, indexdef FROM pg_indexes WHERE tablename = &#x27;products&#x27;;</code>.</p>
+<p>Azure Database for PostgreSQL exposes metrics through Azure Monitor that help identify performance bottlenecks. Monitor <strong>CPU percent</strong> (high sustained CPU indicates compute-bound vector operations), <strong>Memory percent</strong> (approaching limits suggests increasing compute tier or optimizing queries), <strong>Storage IO percent</strong> (high values indicate data isn&#x27;t fitting in cache), and <strong>Active connections</strong> (approaching limits indicates connection pooling might help). Set up alerts for these metrics to catch performance degradation before it affects users.</p>
+<h3>Best practices for pgvector tuning</h3>
+<p>Effective tuning follows a systematic approach rather than random parameter changes.</p>
+<ul>
+<li><strong>Establish baselines first:</strong> Measure query latency and resource usage before making changes. Without baselines, you can&#x27;t determine if changes help or hurt.</li>
+<li><strong>Change one parameter at a time:</strong> Multiple simultaneous changes make it impossible to attribute improvements or regressions to specific settings.</li>
+<li><strong>Test with production-like data:</strong> Query performance varies dramatically with data size and distribution. Tuning on small test datasets often produces settings that fail at scale.</li>
+<li><strong>Monitor for regressions:</strong> Parameters that improve vector search might negatively affect other workloads. Monitor overall system health after changes.</li>
+<li><strong>Document your settings:</strong> Record what you changed, why, and what effect it had. This documentation is invaluable when troubleshooting future issues.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-server-parameters">Server parameters in Azure Database for PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-use-pgvector">pgvector on Azure Database for PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-azure-advisor-recommendations">Performance recommendations for Azure Database for PostgreSQL</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-choose-configure-vector-indexes"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/3-choose-configure-vector-indexes">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/3-choose-configure-vector-indexes.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Choose and configure vector indexes</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>15 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Vector indexes enable fast similarity search by organizing vectors into data structures that eliminate the need to compare every stored vector against each query. Choosing the right index type and configuring its parameters correctly determines whether your AI application meets its performance targets.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Code examples in this unit show index creation patterns for pgvector. Index parameter recommendations are starting points based on general guidance. Optimal values depend on your dataset characteristics, accuracy requirements, and performance constraints. Always benchmark with representative data before deploying to production.</p>
+</div>
+<h3>Vector index fundamentals</h3>
+<p>Without an index, vector similarity search requires a sequential scan that compares the query vector against every vector in the table. For a table with one million product embeddings, this means one million distance calculations per query, which takes seconds rather than milliseconds.</p>
+<p>Sequential scans perform exact nearest neighbor (NN) search, guaranteeing that the returned results are the true closest vectors. This guarantee comes at the cost of query time that grows linearly with table size. Approximate nearest neighbor (ANN) indexes trade perfect accuracy for dramatically faster queries. Instead of examining every vector, ANN algorithms use clever data structures to find vectors that are likely (but not guaranteed) to be among the closest. Query time grows logarithmically or sublinearly with table size.</p>
+<p>The accuracy of ANN search is measured as recall, the fraction of true nearest neighbors that appear in the returned results. For example, if you request 10 results and the index returns 8 of the actual 10 closest vectors (plus 2 that are close but not in the true top 10), recall is 80%. For most AI applications, 95-99% recall is acceptable because the difference between the eighth and tenth closest vectors is rarely meaningful to end users. The 100x-1000x speed improvement from ANN indexes makes this trade-off worthwhile.</p>
+<p>The benefit of vector indexes depends on table size and query patterns:</p>
+<table>
+<thead>
+<tr>
+<th>Table size</th>
+<th>Index benefit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Under 10,000 rows</td>
+<td>Limited; sequential scans might be fast enough</td>
+</tr>
+<tr>
+<td>10,000 - 100,000 rows</td>
+<td>Moderate; indexes reduce latency meaningfully</td>
+</tr>
+<tr>
+<td>100,000 - 1 million rows</td>
+<td>Significant; indexes are typically required for interactive use</td>
+</tr>
+<tr>
+<td>Over 1 million rows</td>
+<td>Essential; queries are unusably slow without indexes</td>
+</tr>
+</tbody>
+</table>
+<p>For the product recommendation scenario with two million products, indexes are essential for meeting the 100-millisecond latency target.</p>
+<h3>IVFFlat indexes</h3>
+<p>IVFFlat (Inverted File Flat) indexes partition vectors into clusters, then search only relevant clusters at query time. This approach reduces the search space while maintaining reasonable accuracy.</p>
+<p>IVFFlat uses k-means clustering to organize vectors into lists (also called partitions or cells). During index creation, pgvector clusters your vectors into a specified number of lists, with each list containing vectors that are similar to each other. When you query, pgvector identifies the lists whose centroids are closest to the query vector, then performs exact distance calculations only on vectors within those lists. If your query probes 10 lists out of 1000 total, you reduce the search space by 99%.</p>
+<p>Create an IVFFlat index by specifying the number of lists and the operator class that matches your distance function. The operator class must match the distance operator you use in queries. Use <code>vector_cosine_ops</code> for cosine distance (<code>&lt;=&gt;</code>), <code>vector_l2_ops</code> for Euclidean distance (<code>&lt;-&gt;</code>), and <code>vector_ip_ops</code> for negative inner product (<code>&lt;#&gt;</code>). Using a mismatched operator prevents index usage. For example, creating an index with <code>vector_cosine_ops</code> but querying with <code>&lt;-&gt;</code> (L2 distance) forces a sequential scan.</p>
+<pre><code class="lang-sql">-- Create IVFFlat index for cosine distance
+CREATE INDEX ON products
+USING ivfflat (embedding vector_cosine_ops)
+WITH (lists = 1000);
+</code></pre>
+<p>The <code>lists</code> parameter determines how finely the vector space is partitioned. More lists create smaller partitions, which means fewer vectors to search per query but also more risk of missing relevant vectors in adjacent partitions. For datasets up to 100,000 rows, 100 lists are sufficient. For 100,000 to one million rows, use 1,000 lists. For one to ten million rows, use 4,000-10,000 lists. For over ten million rows, use sqrt(rows). For two million products, start with lists between 1,500 and 2,000.</p>
+<p>The <code>ivfflat.probes</code> parameter controls how many lists are searched per query. Higher values improve recall but increase query time. Start with probes equal to sqrt(lists) and adjust based on measured recall. For 1,000 lists, begin with 30-50 probes. If recall is too low (missing relevant results), increase probes. If queries are too slow, decrease probes. Configure probes with <code>SET ivfflat.probes = 20;</code> before executing your vector search.</p>
+<p>IVFFlat indexes offer fast build times (k-means clustering is efficient), lower memory usage (the index stores centroids and pointers, not duplicated vector data), and runtime tunability (adjust <code>probes</code> without rebuilding the index). However, they require training data (indexes built on small samples perform poorly), have a lower recall ceiling (even with high probes, recall might not reach 99%+ for some data distributions), and need rebuilding when data distribution changes significantly.</p>
+<h3>HNSW indexes</h3>
+<p>HNSW (Hierarchical Navigable Small World) indexes organize vectors into a multi-layer graph structure that enables efficient navigation from any starting point to the nearest neighbors. HNSW builds a graph where each vector is a node connected to its nearest neighbors. The graph has multiple layers, with higher layers containing fewer nodes that serve as &quot;express lanes&quot; for navigation. When you query, HNSW starts at a fixed entry point in the top layer, greedily moves toward the query vector using the sparse upper layers, then refines the search in the dense bottom layer. This hierarchical navigation typically finds excellent results while visiting a small fraction of nodes.</p>
+<p>Create an HNSW index by specifying the connections per node (<code>m</code>) and construction search width (<code>ef_construction</code>). The same operator class rules apply: use <code>vector_cosine_ops</code> for cosine distance (<code>&lt;=&gt;</code>), <code>vector_l2_ops</code> for L2 distance (<code>&lt;-&gt;</code>), and <code>vector_ip_ops</code> for inner product (<code>&lt;#&gt;</code>).</p>
+<pre><code class="lang-sql">-- Create HNSW index for cosine distance
+CREATE INDEX ON products
+USING hnsw (embedding vector_cosine_ops)
+WITH (m = 16, ef_construction = 64);
+</code></pre>
+<p>The <code>m</code> parameter controls how many connections each node maintains to other nodes. Higher values create a denser graph with better recall but higher memory usage and longer build times. Start with <code>m = 16</code> for most workloads. Increase to 32 if you need higher recall and can accept the memory and build time costs. The <code>ef_construction</code> parameter controls the search width during index building. Higher values create a better-quality graph but increase build time. Set <code>ef_construction</code> to at least <code>2 * m</code>. For high-quality indexes, use <code>4 * m</code> or higher. This parameter doesn&#x27;t affect index size or query time, only build time and resulting graph quality.</p>
+<p>The <code>hnsw.ef_search</code> parameter controls the search width at query time, similar to how <code>probes</code> works for IVFFlat. The default value of 40 works well for many applications. For high-accuracy requirements, increase to 100-200. The value should be at least as large as the number of results you request (the <code>LIMIT</code> clause). Configure ef_search with <code>SET hnsw.ef_search = 100;</code> before executing your vector search.</p>
+<p>HNSW indexes offer higher recall (typically achieves 99%+ with appropriate parameters), no training dependency (index quality doesn&#x27;t depend on data distribution), and consistent performance (query time is predictable regardless of where results fall in the vector space). However, they require higher memory usage (the graph structure requires significant storage, approximately 1.5x the vector data size for m=16), longer build times (building the graph is computationally expensive), and fixed parameters (changing <code>m</code> or <code>ef_construction</code> requires rebuilding the index)</p>
+<h3>Choose an index type</h3>
+<p>The choice between IVFFlat and HNSW depends on your requirements and constraints.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Azure Database for PostgreSQL also supports <a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-use-pgdiskann">DiskANN indexes</a>, which offer high recall, fast build times, and excellent performance for large datasets (100 million+ vectors). DiskANN is an Azure-specific feature worth considering for enterprise-scale workloads.</p>
+</div>
+<p>Choosing between IVFFlat and HNSW indexes includes several factors based on your specific constraints and requirements. Memory availability, acceptable build times, recall requirements, and how frequently your data changes all affect which index type works best. Choose IVFFlat when memory budget is limited, build time tolerance is low, 90-95% recall is acceptable, or data update frequency involves frequent bulk updates. Choose HNSW when memory is ample, you can tolerate longer build times, 99%+ recall is needed, or the workload is mostly reads with small updates.</p>
+<p>For a high-traffic recommendation engine (the module scenario), HNSW is typically the better choice because the higher recall ensures users see the most relevant products, and the consistent sub-10ms query latency supports high concurrency. For large catalogs with frequent updates, IVFFlat might be more practical if you frequently add or update large batches of products. For memory-constrained environments, IVFFlat&#x27;s lower memory footprint makes it viable when HNSW would exceed available memory. For development and testing, IVFFlat&#x27;s faster build times make iteration quicker.</p>
+<p>Sequential scans without indexes might be acceptable when tables have fewer than 10,000 rows, queries already filter to small subsets before vector search, you need guaranteed exact results (100% recall), or data changes so frequently that index maintenance overhead exceeds query savings.</p>
+<h3>Create and maintain indexes</h3>
+<p>Proper index creation and maintenance ensures consistent performance as your data evolves.</p>
+<p>Index creation locks the table for writes by default. For production systems, use <code>CONCURRENTLY</code> to allow writes during index building. Concurrent index creation takes longer and requires more resources, but prevents application downtime. Monitor the build progress with <code>SELECT phase, blocks_total, blocks_done, tuples_total, tuples_done FROM pg_stat_progress_create_index;</code>.</p>
+<pre><code class="lang-sql">-- Build index without blocking writes
+CREATE INDEX CONCURRENTLY idx_products_embedding
+ON products USING hnsw (embedding vector_cosine_ops)
+WITH (m = 16, ef_construction = 64);
+</code></pre>
+<p>Build times vary with hardware, but these rough estimates help with planning: IVFFlat (lists=1000) takes 5-15 minutes for one million vectors and 30-60 minutes for ten million vectors. HNSW (m=16, ef=64) takes 15-45 minutes for one million vectors and 2-6 hours for ten million vectors. HNSW build times increase more than linearly with data size. Plan accordingly for large datasets.</p>
+<p>Index quality degrades when data distribution changes significantly. Signs that reindexing might help include query latency that has increased without data growth explaining it, recall measurements showing degradation, or large portions of data that have been replaced or updated. Reindex using <code>REINDEX INDEX CONCURRENTLY idx_products_embedding;</code>. For IVFFlat indexes, reindexing updates the cluster centroids to match current data distribution. For HNSW indexes, it rebuilds the graph structure.</p>
+<p>Check index size and usage statistics to monitor index health. Query <code>pg_stat_user_indexes</code> to see index sizes with <code>SELECT indexrelname, pg_size_pretty(pg_relation_size(indexrelid)) AS size FROM pg_stat_user_indexes WHERE relname = &#x27;products&#x27;;</code>. Check if indexes are being used with <code>SELECT indexrelname, idx_scan, idx_tup_read FROM pg_stat_user_indexes WHERE relname = &#x27;products&#x27;;</code>. Low <code>idx_scan</code> counts suggest the index isn&#x27;t being used. Verify that query operators match the index operator class.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://github.com/pgvector/pgvector#indexing">pgvector indexing documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/monitor/concepts-autonomous-tuning">Indexing best practices for Azure Database for PostgreSQL</a></li>
+<li><a href="https://arxiv.org/abs/1603.09320">HNSW algorithm paper</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-optimize-data-layout"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/4-optimize-data-layout">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/4-optimize-data-layout.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Optimize data layout</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>14 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Data modeling decisions significantly affect vector search performance. How you structure tables, choose data types for metadata, and create supporting indexes determines whether queries execute efficiently as your dataset grows.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Code examples in this unit demonstrate schema design patterns for vector data with metadata. Adapt these patterns to your specific data model and query requirements.</p>
+</div>
+<h3>Vector storage considerations</h3>
+<p>Vector columns consume substantial storage and processing resources. Understanding the storage characteristics helps you make informed decisions about schema design.</p>
+<p>Each vector dimension adds 4 bytes of storage (for single-precision float) plus fixed overhead. The relationship between dimensions and storage is linear:</p>
+<table>
+<thead>
+<tr>
+<th>Dimensions</th>
+<th>Bytes per vector</th>
+<th>1 million vectors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>384</td>
+<td>~1.5 KB</td>
+<td>~1.5 GB</td>
+</tr>
+<tr>
+<td>768</td>
+<td>~3 KB</td>
+<td>~3 GB</td>
+</tr>
+<tr>
+<td>1536</td>
+<td>~6 KB</td>
+<td>~6 GB</td>
+</tr>
+<tr>
+<td>3072</td>
+<td>~12 KB</td>
+<td>~12 GB</td>
+</tr>
+</tbody>
+</table>
+<p>For a product catalog with two million items using 1536-dimensional embeddings, the vector column alone requires approximately 12 GB of storage. Adding HNSW indexes increases this by roughly 50%.</p>
+<p>Many embedding models offer multiple dimension options. Lower dimensions reduce storage and computation costs while maintaining reasonable quality for many use cases. Specifying dimensions in the column definition provides validation. Attempts to insert vectors with different dimensions fail with an error, preventing subtle bugs from mismatched embedding models. Define your table with an explicit dimension constraint using <code>embedding vector(768)</code> in the column definition.</p>
+<p>Some applications need vectors from different models. For example, you might store product title embeddings, image embeddings, and user behavior embeddings separately. Each vector column needs its own index because you can&#x27;t create a single index that covers multiple vector columns.</p>
+<pre><code class="lang-sql">CREATE TABLE products (
+    id BIGSERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    title_embedding vector(768),      -- Text embedding model
+    image_embedding vector(512),       -- Image embedding model
+    category_id INTEGER,
+    price NUMERIC(10,2)
+);
+
+-- Create separate indexes for each embedding type
+CREATE INDEX ON products USING hnsw (title_embedding vector_cosine_ops);
+CREATE INDEX ON products USING hnsw (image_embedding vector_cosine_ops);
+</code></pre>
+<h3>Metadata data types: structured columns versus JSONB</h3>
+<p>Product recommendations rarely use vector similarity alone. Queries typically filter by category, price range, availability, or other attributes before or alongside vector search. How you store this metadata affects query performance.</p>
+<p>Structured columns use PostgreSQL&#x27;s native data types (INTEGER, TIMESTAMP, NUMERIC, TEXT) with explicit schema. These columns offer query performance benefits because native types enable efficient B-tree indexes for equality and range queries, storage efficiency through optimized storage formats, type safety through insert-time validation, and query optimization through accurate planner statistics. Use structured columns when attributes are known at design time, you frequently filter or sort by specific attributes, or query performance is critical.</p>
+<pre><code class="lang-sql">CREATE TABLE products (
+    id BIGSERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    embedding vector(1536),
+    category_id INTEGER NOT NULL,
+    price NUMERIC(10,2) NOT NULL,
+    in_stock BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    brand TEXT,
+    rating NUMERIC(2,1)
+);
+</code></pre>
+<p>JSONB stores semi-structured data as binary JSON, offering flexibility for dynamic attributes. JSONB provides schema flexibility (different products can have different attributes), easy evolution (add new attributes without schema migrations), and nested structures (store complex hierarchical data). However, JSONB has query overhead (extracting values requires parsing), index limitations (GIN indexes work for containment queries but not range queries), and planner uncertainty (statistics are less precise for JSONB contents).</p>
+<p>For filtered vector searches, the metadata filter performance directly affects total query time. Structured columns with B-tree indexes enable PostgreSQL to quickly narrow candidates before vector distance calculations, while JSONB requires different query patterns and index types. A structured column filter like <code>WHERE category_id = 5 AND price BETWEEN 100 AND 500</code> can use a B-tree index on <code>(category_id, price)</code> to quickly identify candidate rows. A JSONB filter like <code>WHERE attributes @&gt; &#x27;{&quot;category&quot;: &quot;electronics&quot;}&#x27; AND (attributes-&gt;&gt;&#x27;price&#x27;)::numeric BETWEEN 100 AND 500</code> requires either a GIN index (which doesn&#x27;t help with range queries on price) or a sequential scan of the JSONB column.</p>
+<p>Many applications benefit from combining structured columns and JSONB: use structured columns for frequently filtered attributes where query performance matters, and JSONB for dynamic or rarely filtered attributes where schema flexibility is more valuable. This pattern lets you optimize the common case without sacrificing flexibility for edge cases.</p>
+<pre><code class="lang-sql">CREATE TABLE products (
+    id BIGSERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    embedding vector(1536),
+    -- Structured columns for common filters
+    category_id INTEGER NOT NULL,
+    price NUMERIC(10,2) NOT NULL,
+    in_stock BOOLEAN DEFAULT true,
+    -- JSONB for dynamic attributes
+    attributes JSONB DEFAULT &#x27;{}&#x27;
+);
+</code></pre>
+<h3>Metadata indexes for filtered searches</h3>
+<p>Metadata indexes complement vector indexes by accelerating the filtering phase of queries. Without proper metadata indexes, PostgreSQL might need to scan all rows to apply filters before vector search.</p>
+<p>Create B-tree indexes on columns used in WHERE clauses. Single-column indexes handle exact matches, while composite indexes handle filter combinations. Composite indexes are most effective when queries filter on the leftmost columns. An index on <code>(category_id, price)</code> efficiently handles <code>WHERE category_id = 5</code> and <code>WHERE category_id = 5 AND price &lt; 100</code>, but it doesn&#x27;t help with <code>WHERE price &lt; 100</code> alone because price isn&#x27;t the leftmost column.</p>
+<pre><code class="lang-sql">-- Single-column index for exact matches
+CREATE INDEX idx_products_category ON products (category_id);
+
+-- Composite index for common filter combinations
+CREATE INDEX idx_products_category_price ON products (category_id, price);
+</code></pre>
+<p>If most queries filter on the same condition (such as in-stock products), a partial index reduces index size and improves performance. This index is smaller than a full index and is used only for queries that include <code>WHERE in_stock = true</code>. For an e-commerce recommendation engine where nearly all queries target available products, this can significantly reduce index maintenance overhead. Create a partial index with <code>CREATE INDEX idx_products_instock_category ON products (category_id) WHERE in_stock = true;</code>.</p>
+<p>If you use JSONB for attributes, GIN indexes support containment queries using the <code>@&gt;</code> (contains), <code>&lt;@</code> (contained by), <code>?</code> (key exists), and <code>?|</code>/<code>?&amp;</code> (any/all keys exist) operators. They don&#x27;t accelerate range queries or arbitrary JSON path expressions. Create a GIN index with <code>CREATE INDEX idx_products_attributes ON products USING gin (attributes);</code>. For frequently queried JSONB fields that need range queries, consider expression indexes. Create an expression index on a JSONB field extracted as numeric with <code>CREATE INDEX idx_products_json_price ON products (((attributes-&gt;&gt;&#x27;price&#x27;)::numeric));</code> to enable range queries on that field.</p>
+<h3>Combine vector search with metadata filters</h3>
+<p>PostgreSQL executes queries by combining index scans with filtering. Understanding execution patterns helps you write efficient queries.</p>
+<p>The most efficient pattern applies metadata filters first, reducing the set of vectors that need similarity calculations. PostgreSQL uses metadata indexes to identify products matching the filters, then applies vector similarity only to those candidates. If 5% of products match the filters, you&#x27;re searching 100,000 vectors instead of 2 million.</p>
+<pre><code class="lang-sql">-- Efficient: filter narrows candidates before vector search
+SELECT id, name, embedding &lt;=&gt; $1 AS distance
+FROM products
+WHERE category_id = 5
+  AND in_stock = true
+  AND price BETWEEN 100 AND 500
+ORDER BY embedding &lt;=&gt; $1
+LIMIT 10;
+</code></pre>
+<p>Use <code>EXPLAIN ANALYZE</code> to verify that queries use expected indexes and to identify performance bottlenecks. The query plan shows whether PostgreSQL uses your metadata indexes to filter candidates before vector search, or whether it resorts to sequential scans that examine every row. Look for <strong>Index Scan</strong> or <strong>Bitmap Index Scan</strong> on metadata columns (efficient), <strong>Index Scan</strong> using the vector index (efficient), and <strong>Seq Scan</strong> on large tables (potentially inefficient). If you see unexpected sequential scans, check that appropriate indexes exist and that statistics are current using <code>ANALYZE products;</code>.</p>
+<p>Some queries don&#x27;t lend themselves to efficient filtering. When filters don&#x27;t eliminate many rows (such as <code>WHERE price &gt; 0</code> which nearly all products match), PostgreSQL might skip metadata indexes entirely and rely on the vector index alone. This is expected behavior because the optimizer makes cost-based decisions.</p>
+<p>Sometimes you need results from the vector index that also satisfy constraints not efficiently filterable beforehand. The post-filtering pattern fetches more vector-similar candidates than needed, then applies filters. Adjust the inner LIMIT based on expected filter selectivity.</p>
+<pre><code class="lang-sql">-- Get more candidates than needed, then filter
+WITH candidates AS (
+    SELECT id, name, price, in_stock, embedding &lt;=&gt; $1 AS distance
+    FROM products
+    ORDER BY embedding &lt;=&gt; $1
+    LIMIT 100
+)
+SELECT id, name, distance
+FROM candidates
+WHERE in_stock = true AND price BETWEEN 100 AND 500
+ORDER BY distance
+LIMIT 10;
+</code></pre>
+<h3>Table partitioning for large datasets</h3>
+<p>Partitioning divides a large table into smaller, more manageable pieces. For vector workloads, partitioning can improve query performance and simplify maintenance.</p>
+<p>Consider partitioning when tables exceed tens of millions of rows, queries naturally filter by partition key (date, category, tenant), you need to efficiently drop old data (partition pruning), or index build times become prohibitive on the full table.</p>
+<p>For applications that process time-series embeddings (such as user activity vectors or content published over time), range partitioning by date is effective. Queries that filter by date scan only relevant partitions. Each partition has its own indexes, making maintenance more manageable.</p>
+<pre><code class="lang-sql">-- Create partitioned table
+CREATE TABLE user_interactions (
+    id BIGSERIAL,
+    user_id BIGINT NOT NULL,
+    embedding vector(768),
+    created_at TIMESTAMP NOT NULL,
+    interaction_type TEXT
+) PARTITION BY RANGE (created_at);
+
+-- Create partitions for each month
+CREATE TABLE user_interactions_2025_01
+    PARTITION OF user_interactions
+    FOR VALUES FROM (&#x27;2025-01-01&#x27;) TO (&#x27;2025-02-01&#x27;);
+</code></pre>
+<p>For multitenant applications or product catalogs with natural categories, list or hash partitioning can help. Queries filtered by category scan only the relevant partition, reducing both data scanned and index size.</p>
+<p>Create indexes on the parent table to automatically create matching indexes on all partitions using <code>CREATE INDEX ON products USING hnsw (embedding vector_cosine_ops);</code>. Each partition has its own index, which can be built or rebuilt independently. This is valuable for large datasets where rebuilding a single global index would take hours.</p>
+<p>Partitioning adds complexity. Queries that span many partitions might be slower than on a single table. Cross-partition unique constraints require the partition key in the constraint. Application logic might need awareness of partition boundaries. Evaluate whether your query patterns align with potential partition keys before implementing partitioning.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://www.postgresql.org/docs/current/ddl-partitioning.html">Table partitioning in PostgreSQL</a></li>
+<li><a href="https://www.postgresql.org/docs/current/datatype-json.html#JSON-INDEXING">JSONB indexing strategies</a></li>
+<li><a href="https://www.postgresql.org/docs/current/indexes-types.html">Index types in PostgreSQL</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-scale-high-volume-workloads"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/5-scale-high-volume-workloads">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/5-scale-high-volume-workloads.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Scale for high-volume workloads</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>As vector workloads grow beyond what a single database server can handle efficiently, you need strategies to scale capacity while managing costs. Azure Database for PostgreSQL provides several scaling options that address different aspects of the performance challenge.</p>
+<h3>Vertical scaling on Azure</h3>
+<p>Vertical scaling increases the compute and memory resources available to your database server. For vector workloads, this directly addresses the CPU-intensive nature of similarity calculations and the memory requirements for keeping indexes cached.</p>
+<p>Azure Database for PostgreSQL offers three compute tiers with different resource allocations. Each tier targets different workload profiles, balancing cost against performance capabilities. For vector search workloads, the memory-per-vCore ratio is important because it determines how much index data can remain cached in memory.</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>vCores</th>
+<th>Memory per vCore</th>
+<th>Best for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Burstable</td>
+<td>1-20</td>
+<td>2 GB</td>
+<td>Development, low-traffic workloads</td>
+</tr>
+<tr>
+<td>General Purpose</td>
+<td>2-96</td>
+<td>4 GB</td>
+<td>Balanced production workloads</td>
+</tr>
+<tr>
+<td>Memory Optimized</td>
+<td>2-96</td>
+<td>8 GB</td>
+<td>Large working sets, vector workloads</td>
+</tr>
+</tbody>
+</table>
+<p>For the product recommendation scenario with two million vectors and high concurrency, Memory Optimized tiers provide the best fit. The extra memory per vCore helps keep HNSW indexes cached, reducing disk I/O during queries.</p>
+<p>Vector query performance scales with both CPU cores (for parallel distance calculations) and memory (for index caching). For datasets under one million vectors, start with General Purpose 4-8 vCores, monitor memory pressure and cache hit ratios, and scale up if CPU utilization consistently exceeds 70% during peak load. For datasets of one to ten million vectors, start with Memory Optimized 8-16 vCores, ensure memory exceeds vector index size by at least 50%, and consider 32+ vCores for high concurrency (hundreds of concurrent queries). For datasets over ten million vectors, Memory Optimized 32+ vCores is typically required. Evaluate whether read replicas can distribute load, and consider architectural changes (partitioning, caching layer).</p>
+<p>Vertical scaling has diminishing returns and hard limits. Scale up (larger server) when single-query latency is too high, memory pressure causes excessive disk I/O, or you haven&#x27;t reached the tier&#x27;s maximum resources. Scale out (replicas or caching) when total query volume exceeds what one server can handle, you have a read-heavy workload with acceptable staleness, or you hit vertical scaling limits. Vertical scaling is simpler to implement and manage. Start by scaling up until you hit limits or cost becomes prohibitive, then add horizontal scaling.</p>
+<h3>Read replicas for query distribution</h3>
+<p>Read replicas maintain copies of your primary database that handle read queries independently. For vector search workloads that are predominantly reads, replicas can multiply your query capacity.</p>
+<p>Azure Database for PostgreSQL uses physical streaming replication to keep replicas synchronized with the primary server. Changes written to the primary are streamed to replicas, which apply them asynchronously. The primary server handles both reads and writes, while each replica handles read queries only. You can create up to five read replicas per primary, and replicas can be located in different Azure regions. Each replica has its own connection endpoint, so your application must route queries to the appropriate server.</p>
+<p>Because replication is asynchronous, replicas might be slightly behind the primary. This lag is typically milliseconds to seconds under normal conditions but can increase during heavy write activity on the primary, large transactions or bulk loads, network congestion between regions, or replica resource constraints. For product recommendations, replica lag is often acceptable. If a new product is added, its appearance in recommendations a few seconds later doesn&#x27;t affect user experience. However, if your application requires immediate consistency (such as showing a user&#x27;s just-updated preferences), those queries should go to the primary. Monitor replica lag using Azure Monitor metrics or query the replica directly with <code>SELECT EXTRACT(EPOCH FROM (now() - pg_last_xact_replay_timestamp())) AS lag_seconds;</code>.</p>
+<p>Your application must direct queries to appropriate servers. Common patterns include application-level routing (choosing connection based on query type), DNS-based routing (using Azure Traffic Manager or custom DNS to distribute connections across replicas), and connection proxy (PgBouncer or similar proxies that route queries based on patterns). For the recommendation engine scenario, vector similarity searches are ideal candidates for replica routing since they&#x27;re read-only and tolerance for slight staleness is high.</p>
+<p>Replicas can be sized independently from the primary. For read-heavy vector workloads, you might use smaller replicas if query volume is the constraint (more replicas, smaller each), use equal or larger replicas if individual query performance matters, or place replicas in regions close to users for lower latency.</p>
+<h3>Cache strategies for vector search</h3>
+<p>Caching reduces database load by serving repeated queries from faster storage. Vector search workloads have specific caching opportunities.</p>
+<p>Not all vector search results benefit equally from caching. The best candidates have high request frequency, low change rates, and bounded key spaces. Random similarity queries against arbitrary vectors have an infinite query space and don&#x27;t cache well, but lookups for specific items or precomputed recommendations cache effectively. Good caching candidates include popular product embeddings requested frequently, precomputed &quot;similar items&quot; for top products, user embedding lookups for personalization, and category-level aggregate embeddings. Poor caching candidates include arbitrary vector similarity queries (infinite query space), rapidly changing data (high invalidation rate), and queries with many filter combinations.</p>
+<p>Azure Cache for Redis provides sub-millisecond response times for cached data. For vector workloads, consider caching embedding lookups and precomputed recommendations. The following example demonstrates caching product embeddings with a one-hour TTL.</p>
+<pre><code class="lang-python">import redis
+import json
+
+redis_client = redis.Redis(host=&#x27;your-cache.redis.cache.windows.net&#x27;,
+                          port=6380, ssl=True, password=&#x27;your-key&#x27;)
+
+def get_product_embedding(product_id):
+    cache_key = f&quot;embedding:{product_id}&quot;
+    cached = redis_client.get(cache_key)
+
+    if cached:
+        return json.loads(cached)
+
+    # Fetch from database
+    embedding = fetch_embedding_from_db(product_id)
+
+    # Cache for 1 hour
+    redis_client.setex(cache_key, 3600, json.dumps(embedding))
+    return embedding
+</code></pre>
+<p>Stale recommendations are usually acceptable for short periods, but eventually caches need refreshing. The right invalidation strategy depends on how quickly your data changes and how sensitive users are to outdated results. Most vector search applications can tolerate minutes of staleness, making simple time-based expiration effective. Set TTL (time to live) based on acceptable staleness. For product recommendations, 15-60 minutes is often reasonable. For event-driven invalidation, clear specific cache entries when underlying data changes. For background refresh, proactively refresh popular items before expiration to avoid cache misses.</p>
+<h3>Monitor capacity and plan for growth</h3>
+<p>Proactive monitoring helps you scale before performance degrades noticeably.</p>
+<p>Track database-level metrics through Azure Monitor including CPU percentage (sustained &gt;70% indicates scaling need), memory percentage (approaching limits causes swapping), storage IO percentage (high values suggest insufficient caching), and active connections (approaching max_connections indicates pooling issues). Also track query-level metrics including P95/P99 query latency for vector searches, query throughput (queries per second), and cache hit ratio (if using PostgreSQL&#x27;s buffer cache effectively).</p>
+<p>Configure Azure Monitor alerts to notify you before problems affect users. Set a warning alert when CPU percentage exceeds 80% for 5 minutes to send email to the ops team. Set a critical alert when memory percentage exceeds 90% for 5 minutes to page the on-call engineer.</p>
+<p>Effective capacity planning requires understanding your current usage patterns and projecting future needs. Without this foundation, you risk either over-provisioning (wasting budget) or under-provisioning (degrading user experience during growth). Establish baselines by measuring current query volume, latency, and resource utilization during normal and peak periods. Identify growth drivers such as catalog size growth, user growth, or query complexity changes. Model future load by projecting resource needs based on growth rate. If your catalog doubles annually and you&#x27;re at 60% CPU, plan to scale within six months. Test scaling options before you need them by validating vertical scaling and replica deployment in non-production environments. Document thresholds that define when each scaling action should trigger.</p>
+<h3>Cost optimization</h3>
+<p>Performance optimization must balance against budget constraints. Several strategies help control costs while maintaining acceptable performance.</p>
+<p>Over-provisioning wastes money while under-provisioning hurts users. Review resource utilization regularly. If average CPU is below 30%, consider scaling down. If memory utilization is consistently low, General Purpose might suffice instead of Memory Optimized. If you have replicas with low utilization, consolidate.</p>
+<p>Azure offers significant discounts (up to 65%) for one-year or three-year reserved capacity commitments. If your baseline workload is predictable, reservations reduce costs substantially. Calculate your baseline (minimum always-on capacity) and reserve that amount. Use on-demand pricing for burst capacity above the baseline.</p>
+<p>Storage costs accumulate for large vector datasets. Remove unused indexes (each HNSW index adds ~50% to vector storage). Archive old vectors that are rarely queried. Use appropriate precision (float4 vs float8) for your accuracy needs.</p>
+<p>Non-production environments don&#x27;t need production-scale resources. Use Burstable tier for development. Scale down staging when not in active testing. Use smaller datasets in non-production (representative samples, not full copies).</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-compute-storage">Compute and storage options in Azure Database for PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-read-replicas">Read replicas in Azure Database for PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/">Azure Cache for Redis documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-monitoring">Azure Monitor for Azure Database for PostgreSQL</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-connection-optimization"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/6-connection-optimization">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/6-connection-optimization.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Connection optimization</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>15 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Database connections are expensive resources. Each connection consumes server memory, requires authentication overhead, and counts against server limits. For AI applications that make frequent vector queries, efficient connection management is essential for achieving high throughput without exhausting resources.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Code examples in this unit demonstrate connection management patterns for Python (psycopg) and .NET (Npgsql). These libraries are updated frequently. Visit the <a href="https://www.psycopg.org/psycopg3/docs/">psycopg documentation</a> and <a href="https://www.npgsql.org/doc/">Npgsql documentation</a> for current API details.</p>
+</div>
+<h3>Connection overhead</h3>
+<p>Creating a new PostgreSQL connection involves multiple steps, each adding latency:</p>
+<ol>
+<li><strong>TCP handshake:</strong> Establishing the network connection (typically 1-3 round trips)</li>
+<li><strong>TLS negotiation:</strong> Encrypting the connection (required for Azure Database for PostgreSQL)</li>
+<li><strong>Authentication:</strong> Verifying credentials (password or token exchange)</li>
+<li><strong>Server process allocation:</strong> PostgreSQL spawns a backend process for each connection</li>
+<li><strong>Session initialization:</strong> Setting session parameters and loading configurations</li>
+</ol>
+<p>This sequence takes 50-200 milliseconds depending on network latency and server load. For a recommendation engine handling thousands of requests per second, creating new connections per request would consume more time in connection setup than in actual query execution.</p>
+<p>Azure Database for PostgreSQL limits concurrent connections based on compute tier. Burstable B1ms allows 50 connections, General Purpose 2 vCores allows 859 connections, General Purpose 4 vCores allows 1,718 connections, Memory Optimized 4 vCores allows 3,437 connections, and Memory Optimized 16 vCores allows 5,000 connections. Exceeding these limits causes connection failures. Applications that create connections per request can quickly hit these limits during traffic spikes.</p>
+<h3>Connection pooling with PgBouncer</h3>
+<p>PgBouncer is a lightweight connection pooler that sits between your application and PostgreSQL. It maintains a pool of database connections and multiplexes client connections across them, dramatically reducing the number of actual database connections needed.</p>
+<p>Azure Database for PostgreSQL includes built-in PgBouncer support on General Purpose and Memory Optimized compute tiers. The Burstable tier doesn&#x27;t support this feature. Enable PgBouncer through the Azure portal or CLI. Once enabled, connect through port 6432 (the PgBouncer port) instead of 5432 (the direct PostgreSQL port). The PgBouncer connection string uses <code>postgresql://user:password@myserver.postgres.database.azure.com:6432/mydb</code>.</p>
+<pre><code class="lang-azurecli">az postgres flexible-server parameter set \
+    --resource-group myResourceGroup \
+    --server-name myserver \
+    --name pgbouncer.enabled \
+    --value true
+</code></pre>
+<p>PgBouncer supports three pooling modes, each with different trade-offs. Session mode means a client holds a server connection for the entire session (until disconnect). This mode supports all PostgreSQL features but provides minimal connection reduction. Transaction mode means a client holds a server connection only during a transaction. Between transactions, the connection returns to the pool. This mode works well for most applications and significantly reduces connection requirements. Statement mode means a client gets a connection only for individual statements. This mode provides maximum connection reduction but doesn&#x27;t support multi-statement transactions. For vector search workloads, transaction mode is typically the best choice.</p>
+<p>PgBouncer exposes several parameters that control pool behavior, connection limits, and timeout handling. For vector search workloads with bursty traffic patterns, tuning these parameters helps balance connection availability against resource consumption. Configure <code>pgbouncer.default_pool_size</code> (20-50 depending on concurrency needs), <code>pgbouncer.max_client_conn</code> (5000+ for high-traffic applications), <code>pgbouncer.pool_mode</code> (transaction), and <code>pgbouncer.query_wait_timeout</code> (30-120 seconds).</p>
+<p>Transaction mode returns connections to the pool after each transaction commits or rolls back. This affects several PostgreSQL features. Session variables reset between transactions, so settings applied with <code>SET</code> don&#x27;t persist across transactions. Use <code>SET LOCAL</code> within transactions or configure defaults server-side. Prepared statements might not work because named prepared statements are tied to connections. In transaction mode, a prepared statement created in one transaction might not be available in the next if a different connection is assigned. LISTEN/NOTIFY doesn&#x27;t work because these features require persistent connections and are incompatible with transaction pooling. For vector search applications, these limitations are rarely problematic since queries are typically simple selects without session-specific state.</p>
+<h3>Application-level connection pooling</h3>
+<p>In addition to (or instead of) PgBouncer, your application can manage connection pools directly. This provides finer control over connection lifecycle and integrates with application frameworks.</p>
+<p>The <code>psycopg_pool</code> package provides connection pooling for psycopg. Application-level pools give you control over connection lifecycle, idle timeout behavior, and health checking. They also integrate naturally with your application&#x27;s error handling and logging. When combined with PgBouncer, application pools handle local connection management while PgBouncer handles server-side multiplexing. The <code>with pool.connection()</code> context manager automatically returns the connection to the pool when the block exits, even if an exception occurs.</p>
+<pre><code class="lang-python">from psycopg_pool import ConnectionPool
+
+# Create a connection pool
+pool = ConnectionPool(
+    conninfo=&quot;postgresql://user:password@myserver.postgres.database.azure.com:6432/mydb&quot;,
+    min_size=5,      # Minimum connections to maintain
+    max_size=20,     # Maximum connections allowed
+    max_idle=300,    # Close idle connections after 5 minutes
+    max_lifetime=3600  # Recycle connections after 1 hour
+)
+
+# Use connections from the pool
+def search_similar_products(query_embedding, limit=10):
+    with pool.connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(&quot;&quot;&quot;
+                SELECT id, name, embedding &lt;=&gt; %s AS distance
+                FROM products
+                ORDER BY embedding &lt;=&gt; %s
+                LIMIT %s
+            &quot;&quot;&quot;, (query_embedding, query_embedding, limit))
+            return cur.fetchall()
+</code></pre>
+<p>Npgsql includes built-in connection pooling enabled by default, so you don&#x27;t need a separate package. The pool automatically manages connection creation, reuse, and disposal based on parameters you specify in the connection string. Each unique connection string maintains its own pool, so consistent connection strings across your application ensure efficient pool utilization. When you call <code>conn.Close()</code> or the connection is disposed, it returns to the pool rather than being destroyed. Configure pooling through connection string parameters like <code>Minimum Pool Size=5;Maximum Pool Size=20;Connection Idle Lifetime=300;Connection Lifetime=3600</code>.</p>
+<p>Pool size affects both performance and resource consumption. Setting the pool too small causes requests to wait for available connections, increasing latency. Setting it too large wastes memory and can overwhelm the database server. The right size depends on your traffic patterns, query duration, and the number of application instances sharing the database. Keep minimum size large enough to handle baseline traffic without waiting. Cap maximum size at what the database can handle divided by the number of application instances. If you have 10 application instances and your database supports 1,000 connections, set maximum to 100 per instance (leaving headroom). Recycle connections periodically (every 30-60 minutes) to maintain health because long-lived connections might accumulate memory leaks or hold stale cached plans.</p>
+<h3>Session management for AI workloads</h3>
+<p>Some vector queries benefit from session-level settings that allocate more resources to the query than the server-wide defaults allow.</p>
+<p>Vector similarity queries that sort large result sets benefit from increased <code>work_mem</code>. Set it for specific sessions or transactions using <code>SET LOCAL work_mem = &#x27;256MB&#x27;</code>. <code>SET LOCAL</code> applies only within the current transaction. When the transaction ends, the setting reverts to the default, which is safe for pooled connections.</p>
+<p>Adjust <code>hnsw.ef_search</code> or <code>ivfflat.probes</code> for queries with different accuracy requirements. Use <code>SET LOCAL hnsw.ef_search = 200</code> for higher recall in queries where accuracy is critical, or <code>SET LOCAL hnsw.ef_search = 20</code> for faster queries where approximate results are acceptable. This pattern lets you balance accuracy and speed based on the specific use case without affecting other queries.</p>
+<h3>Efficient SDK usage patterns</h3>
+<p>Beyond connection management, how you structure database interactions affects performance.</p>
+<p>Network round trips add latency to every database operation. When you need multiple pieces of data, fetching them in a single query eliminates the per-query overhead of network transmission, query parsing, and result serialization. For AI applications that retrieve embeddings for multiple items, batching can reduce total latency from hundreds of milliseconds to single digits. Instead of making multiple round trips with individual queries, use a single query with <code>WHERE id = ANY(%s)</code> and pass a list of IDs.</p>
+<p>For loading large numbers of vectors, the PostgreSQL <code>COPY</code> command is dramatically faster than individual <code>INSERT</code> statements. <code>COPY</code> streams data directly into the table in a binary or text format, bypassing the overhead of parsing individual SQL statements. When loading embedding data from batch processing pipelines or initial data migrations, <code>COPY</code> can reduce load times from hours to minutes. <code>COPY</code> can load hundreds of thousands of rows per second, while individual inserts are limited to thousands per second.</p>
+<p>When your application can parallelize work, async database operations improve throughput by executing multiple queries concurrently without blocking threads. This pattern is valuable for AI workloads that need to search multiple vector collections simultaneously or combine vector search with other data retrieval. Async pools manage connections efficiently across concurrent operations while respecting pool size limits. Use <code>AsyncConnectionPool</code> from psycopg_pool and <code>asyncio.gather</code> to execute multiple searches concurrently.</p>
+<h3>Connection resilience</h3>
+<p>Network issues, server restarts, and failovers can interrupt database connections. Robust applications handle these gracefully.</p>
+<p>Transient failures such as network blips, connection resets, and brief server unavailability during maintenance are inevitable in cloud environments. Implementing retry logic with exponential backoff helps your application recover gracefully from these temporary issues without overwhelming the server with immediate retry attempts. Add random jitter to prevent multiple application instances from retrying simultaneously. Catch <code>OperationalError</code> exceptions, calculate wait time as <code>(2 ** attempt) + random.uniform(0, 1)</code>, and retry up to a maximum number of attempts.</p>
+<p>Timeouts prevent your application from waiting indefinitely when the database is slow or unreachable. Connection timeouts limit how long to wait when establishing new connections, while statement timeouts limit query execution time. For vector search applications, choose timeouts that accommodate your slowest legitimate queries while failing fast on queries that exceed acceptable latency. Configure timeouts in your connection string using parameters like <code>connect_timeout=10</code> and <code>options=-c statement_timeout=30000</code>. For vector queries, set statement timeouts that accommodate your slowest acceptable queries. A 30-second timeout is reasonable for complex vector searches; interactive applications might use lower values.</p>
+<p>When all pool connections are in use and new requests arrive, the pool must either queue requests (adding latency) or reject them immediately. Neither option is ideal, so monitoring pool utilization helps you scale before exhaustion becomes frequent. When exhaustion does occur, returning a clear error message helps clients implement their own retry logic rather than timing out unpredictably. Handle <code>PoolTimeout</code> exceptions by returning a graceful error like <code>{&quot;error&quot;: &quot;Service temporarily busy, please retry&quot;}</code>. Monitor pool utilization and scale if exhaustion happens frequently.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-pgbouncer">PgBouncer in Azure Database for PostgreSQL</a></li>
+<li><a href="https://www.psycopg.org/psycopg3/docs/api/pool.html">psycopg connection pool documentation</a></li>
+<li><a href="https://www.npgsql.org/doc/connection-string-parameters.html#pooling">Npgsql connection pooling</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-exercise-optimize-vector-search"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/7-exercise-optimize-vector-search">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/7-exercise-optimize-vector-search.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Optimize vector search performance in Azure Database for PostgreSQL</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you deploy an Azure Database for PostgreSQL instance and optimize it for vector search workloads. You create test data with vector embeddings, analyze baseline performance, build and compare IVFFlat and HNSW indexes, and tune search parameters. These techniques are essential for production AI applications that require fast similarity search across large datasets.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment script</li>
+<li>Deploy an Azure Database for PostgreSQL Flexible Server with Microsoft Entra authentication</li>
+<li>Create a test dataset with vector embeddings</li>
+<li>Analyze baseline vector search performance without indexes</li>
+<li>Create and compare IVFFlat and HNSW vector indexes</li>
+<li>Tune index parameters to balance speed and recall</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.postgresql.org/download/">PostgreSQL command-line tools</a> (<strong>psql</strong>)</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-optimize-vector-search-azure-database-postgresql.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="8-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/8-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/8-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>You&#x27;re tuning PostgreSQL for a vector search workload with 2 million 1536-dimensional embeddings. Queries are slow and you observe a cache hit ratio of 85%. Which configuration change should you prioritize?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Increase <code>shared_buffers</code> to keep more data in the PostgreSQL cache</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Decrease <code>random_page_cost</code> to encourage more index scans</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Increase <code>ivfflat.probes</code> to search more index partitions</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>You need to create a vector index for a dataset of 5 million product embeddings that receives frequent batch updates (daily full refresh). Build time must be under 30 minutes. Which index configuration should you choose?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>IVFFlat with lists set to sqrt(rows)</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>HNSW with m=16 and ef_construction=64</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>HNSW with m=8 and ef_construction=32</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>Your filtered vector search query filters by <code>category_id</code> and then orders by vector similarity. The query plan shows a sequential scan on the products table. What should you check first?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Verify that a B-tree index exists on the <code>category_id</code> column</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Verify that the vector index uses the same operator class as the query</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Increase <code>hnsw.ef_search</code> to expand the search space</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>You&#x27;re implementing connection management for an AI application that makes 500 vector queries per second during peak traffic. Your Azure Database for PostgreSQL instance supports 1,719 max connections. Which approach should you use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Enable PgBouncer in transaction mode with a pool size appropriate for your application instances</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Create a new database connection for each query request</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Enable PgBouncer in session mode to maintain persistent connections</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>You&#x27;re scaling a recommendation engine that currently runs on a General Purpose 8 vCore instance. CPU utilization averages 75% and P95 query latency is 150 ms, but you need to achieve sub-50ms latency. What scaling approach should you try first?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Upgrade to a Memory Optimized tier with more vCores</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Add read replicas to distribute query load</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Implement application-level caching with Azure Cache for Redis</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>You&#x27;re tuning PostgreSQL for a vector search workload with 2 million 1536-dimensional embeddings. Queries are slow and you observe a cache hit ratio of 85%. Which configuration change should you prioritize?</p><ol type="A"><li>Increase `shared_buffers` to keep more data in the PostgreSQL cache</li><li>Decrease `random_page_cost` to encourage more index scans</li><li>Increase `ivfflat.probes` to search more index partitions</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. A cache hit ratio of 85% indicates that 15% of data page reads require disk access. Increasing `shared_buffers` allows PostgreSQL to cache more vector data and indexes in memory, reducing disk I/O and improving query latency for vector workloads.</li><li><strong>Incorrect:</strong> Incorrect. While lowering `random_page_cost` encourages index usage, it doesn&#x27;t address the root cause of the problem. The 85% cache hit ratio indicates insufficient memory caching, not incorrect query planning. The planner settings won&#x27;t help if the data isn&#x27;t in cache.</li><li><strong>Incorrect:</strong> Incorrect. Increasing `ivfflat.probes` improves recall by searching more partitions, but it doesn&#x27;t address the caching issue. The low cache hit ratio suggests data is being read from disk repeatedly, which is the primary performance bottleneck.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>You need to create a vector index for a dataset of 5 million product embeddings that receives frequent batch updates (daily full refresh). Build time must be under 30 minutes. Which index configuration should you choose?</p><ol type="A"><li>IVFFlat with lists set to sqrt(rows)</li><li>HNSW with m=16 and ef_construction=64</li><li>HNSW with m=8 and ef_construction=32</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. IVFFlat indexes build faster than HNSW indexes, making them practical for datasets that require frequent rebuilding. For 5 million rows, setting lists to approximately 2,200-2,500 provides good partitioning while keeping build time manageable.</li><li><strong>Incorrect:</strong> Incorrect. HNSW indexes provide excellent query performance but have long build times that increase more than linearly with data size. For 5 million vectors, an HNSW index typically takes 2-6 hours to build, far exceeding the 30-minute requirement.</li><li><strong>Incorrect:</strong> Incorrect. Even with reduced parameters, HNSW build times for 5 million vectors would likely exceed the 30-minute target. Lower parameter values also reduce graph quality, potentially defeating the purpose of using HNSW over IVFFlat.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>Your filtered vector search query filters by `category_id` and then orders by vector similarity. The query plan shows a sequential scan on the products table. What should you check first?</p><ol type="A"><li>Verify that a B-tree index exists on the `category_id` column</li><li>Verify that the vector index uses the same operator class as the query</li><li>Increase `hnsw.ef_search` to expand the search space</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. Without a B-tree index on `category_id`, PostgreSQL can&#x27;t efficiently filter rows before applying vector similarity. Creating the index allows the planner to reduce the candidate set before vector operations, significantly improving performance for filtered queries.</li><li><strong>Incorrect:</strong> Incorrect. While operator class matching is important for vector index usage, the sequential scan in this case is likely due to the metadata filter. If there&#x27;s no efficient way to filter by `category_id`, PostgreSQL might scan the entire table regardless of vector index configuration.</li><li><strong>Incorrect:</strong> Incorrect. The `hnsw.ef_search` parameter affects recall and speed for HNSW index searches, but it doesn&#x27;t address why a sequential scan is being used. The problem is that metadata filtering isn&#x27;t being handled efficiently, which requires a B-tree index on the filter column.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>You&#x27;re implementing connection management for an AI application that makes 500 vector queries per second during peak traffic. Your Azure Database for PostgreSQL instance supports 1,719 max connections. Which approach should you use?</p><ol type="A"><li>Enable PgBouncer in transaction mode with a pool size appropriate for your application instances</li><li>Create a new database connection for each query request</li><li>Enable PgBouncer in session mode to maintain persistent connections</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. PgBouncer in transaction mode multiplexes many client connections across fewer database connections. Clients hold server connections only during transactions, allowing hundreds of concurrent requests to share a smaller pool. This prevents hitting connection limits while maintaining throughput.</li><li><strong>Incorrect:</strong> Incorrect. Creating connections per request incurs 50-200ms overhead for TCP handshake, TLS negotiation, and authentication on each query. At 500 queries per second, this approach would also quickly exhaust the 1,719 connection limit, causing connection failures.</li><li><strong>Incorrect:</strong> Incorrect. Session mode holds database connections for the entire client session, providing minimal connection reduction. For high-throughput workloads with many concurrent requests, session mode doesn&#x27;t provide the connection multiplexing benefits needed to stay within limits.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>You&#x27;re scaling a recommendation engine that currently runs on a General Purpose 8 vCore instance. CPU utilization averages 75% and P95 query latency is 150 ms, but you need to achieve sub-50ms latency. What scaling approach should you try first?</p><ol type="A"><li>Upgrade to a Memory Optimized tier with more vCores</li><li>Add read replicas to distribute query load</li><li>Implement application-level caching with Azure Cache for Redis</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. High CPU utilization (75%) combined with slow queries suggests compute constraints. Memory Optimized tiers provide more memory per vCore, which helps keep vector indexes cached. More vCores enable parallel query execution. Vertical scaling is simpler to implement and should be tried before adding architectural complexity.</li><li><strong>Incorrect:</strong> Incorrect. Read replicas help when total query volume exceeds what one server can handle, but they don&#x27;t improve single-query latency. Since the problem is that individual queries take 150ms, adding replicas won&#x27;t reduce that time. You first need to make single queries faster.</li><li><strong>Incorrect:</strong> Incorrect. While caching can reduce database load for repeated queries, recommendation queries typically have high cardinality (many unique query vectors), making cache hit rates low. The primary issue is single-query performance, which requires database-level optimization before considering caching.</li></ol></details></section></section><section class="official-unit" id="9-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/9-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/9-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to optimize Azure Database for PostgreSQL and pgvector for AI workloads. You explored PostgreSQL configuration parameters that affect vector query performance, including memory settings like <code>shared_buffers</code> and <code>work_mem</code>, and query planner settings optimized for SSD storage. You learned the differences between IVFFlat and HNSW vector indexes, understanding when each is appropriate based on dataset size, accuracy requirements, memory constraints, and build time tolerance. You configured index parameters like <code>lists</code>, <code>probes</code>, <code>m</code>, <code>ef_construction</code>, and <code>ef_search</code> to balance query speed against recall accuracy.</p>
+<p>You discovered how data layout decisions affect filtered vector search performance. Structured columns with B-tree indexes provide efficient filtering for common predicates, while JSONB with GIN indexes offers flexibility for dynamic attributes. You learned to combine vector similarity with metadata filters effectively, using query patterns that let PostgreSQL optimize execution plans. For large datasets, you explored table partitioning strategies that improve both query performance and maintenance operations.</p>
+<p>You also learned scaling strategies for high-volume vector workloads on Azure. Vertical scaling with Memory Optimized compute tiers keeps indexes cached in memory. Read replicas distribute query load for read-heavy workloads. Application-level caching with Azure Cache for Redis reduces database load for frequently requested data. Finally, you implemented connection optimization techniques including PgBouncer configuration in transaction mode and application-level connection pooling to maximize throughput while staying within connection limits.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-use-pgvector">pgvector extension for Azure Database for PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-server-parameters">Server parameters in Azure Database for PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-pgbouncer">PgBouncer in Azure Database for PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-read-replicas">Read replicas in Azure Database for PostgreSQL</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

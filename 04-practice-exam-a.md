@@ -127,7 +127,7 @@ A Cosmos vector policy expects one dimension count, but an embedding-model chang
 A. Truncate new vectors to the old length while keeping the existing model marker  
 B. Change only query-vector length  
 C. Change only the index policy while keeping the incompatible embedding policy  
-D. Coherent vector migration
+D. Migrate the vectors and related configuration together.
 
 ### Q14
 
@@ -308,7 +308,7 @@ D. Whether a second management Reader assignment was made at the individual secr
 
 A database password is stored in Key Vault. What makes rotation correct?
 
-A. Coordinated backing/vault/consumer rotation  
+A. Coordinate password rotation across the database, Key Vault, and consuming applications.  
 B. Change only vault contents  
 C. Restart the consumers while leaving their references pinned to the previous secret version  
 D. Change the database password and retire the old credential before refreshing the consumers

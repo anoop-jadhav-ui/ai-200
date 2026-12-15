@@ -1,0 +1,776 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manage Containers in Azure Container Apps | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Manage Containers in Azure Container Apps</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-13-container-apps-environments-revisions-and-keda-c4-c5.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-update-images-manage-revisions">Update Images and Manage Revisions Safely</a></li><li><a href="#3-app-lifecycle-management">Manage the Container App Lifecycle</a></li><li><a href="#4-monitor-logs-troubleshoot">Monitor Logs and Troubleshoot Issues</a></li><li><a href="#5-health-probes">Configure Health Probes and Troubleshoot Failures</a></li><li><a href="#6-optimize-container-settings">Optimize Container Resources and Scaling</a></li><li><a href="#7-exercise-diagnose-fix-failing-deployment">Exercise - Diagnose and Fix a Failing Deployment</a></li><li><a href="#8-module-assessment">Module Assessment</a></li><li><a href="#9-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require fast iteration without sacrificing reliability. When you ship new model versions, dependency updates, or prompt logic, you need deployment controls that let you roll forward confidently and roll back quickly when a change introduces errors or latency regressions. This module guides you through managing containerized workloads on Azure Container Apps across the day-two lifecycle.</p>
+<p>Imagine you’re a developer building an AI document processing pipeline. The system exposes an HTTP API that accepts PDFs, and it runs a background worker that performs OCR and classification. Your team deploys both services to Azure Container Apps because you want managed scaling, integrated logging, and a simplified operational model.</p>
+<p>You push new container images several times a day as you tune prompts, update model routing, and fix reliability issues. During one rollout, a new revision never becomes ready because it fails health probes. Users continue to hit the older revision, but the on-call engineer still needs to diagnose the failure quickly. At the same time, your platform team expects you to keep revision history clean, to avoid runaway resource cost, and to use logs instead of shell access.</p>
+<p>This module focuses on the operational decisions and tools you use to keep Container Apps healthy while you ship frequently. You learn how image updates create revisions, how to manage traffic and rollback, and how to troubleshoot common failures using logs and probe signals.</p>
+<p>After completing this module, you’ll be able to:</p>
+<ul>
+<li>Update container images and manage revisions safely during development and release cycles, including activation, deactivation, rollback, and clean up.</li>
+<li>Perform app lifecycle operations, including start, stop, and restart, and diagnose failing revisions.</li>
+<li>Monitor logs and troubleshoot common revision and runtime issues.</li>
+<li>Configure liveness and readiness probes and troubleshoot probe failures.</li>
+<li>Optimize container resources and scaling settings to balance cost and performance.</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All command examples in this module use Azure CLI patterns that you can adapt to your environment. Azure Container Apps features and Azure CLI flags change over time, so validate the exact syntax against the current documentation before you automate these commands.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+<h3>Additional resources</h3>
+<p>If you want more context before you start the hands-on units, review the core product concepts first. These links provide the baseline terminology for environments, revisions, and the CLI surface you use throughout the module.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/overview">Azure Container Apps overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/revisions">Azure Container Apps revisions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp">Azure CLI: az containerapp</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-update-images-manage-revisions"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/2-update-images-manage-revisions">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/2-update-images-manage-revisions.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Update images and manage revisions safely</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Updating a container image is a core activity during AI application development. Image updates often include model version changes, dependency updates, and configuration changes that affect startup time and latency. In Azure Container Apps, a meaningful update typically results in a new revision, so the safest operational workflow connects image identity, revision health, and traffic management.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The examples in this unit are patterns. Validate flags and required fields against the current Azure CLI and Azure Container Apps documentation before using these commands in automation.</p>
+</div>
+<h3>Use tags and digests intentionally</h3>
+<p>Container image tags and image digests solve different problems. Tags are convenient for fast iteration because you can reuse a name like <code>dev</code> or <code>staging</code>, but tags can change over time. Digests are immutable identifiers, so they provide strong traceability for production releases.</p>
+<p>For AI solutions, traceability matters because you often need to correlate operational behavior with a specific model build. When you reference a digest, you can prove which artifact served requests during an incident. When you reference a tag, you should treat the tag as a convenience rather than a guarantee of immutability.</p>
+<h3>Update a container app to create a new revision</h3>
+<p>When you update the image for a container app, Container Apps creates a new revision with the updated template. You can then verify the revision’s health before you route traffic to it. This workflow helps you avoid sending production traffic to a revision that fails startup, fails probes, or crashes under load.</p>
+<p>The following example updates the image reference. If you&#x27;re using Azure Container Registry, your image name typically looks like <code>myregistry.azurecr.io/myapp@sha256:&lt;digest&gt;</code>.</p>
+<pre><code class="lang-azurecli">az containerapp update \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --image &lt;registry&gt;/&lt;repo&gt;@sha256:&lt;digest&gt;
+</code></pre>
+<p>After the update, inspect the container template to confirm the platform recorded the image you expect.</p>
+<pre><code class="lang-azurecli">az containerapp show \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --query properties.template.containers
+</code></pre>
+<h3>Understand revision modes and what &quot;active&quot; means</h3>
+<p>Revision mode determines how many revisions can be active at the same time. Single revision mode keeps only one active revision, which simplifies operations but limits advanced rollout strategies. Multiple revision mode enables canary rollouts and traffic splitting, which is useful when you want to validate a new model version with a small portion of traffic.</p>
+<p>“Active” is an operational state that indicates a revision can receive traffic. A revision can exist without being active, and keeping inactive revisions can be valuable for investigation and rollback planning. During troubleshooting, you often deactivate a problematic revision first so it stops receiving traffic while you diagnose the issue.</p>
+<h3>List, investigate, and manage revisions</h3>
+<p>Revisions are the unit you inspect during rollouts. Listing revisions helps you confirm which revision is active, and showing a specific revision helps you compare configuration between a working revision and a failing one.</p>
+<pre><code class="lang-azurecli">az containerapp revision list \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  -o table
+</code></pre>
+<p>When you identify the revision you need to investigate, retrieve the details.</p>
+<pre><code class="lang-azurecli">az containerapp revision show \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --revision &lt;revision-name&gt;
+</code></pre>
+<p>If a revision is unhealthy or you want to pause it during investigation, deactivate it. Deactivation is a safer first step than deletion because it preserves evidence and keeps rollback options available.</p>
+<pre><code class="lang-azurecli">az containerapp revision deactivate \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --revision &lt;revision-name&gt;
+</code></pre>
+<p>After you resolve the incident and you no longer need older revisions for rollback, you can delete stale revisions as part of routine hygiene.</p>
+<h3>Best practices for safe rollout and cleanup</h3>
+<p>Safe rollouts combine good artifact identity with clear revision controls. Cleanup practices help you maintain clarity during incidents and reduce operational overhead.</p>
+<ul>
+<li><strong>Use image digests for production:</strong> Digests provide an immutable reference you can audit during incident review.</li>
+<li><strong>Verify revision health before shifting traffic:</strong> Use revision status, probe signals, and logs to confirm readiness.</li>
+<li><strong>Deactivate before investigating:</strong> Deactivation preserves evidence during troubleshooting and reduces risk.</li>
+<li><strong>Define a retention strategy:</strong> Container Apps automatically purges inactive revisions when you exceed 100. You can adjust this threshold with the <code>--max-inactive-revisions</code> parameter.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<p>These resources expand on revision behavior and the CLI commands used to update images and manage revision state. Use them when you need the latest supported flags, constraints, and examples for production automation.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/revisions">Azure Container Apps revisions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/application-lifecycle-management">Azure Container Apps application lifecycle management</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp">Azure CLI: az containerapp</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp/revision">Azure CLI: az containerapp revision</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-app-lifecycle-management"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/3-app-lifecycle-management">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/3-app-lifecycle-management.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Manage the container app lifecycle</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>6 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Managing the container app lifecycle is a day-two skill that supports both cost control and incident response. In an AI solution, you sometimes need to pause a service during an upstream outage, restart after a configuration change, or reduce blast radius while you investigate a failing revision. Azure Container Apps provides lifecycle actions that work alongside revisions and scaling.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The examples in this unit use Azure CLI patterns. Validate command behavior in a non-production environment before you run lifecycle actions as part of an automated incident response workflow.</p>
+</div>
+<h3>Decide between stop, restart, and scaling to zero</h3>
+<p>Container Apps supports scaling to zero based on your scaling configuration, which can be appropriate for event-driven services or workloads with intermittent traffic. Stopping an app is different. Stopping is an explicit operational action, and it&#x27;s useful when you want to guarantee the app doesn&#x27;t start replicas while you&#x27;re mitigating an incident.</p>
+<p>Restart sits between those two actions. Restart is useful when configuration changes should take effect immediately, or when a process is stuck due to a deadlock or a transient dependency issue. For AI services that load large models at startup, restarting too aggressively can increase cold start frequency, so you should use restart with intent.</p>
+<h3>Start and stop a container app</h3>
+<p>Starting and stopping are app-level actions. They affect the container app as a whole and therefore can be too broad if the problem is limited to one revision. When you&#x27;re isolating a single bad release, revision deactivation is often the safer first step.</p>
+<pre><code class="lang-azurecli">az containerapp stop \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt;
+</code></pre>
+<pre><code class="lang-azurecli">az containerapp start \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt;
+</code></pre>
+<h3>Restart an app to recover from a bad runtime state</h3>
+<p>Restarting forces replicas to restart and can clear transient failure states. Restart isn&#x27;t a substitute for understanding the root cause. You should pair restart with log inspection so you can determine whether the restart fixed the issue or delayed the next failure.</p>
+<pre><code class="lang-azurecli">az containerapp restart \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt;
+</code></pre>
+<h3>Diagnose a failing revision with a repeatable checklist</h3>
+<p>When a revision fails, a consistent checklist helps you converge quickly. The best first step is to confirm which revision is failing and whether the platform reports a health state that aligns with what you observe in logs.</p>
+<p>Common failure patterns to validate:</p>
+<ul>
+<li><strong>Image pull failures:</strong> The registry credentials are missing or invalid, or the image reference is incorrect.</li>
+<li><strong>Port mismatches:</strong> The container listens on a different port than the Container Apps ingress configuration expects.</li>
+<li><strong>Missing configuration:</strong> Environment variables or secrets that the app requires are missing or misnamed.</li>
+<li><strong>Probe failures:</strong> Liveness or readiness probes target the wrong path or don&#x27;t allow enough startup time for model loading.</li>
+<li><strong>Resource pressure:</strong> The container starts but is killed due to memory limits or becomes slow due to CPU throttling.</li>
+</ul>
+<p>The following query is a useful starting point to compare revision status at a glance.</p>
+<pre><code class="lang-azurecli">az containerapp revision list \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --query &quot;[].{name:name,active:properties.active,health:properties.healthState}&quot; \
+  -o table
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<p>Use these links to review how lifecycle actions fit into the broader Container Apps operational model. They&#x27;re also useful when you build runbooks and want a single place to confirm current CLI syntax.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/overview">Azure Container Apps manage applications</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/revisions">Azure Container Apps revisions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp">Azure CLI: az containerapp</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-monitor-logs-troubleshoot"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Monitor logs and troubleshoot issues</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>4 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Logs are the primary diagnostic signal in a managed container platform. In an AI solution, logs help you correlate requests with model versions, explain latency spikes, and identify dependency failures without needing shell access to containers. Azure Container Apps integrates with Azure Monitor, and you can also stream logs during an incident.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Log access depends on how your Container Apps environment is configured. Validate that your environment is connected to Log Analytics or that your operational workflow uses log streaming for real-time investigation.</p>
+</div>
+<h3>Use log streaming for real-time diagnosis</h3>
+<p>Log streaming is useful when you can reproduce an issue quickly, such as a request that triggers an exception or a startup crash loop for a new revision. Streaming lets you see events as they happen, which helps you confirm whether a configuration change improved the situation. In practice, you should pair streaming with structured logging so you can filter by request identifiers and revision identifiers.</p>
+<p>The following command streams logs for a container app.</p>
+<pre><code class="lang-azurecli">az containerapp logs show \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --follow
+</code></pre>
+<h3>Design logs that support AI troubleshooting</h3>
+<p>AI services often behave differently for different inputs, and that makes troubleshooting harder if logs don&#x27;t capture enough context. You want enough detail to debug safely, but you also want to avoid logging sensitive content. A balanced approach is to log identifiers and metadata rather than raw documents or prompts.</p>
+<p>Recommended fields to include in application logs:</p>
+<ul>
+<li><strong>Request identifier:</strong> A correlation ID that you propagate across services.</li>
+<li><strong>Revision or build identifier:</strong> A value that matches your image tag or digest, or a version string baked into the image.</li>
+<li><strong>Model version:</strong> The model deployment name or version used for the request.</li>
+<li><strong>Latency breakdown:</strong> Total time and, when possible, key dependency timings.</li>
+</ul>
+<h3>Troubleshoot revision-specific failures</h3>
+<p>Revision failures often fall into a few categories: startup failures, probe failures, configuration errors, or runtime exceptions. Logs help you identify which category you&#x27;re facing. For example, an app might exit immediately due to a missing environment variable, or it might start successfully but fail readiness probes due to a wrong path.</p>
+<p>During an incident, use a workflow that narrows scope quickly:</p>
+<ol>
+<li>Confirm which revision is active and which revision is failing.</li>
+<li>Stream logs while you reproduce the issue or while the failing revision starts.</li>
+<li>Compare configuration between a working revision and a failing revision.</li>
+<li>Apply a targeted fix and validate the next revision becomes ready.</li>
+</ol>
+</div>
+<h3>Additional resources</h3>
+<p>These resources explain how Container Apps integrates with Azure Monitor and how to use logs effectively during troubleshooting. Review them if you want to standardize your team’s operational workflow around centralized logging.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/logging">Azure Container Apps logging</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-platform-logs">Azure Monitor Logs overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp/logs">Azure CLI: az containerapp logs</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-health-probes"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/5-health-probes">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/5-health-probes.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure health probes and troubleshoot failures</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>6 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Health probes protect your users during rollouts by preventing traffic from reaching unhealthy replicas. For AI APIs, readiness probes are especially important because startup often includes loading models, warming caches, or establishing dependency connections. Liveness probes help you recover when a process becomes stuck, but overly aggressive liveness settings can create unnecessary restarts and increase cold starts.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Probe support and the exact YAML schema can evolve. Use the examples in this unit as patterns, and validate the current schema in the Azure Container Apps documentation before you adopt these settings.</p>
+</div>
+<h3>Understand readiness versus liveness</h3>
+<p>Readiness answers the question, &quot;Can this replica receive traffic right now?&quot; If readiness fails, the platform should avoid routing requests to that replica. Liveness answers the question, &quot;Is this process healthy enough to keep running?&quot; If liveness fails, the platform restarts the replica.</p>
+<p>In an AI solution, you commonly treat readiness as a guard for model loading and dependency readiness. You treat liveness as a safety valve for deadlocks and runaway memory issues. You tune both probes so they match your real startup and steady-state behavior.</p>
+<h3>Recognize common probe failure causes</h3>
+<p>Probe failures are frequently configuration issues rather than code issues. When a new revision fails probes, validate the common causes first so you don&#x27;t spend time chasing the wrong layer.</p>
+<p>Common causes include:</p>
+<ul>
+<li>The probe targets the wrong <strong>port</strong>.</li>
+<li>The probe targets the wrong <strong>path</strong>.</li>
+<li>The probe <strong>timeouts</strong> are too short for model loading or warmup.</li>
+<li>The service requires a dependency call at startup, and that call fails or is slow.</li>
+</ul>
+<h3>Configure probes in the container app template</h3>
+<p>Probe configuration lives alongside your container definition. The following YAML fragment shows the intent of the configuration. You should adapt the values to match how your AI service starts, and you should confirm that the endpoint returns success only after the service is truly ready.</p>
+<pre><code class="lang-yaml"># Code fragment - focus on readiness and liveness probes
+properties:
+  template:
+    containers:
+    - name: api
+      image: &lt;registry&gt;/&lt;repo&gt;@sha256:&lt;digest&gt;
+      probes:
+      - type: Readiness
+        httpGet:
+          path: /health/ready
+          port: 8080
+        initialDelaySeconds: 20
+        periodSeconds: 10
+        timeoutSeconds: 2
+        failureThreshold: 3
+      - type: Liveness
+        httpGet:
+          path: /health/live
+          port: 8080
+        initialDelaySeconds: 60
+        periodSeconds: 10
+        timeoutSeconds: 2
+        failureThreshold: 3
+</code></pre>
+<h3>Troubleshoot probe failures during rollout</h3>
+<p>When probes fail, combine revision status and logs. Revision status tells you whether the platform considers the revision healthy, and logs tell you whether the application started successfully and which endpoint it exposed. You should also confirm that the probe endpoints don&#x27;t depend on external systems that might be unavailable during an incident.</p>
+<p>If an AI service loads a model at startup, tune <code>initialDelaySeconds</code> and <code>failureThreshold</code> to give the process enough time to reach a ready state. If you see liveness failures shortly after startup, liveness is likely too aggressive or the process is failing fast due to misconfiguration.</p>
+</div>
+<h3>Additional resources</h3>
+<p>Health probes interact directly with revision rollouts, traffic routing, and restart behavior. Use these links to confirm the current schema and to understand how probe failures surface in revision status.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/health-probes">Azure Container Apps health probes</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/revisions">Azure Container Apps revisions</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-optimize-container-settings"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/6-optimize-container-settings">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/6-optimize-container-settings.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Optimize container resources and scaling</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>4 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Resource sizing and scaling determine whether an AI service stays responsive and whether it stays within budget. Underprovisioned CPU can cause throttling and latency spikes, while underprovisioned memory can lead to restarts and repeated cold starts. In Azure Container Apps, you tune per-replica resources and scaling limits together so you can meet throughput goals without overpaying.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Resource and scaling options depend on your environment configuration and your workload type. Use these examples as patterns, and validate constraints and defaults in the current Azure Container Apps documentation.</p>
+</div>
+<h3>Understand the relationship between per-replica sizing and total cost</h3>
+<p>Container Apps scales by adding and removing replicas. Per-replica CPU and memory settings affect how much work each replica can perform, and they also affect the cost of each replica. Total cost is therefore a combination of per-replica sizing and the number of replicas required to handle peak load.</p>
+<p>For AI APIs, you should measure latency under concurrency and watch for CPU throttling. For background workers, you should measure throughput and watch for memory pressure that causes restarts. These measurements help you pick a resource profile that matches your runtime behavior.</p>
+<h3>Update CPU and memory settings</h3>
+<p>The following example updates CPU and memory for an app. After you apply a change, validate whether latency improves and whether the revision becomes stable under load.</p>
+<pre><code class="lang-azurecli">az containerapp update \
+  --name &lt;app-name&gt; \
+  --resource-group &lt;resource-group&gt; \
+  --cpu &lt;cores&gt; \
+  --memory &lt;size&gt;
+</code></pre>
+<h3>Tune scaling for a synchronous API versus a background worker</h3>
+<p>Scaling strategies differ by workload. A synchronous API often needs stable readiness and predictable latency, so you might choose a minimum replica count to reduce cold starts. A background worker can often tolerate scale-to-zero if it&#x27;s event-driven and can drain work safely when replicas scale down.</p>
+<p>When you adjust scaling, consider the implications for revision rollouts. A rollout that creates a new revision might start new replicas, and if your service has slow warmup, those new replicas can stay unready for longer. Align scaling configuration with probe configuration so rollouts don&#x27;t appear to fail simply because warmup takes time.</p>
+<h3>Best practices for cost and performance</h3>
+<p>Optimization is iterative. You use logs and metrics to identify bottlenecks, then you change one variable at a time.
+This approach reduces the risk of masking the root cause and makes it easier to understand which change improved throughput or latency.</p>
+<ul>
+<li><strong>Size for the bottleneck:</strong> Increase CPU when you see throttling, and increase memory when you see out-of-memory restarts.</li>
+<li><strong>Align concurrency with CPU:</strong> If your API uses high concurrency, validate that the per-replica CPU can support it without latency spikes.</li>
+<li><strong>Use minimum replicas intentionally:</strong> Minimum replicas reduce cold starts, but they also increase baseline cost.</li>
+<li><strong>Reassess after model changes:</strong> Model versions can change startup time, memory usage, and request latency.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<p>Use these resources to learn how scaling behaves in Container Apps and which settings influence replica counts. They also help you validate defaults and constraints for CPU, memory, and scaling policies.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/scale-app">Azure Container Apps scale applications</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/overview">Azure Container Apps manage applications</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-exercise-diagnose-fix-failing-deployment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/7-exercise-diagnose-fix-failing-deployment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/7-exercise-diagnose-fix-failing-deployment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Diagnose and fix a failing deployment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you troubleshoot a failing container app and apply targeted fixes. You use revision status, logs, and the Azure CLI to isolate deployment issues. This workflow is common in AI solutions because startup behavior changes frequently when you update models and dependencies.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Deploy a mock AI document processing API as a container app</li>
+<li>Introduce and diagnose a missing environment variable error</li>
+<li>Introduce and diagnose an ingress configuration issue</li>
+<li>Query Log Analytics for historical troubleshooting data</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a Pay-As-You-Go, or another paid plan.</p>
+</div>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-manage-containers-azure-container-apps.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="8-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/8-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/8-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>You deploy a new image to a production container app. Which approach provides the best traceability and reduces the risk of deploying the wrong artifact?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Reference the image by digest (for example, <code>myregistry.azurecr.io/app@sha256:&lt;digest&gt;</code>) when you update the container app.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Reference the image by the <code>latest</code> tag to ensure the platform always pulls the most recent build.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Rebuild the image locally on each environment to ensure the image matches the environment.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>A new revision starts but shouldn&#x27;t receive traffic while you investigate. Which action removes the revision from traffic without deleting it?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>az containerapp revision deactivate</code> for the revision.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>az containerapp revision delete</code> for the revision.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>az containerapp stop</code> for the container app.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>A revision fails readiness checks immediately after deployment. Which issue is the most common root cause you should validate first?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The readiness probe targets the wrong port or path for the container’s HTTP server.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The container image is too small to include all required libraries.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The container app environment can&#x27;t route traffic to the public internet.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>You suspect only one revision has a runtime exception after an update. What is the most effective first step to confirm the problem?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Stream the container app logs and filter by revision while reproducing the request.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Delete older revisions to reduce noise in troubleshooting output.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Increase CPU and memory allocations before investigating.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>Your AI API experiences high latency and log messages indicate CPU throttling during peak traffic. Which change most directly addresses the throttling?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Increase the per-replica CPU allocation, and then reassess scaling rules based on throughput.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Deactivate the newest revision to reduce load on the system.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Switch the image reference from digest to tag.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>You deploy a new image to a production container app. Which approach provides the best traceability and reduces the risk of deploying the wrong artifact?</p><ol type="A"><li>Reference the image by digest (for example, `myregistry.azurecr.io/app@sha256:&lt;digest&gt;`) when you update the container app.</li><li>Reference the image by the `latest` tag to ensure the platform always pulls the most recent build.</li><li>Rebuild the image locally on each environment to ensure the image matches the environment.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Digests identify an immutable image, so the deployment always uses the exact artifact you validated and approved.</li><li><strong>Incorrect:</strong> Tags like `latest` can move to a different image over time, which reduces traceability and can lead to deploying an unintended artifact.</li><li><strong>Incorrect:</strong> Rebuilding in each environment can produce different artifacts and doesn&#x27;t improve traceability. A single, immutable artifact is easier to audit and promote.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>A new revision starts but shouldn&#x27;t receive traffic while you investigate. Which action removes the revision from traffic without deleting it?</p><ol type="A"><li>Run `az containerapp revision deactivate` for the revision.</li><li>Run `az containerapp revision delete` for the revision.</li><li>Run `az containerapp stop` for the container app.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Deactivating a revision stops it from receiving traffic while keeping it available for inspection and later cleanup.</li><li><strong>Incorrect:</strong> Deleting removes the revision and makes investigation and comparison harder. Deactivation is the safer first step during troubleshooting.</li><li><strong>Incorrect:</strong> Stopping the app affects all revisions for the app and is typically too broad when the goal is to isolate one revision.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>A revision fails readiness checks immediately after deployment. Which issue is the most common root cause you should validate first?</p><ol type="A"><li>The readiness probe targets the wrong port or path for the container’s HTTP server.</li><li>The container image is too small to include all required libraries.</li><li>The container app environment can&#x27;t route traffic to the public internet.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Probe misconfiguration is a frequent cause of immediate readiness failure, especially during image updates that change ports or routes.</li><li><strong>Incorrect:</strong> Image size doesn&#x27;t directly determine library availability. Missing dependencies show up as application startup errors, not as a general image size issue.</li><li><strong>Incorrect:</strong> Outbound routing issues can cause failures for dependency calls, but immediate readiness failures are more commonly due to probe settings or startup behavior.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>You suspect only one revision has a runtime exception after an update. What is the most effective first step to confirm the problem?</p><ol type="A"><li>Stream the container app logs and filter by revision while reproducing the request.</li><li>Delete older revisions to reduce noise in troubleshooting output.</li><li>Increase CPU and memory allocations before investigating.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Logs provide direct evidence of runtime exceptions and help you tie errors to a specific revision and time window.</li><li><strong>Incorrect:</strong> Deleting revisions removes rollback options and useful comparison points. Confirm the root cause first, then clean up later.</li><li><strong>Incorrect:</strong> Resource increases can mask symptoms and increase cost. Confirm the failure mode with logs and health status first.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>Your AI API experiences high latency and log messages indicate CPU throttling during peak traffic. Which change most directly addresses the throttling?</p><ol type="A"><li>Increase the per-replica CPU allocation, and then reassess scaling rules based on throughput.</li><li>Deactivate the newest revision to reduce load on the system.</li><li>Switch the image reference from digest to tag.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> CPU throttling indicates the replica doesn&#x27;t have enough CPU for its workload. Increasing CPU per replica is a direct fix, and you can then tune scaling for cost and throughput.</li><li><strong>Incorrect:</strong> Deactivation changes which revision receives traffic but doesn&#x27;t directly resolve CPU limits if the active revision still runs underprovisioned.</li><li><strong>Incorrect:</strong> Image identity affects traceability, not runtime CPU availability.</li></ol></details></section></section><section class="official-unit" id="9-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/9-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/9-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to manage Azure Container Apps across the day-two lifecycle for an AI solution. You explored how image updates and revisions work together so you can deploy changes safely and preserve rollback options. You also learned how to use lifecycle actions like start, stop, and restart to support incident response and cost control.</p>
+<p>Additionally, you practiced troubleshooting with logs and learned how probe configuration affects rollout safety and availability. Finally, you reviewed how CPU and memory sizing interacts with scaling so you can balance performance goals with cost.</p>
+</div>
+<h3>Additional resources</h3>
+<p>Use these links as a next-step reference when you build operational runbooks for your own container apps. They cover the core areas you used in this module, including revisions, logs, probes, and common management actions.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/application-lifecycle-management">Azure Container Apps application lifecycle management</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/revisions">Azure Container Apps revisions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/logging">Azure Container Apps logging</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/health-probes">Azure Container Apps health probes</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp">Azure CLI: az containerapp</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

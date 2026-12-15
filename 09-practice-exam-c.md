@@ -42,7 +42,7 @@ D. `["test"]`
 
 A PeekLock worker commits a business update, then loses its connection while completing the message. The message becomes available again. Which repair directly addresses duplicate business effects?
 
-A. Commit the operation claim and business effect in one transaction  
+A. Commit a record that this operation has been processed together with the business effect in one transaction  
 B. Enable duplicate detection on sends  
 C. Record the operation only after completing the message at the broker  
 D. Complete the message before committing the database transaction
@@ -233,7 +233,7 @@ D. Treat the lease container as a business dead-letter queue
 
 ### Q24 - Choose TWO
 
-A Container Apps Service Bus worker has `minReplicas: 0`, `maxReplicas: 2`, and a queue target of five. Scaling is configured with a managed identity. Which two checks are necessary before declaring the queue-to-zero design functional?
+A Container Apps Service Bus worker has `minReplicas: 0`, `maxReplicas: 2`, and a queue target of five. Scaling is configured with a managed identity. Workers must start from zero when messages arrive and return to zero when idle. Which two checks verify that the design works?
 
 A. Confirm that messageCount sets the SDK receive batch size to five  
 B. Configure a 90/10 HTTP traffic split  
@@ -351,7 +351,7 @@ D. More replicas create a public load-balancer route
 
 ### Q35
 
-A script imports only the OpenTelemetry API, calls `get_tracer`, and creates spans. No SDK provider, span processor, or exporter is configured, and no distro is initialized. What is the most relevant reason nothing appears in Application Insights?
+A script imports only the OpenTelemetry API, calls `get_tracer`, and creates spans. No SDK provider, span processor, or exporter is configured, and no OpenTelemetry distribution that configures this pipeline is initialized. What is the most relevant reason nothing appears in Application Insights?
 
 A. Configure a supported SDK/distro export pipeline  
 B. Add an order ID to every span  
@@ -414,8 +414,8 @@ The mapping is for remediation. A reference code resolves in the [reference libr
 | Q | Answer | Objective | Why correct; why the alternatives fail | Repair |
 |---|---|---|---|---|
 | 1 | B | D10 | (120-24)/8=12. A spends the reserved budget; C exceeds the global budget; D confuses process count with an arbitrary pool-size constraint. | W4; D-PSYCOPG, D-POOL |
-| 2 | D | C2 | Explicit build -> test -> push dependencies gate publication. A allows push before test success; B breaks distinct step identification; C is a trigger, not the intra-task success chain. | W1; C-TASK-YAML |
-| 3 | A | I1 | Redelivery after ambiguous settlement is safe only when the committed operation is recognized with its effect. Send deduplication does not deduplicate receive-side work; TTL is lifetime, and receive-and-delete introduces loss risk. | W6; I-BUS, I-BUS-SDK |
+| 2 | D | C2 | Explicit build -> test -> push dependencies gate publication. A allows push before test success; B removes prerequisite waiting; C makes the publish step depend on itself rather than on test success. | W1; C-TASK-YAML |
+| 3 | A | I1 | Redelivery after ambiguous settlement is safe only when the committed operation is recognized with its effect. B does not deduplicate receive-side work. C leaves a window in which the business update is committed but no processed-operation record exists, allowing duplicate work after redelivery. D risks losing the work if the message is completed but the database transaction fails. | W6; I-BUS, I-BUS-SDK |
 | 4 | C | S4 | Total 2800 divided by 10 measurements gives 280. A gives unequal-size rows equal weight, B averages sums rather than measurements, and D discards the first row. | W10; S-APPMETRICS |
 | 5 | B | D2 | Bounded staleness adds configured lag bounds. Session is session-scoped; consistent prefix orders observations but does not add that bound; eventual does not promise either stated bound. | Guide 3.2; D-CONSISTENCY |
 | 6 | A | C3 | The premise identifies the platform port in the classic model. EXPOSE documents a container port but is not this routing repair; loopback prevents external reachability; a longer timeout does not repair the wrong port. | L3; C-APP |
@@ -435,7 +435,7 @@ The mapping is for remediation. A reference code resolves in the [reference libr
 | 20 | C | C7 | Scheduler events identify resource fit before startup. SQL timeouts/HTTP paths are later layers; pull credentials do not repair insufficient schedulable memory. | L5; C-AKS, C-MANIFEST |
 | 21 | B | I1 | Per-document sessions allow independent streams while preserving related order with suitable handler behavior. A serializes unrelated streams then may break processing order; MessageId deduplication and prefetch do not supply this contract. | W6; I-BUS-SESSIONS |
 | 22 | D | S4 | Leftsemi retains matching left rows without emitting a row per dependency match. Inner/leftouter need additional care and cross multiplies; this question does not need dependency columns. | W10; S-KQL |
-| 23 | A | D4 | Retry ownership/configuration and terminal recovery matter alongside replay-safe effects. The documented processor SDK is not a Python builder; indexing does not make downstream work atomic; leases are not a business DLQ. | W7; D-FEED, I-FUNC-FEED, I-RETRIES |
+| 23 | A | D4 | Retry ownership/configuration and terminal recovery matter alongside replay-safe effects. The documented processor SDK is not a Python builder; lease checkpointing does not make an external business update atomic; leases are not a business DLQ. | W7; D-FEED, I-FUNC-FEED, I-RETRIES |
 | 24 | C, E | C5 | Scaling plus real receive/settle and all applicable auth paths must work. Queue targets do not configure SDK batch size; an HTTP split is unnecessary; replicas do not define a global database pool. | W2, W6; C-SCALE |
 | 25 | B | I2 | Persistent authorization failure requires authorization repair; checked push-delivery guidance treats 403 as nonretryable. Retry count/TTL do not supply roles, and the subject is not token renewal. Inspect configured dead-lettering rather than assume unlimited retention. | W8; I-EVENT |
 | 26 | D | D3 | Vector contract and index structure are separate compatible settings. Neither generates embeddings automatically, scalar composites are not the vector structure, and consistency does not choose ANN type. | W3; D-COSMOS-VECTOR |
@@ -444,7 +444,7 @@ The mapping is for remediation. A reference code resolves in the [reference libr
 | 29 | B | C1 | ABAC repository mode uses repository read roles/conditions. AcrPush does not repair that mode, management Reader is not repository data access, and catalog listing alone does not permit pulling image content. | Guide 2.1; C-ACR-AUTH |
 | 30 | A, D | D5, D10 | Pool setup must return an idle connection and every borrower must return it. B configures another connection, C masks a leak, and E disables value binding without solving either lifecycle defect. | W4; D-PSYCOPG |
 | 31 | C | S2 | A reference needs a configured resolver and vault authorization. Labels, App Configuration read access, and faster refresh do not grant secret data access. | W9, L1; S-CONFIG, S-VAULT |
-| 32 | A | I1 | Deferred receive uses recorded sequence numbers. Deferral is not DLQ placement, settlement needs the proper received message/lock, and TTL is not renewal. | W6; I-BUS-SDK |
+| 32 | A | I1 | Deferred receive uses recorded sequence numbers. B targets the DLQ, but deferral does not move the message there. C cannot complete the message using only a business document ID; completion requires the received message and its lock. D is incorrect because ordinary active-message receives do not automatically retrieve deferred messages. | W6; I-BUS-SDK |
 | 33 | D | D6 | `<=>` uses cosine distance and needs a compatible index/operator class. Operators are not aliases, operator classes do not automatically mutate, and scalar indexes do not alter HNSW's metric. | L9; D-PGVECTOR, D-PG-UPSTREAM |
 | 34 | B | C7, C4 | App ingress and environment/network exposure must be diagnosed together. Image identity/replica count do not create a public route, and external ingress is not a bypass of the environment network design. | Guide 2.3, L4; C-TROUBLE |
 | 35 | A | S3 | A real provider/exporter path is missing. Business IDs are optional attributes, custom spans can export, and a sampling setting does not instantiate an exporter. | W10; S-OTEL-PY, S-PROPAGATION |

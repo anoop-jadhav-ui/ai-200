@@ -371,20 +371,26 @@ CONCEPT_VISUALS = {
         ("HTTP or SDK result", ["Status, service error and permitted action"]),
         ("Application contract", ["JSON shape, types and business rules"]),
     ], "Keep the original error evidence. Fix the failed layer rather than changing several unrelated settings."),
-    "study-loop": ("flow", "Learn visually, then prove it without notes", [
-        ("1 / See the concept", ["Trace the diagram and explain each arrow"]),
-        ("2 / Read the details", ["Keep the full explanation and code below it"]),
+    "study-loop": ("flow", "Read the source, then prove it without notes", [
+        ("1 / Read Microsoft Learn", ["Start with the official text and examples"]),
+        ("2 / Add explanation", ["Open our notes and diagrams where needed"]),
         ("3 / Build and break", ["Run a small example; diagnose a controlled failure"]),
         ("4 / Explain and apply", ["Answer a new scenario without copying the guide"]),
-    ], "Visual familiarity is the starting point, not proof of readiness. Return to the missing skill when your explanation or implementation fails."),
-    "relational-container": ("panels", "Two foundations used throughout this guide", [
-        ("Relational database", ["Rows + constraints", "Transactions", "Connections + SQL"]),
-        ("Container runtime", ["Image = packaged artifact", "Container = running process", "Ports + config + identity"]),
-    ], "Database correctness and process hosting are separate concerns. An image is not a VM, and a container is not durable storage."),
+    ], "Reading is the starting point, not proof of readiness. Return to the missing skill when your explanation or implementation fails."),
+    "relational-data": ("panels", "Connect records using related keys", [
+        ("Tenants table", ["id: tenant-a", "name: Design team"]),
+        ("Documents table", ["id: 1; tenant_id: tenant-a", "title: Introduction"]),
+        ("JOIN result", ["Introduction | Design team", "Match documents.tenant_id to tenants.id"]),
+    ], "A foreign key can enforce the relationship. A JOIN matches these related values. Your query still needs the authorized tenant filter. Sample records shown.", 1),
+    "container-lifecycle": ("flow", "Build an image, then create containers", [
+        ("Application files", ["Python code + dependencies", "Dockerfile: build instructions"]),
+        ("Container image", ["Packaged template", "A tag names it; a digest identifies content"]),
+        ("Container instances", ["Create A and B from the same image", "Each has its own writable layer"]),
+    ], "The runtime creates and manages containers. When started, each runs application processes. Use persistent storage for data that must outlive a removed container."),
     "acr-gate": ("branch", "A successful build is not yet a release",
         "Build the image, then test it: did the tests pass?",
         ("Stop the release", ["Do not push the failed artifact"]),
-        ("Publish the digest", ["Deploy that identified image in a separate step"]),
+        ("Publish the tested image", ["Record its digest; deploy that image separately"]),
         "Tags can move; a digest identifies content. The build principal and the runtime image-pull principal need different permissions."),
     "appservice-start": ("flow", "A container must clear more than image pull", [
         ("Reach the registry", ["Runtime pull identity + registry network access"]),

@@ -1,0 +1,968 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Develop Event-Driven AI Workflows with Azure Event Grid | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Develop Event-Driven AI Workflows with Azure Event Grid</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-32-event-grid-i2.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-understand-event-grid-concepts">Understand Azure Event Grid Concepts and Event-Driven Patterns for AI Solutions</a></li><li><a href="#3-event-schemas-properties">Work with Event Schemas and Properties</a></li><li><a href="#4-delivery-retry-policies">Configure Delivery and Retry Policies for Reliable Event Processing</a></li><li><a href="#5-publish-custom-events">Publish Custom Events from AI Applications</a></li><li><a href="#6-exercise-publish-receive-events">Exercise - Publish and Receive Events with Azure Event Grid</a></li><li><a href="#7-knowledge-check">Module Assessment</a></li><li><a href="#8-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require immediate, coordinated responses to system events such as new data arrivals, completed model training, or pipeline stage transitions. This module guides you through using Azure Event Grid to build event-driven AI workflows on Azure that react to state changes in real time.</p>
+<p>Imagine you&#x27;re a developer building an AI-powered content moderation platform that processes images and text uploaded to Azure Blob Storage. Each upload triggers a series of downstream operations: an embeddings service generates vector representations, a classification model assigns content categories, and a notification service alerts reviewers when content is flagged. Currently, each service polls for new data on a fixed interval, creating delays between upload and processing, wasting compute resources on empty polls, and making it difficult to add new processing steps without modifying existing services. During traffic spikes, the polling intervals can&#x27;t keep up, and newly uploaded content waits minutes before processing begins. Your team needs an architecture where each component reacts to events as they occur rather than checking for changes on a schedule. When a new image arrives in storage, the system should immediately trigger the embeddings pipeline without any service needing to know about the others. Failed processing attempts should retry automatically, and permanently failed events should route to a dead-letter destination for investigation. The platform also needs to emit its own custom events when processing completes, so additional downstream services can subscribe without modifying the existing pipeline. Azure Event Grid provides the event-driven routing, filtering, and delivery guarantees that this architecture requires.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain how Azure Event Grid enables event-driven patterns in AI solutions and identify the core components (topics, event subscriptions, and event handlers) that form an event-routing architecture.</li>
+<li>Design events using the CloudEvents schema for AI operations, define custom event types, and configure event subscriptions with filters that route events based on type, subject, or data attributes.</li>
+<li>Configure delivery and retry policies to handle transient failures in AI pipelines, set dead-letter destinations for undeliverable events, and monitor delivery outcomes.</li>
+<li>Publish custom events from AI applications to signal completed inferences, model updates, or pipeline stage transitions using the Event Grid SDK and REST API.</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>azure-eventgrid</code> library at the time of writing. The library is updated often and the recommendation is to visit the <a href="https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/eventgrid/azure-eventgrid">Azure Event Grid SDK for Python</a> site for the most up-to-date information.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-understand-event-grid-concepts"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/2-understand-event-grid-concepts">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/2-understand-event-grid-concepts.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Understand Azure Event Grid concepts and event-driven patterns for AI solutions</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>9 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Event Grid is a fully managed event-routing service that connects event sources to event handlers with low latency and per-event pricing. For AI solutions, Event Grid eliminates the need to poll for state changes by delivering events directly to your application endpoints as those changes occur. This unit introduces the core Event Grid components and explains how event-driven architecture addresses common challenges in AI backends.</p>
+<h3>Understand what Azure Event Grid provides</h3>
+<p>Azure Event Grid operates as a publish-subscribe service that routes events from sources to handlers without requiring you to manage messaging infrastructure. The service ingests events from Azure services, custom applications, and partner systems, then delivers those events to subscriber endpoints based on subscription filters. Event Grid handles millions of events per second with subsecond latency and charges on a per-event basis, so you pay only for the events your system processes.</p>
+<p>Event Grid supports two delivery models. Push delivery sends events to an endpoint that you specify, such as a webhook, Azure Function, or Service Bus queue. Pull delivery lets your consumer application connect to Event Grid and read events at its own pace. Both models serve different architectural needs, and you choose the right one based on whether your handler can accept incoming HTTP requests or prefers to consume events on demand.</p>
+<p>Event Grid natively integrates with Azure services through <a href="https://learn.microsoft.com/en-us/azure/event-grid/system-topics">system topics</a> and supports custom application events through <a href="https://learn.microsoft.com/en-us/azure/event-grid/custom-topics">custom topics</a>. This combination means that your AI solution can react to both infrastructure-level events (a blob appears in storage, a container image is pushed to a registry) and application-level events (an inference completes, a model finishes training) using the same routing infrastructure.</p>
+<h3>Identify the core components of Event Grid architecture</h3>
+<p>Event Grid architecture consists of five core components that work together to route events from producers to consumers. Understanding each component helps you design event-driven pipelines that scale and adapt as you add new AI capabilities.</p>
+<h4>Events</h4>
+<p>An event is a lightweight notification that describes a state change. Events indicate that something happened, such as &quot;blob created&quot; or &quot;model training completed,&quot; without carrying the full changed resource. The subscriber retrieves the resource separately if it needs the complete data. This design keeps events small and fast to deliver, which is important for AI workflows that generate thousands of events during batch processing runs.</p>
+<p>Each event contains metadata that identifies what happened, where it happened, and when it happened. The event body includes a data payload with operation-specific details, but the payload should remain compact. For example, a blob creation event includes the blob URL and content type but doesn&#x27;t embed the blob content itself.</p>
+<h4>Event sources</h4>
+<p>Event sources are Azure services or custom applications that emit events. Azure services such as Blob Storage, Azure Key Vault, Azure Container Registry, and Azure Event Hubs automatically publish events as system topics. Custom applications publish events to custom topics that you create. An AI application might act as both a consumer and a source. It subscribes to storage events to detect new training data and publishes its own events when model training completes.</p>
+<h4>Topics</h4>
+<p>Topics are endpoints that receive events from sources. Event Grid uses three types of topics:</p>
+<ul>
+<li><strong>System topics:</strong> Event Grid creates these automatically for Azure service events. When you create an event subscription for a supported Azure resource, the system topic appears without any manual setup. You can&#x27;t publish directly to system topics because only the Azure service itself emits events to them.</li>
+<li><strong>Custom topics:</strong> These are user-defined endpoints where your applications post events. You create a custom topic, configure its input schema, and then publish events to its endpoint using the Event Grid SDK or REST API.</li>
+<li><strong>Namespace topics:</strong> These are part of the Event Grid namespace resource and support both push and pull delivery. Namespace topics offer additional capabilities such as MQTT support and are suited for scenarios where you need more control over event consumption.</li>
+</ul>
+<h4>Event subscriptions</h4>
+<p>An event subscription is a configuration resource that defines which events to receive from a topic and where to send them. Each subscription specifies a topic to listen on, optional filters to select specific events, and a destination endpoint (the event handler). You can create multiple subscriptions on the same topic to fan out events to different handlers. Filters let you narrow the events each subscription receives by event type, subject path, or data attributes.</p>
+<h4>Event handlers</h4>
+<p>Event handlers are destinations that receive and process events. Event Grid supports several handler types for push delivery:</p>
+<ul>
+<li><strong>Azure Functions:</strong> Processes events using serverless compute with automatic scaling</li>
+<li><strong>Azure Event Hubs:</strong> Ingests events into a high-throughput streaming pipeline</li>
+<li><strong>Azure Service Bus queues and topics:</strong> Delivers events to enterprise messaging infrastructure</li>
+<li><strong>Webhooks:</strong> Sends events to any HTTP endpoint, including custom services</li>
+<li><strong>Azure Storage queues:</strong> Queues events for asynchronous processing by worker applications</li>
+</ul>
+<p>The handler you choose depends on your processing requirements. Azure Functions works well for lightweight, stateless event processing. Service Bus queues suit scenarios where you need guaranteed ordering or transactional processing. Webhooks provide flexibility to route events to any HTTP-capable service, including AI inference endpoints.</p>
+<h3>Explore how AI architectures benefit from event-driven patterns</h3>
+<p>AI workflows involve multiple loosely coupled components that need to coordinate without tight dependencies. Traditional polling-based architectures introduce latency, waste compute on empty checks, and create coupling between producer and consumer services. Event-driven architecture addresses each of these problems by pushing notifications to interested parties as state changes occur.</p>
+<p>When a new dataset arrives in Blob Storage, Event Grid immediately notifies the embeddings pipeline rather than waiting for a polling interval to elapse. This approach reduces end-to-end latency from minutes to seconds. When a model finishes retraining, a custom event can trigger downstream validation and deployment services without any service needing to know about the others. Components subscribe to only the events they care about, and new consumers can be added without modifying producers.</p>
+<p>Event-driven patterns also improve fault isolation. If one consumer experiences an outage, other consumers continue to receive and process events independently. Event Grid&#x27;s retry mechanism automatically redelivers failed events, so transient issues in a single AI service don&#x27;t create data loss across the pipeline.</p>
+<h3>Apply event-driven patterns to AI workloads</h3>
+<p>Several event-driven patterns apply directly to AI systems. Each pattern addresses a specific coordination challenge that arises when building multi-stage AI processing pipelines.</p>
+<h4>Reactive data processing</h4>
+<p>You can subscribe to Blob Storage events (<code>Microsoft.Storage.BlobCreated</code>) to trigger an AI pipeline whenever new training data, documents, or images arrive. The pipeline receives the event, retrieves the blob using the URL in the event data, and processes it without maintaining a polling loop. This pattern works for scenarios such as document ingestion in a RAG pipeline, image classification from an upload queue, or dataset preparation for model retraining.</p>
+<h4>Pipeline stage coordination</h4>
+<p>Multi-step AI pipelines benefit from custom events that signal stage transitions. When an embeddings generation step completes, it publishes an event that triggers the indexing step. Each stage operates independently and scales based on its own workload. This decoupling allows you to replace or upgrade individual stages without disrupting the entire pipeline. It also provides natural observability boundaries because each stage transition creates a trackable event.</p>
+<h4>Model lifecycle management</h4>
+<p>You can publish custom events for model training completion, validation results, and deployment promotions. Downstream services subscribe to these events to update serving endpoints, refresh model caches, or notify stakeholders. For example, when a model&#x27;s validation accuracy exceeds a threshold, a custom event triggers a deployment workflow that promotes the model to production.</p>
+<h3>Compare system topics and custom topics</h3>
+<p>For most AI workflows, you use both system topics and custom topics. System topics handle infrastructure events that originate from Azure services. Custom topics handle application-level events that your code produces. The following table summarizes when to use each type.</p>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>System topics</th>
+<th>Custom topics</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Event source</strong></td>
+<td>Azure services (Blob Storage, Key Vault, Container Registry)</td>
+<td>Your application code</td>
+</tr>
+<tr>
+<td><strong>Creation</strong></td>
+<td>Created automatically when you subscribe to an Azure resource&#x27;s events</td>
+<td>Created explicitly by you before publishing</td>
+</tr>
+<tr>
+<td><strong>Publishing</strong></td>
+<td>Only the Azure service publishes events</td>
+<td>Your application publishes events via SDK or REST API</td>
+</tr>
+<tr>
+<td><strong>Use cases</strong></td>
+<td>React to data arrivals, secret rotations, image pushes</td>
+<td>Signal inference completion, pipeline transitions, anomaly detection</td>
+</tr>
+<tr>
+<td><strong>Schema</strong></td>
+<td>Predefined by the Azure service</td>
+<td>You define the event type and data schema</td>
+</tr>
+</tbody>
+</table>
+<p>In a content moderation platform, you would use a system topic to receive <code>Microsoft.Storage.BlobCreated</code> events when users upload content. Your classification service would then consume these events, process the content, and publish a custom event like <code>com.contoso.ai.ContentClassified</code> to a custom topic. Downstream services such as the notification service and the analytics dashboard would subscribe to that custom topic independently.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/overview">What is Azure Event Grid?</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/concepts">Concepts in Azure Event Grid</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/system-topics">System topics in Azure Event Grid</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-event-schemas-properties"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/3-event-schemas-properties">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/3-event-schemas-properties.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Work with event schemas and properties</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>11 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>The structure of your events determines how Event Grid routes, filters, and delivers them to subscribers. This unit covers how to design events using the CloudEvents schema for AI operations, define custom event types that represent meaningful state changes, and configure event subscription filters to route events based on type, subject, or data attributes.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>azure-eventgrid</code> library at the time of writing. The library is updated often and the recommendation is to visit the <a href="https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/eventgrid/azure-eventgrid">Azure Event Grid SDK for Python</a> site for the most up-to-date information.</p>
+</div>
+<h3>Choose between Event Grid schema and CloudEvents schema</h3>
+<p>Event Grid supports two event schemas: the proprietary Event Grid schema and the open <a href="https://learn.microsoft.com/en-us/azure/event-grid/cloud-event-schema">CloudEvents v1.0 schema</a>. CloudEvents is the recommended format for new implementations because it provides a standardized, protocol-agnostic event structure backed by the Cloud Native Computing Foundation (CNCF). The standardization means that events produced by your AI services can interoperate with any system that supports CloudEvents, not just Azure Event Grid.</p>
+<p>CloudEvents simplifies multi-platform integration with a minimal set of required attributes and a well-defined extension mechanism. If your AI pipeline involves components outside of Azure, CloudEvents ensures consistency across boundaries. Event Grid natively supports CloudEvents JSON format and HTTP protocol binding, so you don&#x27;t need to transform events before publishing or consuming them.</p>
+<p>The proprietary Event Grid schema remains available for backward compatibility. Existing Azure <a href="https://learn.microsoft.com/en-us/azure/event-grid/system-topics">system events</a> can be delivered in CloudEvents format by configuring the output schema on the event subscription. However, CloudEvents-to-Event Grid schema conversion isn&#x27;t supported because CloudEvents supports extension attributes that the Event Grid schema doesn&#x27;t accommodate.</p>
+<h3>Understand the CloudEvents schema structure</h3>
+<p>A CloudEvents event contains required attributes that identify the event and optional attributes that provide additional context. For AI operations, each attribute plays a specific role in routing and filtering decisions.</p>
+<p>The following example shows a CloudEvents JSON event for a completed inference operation in a content moderation pipeline:</p>
+<pre><code class="lang-json">{
+    &quot;specversion&quot;: &quot;1.0&quot;,
+    &quot;type&quot;: &quot;com.contoso.ai.InferenceCompleted&quot;,
+    &quot;source&quot;: &quot;/services/content-moderation&quot;,
+    &quot;id&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
+    &quot;time&quot;: &quot;2025-09-15T14:30:00Z&quot;,
+    &quot;subject&quot;: &quot;/pipelines/moderation/batch-42&quot;,
+    &quot;datacontenttype&quot;: &quot;application/json&quot;,
+    &quot;data&quot;: {
+        &quot;modelName&quot;: &quot;content-classifier-v3&quot;,
+        &quot;requestId&quot;: &quot;req-78901&quot;,
+        &quot;resultLocation&quot;: &quot;https://storage.blob.core.windows.net/results/batch-42.json&quot;,
+        &quot;processingDurationMs&quot;: 1250,
+        &quot;status&quot;: &quot;success&quot;,
+        &quot;itemsProcessed&quot;: 150
+    }
+}
+</code></pre>
+<p>The required attributes serve the following purposes:</p>
+<ul>
+<li><strong><code>specversion</code>:</strong> Identifies the CloudEvents specification version. Always set this to <code>&quot;1.0&quot;</code>.</li>
+<li><strong><code>type</code>:</strong> Categorizes the event. This field drives event type filtering. Use a reverse-DNS naming convention to avoid collisions across organizations and services.</li>
+<li><strong><code>source</code>:</strong> Identifies the originating system or component. Combine with <code>type</code> to uniquely identify the context in which the event happened.</li>
+<li><strong><code>id</code>:</strong> Provides a unique identifier for this specific event. Subscribers use this field to detect and deduplicate repeated deliveries.</li>
+</ul>
+<p>The optional attributes add context that enables more granular routing:</p>
+<ul>
+<li><strong><code>subject</code>:</strong> Provides a path for filtering. Set this to a hierarchical value that reflects the event context, enabling prefix and suffix filtering on subscriptions.</li>
+<li><strong><code>time</code>:</strong> Records when the event occurred in UTC. Useful for monitoring and debugging.</li>
+<li><strong><code>datacontenttype</code>:</strong> Describes the format of the data payload, typically <code>&quot;application/json&quot;</code>.</li>
+<li><strong><code>data</code>:</strong> Carries the event payload with operation-specific details.</li>
+</ul>
+<h3>Design custom event types for AI workflows</h3>
+<p>Well-designed event types make your event-driven AI pipeline easier to filter, monitor, and extend. Each event type should represent a meaningful state change that at least one subscriber needs to know about. Define types using a reverse-DNS naming convention to avoid collisions with events from other teams or services.</p>
+<p>Common event types for AI applications include:</p>
+<ul>
+<li><strong><code>com.contoso.ai.InferenceCompleted</code>:</strong> Published when an inference request finishes processing</li>
+<li><strong><code>com.contoso.ai.EmbeddingsRefreshed</code>:</strong> Published when a vector embedding index is updated</li>
+<li><strong><code>com.contoso.ai.BatchProcessingStarted</code>:</strong> Published when a batch processing job begins</li>
+<li><strong><code>com.contoso.ai.AnomalyDetected</code>:</strong> Published when the system identifies an anomaly in incoming data</li>
+<li><strong><code>com.contoso.ai.ModelRetrained</code>:</strong> Published when a model completes a retraining cycle</li>
+<li><strong><code>com.contoso.ai.ContentClassified</code>:</strong> Published when a content moderation classification finishes</li>
+</ul>
+<p>Keep the event payload small and focused. Include enough context for the subscriber to begin processing, such as a resource URI, model name, processing duration, and a result summary. Don&#x27;t embed full inference results in the event data. Instead, include a reference (like a storage URL) that the subscriber uses to retrieve detailed results from a data store.</p>
+<h3>Configure event type filtering</h3>
+<p>Event subscriptions can filter events by type to ensure that each handler receives only the events it needs. This approach keeps handlers focused and avoids unnecessary invocations. For AI workflows where different services process different event types, type filtering routes each event to the right handler without custom routing logic in your code.</p>
+<p>You can configure event type filtering when you create an event subscription. The <code>--included-event-types</code> parameter accepts a list of event types that the subscription delivers. Events with types not in the list are filtered out before delivery. The following example creates an event subscription that only receives inference completion events:</p>
+<pre><code class="lang-azurecli">az eventgrid event-subscription create \
+    --name inference-handler-sub \
+    --source-resource-id /subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.EventGrid/topics/ai-events \
+    --endpoint https://inference-handler.azurewebsites.net/api/events \
+    --included-event-types com.contoso.ai.InferenceCompleted
+</code></pre>
+<p>You can include multiple event types in a single subscription by listing them separated by spaces. A monitoring service that tracks both inference completions and anomaly detections would include both types in its subscription filter.</p>
+<h3>Apply subject filtering for granular routing</h3>
+<p>The <code>subject</code> field enables path-based filtering using prefix and suffix matches. For AI applications, set the subject to a hierarchical path that reflects the event context, such as <code>/pipelines/embeddings/batch-42</code> or <code>/models/classification/v3</code>. Subscribers can then filter events based on where in the hierarchy the event originated.</p>
+<p>Subject filtering uses two parameters on the event subscription:</p>
+<ul>
+<li><strong><code>subjectBeginsWith</code>:</strong> Matches events whose subject starts with the specified prefix. Use this to route events from a specific pipeline or service category.</li>
+<li><strong><code>subjectEndsWith</code>:</strong> Matches events whose subject ends with the specified suffix. Use this to filter by file type, version, or status.</li>
+</ul>
+<p>The following example creates a subscription that receives only events from the embeddings pipeline:</p>
+<pre><code class="lang-azurecli">az eventgrid event-subscription create \
+    --name embeddings-sub \
+    --source-resource-id /subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.EventGrid/topics/ai-events \
+    --endpoint https://embeddings-handler.azurewebsites.net/api/events \
+    --subject-begins-with /pipelines/embeddings
+</code></pre>
+<p>You can combine subject filtering with event type filtering on the same subscription. An event subscription that filters on both type and subject prefix only receives events matching all specified criteria.</p>
+<h3>Use advanced filtering on data attributes</h3>
+<p>Event Grid supports <a href="https://learn.microsoft.com/en-us/azure/event-grid/event-filtering#advanced-filtering">advanced filters</a> that match on values within the event body or extension attributes. Advanced filters let you make routing decisions based on the content of the event data, such as confidence scores, model names, or processing statuses. This capability is particularly useful for AI events where the routing decision depends on the event&#x27;s payload.</p>
+<p>Advanced filters use operators such as <code>StringContains</code>, <code>NumberGreaterThan</code>, <code>StringBeginsWith</code>, <code>BoolEquals</code>, and <code>IsNotNull</code>. You can define up to 25 filter conditions per subscription. Multiple conditions use AND logic between conditions and OR logic within each condition&#x27;s values.</p>
+<p>The following example creates a subscription that receives only events where the <code>data.status</code> field equals <code>&quot;flagged&quot;</code>. A moderation review service would use this filter to receive only content that needs human review:</p>
+<pre><code class="lang-azurecli">az eventgrid event-subscription create \
+    --name flagged-content-sub \
+    --source-resource-id /subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.EventGrid/topics/ai-events \
+    --endpoint https://review-service.azurewebsites.net/api/events \
+    --advanced-filter data.status StringIn flagged
+</code></pre>
+<p>For AI events, advanced filters enable targeted routing scenarios such as:</p>
+<ul>
+<li><strong>Confidence-based routing:</strong> Route events to different handlers based on a confidence score threshold, such as <code>data.confidence NumberGreaterThan 0.9</code> for high-confidence results and a separate subscription for lower scores</li>
+<li><strong>Model-specific subscriptions:</strong> Filter on <code>data.modelName</code> to subscribe to events from a particular model version</li>
+<li><strong>Status-based workflows:</strong> Route only failed or flagged events to a review queue while completed events flow to a dashboard service</li>
+</ul>
+<h3>Configure the input and output schema</h3>
+<p>When creating a custom topic, the <code>input-schema</code> parameter controls which schema the topic accepts. Set this to <code>cloudeventschemav1_0</code> to accept events in CloudEvents format:</p>
+<pre><code class="lang-azurecli">az eventgrid topic create \
+    --name ai-events \
+    --resource-group ai-platform-rg \
+    --location eastus \
+    --input-schema cloudeventschemav1_0
+</code></pre>
+<p>When creating an event subscription, the <code>event-delivery-schema</code> parameter controls the format delivered to the handler. Event Grid can convert between Event Grid schema and CloudEvents schema during delivery. If your topic uses the Event Grid schema but your handler expects CloudEvents, you can set the output schema accordingly. However, CloudEvents-to-Event Grid conversion isn&#x27;t supported because CloudEvents supports extension attributes that the Event Grid schema can&#x27;t represent. For new implementations using CloudEvents throughout, you can omit this parameter and the events deliver in the same format they were published.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/cloud-event-schema">CloudEvents v1.0 schema with Azure Event Grid</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/event-schema">Azure Event Grid event schema</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/event-filtering">Understand event filtering for Event Grid subscriptions</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-delivery-retry-policies"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/4-delivery-retry-policies">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/4-delivery-retry-policies.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure delivery and retry policies for reliable event processing</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>AI pipeline endpoints don&#x27;t always respond successfully on the first attempt. Model services restart, serverless functions experience cold starts, and downstream dependencies go offline temporarily. This unit covers how Event Grid handles delivery failures through its retry mechanism, how to customize retry policies for different AI workload patterns, how to configure dead-letter destinations for events that can&#x27;t be delivered, and how to monitor delivery outcomes.</p>
+<h3>Understand how Event Grid delivers events</h3>
+<p>Event Grid delivers events by sending an HTTP POST request to the subscriber&#x27;s endpoint. The subscriber must respond with a success status code (200, 201, 202, 203, or 204) to acknowledge receipt. Any other response code, or no response within the timeout period, triggers a retry. Event Grid waits 30 seconds for a response after delivering a message. If the endpoint hasn&#x27;t responded within that window, Event Grid queues the message for retry.</p>
+<p>Event Grid delivers one event at a time by default, with the payload as an array containing a single event. This default behavior ensures that each event is independently acknowledged and retried. For high-throughput AI workloads, you can enable output batching to group multiple events per delivery request, which reduces HTTP overhead and improves throughput.</p>
+<p>Event Grid provides at-least-once delivery, which means that subscribers might receive the same event more than once. This guarantee matters for AI pipelines because it means your handler endpoints must be idempotent. Use the event <code>id</code> field to detect and deduplicate repeated deliveries. For example, if your inference service receives the same event twice, it should check whether it already processed a result for that event ID before starting a new inference run.</p>
+<h3>Examine the retry schedule and error handling</h3>
+<p>When Event Grid receives an error response, it evaluates the error type to decide whether to retry. Configuration-related errors that can&#x27;t be fixed with retries are handled differently from transient errors.</p>
+<p>The following errors aren&#x27;t retried because they indicate permanent issues:</p>
+<ul>
+<li><strong>400 Bad Request:</strong> The event payload is malformed or the endpoint can&#x27;t process it</li>
+<li><strong>413 Request Entity Too Large:</strong> The event exceeds the endpoint&#x27;s size limit</li>
+<li><strong>403 Forbidden:</strong> The endpoint explicitly rejects the delivery</li>
+</ul>
+<p>For webhook endpoints, a 401 Unauthorized response is also not retried. For Azure resource endpoints, 401 and 404 responses trigger a retry after five minutes or more because these errors might resolve as the resource finishes provisioning.</p>
+<p>For all other errors, Event Grid applies an exponential backoff retry schedule:</p>
+<ol>
+<li>10 seconds</li>
+<li>30 seconds</li>
+<li>One minute</li>
+<li>Five minutes</li>
+<li>10 minutes</li>
+<li>30 minutes</li>
+<li>One hour</li>
+<li>Three hours</li>
+<li>Six hours</li>
+<li>Every 12 hours up to 24 hours</li>
+</ol>
+<p>Event Grid adds randomization to retry intervals to spread load and might skip retries if an endpoint appears consistently unhealthy. If the endpoint responds within three minutes, Event Grid attempts to remove the event from the retry queue on a best-effort basis, but duplicates might still be received.</p>
+<h3>Customize retry policy settings</h3>
+<p>You can adjust two parameters when creating an event subscription to control retry behavior. Event Grid uses whichever limit is reached first to stop retrying and either drop or dead-letter the event.</p>
+<ul>
+<li><strong>Maximum number of attempts:</strong> An integer between one and 30 (default: 30). Event Grid stops retrying after this many delivery attempts.</li>
+<li><strong>Event time-to-live (TTL):</strong> An integer between one and 1,440 minutes (default: 1,440 minutes, or 24 hours). Event Grid stops retrying after this time elapses from the event&#x27;s original publish time.</li>
+</ul>
+<p>The right configuration depends on your AI workload&#x27;s latency tolerance. For time-sensitive operations such as real-time content classification, set a shorter TTL so stale events don&#x27;t consume handler resources when the window for useful processing has passed. For batch processing pipelines that can tolerate delays, use longer TTL values with more retry attempts to maximize the chance of successful delivery.</p>
+<p>The following example creates an event subscription with a 30-minute TTL and a maximum of five delivery attempts:</p>
+<pre><code class="lang-azurecli">az eventgrid event-subscription create \
+    --name moderation-sub \
+    --source-resource-id /subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.EventGrid/topics/ai-events \
+    --endpoint https://moderation-service.azurewebsites.net/api/events \
+    --max-delivery-attempts 5 \
+    --event-ttl 30
+</code></pre>
+<p>Keep in mind that the exponential backoff schedule interacts with your TTL setting. With the default retry schedule, only about six delivery attempts complete within the first 30 minutes. Setting max delivery attempts to 10 with a 30-minute TTL has no additional effect because the TTL expires first.</p>
+<h3>Configure dead-letter destinations for undeliverable events</h3>
+<p>When Event Grid exhausts all retry attempts or the event TTL expires, it can send the undelivered event to a <a href="https://learn.microsoft.com/en-us/azure/event-grid/manage-event-delivery">dead-letter destination</a>. Dead-lettering is disabled by default. To enable it, you specify an Azure Blob Storage container as the dead-letter endpoint when creating the event subscription. You must create the storage account and container before configuring dead-lettering.</p>
+<pre><code class="lang-azurecli">az eventgrid event-subscription create \
+    --name moderation-sub \
+    --source-resource-id /subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.EventGrid/topics/ai-events \
+    --endpoint https://moderation-service.azurewebsites.net/api/events \
+    --max-delivery-attempts 5 \
+    --event-ttl 30 \
+    --deadletter-endpoint /subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.Storage/storageAccounts/{storage-account}/blobServices/default/containers/dead-letters
+</code></pre>
+<p>Each dead-lettered event includes diagnostic properties that help you understand why delivery failed. These properties appear alongside the original event data in the dead-letter blob:</p>
+<ul>
+<li><strong><code>deadLetterReason</code>:</strong> The reason the event was dead-lettered (for example, <code>MaxDeliveryAttemptsExceeded</code> or <code>MaxRetryDurationExceeded</code>)</li>
+<li><strong><code>deliveryAttempts</code>:</strong> The number of delivery attempts before the event was dead-lettered</li>
+<li><strong><code>lastDeliveryOutcome</code>:</strong> The result of the last delivery attempt (for example, <code>NotFound</code>, <code>TimedOut</code>, <code>Busy</code>, or <code>Forbidden</code>)</li>
+<li><strong><code>publishTime</code>:</strong> The UTC time when Event Grid accepted the event</li>
+<li><strong><code>lastDeliveryAttemptTime</code>:</strong> The UTC time of the last delivery attempt</li>
+</ul>
+<p>For AI pipelines, dead-lettered events often indicate systemic issues that need investigation. A batch of dead-lettered events with <code>lastDeliveryOutcome</code> of <code>NotFound</code> might mean your handler endpoint URL changed. A cluster of <code>TimedOut</code> outcomes might indicate that your inference service is overloaded and needs scaling adjustments.</p>
+<p>You can also set up an event subscription on the dead-letter Blob Storage container itself. This approach notifies a monitoring service whenever a new dead-lettered event arrives, enabling automated alerting or reprocessing workflows.</p>
+<h3>Handle transient failures in AI pipelines</h3>
+<p>AI handler endpoints experience several categories of transient failures that Event Grid&#x27;s retry mechanism handles automatically. Model service restarts cause brief periods of unavailability. Serverless functions on consumption plans experience <a href="https://learn.microsoft.com/en-us/azure/azure-functions/event-driven-scaling#cold-start">cold-start latency</a> that can exceed Event Grid&#x27;s 30-second response timeout. GPU memory pressure during peak inference loads can cause temporary request failures. Downstream dependency outages, such as a vector database being temporarily unavailable, cause the handler to return error codes.</p>
+<p>Event Grid&#x27;s exponential backoff and retry behavior addresses these transient failures without requiring you to build custom retry logic. However, you should design your handler endpoints to support this pattern:</p>
+<ul>
+<li><strong>Return appropriate status codes:</strong> Return 200-204 for successful processing. Return 503 if your service is temporarily overloaded. Don&#x27;t return 400 for transient issues because Event Grid won&#x27;t retry 400 responses.</li>
+<li><strong>Implement idempotent processing:</strong> Keep track of event IDs you&#x27;ve already processed. Event Grid&#x27;s at-least-once guarantee means your handler might receive the same event more than once.</li>
+<li><strong>Process quickly or acknowledge early:</strong> If your inference operation takes longer than 30 seconds, return 202 (Accepted) immediately and process the event asynchronously. Event Grid interprets a 202 response as successful delivery.</li>
+</ul>
+<h3>Enable output batching for high-throughput AI workloads</h3>
+<p>For AI systems that generate or consume events at high volume, such as processing thousands of document uploads or image classifications, output batching reduces the number of HTTP requests to the handler. You configure batching on the event subscription with two parameters:</p>
+<ul>
+<li><strong>Maximum events per batch:</strong> An integer between one and 5,000. Event Grid won&#x27;t exceed this number, but might deliver fewer events if less are available.</li>
+<li><strong>Preferred batch size in kilobytes:</strong> An integer between one and 1,024. Event Grid targets this batch size, but a single event larger than the preferred size still delivers in its own batch.</li>
+</ul>
+<pre><code class="lang-azurecli">az eventgrid event-subscription create \
+    --name batch-processor-sub \
+    --source-resource-id /subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.EventGrid/topics/ai-events \
+    --endpoint https://batch-processor.azurewebsites.net/api/events \
+    --max-events-per-batch 100 \
+    --preferred-batch-size-in-kilobytes 512
+</code></pre>
+<p>Batching uses all-or-none delivery semantics. The handler must return a success code for the entire batch. If any event in the batch fails, the entire batch is retried. Design your handler to process all events in a batch or reject the entire batch by returning an appropriate error code. Don&#x27;t set the batch size larger than what your handler can reliably process within the 30-second response timeout.</p>
+<h3>Monitor delivery outcomes</h3>
+<p>Event Grid publishes delivery metrics through <a href="https://learn.microsoft.com/en-us/azure/event-grid/monitor-event-delivery">Azure Monitor</a> that give you visibility into how events flow through your AI pipeline. Key metrics include:</p>
+<ul>
+<li><strong>Delivery success count:</strong> Events successfully delivered to handler endpoints</li>
+<li><strong>Delivery failure count:</strong> Events that failed delivery (individual attempt failures, not final failures)</li>
+<li><strong>Matched events:</strong> Events that matched at least one subscription filter</li>
+<li><strong>Dropped events:</strong> Events that matched a subscription but exceeded retry limits without dead-lettering</li>
+<li><strong>Dead-lettered events:</strong> Events sent to the dead-letter destination after exhausting retries</li>
+</ul>
+<p>You can set alerts on these metrics to detect systemic issues in your pipeline. A sudden increase in dead-lettered events might indicate that a model service is down, a handler endpoint URL changed, or a deployment introduced a bug. A drop in matched events might mean that your event source stopped publishing or that a filter configuration changed unexpectedly. Monitoring these metrics alongside your application logs provides a complete picture of event flow health across your AI solution.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry">Event Grid message delivery and retry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/manage-event-delivery">Dead letter and retry policies</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/monitor-event-delivery">Monitor Event Grid message delivery</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-publish-custom-events"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/5-publish-custom-events">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/5-publish-custom-events.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Publish custom events from AI applications</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>The previous units covered how Event Grid routes events from sources to handlers and how to configure filtering and delivery policies. This unit focuses on the other side of the equation: publishing custom events from your AI applications. You learn how to create custom topics, construct well-structured events for AI operations, and use the Event Grid SDK and REST API to emit events that signal completed inferences, model updates, and pipeline stage transitions.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>azure-eventgrid</code> library at the time of writing. The library is updated often and the recommendation is to visit the <a href="https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/eventgrid/azure-eventgrid">Azure Event Grid SDK for Python</a> site for the most up-to-date information.</p>
+</div>
+<h3>Create a custom topic for AI events</h3>
+<p>A custom topic provides a user-defined endpoint where your application posts events. Before your AI application can publish events, you need to create the topic and configure it to accept the schema your events use. Set the input schema to <code>cloudeventschemav1_0</code> when creating the topic so events follow the standardized CloudEvents format.</p>
+<pre><code class="lang-azurecli">az eventgrid topic create \
+    --name ai-pipeline-events \
+    --resource-group ai-platform-rg \
+    --location eastus \
+    --input-schema cloudeventschemav1_0
+</code></pre>
+<p>After creating the topic, you need credentials to publish events. You can retrieve the topic endpoint and access key using the Azure CLI:</p>
+<pre><code class="lang-azurecli">az eventgrid topic show \
+    --name ai-pipeline-events \
+    --resource-group ai-platform-rg \
+    --query &quot;endpoint&quot; \
+    --output tsv
+
+az eventgrid topic key list \
+    --name ai-pipeline-events \
+    --resource-group ai-platform-rg \
+    --query &quot;key1&quot; \
+    --output tsv
+</code></pre>
+<p>Event Grid supports three authentication methods: access key authentication (using the <code>aeg-sas-key</code> header), SAS token authentication, and Microsoft Entra ID. For production AI applications, <a href="https://learn.microsoft.com/en-us/azure/event-grid/authenticate-with-microsoft-entra-id">Microsoft Entra ID authentication</a> is the recommended approach. It eliminates the need to manage and rotate shared secrets, supports managed identities, and benefits from features such as Conditional Access policies. When your application runs on Azure services such as Azure Functions, Azure Container Apps, or Azure Kubernetes Service, you can assign a managed identity to the hosting service and grant it the <strong>Event Grid Data Sender</strong> role on the custom topic.</p>
+<h3>Construct events for AI operations</h3>
+<p>Each custom event describes a meaningful state change in your AI system. A well-constructed event includes enough context for the subscriber to start processing without embedding the full operation results. Subscribers retrieve detailed outputs from a data store using identifiers in the event data.</p>
+<p>The following structure shows a CloudEvents event for an inference completion. The <code>type</code> field categorizes the operation, the <code>source</code> identifies the originating service, and the <code>subject</code> provides a filterable path. The <code>data</code> payload includes metadata about the operation and a reference to where the subscriber can find the detailed results:</p>
+<pre><code class="lang-json">{
+    &quot;specversion&quot;: &quot;1.0&quot;,
+    &quot;type&quot;: &quot;com.contoso.ai.InferenceCompleted&quot;,
+    &quot;source&quot;: &quot;/services/content-moderation&quot;,
+    &quot;id&quot;: &quot;evt-20250915-143000-001&quot;,
+    &quot;time&quot;: &quot;2025-09-15T14:30:00Z&quot;,
+    &quot;subject&quot;: &quot;/pipelines/moderation/image-classifier&quot;,
+    &quot;datacontenttype&quot;: &quot;application/json&quot;,
+    &quot;data&quot;: {
+        &quot;requestId&quot;: &quot;req-78901&quot;,
+        &quot;modelName&quot;: &quot;content-classifier-v3&quot;,
+        &quot;modelVersion&quot;: &quot;3.2.1&quot;,
+        &quot;processingDurationMs&quot;: 1250,
+        &quot;resultLocation&quot;: &quot;https://results.blob.core.windows.net/output/req-78901.json&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;itemsProcessed&quot;: 1,
+        &quot;summary&quot;: {
+            &quot;classification&quot;: &quot;safe&quot;,
+            &quot;confidence&quot;: 0.97
+        }
+    }
+}
+</code></pre>
+<p>When designing the data payload, keep the following principles in mind:</p>
+<ul>
+<li><strong>Include identifiers for correlation:</strong> The <code>requestId</code> or pipeline run ID lets subscribers trace the event back to the original request across distributed services.</li>
+<li><strong>Reference results instead of embedding them:</strong> Store detailed outputs (inference results, embeddings, generated text) in Blob Storage or a database. Include the location in the event so subscribers can retrieve them when needed.</li>
+<li><strong>Add operational metadata:</strong> Fields like <code>processingDurationMs</code> and <code>modelVersion</code> help monitoring services track performance trends and model usage without querying application logs.</li>
+<li><strong>Provide a summary for fast decisions:</strong> Include a brief summary of the result so subscribers can make routing decisions (flag for review, proceed to next stage) without downloading the full output.</li>
+</ul>
+<h3>Publish events using the Event Grid SDK</h3>
+<p>The <code>EventGridPublisherClient</code> from the <code>azure-eventgrid</code> library handles event serialization, authentication, and retries. You can authenticate with an access key using <code>AzureKeyCredential</code> or with Microsoft Entra ID using <code>DefaultAzureCredential</code>. The following example shows how to create a client and publish a CloudEvent to a custom topic:</p>
+<pre><code class="lang-python"># Code fragment - focus on creating and sending a CloudEvent
+from azure.core.credentials import AzureKeyCredential
+from azure.core.messaging import CloudEvent
+from azure.eventgrid import EventGridPublisherClient
+
+endpoint = os.environ[&quot;EVENTGRID_TOPIC_ENDPOINT&quot;]
+key = os.environ[&quot;EVENTGRID_TOPIC_KEY&quot;]
+
+credential = AzureKeyCredential(key)
+client = EventGridPublisherClient(endpoint, credential)
+
+event = CloudEvent(
+    type=&quot;com.contoso.ai.InferenceCompleted&quot;,
+    source=&quot;/services/content-moderation&quot;,
+    data={
+        &quot;requestId&quot;: &quot;req-78901&quot;,
+        &quot;modelName&quot;: &quot;content-classifier-v3&quot;,
+        &quot;processingDurationMs&quot;: 1250,
+        &quot;resultLocation&quot;: &quot;https://results.blob.core.windows.net/output/req-78901.json&quot;,
+        &quot;status&quot;: &quot;completed&quot;
+    },
+    subject=&quot;/pipelines/moderation/image-classifier&quot;
+)
+
+client.send(event)
+</code></pre>
+<p>For production deployments, use <code>DefaultAzureCredential</code> to authenticate with a managed identity instead of access keys:</p>
+<pre><code class="lang-python"># Code fragment - focus on managed identity authentication
+from azure.identity import DefaultAzureCredential
+from azure.core.messaging import CloudEvent
+from azure.eventgrid import EventGridPublisherClient
+
+endpoint = os.environ[&quot;EVENTGRID_TOPIC_ENDPOINT&quot;]
+
+credential = DefaultAzureCredential()
+client = EventGridPublisherClient(endpoint, credential)
+</code></pre>
+<p>You can publish events in batches for improved performance. When you publish a list of events, the SDK sends them in a single HTTP request. This approach reduces network overhead for AI applications that emit multiple events during a processing run, such as publishing stage-transition events for each step in a pipeline:</p>
+<pre><code class="lang-python"># Code fragment - focus on batch publishing
+events = [
+    CloudEvent(
+        type=&quot;com.contoso.ai.StageCompleted&quot;,
+        source=&quot;/services/embeddings&quot;,
+        data={&quot;pipelineRunId&quot;: &quot;run-42&quot;, &quot;stage&quot;: &quot;embeddings&quot;, &quot;status&quot;: &quot;completed&quot;},
+        subject=&quot;/pipelines/rag/run-42&quot;
+    ),
+    CloudEvent(
+        type=&quot;com.contoso.ai.StageCompleted&quot;,
+        source=&quot;/services/indexing&quot;,
+        data={&quot;pipelineRunId&quot;: &quot;run-42&quot;, &quot;stage&quot;: &quot;indexing&quot;, &quot;status&quot;: &quot;completed&quot;},
+        subject=&quot;/pipelines/rag/run-42&quot;
+    )
+]
+
+client.send(events)
+</code></pre>
+<p>Publish events at natural checkpoint boundaries in your AI workflow. Good publish points include after an inference completes, when a pipeline stage transitions, when an anomaly is detected, or when a model finishes validation. Don&#x27;t publish events for internal state changes that no external subscriber needs to know about.</p>
+<h3>Publish events using the REST API</h3>
+<p>You can also publish events by sending an HTTP POST request directly to the custom topic endpoint. This approach is useful when publishing from languages without an official Event Grid SDK, from lightweight services that don&#x27;t need the full SDK dependency, or from non-application systems such as CI/CD pipelines.</p>
+<p>For a custom topic configured with the CloudEvents input schema, send a single CloudEvent as a JSON object with the <code>content-type</code> header set to <code>application/cloudevents+json; charset=utf-8</code>. Authenticate using the <code>aeg-sas-key</code> header:</p>
+<pre><code class="lang-bash">curl -X POST \
+    -H &quot;Content-Type: application/cloudevents+json; charset=utf-8&quot; \
+    -H &quot;aeg-sas-key: $EVENTGRID_TOPIC_KEY&quot; \
+    -d &#x27;{
+        &quot;specversion&quot;: &quot;1.0&quot;,
+        &quot;type&quot;: &quot;com.contoso.ai.ModelRetrained&quot;,
+        &quot;source&quot;: &quot;/services/training&quot;,
+        &quot;id&quot;: &quot;evt-20250915-160000-001&quot;,
+        &quot;time&quot;: &quot;2025-09-15T16:00:00Z&quot;,
+        &quot;subject&quot;: &quot;/models/sentiment-v2&quot;,
+        &quot;datacontenttype&quot;: &quot;application/json&quot;,
+        &quot;data&quot;: {
+            &quot;modelName&quot;: &quot;sentiment-v2&quot;,
+            &quot;modelVersion&quot;: &quot;2.1.0&quot;,
+            &quot;accuracy&quot;: 0.94,
+            &quot;trainingDurationMinutes&quot;: 45,
+            &quot;artifactLocation&quot;: &quot;https://models.blob.core.windows.net/trained/sentiment-v2.1.0.tar.gz&quot;
+        }
+    }&#x27; \
+    &quot;$EVENTGRID_TOPIC_ENDPOINT&quot;
+</code></pre>
+<p>The REST API returns 200 OK when the event is accepted for routing. A non-200 response indicates an error in the request, such as a malformed event, an invalid key, or a schema mismatch.</p>
+<h3>Apply event design patterns for AI applications</h3>
+<p>Different AI operations call for different event structures. The following patterns cover common scenarios in AI-powered systems.</p>
+<h4>Inference completion events</h4>
+<p>Publish after each inference request completes. Include the request correlation ID, model name, processing duration, result location, and a summary status. Downstream subscribers can trigger notification workflows, update dashboards, or initiate follow-up processing steps.</p>
+<h4>Model update events</h4>
+<p>Publish when a model is retrained, validated, or promoted to production. Include the model version, key training metrics, and the deployment target. Subscribers can refresh model caches in serving endpoints, update routing tables to direct traffic to the new model, or trigger integration tests against the updated version.</p>
+<h4>Pipeline stage transition events</h4>
+<p>Publish at each stage boundary in a multi-step pipeline. Include the pipeline run ID, stage name, stage status, and input and output references. A monitoring service subscribes to these events to build a real-time view of pipeline progress and detect bottlenecks. An orchestration service uses them to trigger the next stage when the previous one completes.</p>
+<p>Each of these patterns follows the same core principle: the event describes what happened and provides enough context for subscribers to act. The event producer doesn&#x27;t need to know who subscribes or what they do with the information. This decoupling is what makes event-driven AI architectures extensible. Adding a new consumer is a matter of creating a new event subscription, not modifying the producer.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/post-to-custom-topic">Publish events to Azure Event Grid custom topics</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/authenticate-with-microsoft-entra-id">Authenticate publishing clients using Microsoft Entra ID</a></li>
+<li><a href="https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/eventgrid/azure-eventgrid">Azure Event Grid client library for Python</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-exercise-publish-receive-events"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/6-exercise-publish-receive-events">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/6-exercise-publish-receive-events.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Publish and receive events with Azure Event Grid</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>I content moderation systems generate a high volume of events as they classify and review submissions. Azure Event Grid provides the routing layer that directs these events to the right downstream consumers based on event type, so each handler receives only the events it needs without polling or manual filtering.</p>
+<p>In this exercise, you deploy an Event Grid Namespace with a namespace topic and filtered event subscriptions, then build a Python Flask application that publishes content moderation events and receives them using pull delivery. Event Grid subscriptions route flagged content, approved content, and all events to separate subscriptions so you can observe how filtering works in practice. You also use the receive, acknowledge, and reject operations that pull delivery provides to control how your application processes events.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy an Event Grid Namespace with a namespace topic</li>
+<li>Create event subscriptions with type filters</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app to publish, receive, and process moderation events</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-event-driven-workflows-event-grid.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+
+		</a></div><a href="lab-event-driven-workflows-event-grid.html">
+		<div class="modular-content-container">
+		</div>
+	</a></div><a href="lab-event-driven-workflows-event-grid.html">
+</a></div><a href="lab-event-driven-workflows-event-grid.html">
+</a></div></section><section class="official-unit" id="7-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/7-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/7-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>You&#x27;re building an AI content moderation application. You need to emit events when your inference service completes a classification. What type of Event Grid topic should you use to publish these events?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A custom topic</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A system topic</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>An Event Hubs topic</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>You&#x27;re designing custom events for an AI pipeline and want to enable subscribers to filter events based on which pipeline stage produced them. Which CloudEvents attribute is best suited for path-based filtering with prefix and suffix matches?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The <code>subject</code> attribute</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The <code>type</code> attribute</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The <code>source</code> attribute</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>Your AI handler endpoint occasionally experiences cold-start latency that exceeds 30 seconds. You want to ensure events are still delivered successfully after the handler warms up. What should you do?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Rely on Event Grid&#x27;s automatic retry mechanism with exponential backoff</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Configure a dead-letter destination to capture timed-out events</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set the event time-to-live to 30 seconds to match the timeout</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>You need to route AI moderation events to different handlers based on whether the content was flagged for review. The flagged status is stored in the <code>data.status</code> field of the event payload. Which filtering approach should you use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Advanced filtering with the <code>StringIn</code> operator on <code>data.status</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Event type filtering with <code>--included-event-types</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Subject filtering with <code>--subject-begins-with</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>You&#x27;re deploying an AI inference service to Azure Functions and need to publish events to an Event Grid custom topic. What authentication approach should you use for production workloads?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Microsoft Entra ID with a managed identity assigned to the function app</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Access key authentication using the <code>aeg-sas-key</code> header</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Store the access key in the function app&#x27;s application settings</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>You&#x27;re building an AI content moderation application. You need to emit events when your inference service completes a classification. What type of Event Grid topic should you use to publish these events?</p><ol type="A"><li>A custom topic</li><li>A system topic</li><li>An Event Hubs topic</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Custom topics are user-defined endpoints where your applications post events. Since the inference service is your application code (not an Azure service), you create a custom topic to publish application-level events like inference completion.</li><li><strong>Incorrect:</strong> System topics are created automatically for Azure service events such as Blob Storage or Key Vault. Only the Azure service itself can publish to system topics. Your application code can&#x27;t publish directly to system topics.</li><li><strong>Incorrect:</strong> Event Hubs is a separate Azure service for streaming data ingestion. While Event Grid can deliver events to Event Hubs as a handler, Event Hubs doesn&#x27;t provide the topic functionality that Event Grid custom topics offer for event routing.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>You&#x27;re designing custom events for an AI pipeline and want to enable subscribers to filter events based on which pipeline stage produced them. Which CloudEvents attribute is best suited for path-based filtering with prefix and suffix matches?</p><ol type="A"><li>The `subject` attribute</li><li>The `type` attribute</li><li>The `source` attribute</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The subject attribute provides a path for filtering. You can set it to a hierarchical value like `/pipelines/embeddings/batch-42` and use `subjectBeginsWith` or `subjectEndsWith` filters on subscriptions to route events based on pipeline stage or other path components.</li><li><strong>Incorrect:</strong> The type attribute categorizes the event (such as `com.contoso.ai.InferenceCompleted`) and enables event type filtering with exact matches. It doesn&#x27;t support prefix or suffix filtering like the subject attribute does.</li><li><strong>Incorrect:</strong> The source attribute identifies the originating system or component but doesn&#x27;t support the prefix and suffix filtering that subject filtering provides. Source is combined with type to uniquely identify the event context, not for path-based routing.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>Your AI handler endpoint occasionally experiences cold-start latency that exceeds 30 seconds. You want to ensure events are still delivered successfully after the handler warms up. What should you do?</p><ol type="A"><li>Rely on Event Grid&#x27;s automatic retry mechanism with exponential backoff</li><li>Configure a dead-letter destination to capture timed-out events</li><li>Set the event time-to-live to 30 seconds to match the timeout</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Event Grid automatically retries failed deliveries using exponential backoff when an endpoint doesn&#x27;t respond within 30 seconds or returns a transient error. The retry schedule starts at 10 seconds and scales up to 24 hours, giving your handler time to recover from cold starts.</li><li><strong>Incorrect:</strong> Dead-lettering captures events that can&#x27;t be delivered after all retry attempts are exhausted. For cold-start transient failures, Event Grid&#x27;s automatic retries handle the situation without needing dead-lettering. Dead-lettering is for events that permanently fail delivery.</li><li><strong>Incorrect:</strong> Setting TTL to 30 seconds would cause events to be dropped or dead-lettered very quickly, before retries have a chance to succeed. For transient issues like cold starts, you want a longer TTL so events can be retried over time.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>You need to route AI moderation events to different handlers based on whether the content was flagged for review. The flagged status is stored in the `data.status` field of the event payload. Which filtering approach should you use?</p><ol type="A"><li>Advanced filtering with the `StringIn` operator on `data.status`</li><li>Event type filtering with `--included-event-types`</li><li>Subject filtering with `--subject-begins-with`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Advanced filters match on values within the event body using operators like `StringIn`, `NumberGreaterThan`, and `BoolEquals`. You can create a subscription with `--advanced-filter data.status StringIn flagged` to receive only events where the status field equals &#x27;flagged&#x27;.</li><li><strong>Incorrect:</strong> Event type filtering matches on the event&#x27;s type attribute, not on data payload fields. If all moderation events use the same event type regardless of flagged status, type filtering can&#x27;t distinguish between flagged and non-flagged content.</li><li><strong>Incorrect:</strong> Subject filtering matches on the subject attribute using prefix or suffix patterns, not on fields within the event data payload. To filter based on a value inside the data object, you need advanced filtering.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>You&#x27;re deploying an AI inference service to Azure Functions and need to publish events to an Event Grid custom topic. What authentication approach should you use for production workloads?</p><ol type="A"><li>Microsoft Entra ID with a managed identity assigned to the function app</li><li>Access key authentication using the `aeg-sas-key` header</li><li>Store the access key in the function app&#x27;s application settings</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Microsoft Entra ID authentication is recommended for production because it eliminates the need to manage and rotate shared secrets. You assign a managed identity to the function app and grant it the Event Grid Data Sender role on the custom topic.</li><li><strong>Incorrect:</strong> Access key authentication works but requires managing and rotating shared secrets. For production AI applications, Microsoft Entra ID with managed identity provides better security without key management overhead.</li><li><strong>Incorrect:</strong> While storing access keys in application settings is better than hardcoding them, it still requires key rotation and management. Microsoft Entra ID with managed identity avoids these operational concerns entirely.</li></ol></details></section></section><section class="official-unit" id="8-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/8-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/8-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how Azure Event Grid enables event-driven architectures for AI solutions by routing events from sources to handlers with low latency and high reliability. You explored the core Event Grid components, including topics, event subscriptions, and event handlers. You examined how these components work together to replace polling-based coordination with reactive triggers. You also learned how to design events using the CloudEvents v1.0 schema and define custom event types with reverse-DNS naming conventions. You configured event subscriptions with type filters, subject filters, and advanced data attribute filters to route events to the right handlers. You examined how Event Grid handles delivery failures through exponential backoff retries and customizable retry policies with TTL and maximum attempt settings. You also configured dead-letter destinations that capture undeliverable events for investigation. Finally, you learned how to publish custom events from AI applications using the Event Grid SDK and REST API. You constructed events that signal inference completions, model updates, and pipeline stage transitions so that downstream services can subscribe and react without modifying producers. These capabilities let you build AI systems that respond to state changes immediately, process events reliably, and scale by adding new event subscribers without modifying existing components.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/">Azure Event Grid documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/cloud-event-schema">CloudEvents v1.0 schema with Azure Event Grid</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry">Event Grid message delivery and retry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/event-grid/post-to-custom-topic">Publish events to Azure Event Grid custom topics</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

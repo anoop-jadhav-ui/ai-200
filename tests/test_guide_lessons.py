@@ -1,4 +1,5 @@
 from hashlib import sha256
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -10,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from guide_lessons import split_guide
 from build_study_html import exam_version, render_content
+from source_lessons import DROP, SourceHTML, load_sources, validate_source
 
 
 class CodeAndHighlights(HTMLParser):
@@ -49,6 +51,30 @@ class GuideLessonsTests(unittest.TestCase):
         cls.body = re.search(r'<article class="study-article"[^>]*>(.*?)</article>', source, re.S)[1]
         cls.plan = split_guide(cls.body)
 
+    def test_dashboard_separates_python_and_azure_without_losing_lessons(self):
+        parsed = SourceHTML()
+        published = (ROOT / "02-study-guide.html").read_text(encoding="utf-8")
+        parsed.feed(published)
+        self.assertIn('href="#python">Python</a>', published)
+        self.assertIn('href="#azure">Azure</a>', published)
+        tracks = [node for node in parsed.root.walk() if "data-learning-track" in node.attrs]
+        self.assertEqual([node.attrs["data-learning-track"] for node in tracks], ["python", "azure"])
+        members = []
+        for track, count in zip(tracks, [16, 20]):
+            self.assertEqual(track.tag, "details")
+            self.assertNotIn("open", track.attrs)
+            self.assertEqual(track.children[0].tag, "summary")
+            self.assertEqual(next(node for node in track.walk() if node.tag == "progress").attrs["max"], str(count))
+            members.append([node.attrs["data-lesson-badge"] for node in track.walk()
+                            if "data-lesson-badge" in node.attrs])
+            self.assertEqual(len(members[-1]), count)
+        self.assertTrue(all(re.match(r"p\d+-", section) for section in members[0]))
+        self.assertIn("relational-and-container-basics", members[1])
+        self.assertFalse(set(members[0]) & set(members[1]))
+        self.assertEqual(set(members[0] + members[1]), {lesson["id"] for lesson in self.plan["lessons"]})
+        ids = {node.attrs["id"] for node in parsed.root.walk() if "id" in node.attrs}
+        self.assertTrue({group["section"] for group in self.plan["groups"]}.issubset(ids))
+
     def test_splitting_preserves_all_original_html_in_order(self):
         rebuilt = self.plan["prefix"]
         for group in self.plan["groups"]:
@@ -56,6 +82,39 @@ class GuideLessonsTests(unittest.TestCase):
             rebuilt += "".join(lesson["body"] for lesson in self.plan["lessons"]
                                if lesson["group"] == group["id"])
         self.assertEqual(rebuilt, self.body)
+
+    def test_every_published_lesson_displays_official_instruction_before_closed_notes(self):
+        mappings = load_sources(ROOT, [lesson["path"] for lesson in self.plan["lessons"]])
+
+        def instruction(node):
+            if isinstance(node, str):
+                return unescape(node)
+            if node.tag in DROP or set(node.attrs.get("class", "").split()) & {"code-toolbar", "code-line-numbers"}:
+                return ""
+            return "".join(instruction(child) for child in node.children)
+
+        for lesson in self.plan["lessons"]:
+            with self.subTest(lesson=lesson["path"]):
+                page = (ROOT / lesson["path"]).read_text(encoding="utf-8")
+                body = re.search(r'<article class="study-article"[^>]*>(.*?)</article>', page, re.S)[1]
+                primary, notes = body.split('<details class="lesson-annotations">', 1)
+                self.assertIn("Source-first lesson", primary)
+                self.assertNotIn('class="study-diagram', primary)
+                self.assertIn("<summary>Extra explanation, diagrams, and practice</summary>", notes)
+                self.assertNotRegex(body, r'<details class="lesson-annotations"[^>]*\bopen\b')
+                self.assertEqual(primary.count("data-official-source="), len(mappings[lesson["path"]]["sources"]))
+                self.assertRegex(primary, r'<div class="official-unit"[^>]*>[\s\S]*<(?:p|pre|ul|ol)\b')
+                self.assertNotIn("<iframe", primary)
+                parsed = SourceHTML()
+                parsed.feed(primary)
+                units = [node for node in parsed.root.walk()
+                         if "official-unit" in node.attrs.get("class", "").split()]
+                for source, unit in zip(mappings[lesson["path"]]["sources"], units):
+                    self.assertIn(f'data-source-sha256="{source["sha256"]}"', primary)
+                    self.assertIn(f'data-source-fragment="{source["fragment"]}"', primary)
+                    self.assertEqual(instruction(unit), instruction(validate_source(ROOT, source)))
+                self.assertEqual(len(units), len(mappings[lesson["path"]]["sources"]))
+                self.assertIn("Source-first lesson", lesson["body"])
 
     def test_each_lesson_keeps_its_anchor_content_code_and_curated_key_points(self):
         original = CodeAndHighlights()

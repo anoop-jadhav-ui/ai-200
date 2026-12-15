@@ -1,0 +1,1021 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Run AI-Generated Code Securely in Azure Container Apps Dynamic Sessions | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Run AI-Generated Code Securely in Azure Container Apps Dynamic Sessions</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-13-container-apps-environments-revisions-and-keda-c4-c5.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-choose-dynamic-session-pool">Choose a Dynamic Session Pool</a></li><li><a href="#3-configure-secure-session-pool">Configure a Secure Session Pool</a></li><li><a href="#4-execute-code-exchange-files">Execute Code and Exchange Files</a></li><li><a href="#5-manage-lifecycle-failures">Manage Lifecycle and Execution Failures</a></li><li><a href="#6-exercise-execute-code-dynamic-session">Exercise - Execute AI-generated code securely in Azure Container Apps dynamic sessions</a></li><li><a href="#7-knowledge-check">Module Assessment</a></li><li><a href="#8-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications often generate code to analyze data, perform calculations, and create files. This module guides you through using Azure Container Apps dynamic sessions to execute that code in isolated, ephemeral environments without exposing the AI application&#x27;s process or host.</p>
+<p>Imagine you&#x27;re a developer building an AI-assisted document analysis application. Users upload operational data and ask the application to calculate trends or create visual summaries. A language model can propose Python code for each request, but the code isn&#x27;t inherently trustworthy. Running the code in the application container could expose credentials, consume shared resources, or affect other users. Each conversation also needs temporary file storage so that several related operations can use the same uploaded data. Your client expects interactive responses without waiting for a new execution environment to start for every request. The application must keep each tenant&#x27;s files and execution state separate. It must also restrict network access, enforce execution limits, and remove temporary state when work ends. Azure Container Apps dynamic sessions provide prewarmed, Hyper-V-isolated environments for this work. Session identifiers let the backend preserve temporary state across related requests while keeping control of access.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain how Azure Container Apps dynamic sessions isolate AI-generated and user-submitted code.</li>
+<li>Choose between a built-in code interpreter and a custom container session pool.</li>
+<li>Configure session capacity, lifecycle, and outbound network access for an AI workload.</li>
+<li>Use session identifiers to execute code and exchange files from application code.</li>
+<li>Handle session expiration, execution limits, timeouts, and failed executions.</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>The Python examples in this module use the <code>azure-identity</code> and <code>requests</code> libraries. The library maintainers update both libraries regularly. For current usage guidance, see the <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme">Azure Identity client library documentation</a> and the <a href="https://requests.readthedocs.io/">Requests documentation</a>.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-choose-dynamic-session-pool"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Choose a dynamic session pool</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>9 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Container Apps dynamic sessions provide fast access to isolated execution environments for code and applications. For an AI solution, the main design decision is whether the platform-managed code interpreter meets the workload&#x27;s needs or whether the workload requires a custom container.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The code and configuration examples in this unit are patterns that you can adapt to your application. Confirm supported session types and API versions in the <a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions">Azure Container Apps dynamic sessions documentation</a> before you deploy a production workload.</p>
+</div>
+<h3>Understand the session execution boundary</h3>
+<p>A session pool contains prewarmed environments that Azure Container Apps can allocate in milliseconds. Each allocated session runs in its own Hyper-V-isolated sandbox, which separates its processes and file system from the host and from other sessions. This boundary lets an AI backend execute code without running the code in the backend process.</p>
+<p>The following flow shows how the backend retains control of access while the session pool manages isolated compute:</p>
+<pre><code class="lang-text">User request
+    |
+    v
+AI application ---- model or orchestration layer
+    |
+    | validated code, files, and application-generated identifier
+    v
+Dynamic session pool
+    |
+    v
+Isolated session ---- execution result and generated files
+</code></pre>
+<p>The backend authenticates to the pool and submits work on behalf of the user. End users don&#x27;t receive pool access tokens or choose identifiers that could address another user&#x27;s session. The session holds temporary execution state, while the application stores durable inputs and results outside the pool.</p>
+<p>A long-running application container isn&#x27;t an equivalent boundary. If generated code runs beside the API, the code can compete for the API&#x27;s CPU and memory and might access its files, environment variables, or credentials. Creating a separate container app for every request improves separation, but it adds startup and lifecycle management that the session pool already provides.</p>
+<h3>Choose the built-in code interpreter</h3>
+<p>The built-in code interpreter provides a platform-managed runtime and API for common code execution. You don&#x27;t build an image or implement an execution service. Your application can submit code, upload input files, and download output files through the pool&#x27;s management API.</p>
+<p>Choose a built-in interpreter when the supported runtime can complete the task without custom system dependencies. Typical AI scenarios include analyzing CSV data, performing calculations, creating visualizations, and executing short scripts proposed by an agent. The managed environment reduces the operational work required to keep an execution image patched and available.</p>
+<p>The built-in API exposes operations for the common workflow:</p>
+<pre><code class="lang-http">POST &lt;POOL_MANAGEMENT_ENDPOINT&gt;/executions?api-version=&lt;API_VERSION&gt;&amp;identifier=&lt;SESSION_ID&gt;
+POST &lt;POOL_MANAGEMENT_ENDPOINT&gt;/files?api-version=&lt;API_VERSION&gt;&amp;identifier=&lt;SESSION_ID&gt;
+GET &lt;POOL_MANAGEMENT_ENDPOINT&gt;/files/&lt;FILE_NAME&gt;/content?api-version=&lt;API_VERSION&gt;&amp;identifier=&lt;SESSION_ID&gt;
+</code></pre>
+<p>The API surface is intentionally constrained. If the application requires an unsupported language, native executable, proprietary library, or custom protocol, the built-in interpreter isn&#x27;t the right choice.</p>
+<h3>Choose an application integration</h3>
+<p>After you select the built-in code interpreter, decide whether the application should call its REST API directly or use an adapter for an AI orchestration framework. Direct API access provides explicit control over authentication, session identifiers, execution requests, and file operations. A framework adapter reduces integration code when the framework&#x27;s tool model already matches the application&#x27;s orchestration design.</p>
+<p>For a LangChain agent, the <a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-tutorial-langchain"><code>langchain-azure-dynamic-sessions</code> integration</a> provides <code>SessionsPythonREPLTool</code>. The tool lets an agent execute Python in a code interpreter session without implementing each REST request. The adapter doesn&#x27;t create a different pool type or security boundary. It uses the same built-in code interpreter sessions, so the application still needs an identity with access to the pool and a tenant-safe strategy for tool instances and session state.</p>
+<p>Choose direct REST calls when the backend needs complete control of file exchange, response handling, or session identifier mapping. Choose the LangChain integration when an existing LangChain agent primarily needs a Python execution tool. Understanding the REST contract remains useful for troubleshooting authentication, isolation, lifecycle, and execution failures that a framework adapter reports.</p>
+<h3>Choose a custom container</h3>
+<p>A custom container session pool uses an image that you supply. Azure Container Apps still provides the pool, rapid allocation, Hyper-V isolation, and automatic cleanup, but your image defines the runtime and the API that receives requests. This option provides flexibility at the cost of additional development and maintenance.</p>
+<p>Choose a custom container when the workload requires specialized system packages, proprietary document tools, a language unavailable in the built-in interpreter, or a service with its own protocol. A custom container session pool requires a workload profiles-enabled Azure Container Apps environment. You&#x27;re responsible for these parts of the custom environment:</p>
+<ul>
+<li><strong>Image maintenance:</strong> Build and maintain the container image.</li>
+<li><strong>Application ingress:</strong> Expose the application on the configured target port.</li>
+<li><strong>Logging:</strong> Write application logs to standard output or standard error.</li>
+<li><strong>Health checks:</strong> Provide endpoints that indicate whether the container can accept work.</li>
+</ul>
+<p>The following fragment shows the parts of a custom container definition that establish the application port and health checks. A startup probe allows a runtime with a longer initialization phase to become ready. A liveness probe removes an environment that becomes unhealthy after startup.</p>
+<pre><code class="lang-json">{
+  &quot;properties&quot;: {
+    &quot;customContainerTemplate&quot;: {
+      &quot;containers&quot;: [
+        {
+          &quot;name&quot;: &quot;document-executor&quot;,
+          &quot;image&quot;: &quot;contoso.azurecr.io/document-executor:1.0&quot;,
+          &quot;probes&quot;: [
+            {
+              &quot;type&quot;: &quot;Startup&quot;,
+              &quot;httpGet&quot;: {
+                &quot;path&quot;: &quot;/ready&quot;,
+                &quot;port&quot;: 8080
+              },
+              &quot;periodSeconds&quot;: 5,
+              &quot;failureThreshold&quot;: 30
+            },
+            {
+              &quot;type&quot;: &quot;Liveness&quot;,
+              &quot;httpGet&quot;: {
+                &quot;path&quot;: &quot;/health&quot;,
+                &quot;port&quot;: 8080
+              },
+              &quot;periodSeconds&quot;: 10,
+              &quot;failureThreshold&quot;: 3
+            }
+          ]
+        }
+      ],
+      &quot;ingress&quot;: {
+        &quot;targetPort&quot;: 8080
+      }
+    }
+  }
+}
+</code></pre>
+<p>Custom containers accept requests through the pool management endpoint. Azure Container Apps forwards the path after the endpoint to the container&#x27;s target port. For example, a request to <code>/api/convert</code> reaches the same path in the allocated session container.</p>
+<h3>Match the pool to the workload</h3>
+<p>The best pool type is the least complex option that satisfies the execution contract. Isolation alone doesn&#x27;t require a custom image because both pool types provide isolated sessions. Runtime and protocol requirements usually determine the choice.</p>
+<p>Use these scenarios to guide the decision:</p>
+<ul>
+<li><strong>Analyze an uploaded CSV:</strong> Choose the built-in Python interpreter when its available packages support the required analysis and chart generation.</li>
+<li><strong>Run a proprietary converter:</strong> Choose a custom container when the converter requires native binaries or licensed dependencies that you must package.</li>
+<li><strong>Provide an isolated tenant workspace:</strong> Choose a custom container when each tenant needs a specialized application or development environment rather than the interpreter API.</li>
+<li><strong>Execute an agent&#x27;s calculation code:</strong> Choose the built-in interpreter when the agent produces short code fragments and the application only needs execution results and files.</li>
+</ul>
+<p>Regardless of pool type, treat the session as ephemeral. A session can preserve files and process state for related calls, but the cooldown eventually removes the environment. Store source documents, accepted results, and audit records in durable application storage.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources provide more detail about session architecture and the available pool types. You can use them to evaluate runtime support and management responsibilities for your AI solution.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions">Dynamic sessions in Azure Container Apps</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-code-interpreter">Serverless code interpreter sessions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-custom-container">Custom container sessions</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-configure-secure-session-pool"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure a secure session pool</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>A session pool&#x27;s configuration determines how many AI requests can execute concurrently, how long temporary state remains available, and whether executed code can reach external networks. You should select these settings from the application&#x27;s workload and threat model rather than treating them as infrastructure defaults.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The commands and configuration examples in this unit are patterns that you can adapt to your application. Session pool limits, supported regions, API versions, and billing details change regularly. For current values, see <a href="https://learn.microsoft.com/en-us/azure/container-apps/session-pool">Use session pools in Azure Container Apps</a> and <a href="https://learn.microsoft.com/en-us/azure/container-apps/billing">Azure Container Apps pricing</a>.</p>
+</div>
+<h3>Set pool capacity</h3>
+<p>The maximum concurrent sessions setting limits the number of allocated sessions that can run at the same time. Each active user or agent conversation can require its own session, so the correct value depends on expected concurrency rather than total registered users. The limit also provides a safety boundary for cost and downstream resource use.</p>
+<p>For the document-analysis application, estimate concurrent sessions from active requests during the busiest interval. If 50 users are online but only 10 typically analyze documents at once, a starting maximum near 10 is more representative than 50. Load testing can reveal whether requests wait or fail when the pool reaches that boundary.</p>
+<p>A custom container pool can also maintain ready session instances. Ready instances reduce allocation latency because the custom image and application are already running. A higher ready count improves responsiveness but retains more compute while demand is low, so you should measure startup time and interactive latency before increasing it.</p>
+<p>The following configuration fragment keeps two custom environments ready while allowing up to 20 concurrent sessions. Startup and liveness probes help the pool count only healthy environments as ready.</p>
+<pre><code class="lang-json">{
+  &quot;properties&quot;: {
+    &quot;scaleConfiguration&quot;: {
+      &quot;maxConcurrentSessions&quot;: 20,
+      &quot;readySessionInstances&quot;: 2
+    },
+    &quot;customContainerTemplate&quot;: {
+      &quot;containers&quot;: [
+        {
+          &quot;name&quot;: &quot;document-executor&quot;,
+          &quot;image&quot;: &quot;contoso.azurecr.io/document-executor:1.0&quot;,
+          &quot;probes&quot;: [
+            {
+              &quot;type&quot;: &quot;Startup&quot;,
+              &quot;httpGet&quot;: {
+                &quot;path&quot;: &quot;/ready&quot;,
+                &quot;port&quot;: 8080
+              },
+              &quot;periodSeconds&quot;: 5,
+              &quot;failureThreshold&quot;: 30
+            },
+            {
+              &quot;type&quot;: &quot;Liveness&quot;,
+              &quot;httpGet&quot;: {
+                &quot;path&quot;: &quot;/health&quot;,
+                &quot;port&quot;: 8080
+              },
+              &quot;periodSeconds&quot;: 10,
+              &quot;failureThreshold&quot;: 3
+            }
+          ]
+        }
+      ],
+      &quot;ingress&quot;: {
+        &quot;targetPort&quot;: 8080
+      }
+    }
+  }
+}
+</code></pre>
+<h3>Choose a session cooldown</h3>
+<p>The timed lifecycle removes a session after it receives no requests for the configured cooldown period. Every request resets the idle timer. A longer cooldown gives a multi-step AI interaction more time to reuse files and state, while a shorter cooldown releases capacity and removes temporary data sooner.</p>
+<p>Choose the cooldown from the expected pause between related operations. A document-analysis conversation might need several minutes for a user to review a result and request another chart. The application shouldn&#x27;t rely on the cooldown as durable retention because the session can still disappear after inactivity or an unexpected failure.</p>
+<p>For untrusted code, shorter retention usually reduces risk. Persist the source document and accepted outputs in application-controlled storage so the backend can restore required inputs when a later request receives a new empty session.</p>
+<h3>Control outbound network access</h3>
+<p>Sessions block outbound network traffic by default. This default prevents generated code from downloading additional programs, sending uploaded content to an external destination, or using the session in a denial-of-service attack. Keep egress disabled when the task can operate entirely on supplied code and uploaded files.</p>
+<p>Enable egress only when the workload has a specific external dependency and the risk is acceptable. Egress is a pool-level choice, so enabling it affects every session in that pool. Consider separating trusted workloads that require network access from untrusted workloads rather than weakening a shared pool.</p>
+<p>The following command creates a Python code interpreter pool for a modest interactive workload. The command limits concurrency to 20 sessions, and removes an idle session after 300 seconds. The command also keeps outbound network traffic disabled.</p>
+<pre><code class="lang-azurecli">az containerapp sessionpool create \
+    --name ai-document-sessions \
+    --resource-group &lt;RESOURCE_GROUP&gt; \
+    --location &lt;LOCATION&gt; \
+    --container-type PythonLTS \
+    --max-sessions 20 \
+    --cooldown-period 300 \
+    --network-status EgressDisabled
+</code></pre>
+<p>You can retrieve the management endpoint after Azure creates the pool. Application code uses this endpoint to execute code and work with session files.</p>
+<pre><code class="lang-azurecli">az containerapp sessionpool show \
+    --name ai-document-sessions \
+    --resource-group &lt;RESOURCE_GROUP&gt; \
+    --query &quot;properties.poolManagementEndpoint&quot; \
+    --output tsv
+</code></pre>
+<h3>Protect identities and session data</h3>
+<p>Hyper-V isolation separates sessions, but code within one session can access that session&#x27;s files, environment variables, and available credentials. Only place a secret or document in a session when you allow the session&#x27;s code to access that data. Isolation between sessions doesn&#x27;t make data inside a session safe from the code you&#x27;re executing.</p>
+<p>The backend identity and the session identity have different purposes. The backend uses the Azure ContainerApps Session Executor role to call the pool management API. End users never receive that identity&#x27;s token, and generated code doesn&#x27;t need access to it.</p>
+<p>A custom container pool can use a managed identity to pull its image or access Microsoft Entra-protected resources. Runtime access carries more risk because untrusted code in the session can request tokens for that identity. If runtime access is unavoidable, use a separate identity with the smallest possible scope and don&#x27;t reuse the backend&#x27;s broader identity.</p>
+<p>Apply these practices when you configure production pools:</p>
+<ul>
+<li><strong>Separate trust levels:</strong> Use different pools for code with different egress, identity, or data-access requirements.</li>
+<li><strong>Minimize session data:</strong> Upload only the files needed for the current task and persist approved results elsewhere.</li>
+<li><strong>Constrain concurrency:</strong> Set a maximum that protects cost and downstream systems when traffic spikes.</li>
+<li><strong>Prefer disabled egress:</strong> Allow outbound access only for a justified workload that you have evaluated.</li>
+<li><strong>Use narrow identities:</strong> Grant only the roles and scopes that the session or backend requires.</li>
+<li><strong>Monitor utilization:</strong> Track executing, creating, and ready session counts for custom pools to validate capacity choices.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<p>These resources provide current configuration values and security guidance for session pools. Review them when you select limits, lifecycle behavior, network access, and identity settings for your AI application.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/session-pool">Use session pools in Azure Container Apps</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-usage">Use dynamic sessions in Azure Container Apps</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/managed-identity">Managed identities in Azure Container Apps</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-execute-code-exchange-files"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Execute code and exchange files</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>14 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>An AI backend interacts with a dynamic session through the session pool management API. The backend authenticates with Microsoft Entra ID before it assigns each user or conversation an application-controlled identifier. It then sends only authorized code and files into the isolated environment.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The Python examples in this unit use <code>azure-identity</code>, <code>requests</code>, and <code>langchain-azure-dynamic-sessions</code> to demonstrate integration patterns. Adapt the fragments to your application&#x27;s HTTP client, orchestration framework, validation policy, and current <a href="https://learn.microsoft.com/en-us/rest/api/containerapps/">code interpreter data-plane API</a> before using them in production.</p>
+</div>
+<h3>Authenticate the backend</h3>
+<p>Every management API request requires a Microsoft Entra bearer token. The calling identity needs the Azure ContainerApps Session Executor role on the session pool, and the token&#x27;s audience must be <code>https://dynamicsessions.io</code>. A managed identity provides passwordless authentication when the backend runs on Azure.</p>
+<p>You can assign the role at the session pool scope so the identity can&#x27;t execute code in unrelated pools. The following command assumes that you already know the backend identity&#x27;s principal ID and the session pool resource ID.</p>
+<pre><code class="lang-azurecli">az role assignment create \
+    --role &quot;Azure ContainerApps Session Executor&quot; \
+    --assignee &lt;BACKEND_PRINCIPAL_ID&gt; \
+    --scope &lt;SESSION_POOL_RESOURCE_ID&gt;
+</code></pre>
+<p>Application code can use <code>DefaultAzureCredential</code> in both local development and Azure-hosted environments. The credential selects an available developer credential locally and a managed identity in Azure without storing an application secret in source code.</p>
+<pre><code class="lang-python">from azure.identity import DefaultAzureCredential
+
+credential = DefaultAzureCredential()
+access_token = credential.get_token(
+    &quot;https://dynamicsessions.io/.default&quot;
+).token
+</code></pre>
+<p>Request a token when the application prepares a call rather than caching the token indefinitely. <code>DefaultAzureCredential</code> handles token caching and renewal, while your code obtains a valid token for the next request.</p>
+<h3>Create secure session identifiers</h3>
+<p>A session identifier routes a request to an existing session or causes the pool to allocate a new one. Reusing the identifier preserves temporary files and state across related calls. Because the identifier grants access to that state when combined with an authorized token, the backend must treat it as sensitive.</p>
+<p>Generate an unpredictable identifier on the server for each authenticated user or agent conversation. Keep the association in server-side application state, and don&#x27;t accept an arbitrary identifier from the client. A random UUID is suitable because its hyphenated representation meets the dynamic session identifier format.</p>
+<pre><code class="lang-python">from uuid import uuid4
+
+
+def create_session_identifier() -&gt; str:
+    return str(uuid4())
+</code></pre>
+<p>The identifier alone doesn&#x27;t authenticate a caller. The backend still authorizes the user before using the stored association and authenticates every pool request with its own token. This design prevents a user from changing a request parameter to target another conversation&#x27;s environment.</p>
+<h3>Submit code for execution</h3>
+<p>The code interpreter <code>executions</code> endpoint accepts inline code and returns the execution response. In a production AI application, the orchestration layer might supply the code, but the backend should validate the request against its policy before submission. Isolation reduces the impact of untrusted code but doesn&#x27;t determine whether the requested action is appropriate.</p>
+<p>The following helper creates authenticated headers and common query parameters. It asks <code>DefaultAzureCredential</code> for a valid token for each operation and keeps the session identifier under application control.</p>
+<pre><code class="lang-python">from azure.identity import DefaultAzureCredential
+
+API_VERSION = &quot;2025-10-02-preview&quot;
+TOKEN_SCOPE = &quot;https://dynamicsessions.io/.default&quot;
+
+
+class DynamicSessionClient:
+    def __init__(
+        self,
+        pool_management_endpoint: str,
+        session_identifier: str,
+    ) -&gt; None:
+        self.endpoint = pool_management_endpoint.rstrip(&quot;/&quot;)
+        self.identifier = session_identifier
+        self.credential = DefaultAzureCredential()
+
+    def _headers(self) -&gt; dict[str, str]:
+        token = self.credential.get_token(TOKEN_SCOPE).token
+        return {&quot;Authorization&quot;: f&quot;Bearer {token}&quot;}
+
+    def _params(self) -&gt; dict[str, str]:
+        return {
+            &quot;api-version&quot;: API_VERSION,
+            &quot;identifier&quot;: self.identifier,
+        }
+</code></pre>
+<p>The next method submits synchronous Python code. <code>raise_for_status()</code> keeps authentication, validation, capacity, and service failures from looking like successful executions. The caller must still inspect the returned execution data for an error raised by the Python code.</p>
+<pre><code class="lang-python">import requests
+
+
+def execute_python(
+    client: DynamicSessionClient,
+    code: str,
+) -&gt; dict:
+    response = requests.post(
+        f&quot;{client.endpoint}/executions&quot;,
+        headers={
+            **client._headers(),
+            &quot;Content-Type&quot;: &quot;application/json&quot;,
+        },
+        params=client._params(),
+        json={
+            &quot;properties&quot;: {
+                &quot;codeInputType&quot;: &quot;inline&quot;,
+                &quot;executionType&quot;: &quot;synchronous&quot;,
+                &quot;code&quot;: code,
+            }
+        },
+        timeout=30,
+    )
+    response.raise_for_status()
+    return response.json()
+</code></pre>
+<p>The data-plane API version can change while the feature evolves. Keep the version in configuration instead of scattering it across request methods, then test the response contract when you update it.</p>
+<h3>Exchange files with a session</h3>
+<p>File operations let code process user uploads and produce artifacts such as charts or transformed documents. The backend uploads only files authorized for the current task. Code interpreter sessions place uploaded files in <code>/mnt/data</code>, where subsequent executions with the same identifier can access them.</p>
+<p>The following method uploads a file by using a multipart request. The context manager closes the local file even when the request fails, and the explicit timeout prevents the backend from waiting indefinitely.</p>
+<pre><code class="lang-python">from pathlib import Path
+
+import requests
+
+
+def upload_file(
+    client: DynamicSessionClient,
+    file_path: Path,
+) -&gt; dict:
+    with file_path.open(&quot;rb&quot;) as source:
+        response = requests.post(
+            f&quot;{client.endpoint}/files&quot;,
+            headers=client._headers(),
+            params=client._params(),
+            files={
+                &quot;file&quot;: (
+                    file_path.name,
+                    source,
+                    &quot;application/octet-stream&quot;,
+                )
+            },
+            timeout=30,
+        )
+
+    response.raise_for_status()
+    return response.json()
+</code></pre>
+<p>After code creates an output file, the backend can list session files and download the selected artifact. Encode the service-side file name as one URL path segment because supported file names can contain reserved URL characters. Never construct a local destination from an untrusted file name without validating it because path traversal could overwrite an unintended file.</p>
+<pre><code class="lang-python">from urllib.parse import quote
+
+
+def list_files(client: DynamicSessionClient) -&gt; dict:
+    response = requests.get(
+        f&quot;{client.endpoint}/files&quot;,
+        headers=client._headers(),
+        params=client._params(),
+        timeout=15,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def download_file(
+    client: DynamicSessionClient,
+    file_name: str,
+    destination: Path,
+) -&gt; None:
+    encoded_file_name = quote(file_name, safe=&quot;&quot;)
+    response = requests.get(
+        f&quot;{client.endpoint}/files/{encoded_file_name}/content&quot;,
+        headers=client._headers(),
+        params=client._params(),
+        timeout=30,
+    )
+    response.raise_for_status()
+    destination.write_bytes(response.content)
+</code></pre>
+<p>The code interpreter file upload limit is 128 MB. For larger source data, redesign the task so the session receives a smaller approved input or use a custom execution architecture that meets the workload&#x27;s storage requirements.</p>
+<h3>Reuse a session across operations</h3>
+<p>Related calls reuse the same environment when they include the same identifier before the session expires. This behavior lets the application upload a document once, execute an analysis, and create another visualization without uploading the source again. A different identifier creates or addresses a separate environment.</p>
+<p>The following sequence uses one client instance and therefore one identifier. The supplied code payload represents validated output from an AI orchestration layer.</p>
+<pre><code class="lang-python">from pathlib import Path
+
+session_id = create_session_identifier()
+client = DynamicSessionClient(pool_endpoint, session_id)
+
+upload_file(client, Path(&quot;operational-data.csv&quot;))
+execution = execute_python(client, supplied_python_payload)
+available_files = list_files(client)
+download_file(client, &quot;trend.png&quot;, Path(&quot;trend.png&quot;))
+</code></pre>
+<p>Session reuse is temporary convenience, not a durable storage guarantee. Save accepted results and source data in application-controlled storage so the backend can recover when the cooldown removes the session.</p>
+<h3>Integrate a LangChain agent</h3>
+<p>Direct REST access is appropriate when the backend needs explicit control over session identifiers, file exchange, or API responses. When an AI application already uses LangChain, the <code>langchain-azure-dynamic-sessions</code> package provides <code>SessionsPythonREPLTool</code> as a higher-level integration with the same code interpreter pool. The tool can participate in a LangChain agent&#x27;s tool-calling workflow without requiring the application to construct each execution request.</p>
+<p>The following fragment creates the tool from a pool management endpoint and makes it available to an agent. The tool generates a random session identifier when the application creates the instance. Calls through that instance reuse the same session until the session expires.</p>
+<pre><code class="lang-python"># Code fragment - focus on creating the LangChain tool
+from langchain_azure_dynamic_sessions import SessionsPythonREPLTool
+
+python_repl = SessionsPythonREPLTool(
+    pool_management_endpoint=pool_management_endpoint
+)
+agent_tools = [python_repl]
+</code></pre>
+<p>Don&#x27;t register one long-lived tool instance as a shared singleton for every user. Create a separate tool and agent context for each authenticated user or conversation so unrelated requests don&#x27;t share temporary files or Python state. The application still controls user authorization, validates agent requests, assigns the Azure ContainerApps Session Executor role to its identity, and stores durable artifacts outside the session.</p>
+<p>The LangChain adapter is useful when the agent primarily needs Python execution as a tool. Direct API calls provide more explicit control when the backend must upload source files before execution, download specific artifacts, manage identifier mapping, or interpret the complete service response. For a complete agent example, see <a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-tutorial-langchain">Use code interpreter sessions in LangChain with Azure Container Apps</a>.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources provide the current authentication, execution, and file API details. You can use them to confirm request formats and security requirements when you implement the backend integration.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-code-interpreter#run-code-in-a-session">Run code in a code interpreter session</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-code-interpreter#work-with-files">Work with files in a code interpreter session</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-usage#authentication-and-authorization">Authenticate to dynamic sessions</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-manage-lifecycle-failures"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Manage lifecycle and execution failures</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>13 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Dynamic sessions remove much of the work required to allocate and clean up isolated environments, but the AI backend still owns the request lifecycle. Reliable applications distinguish transport failures from code failures, tolerate expired state, and avoid repeating operations that might have side effects.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The API and Python examples in this unit are patterns that you can adapt to your application. Execution limits and API versions can change. Confirm current behavior in the <a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-code-interpreter">code interpreter session documentation</a> before you set production timeouts or retry policies.</p>
+</div>
+<h3>Plan for ephemeral session state</h3>
+<p>A timed session remains allocated while it receives requests. Each request resets the pool&#x27;s idle cooldown. After the cooldown passes with no activity, Azure Container Apps destroys the session and its temporary files.</p>
+<p>A later request can use the same identifier, but the pool might allocate a new empty session. The identifier preserves routing only while the original session exists. Store source documents and accepted outputs in durable application storage so the backend can upload required inputs again.</p>
+<p>The backend can query a session when it needs creation, last-access, or expiration information. This operation is useful for diagnostics and proactive user messaging, but the application should still handle the session disappearing between the status request and the next operation.</p>
+<pre><code class="lang-http">GET &lt;POOL_MANAGEMENT_ENDPOINT&gt;/session?identifier=&lt;SESSION_ID&gt;&amp;api-version=2025-02-02-preview
+Authorization: Bearer &lt;ACCESS_TOKEN&gt;
+</code></pre>
+<p>Design each workflow so it can recognize missing temporary state. For example, if analysis code reports that <code>/mnt/data/operational-data.csv</code> doesn&#x27;t exist, the backend can retrieve the authorized source from durable storage, upload it to the newly allocated session, and restart an idempotent analysis step.</p>
+<h3>Separate failure categories</h3>
+<p>An HTTP success response doesn&#x27;t necessarily mean the submitted code produced a valid business result. The API transport can succeed while Python raises an exception or returns output that doesn&#x27;t satisfy the application&#x27;s contract. The backend must validate both layers before passing a result to the AI orchestration layer.</p>
+<p>Use distinct result categories so monitoring and callers can respond correctly:</p>
+<ul>
+<li><strong>Transport failure:</strong> Authentication, authorization, malformed request, capacity, network, or service errors prevent the API operation from completing.</li>
+<li><strong>Execution failure:</strong> The session runs the payload, but the code raises an exception, exceeds a limit, or returns an unsuccessful execution result.</li>
+<li><strong>Validation failure:</strong> The code completes, but its output has the wrong schema, omits a required artifact, or violates an application rule.</li>
+<li><strong>Successful result:</strong> The transport succeeds, execution completes without an error, and the output passes application validation.</li>
+</ul>
+<p>The following result model prevents the backend from representing a failed operation as an empty success response. The backend records the category and a safe message, while diagnostic details remain in protected logs.</p>
+<pre><code class="lang-python">from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any
+
+
+class ResultStatus(StrEnum):
+    SUCCEEDED = &quot;succeeded&quot;
+    TRANSPORT_ERROR = &quot;transport_error&quot;
+    EXECUTION_ERROR = &quot;execution_error&quot;
+    VALIDATION_ERROR = &quot;validation_error&quot;
+
+
+@dataclass(frozen=True)
+class ExecutionResult:
+    status: ResultStatus
+    output: dict[str, Any] | None
+    message: str | None
+    trace_id: str | None
+</code></pre>
+<p>Don&#x27;t expose raw stack traces, access tokens, or sensitive source content in an end-user message. Return a correlation value when appropriate so an operator can match the controlled response to protected diagnostic data.</p>
+<h3>Set execution deadlines</h3>
+<p>Code interpreter executions have a platform maximum runtime, but the backend should also set its own HTTP deadline. A shorter application deadline reserves time to validate the result and send a controlled response before the caller&#x27;s request expires. Different operations can use different deadlines because a file listing should complete faster than an analysis.</p>
+<p>An HTTP client timeout limits how long the backend waits for the response. It doesn&#x27;t guarantee that the remote execution stops at the same instant, so avoid assuming that a timed-out operation produced no effects. The platform execution limit and session lifecycle provide separate boundaries.</p>
+<p>The following fragment uses explicit connection and response timeouts. Handle <code>Timeout</code> separately from HTTP status failures so telemetry shows whether the backend stopped waiting or the service rejected the request. Dynamic sessions return the diagnostic trace ID in the structured error response body, so the backend extracts that field when the body matches the documented contract.</p>
+<pre><code class="lang-python"># Code fragment - focus on explicit timeout and error categories
+import requests
+
+try:
+    response = requests.post(
+        execution_url,
+        headers=headers,
+        params=params,
+        json=payload,
+        timeout=(5, 30),
+    )
+    response.raise_for_status()
+except requests.Timeout as error:
+    raise SessionExecutionTimeout(
+        &quot;The session didn&#x27;t return a result before the application deadline.&quot;
+    ) from error
+except requests.HTTPError as error:
+    try:
+        error_body = error.response.json()
+    except requests.JSONDecodeError:
+        trace_id = None
+    else:
+        error_details = error_body.get(&quot;error&quot;)
+        trace_id = (
+            error_details.get(&quot;traceId&quot;)
+            if isinstance(error_details, dict)
+            else None
+        )
+    raise SessionTransportError(
+        status_code=error.response.status_code,
+        trace_id=trace_id,
+    ) from error
+</code></pre>
+<p>The custom exceptions represent application-specific error types defined elsewhere in the backend. A production implementation should also handle connection failures explicitly and map each failure to repository-standard telemetry and user responses.</p>
+<h3>Apply retries safely</h3>
+<p>Retries can recover from transient network or service failures, but repeating arbitrary generated code can duplicate side effects. A response timeout is ambiguous because the execution might have completed after the backend stopped waiting. Automatically retry only when the operation is idempotent and the application can verify the outcome.</p>
+<p>File metadata reads and session status queries are natural retry candidates. A deterministic analysis that only reads an input and overwrites a known output might also be retryable after the backend confirms the intended state. The backend shouldn&#x27;t automatically repeat code that sends messages, writes to external systems, or creates uniquely named artifacts.</p>
+<p>The following decision fragment makes idempotency part of the retry policy rather than basing the decision only on an HTTP status:</p>
+<pre><code class="lang-python"># Code fragment - focus on retry eligibility
+TRANSIENT_STATUS_CODES = {429, 500, 502, 503, 504}
+
+
+def can_retry(
+    *,
+    method: str,
+    status_code: int,
+    operation_is_idempotent: bool,
+) -&gt; bool:
+    safe_method = method.upper() in {&quot;GET&quot;, &quot;HEAD&quot;}
+    return (
+        status_code in TRANSIENT_STATUS_CODES
+        and (safe_method or operation_is_idempotent)
+    )
+</code></pre>
+<p>Use bounded retries with increasing delays and jitter. Preserve the service&#x27;s trace ID and the application&#x27;s session identifier in telemetry, but don&#x27;t log bearer tokens or expose session identifiers to end users.</p>
+<h3>Release completed sessions</h3>
+<p>The cooldown automatically cleans up inactive sessions, but the backend can delete a code interpreter session before the cooldown expires. Early deletion frees capacity and removes temporary data when a workflow finishes or a user explicitly ends the conversation. Don&#x27;t delete a session while another request for the same conversation is still running.</p>
+<p>The code interpreter session API uses an authenticated <code>DELETE</code> request. Treat a successful <code>204 No Content</code> response as confirmation that the environment no longer exists.</p>
+<pre><code class="lang-http">DELETE &lt;POOL_MANAGEMENT_ENDPOINT&gt;/session?api-version=2025-02-02-preview&amp;identifier=&lt;SESSION_ID&gt;
+Authorization: Bearer &lt;ACCESS_TOKEN&gt;
+</code></pre>
+<p>If deletion fails, report the failure through application telemetry instead of claiming cleanup succeeded. The timed lifecycle remains a fallback, but a failed explicit operation still needs visibility because capacity or sensitive temporary data might remain until cooldown.</p>
+<h3>Operate session workflows reliably</h3>
+<p>Reliable session integration requires coordinated controls at the application and platform boundaries. The session sandbox limits the impact of code, while backend validation, authorization, timeouts, and result checks determine what the AI application accepts. Neither layer replaces the other.</p>
+<p>Apply these practices to production workflows:</p>
+<ul>
+<li><strong>Validate before execution:</strong> Check payload size, language, requested operation, and required inputs before the backend submits code.</li>
+<li><strong>Authorize every operation:</strong> Confirm that the authenticated user owns the conversation and its server-side session association.</li>
+<li><strong>Persist durable data elsewhere:</strong> Treat session files as temporary working data and save approved artifacts in durable storage.</li>
+<li><strong>Classify failures:</strong> Keep transport, execution, validation, and session-expiration outcomes distinct.</li>
+<li><strong>Retry with evidence:</strong> Repeat only bounded, idempotent operations after evaluating the observed state.</li>
+<li><strong>Clean up intentionally:</strong> Delete completed sessions when immediate data removal or capacity recovery matters.</li>
+<li><strong>Log safely:</strong> Record timing, status, and trace IDs without recording tokens, sensitive code, or raw documents.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<p>These resources describe current lifecycle operations, security boundaries, and troubleshooting approaches. You can use them to refine deadlines, cleanup behavior, and operational monitoring for your AI backend.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-usage#session-lifecycle-in-practice">Session lifecycle guidance</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-usage#security">Dynamic sessions security guidance</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting">Troubleshoot Azure Container Apps dynamic sessions</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-exercise-execute-code-dynamic-session"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/6-exercise-execute-code-dynamic-session">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/6-exercise-execute-code-dynamic-session.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Execute AI-generated code securely in Azure Container Apps dynamic sessions</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Azure Container Apps dynamic sessions provide fast access to isolated execution environments for running AI-generated or user-submitted code. A code interpreter session keeps generated code outside the application process, preserves temporary files across related requests, and automatically removes the environment after a configurable idle period.</p>
+<p>In this exercise, you deploy a Python code interpreter session pool, authorize your account with Microsoft Entra ID, and complete a Flask app that calls the Dynamic Sessions REST API. The app uploads sample data, executes a supplied analysis payload, validates the result, retrieves a generated chart from the reused session, detects an expected code failure, and explicitly deletes the session.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files and deploy a dynamic session pool</li>
+<li>Create a secure client with an application-generated session identifier</li>
+<li>Authenticate REST requests using Microsoft Entra ID</li>
+<li>Upload data and execute Python code in an isolated session</li>
+<li>List and download files from the reused session</li>
+<li>Detect an execution failure and explicitly delete the session</li>
+<li>Run the Flask app and inspect the REST operation results</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>In this section you review the tools and Azure permissions required to complete the exercise.</p>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with permissions to create a resource group and Azure Container Apps session pool, and to assign an Azure role.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li>A region that supports Azure Container Apps dynamic sessions.</li>
+<li><strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+</ul>
+<h3>Get started</h3>
+<p>When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<p>Select the button to launch the exercise and follow the instructions.</p>
+<a href="lab-dynamic-sessions-azure-container-apps.html">
+    <img alt="Button to launch exercise." src="image-9ea2ac291491b772.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/7-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/7-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>An AI document-processing application must run a proprietary converter that depends on native binaries. Which session pool should the developer choose?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A custom container session pool with the converter packaged in its image</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A built-in code interpreter session pool accessed through its REST API</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A built-in code interpreter session pool accessed through <code>SessionsPythonREPLTool</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>An application executes untrusted Python that only processes files uploaded by the backend. Which network configuration best limits the risk of data exfiltration?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set <code>--network-status EgressEnabled</code> and restrict access through the backend identity</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set <code>--network-status EgressDisabled</code> on the session pool</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Increase <code>--cooldown-period</code> so the session retains its files</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>A multitenant backend needs to preserve temporary files across related requests without letting users address another tenant&#x27;s session. How should it manage session identifiers?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use the user&#x27;s email address as the identifier and include it in client requests</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Accept an identifier generated by the client and validate only its format</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Generate an unpredictable identifier on the server and store its user or conversation association in backend state</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>The execution API returns an HTTP success response, but the submitted Python raises an exception. How should the backend classify the outcome?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>As an execution failure</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>As a transport failure</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>As a successful result</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>A generated-code execution times out at the backend, and the backend can&#x27;t determine whether the code produced side effects. What is the safest retry policy?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Retry every timeout immediately with the same session identifier</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Retry only when the operation is idempotent and the backend can evaluate the resulting state</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Retry only with a new session identifier</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>An AI document-processing application must run a proprietary converter that depends on native binaries. Which session pool should the developer choose?</p><ol type="A"><li>A custom container session pool with the converter packaged in its image</li><li>A built-in code interpreter session pool accessed through its REST API</li><li>A built-in code interpreter session pool accessed through `SessionsPythonREPLTool`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> A custom container session pool supports native binaries, proprietary dependencies, and runtimes that the built-in interpreter doesn&#x27;t provide.</li><li><strong>Incorrect:</strong> The REST API provides access to the built-in runtime, but it doesn&#x27;t add unsupported native binaries or proprietary dependencies.</li><li><strong>Incorrect:</strong> `SessionsPythonREPLTool` adapts the built-in interpreter for LangChain. It doesn&#x27;t change the packages or binaries available in the managed runtime.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>An application executes untrusted Python that only processes files uploaded by the backend. Which network configuration best limits the risk of data exfiltration?</p><ol type="A"><li>Set `--network-status EgressEnabled` and restrict access through the backend identity</li><li>Set `--network-status EgressDisabled` on the session pool</li><li>Increase `--cooldown-period` so the session retains its files</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> Enabling egress allows code in every session in the pool to reach external networks. The backend identity doesn&#x27;t restrict network calls made by executed code.</li><li><strong>Correct:</strong> Disabled egress prevents generated code from reaching external destinations when the workload only needs supplied code and uploaded files.</li><li><strong>Incorrect:</strong> The cooldown controls how long an idle session remains available. It doesn&#x27;t restrict outbound network access.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>A multitenant backend needs to preserve temporary files across related requests without letting users address another tenant&#x27;s session. How should it manage session identifiers?</p><ol type="A"><li>Use the user&#x27;s email address as the identifier and include it in client requests</li><li>Accept an identifier generated by the client and validate only its format</li><li>Generate an unpredictable identifier on the server and store its user or conversation association in backend state</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> An email address is predictable and exposes the routing value to the client, which weakens tenant isolation.</li><li><strong>Incorrect:</strong> Format validation doesn&#x27;t prove that the authenticated user owns the session associated with the supplied identifier.</li><li><strong>Correct:</strong> A server-generated identifier and server-side ownership mapping let the backend authorize every operation while reusing the correct session.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>The execution API returns an HTTP success response, but the submitted Python raises an exception. How should the backend classify the outcome?</p><ol type="A"><li>As an execution failure</li><li>As a transport failure</li><li>As a successful result</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The transport completed, but the code didn&#x27;t execute successfully. The backend must inspect the execution result separately from the HTTP status.</li><li><strong>Incorrect:</strong> A transport failure prevents the API operation from completing. In this case, the service accepted and ran the request.</li><li><strong>Incorrect:</strong> An HTTP success response alone doesn&#x27;t establish that the code completed successfully or produced valid output.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>A generated-code execution times out at the backend, and the backend can&#x27;t determine whether the code produced side effects. What is the safest retry policy?</p><ol type="A"><li>Retry every timeout immediately with the same session identifier</li><li>Retry only when the operation is idempotent and the backend can evaluate the resulting state</li><li>Retry only with a new session identifier</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> The original execution might continue after the backend stops waiting, so an immediate retry can duplicate side effects.</li><li><strong>Correct:</strong> Idempotency and state verification limit the risk of repeating an operation whose original outcome is unknown.</li><li><strong>Incorrect:</strong> A new session doesn&#x27;t prevent duplicate effects in external systems and removes temporary state that might help verify the first attempt.</li></ol></details></section></section><section class="official-unit" id="8-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/8-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/8-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned why AI-generated and user-submitted code needs an execution boundary outside the AI application&#x27;s process. You compared the platform-managed code interpreter with custom container session pools and selected a pool from the workload&#x27;s runtime requirements. You also compared direct REST API access with the <code>langchain-azure-dynamic-sessions</code> adapter for LangChain agents. Additionally, you explored how maximum concurrency, ready instances, cooldown, and outbound network access affect security, latency, and resource use. You authenticated a backend with Microsoft Entra ID and used application-controlled session identifiers to execute code and exchange files. You treated session state as temporary and separated transport, execution, and validation failures. Finally, you applied deadlines, safe retry decisions, explicit cleanup, and controlled error responses to a dynamic session workflow.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources provide current details about session pool configuration and application integration. You can use them as you design isolated code execution for your own AI solutions.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions">Dynamic sessions in Azure Container Apps</a> explains session architecture, benefits, and supported pool types.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/session-pool">Use session pools in Azure Container Apps</a> describes capacity, lifecycle, network, and management endpoint configuration.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-code-interpreter">Serverless code interpreter sessions</a> documents code execution and file operations for the built-in interpreter.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/sessions-usage#security">Use dynamic sessions securely</a> explains authentication, identifier protection, network access, and sensitive-data considerations.</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

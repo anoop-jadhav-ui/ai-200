@@ -23,6 +23,16 @@ window.runAI200ExperienceChecks = async function () {
     assert(red >= green && red >= blue, `${label} retains a green/blue-dominant color: ${color}`);
   };
   const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const revealAncestors = (element) => {
+    const opened = [];
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      if (node.tagName === "DETAILS" && !node.open) {
+        node.open = true;
+        opened.push(node);
+      }
+    }
+    return () => { for (const node of opened) node.open = false; };
+  };
   const files = [
     "04-practice-exam-a.html", "05-practice-exam-b.html",
     "09-practice-exam-c.html", "11-service-and-integration-scenarios.html",
@@ -221,8 +231,11 @@ window.runAI200ExperienceChecks = async function () {
       assert(image.naturalWidth > 0, `Diagram did not load: ${image.getAttribute("src")}`);
       diagrams.add(image.getAttribute("src"));
       if (image.closest(".diagram-compact")) {
-        const viewport = image.closest(".diagram-scroll");
-        assert(viewport.scrollWidth <= viewport.clientWidth + 1, "Compact diagram requires sideways scrolling");
+        const restore = revealAncestors(image);
+        try {
+          const viewport = image.closest(".diagram-scroll");
+          assert(viewport.scrollWidth <= viewport.clientWidth + 1, "Compact diagram requires sideways scrolling");
+        } finally { restore(); }
       }
     }
   }
@@ -397,6 +410,7 @@ window.runAI200ExperienceChecks = async function () {
     const groups = [...doc.querySelectorAll("[data-shell-tabs]")];
     assert(groups.length > 1, "Guide is missing paired shell examples");
     const group = groups[0];
+    revealAncestors(group);
     const tabs = [...group.querySelectorAll('[role="tab"]')];
     const panels = [...group.querySelectorAll('[role="tabpanel"]')];
     const copy = group.querySelector("[data-copy-code]");
@@ -433,6 +447,7 @@ window.runAI200ExperienceChecks = async function () {
   const shellNoJS = await mount(guide, { noScripts: true, width: 320 });
   try {
     const group = shellNoJS.contentDocument.querySelector("[data-shell-tabs]");
+    revealAncestors(group);
     assert([...group.querySelectorAll("[data-shell-panel]")].every((panel) => panel.checkVisibility()
       && panel.querySelector(".code-language").checkVisibility()) && !group.querySelector(".shell-toolbar").checkVisibility(),
     "Without JavaScript, a shell is hidden or nonfunctional tabs are exposed");
@@ -441,6 +456,7 @@ window.runAI200ExperienceChecks = async function () {
     const frame = await mount(guide, { clipboard });
     try {
       const card = frame.contentDocument.querySelector("[data-shell-tabs]");
+      revealAncestors(card);
       for (const tab of card.querySelectorAll("[data-shell-tab]")) {
         tab.click();
         card.querySelector("[data-copy-code]").click();
@@ -494,15 +510,21 @@ window.runAI200ExperienceChecks = async function () {
           `${file}: ${state} page overflow at ${width}px`);
         checkViewport("initial");
         for (const group of root.querySelectorAll("[data-shell-tabs]")) {
-          const bash = group.querySelector('[data-shell-tab="bash"]');
-          const powershell = group.querySelector('[data-shell-tab="powershell"]');
-          assert(bash.getAttribute("aria-selected") === "true" && bash.getBoundingClientRect().height >= 44
-            && powershell.getBoundingClientRect().height >= 44 && doc.getElementById(bash.getAttribute("aria-controls")).checkVisibility()
-            && !doc.getElementById(powershell.getAttribute("aria-controls")).checkVisibility(),
-          `${file}: shell tabs are missing, too small, or do not default to Bash`);
-          powershell.click();
-          checkViewport("PowerShell tab");
-          bash.click();
+          const restore = revealAncestors(group);
+          try {
+            const bash = group.querySelector('[data-shell-tab="bash"]');
+            const powershell = group.querySelector('[data-shell-tab="powershell"]');
+            assert(bash.getAttribute("aria-selected") === "true" && bash.getBoundingClientRect().height >= 44
+              && powershell.getBoundingClientRect().height >= 44 && doc.getElementById(bash.getAttribute("aria-controls")).checkVisibility()
+              && !doc.getElementById(powershell.getAttribute("aria-controls")).checkVisibility(),
+            `${file}: shell tabs are missing, too small, or do not default to Bash`);
+            powershell.click();
+            checkViewport("PowerShell tab");
+            bash.click();
+            checkViewport("Bash tab");
+          } finally {
+            restore();
+          }
         }
         if (root.dataset.examView === "start") {
           root.querySelector('[data-action="new"]').click();
@@ -538,9 +560,12 @@ window.runAI200ExperienceChecks = async function () {
         }
         if (width <= 700 && root.querySelector(".diagram-compact")) {
           const figure = root.querySelector(".diagram-compact");
-          figure.scrollIntoView({ behavior: "instant", block: "start" });
-          const contents = doc.querySelector(".page-contents").getBoundingClientRect();
-          assert(contents.bottom <= figure.getBoundingClientRect().top, "Mobile contents covers the visual explanation");
+          const restore = revealAncestors(figure);
+          try {
+            figure.scrollIntoView({ behavior: "instant", block: "start" });
+            const contents = doc.querySelector(".page-contents").getBoundingClientRect();
+            assert(contents.bottom <= figure.getBoundingClientRect().top, "Mobile contents covers the visual explanation");
+          } finally { restore(); }
         }
         assert(doc.querySelector(".header-exams").getBoundingClientRect().right <= width, "Exam entry point is not visible");
         const brand = doc.querySelector(".brand");
@@ -610,17 +635,38 @@ window.runAI200ExperienceChecks = async function () {
         assert(doc.querySelector(".study-library-toggle").getBoundingClientRect().height >= 44, "Saved touch target is too small");
         if (file === "12-exam-center.html") assert(doc.querySelectorAll(".exam-card").length === 4, "Exam Center omits a set");
         if (file === "02-study-guide.html") {
-          assert(root.querySelectorAll(".lesson-card").length === 36 && root.querySelectorAll("[data-learning-group]").length === 5,
+          assert(root.querySelectorAll(".lesson-card").length === 36 && root.querySelectorAll("[data-learning-group]").length === 6,
             "Guide dashboard omits a lesson or chapter");
-          assert([...root.querySelectorAll(".guide-group > h2")]
+          assert([...root.querySelectorAll(".guide-group > h3")].filter((heading) => /^\d+\./.test(heading.textContent))
             .every((heading, index) => heading.textContent.startsWith(`${index + 1}. `)),
           "Guide chapters do not start at one or follow sequential numbering");
+          const tracks = [...root.querySelectorAll("[data-learning-track]")];
+          assert(tracks.length === 2 && tracks[0].dataset.learningTrack === "python"
+            && tracks[1].dataset.learningTrack === "azure"
+            && tracks.every((track) => !track.open && track.querySelector("summary").checkVisibility()),
+          "Python and Azure should start as two compact, collapsed sections");
           if (width === 390) {
-            assert(root.querySelector(".lesson-card").getBoundingClientRect().top + frame.contentWindow.scrollY <= 780,
-              "Guide dashboard introduction pushes the lesson list beyond a full phone screen");
+            assert(tracks[1].querySelector("summary").getBoundingClientRect().bottom + frame.contentWindow.scrollY <= 850,
+              "Azure progress is pushed beyond the first phone screen");
           }
+          tracks[1].querySelector("summary").click();
+          assert(tracks[1].querySelector(".lesson-card").checkVisibility() && !tracks[0].open,
+            "Azure cannot be expanded independently of Python");
+          tracks[1].querySelector("summary").click();
         }
         if (file.startsWith("guide-")) {
+          const sources = [...root.querySelectorAll("[data-official-source]")];
+          const annotations = root.querySelector(".lesson-annotations");
+          assert(sources.length > 0 && sources.every((source) =>
+            source.querySelector(".official-unit")?.textContent.trim().length > 100
+            && source.querySelector(".official-unit").checkVisibility()
+            && !source.closest("details")
+            && Boolean(source.compareDocumentPosition(annotations) & Node.DOCUMENT_POSITION_FOLLOWING)),
+          "Official instruction is missing, hidden, link-only, or placed after our notes on the lesson page");
+          assert(!annotations.open
+            && annotations.querySelector("summary").textContent === "Extra explanation, diagrams, and practice"
+            && !annotations.querySelector(".annotations-label").checkVisibility(),
+          "Extra explanations must start collapsed below the official teaching");
           const tools = root.querySelector(".lesson-tools");
           const style = frame.contentWindow.getComputedStyle(tools);
           assert(tools && tools.contains(doc.querySelector(".bookmark-current"))
@@ -653,15 +699,17 @@ window.runAI200ExperienceChecks = async function () {
         if (file === learningConfig.lessons[0].path && width === 390) {
           assert(root.getBoundingClientRect().width >= 340, "Nested mobile gutters consume too much lesson width");
           assert(root.querySelector(".lesson-status").getBoundingClientRect().height <= 120, "Mobile progress controls waste vertical space");
-          assert(root.querySelector(".study-diagram").getBoundingClientRect().top + frame.contentWindow.scrollY <= 500,
-            "Lesson chrome pushes the first explanation too far down the phone screen");
+          assert(root.querySelector(".official-unit").getBoundingClientRect().top + frame.contentWindow.scrollY <= 850,
+            "Lesson chrome pushes the official instruction beyond the first phone screen");
         }
         if (file === "02-study-guide-full.html") {
           const lessons = [...root.querySelectorAll("h4")].filter((heading) => /^p\d+-/.test(heading.id));
           assert(lessons.length === 16, "Foundation lessons are missing");
           assert(lessons.every((heading) => doc.querySelector(`.page-contents a[href="#${heading.id}"]`)), "Foundation lessons missing from contents sidebar");
-          const solutions = root.querySelector("details");
+          const solutions = [...root.querySelectorAll(".lesson-annotations details")].find((detail) =>
+            detail.querySelector("summary")?.textContent === "Show worked solutions after attempting the checkpoint");
           assert(!solutions.open && solutions.querySelectorAll("ol > li").length === 10, "Foundation solutions are exposed or incomplete");
+          solutions.closest(".lesson-annotations").open = true;
           solutions.querySelector("summary").click();
           assert(solutions.querySelector("ol").checkVisibility(), "Foundation solutions cannot be expanded");
           const pane = doc.querySelector(".page-contents");
@@ -1221,10 +1269,18 @@ window.runAI200ExperienceChecks = async function () {
     try {
       const doc = dashboard.contentDocument;
       assert(doc.querySelector("[data-overall-progress]").textContent.includes("1 of 36")
-        && doc.querySelector('[data-learning-group="foundation"] [data-group-progress]').textContent.includes("1 of 17")
+        && doc.querySelector('[data-learning-track="python"] [data-group-progress]').textContent.includes("1 of 16")
+        && doc.querySelector('[data-learning-track="azure"] [data-group-progress]').textContent.includes("0 of 20")
         && doc.querySelector("[data-continue-learning]").getAttribute("href") === second.path,
       "Dashboard totals or continue-learning destination disagree");
       assert(doc.querySelector(`[data-lesson-badge="${first.id}"]`).textContent === "Marked complete", "Lesson card omitted completion");
+      const azure = learningConfig.lessons.find((lesson) => lesson.id === "relational-and-container-basics");
+      const updated = { ...JSON.parse(snapshot), completed: [azure.id] };
+      dashboard.contentWindow.__store.set(learningKey, JSON.stringify(updated));
+      dashboard.contentWindow.dispatchEvent(new dashboard.contentWindow.StorageEvent("storage", { key: learningKey }));
+      assert(doc.querySelector('[data-learning-track="python"] [data-group-progress]').textContent.includes("0 of 16")
+        && doc.querySelector('[data-learning-track="azure"] [data-group-progress]').textContent.includes("1 of 20"),
+      "Cross-tab progress puts Azure foundations into Python or fails to refresh the track summaries");
     } finally { dashboard.remove(); }
     const allComplete = { ...JSON.parse(snapshot), completed: learningConfig.lessons.map((lesson) => lesson.id) };
     const completedDashboard = await mount(hub, { seed: [learningKey, JSON.stringify(allComplete)] });
@@ -1354,11 +1410,26 @@ window.runAI200ExperienceChecks = async function () {
       const doc = noScript.contentDocument;
       assert(doc.querySelector("h1") && doc.querySelector("mark.study-highlight")
         && doc.querySelector(".page-nav .next") && doc.querySelector("[data-complete-lesson]").hidden
-        && doc.querySelector(".admonition.tip").checkVisibility(),
+        && doc.querySelector(".official-unit").checkVisibility()
+        && !doc.querySelector(".lesson-annotations").open,
       "A lesson cannot be read and navigated without JavaScript");
+      doc.querySelector(".lesson-annotations > summary").click();
+      assert(doc.querySelector(".admonition.tip").checkVisibility(),
+        "Supplementary explanations cannot be opened without JavaScript");
     } finally { noScript.remove(); }
   }
   await checkLearning();
+  for (const noScripts of [false, true]) {
+    const anchored = await mount(await load("guide-relational-and-container-basics.html"), {
+      width: 320, noScripts, hash: "relational-database-basics",
+    });
+    try {
+      await tick(); await tick();
+      const target = anchored.contentDocument.getElementById("relational-database-basics");
+      assert(target && target.checkVisibility(), "An existing subsection link is hidden inside closed notes");
+      if (!noScripts) assert(target.closest("details").open, "Bookmark navigation did not open its annotation disclosure");
+    } finally { anchored.remove(); }
+  }
   const calloutFrame = await mount(await load("02-study-guide-full.html"), { width: 390 });
   try {
     const doc = calloutFrame.contentDocument;

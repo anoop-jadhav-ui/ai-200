@@ -1,0 +1,843 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scale Containers in Azure Container Apps | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Scale Containers in Azure Container Apps</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-13-container-apps-environments-revisions-and-keda-c4-c5.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-configure-scale-rules">Configure Scale Rules</a></li><li><a href="#3-event-driven-scaling-keda">Implement Event-Driven Scaling with KEDA</a></li><li><a href="#4-keda-scalers-custom-workloads">Apply KEDA Scalers for Custom Workloads</a></li><li><a href="#5-compute-resources-performance-cost">Select Compute Resources for Performance and Cost</a></li><li><a href="#6-revision-modes-traffic-management">Choose and Apply Revision Modes</a></li><li><a href="#7-exercise-configure-autoscaling-keda">Exercise - Configure Autoscaling Using KEDA Triggers</a></li><li><a href="#8-module-assessment">Module Assessment</a></li><li><a href="#9-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>Containerized applications require dynamic scaling to handle varying workloads while controlling costs. This module guides you through configuring automatic horizontal scaling in Azure Container Apps to build responsive, cost-efficient container deployments that adapt to real-time demand.</p>
+<p>Imagine you&#x27;re a developer building an order processing service for an e-commerce platform. The application experiences predictable traffic spikes during sales events and unpredictable bursts when marketing campaigns launch. Your current deployment uses fixed resources, leading to poor response times during peak periods and wasted capacity during quiet hours. The operations team reports that costs increased substantially because the application runs at full capacity around the clock. Meanwhile, customer complaints about slow checkout times increased during flash sales.</p>
+<p>Your team decides to implement automatic scaling in Azure Container Apps. You need the application to scale out rapidly when HTTP requests increase, process messages from Azure Service Bus queues during order fulfillment, and scale back to zero during idle periods to minimize costs. The platform must handle both synchronous API traffic and asynchronous background processing with different scaling behaviors. Leadership expects the solution to reduce infrastructure costs by at least 40% while maintaining response times under 200 milliseconds during peak load.</p>
+<h3>Learning objectives</h3>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Configure HTTP, TCP, CPU, and memory scale rules for container apps</li>
+<li>Implement event-driven scaling using KEDA scalers for Azure services</li>
+<li>Select appropriate compute resources to optimize performance and cost</li>
+<li>Apply revision modes to control scaling behavior and traffic distribution</li>
+</ul>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-configure-scale-rules"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/2-configure-scale-rules">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/2-configure-scale-rules.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure scale rules</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>9 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Container Apps uses declarative scale rules to manage automatic horizontal scaling. You define the conditions that trigger scaling, and the platform handles creating and removing replicas to match demand. Understanding how to configure these rules is essential for building applications that respond efficiently to traffic patterns while controlling costs.</p>
+<h3>Understand scale definitions</h3>
+<p>Scale definitions in Azure Container Apps consist of three components: limits, rules, and behavior. Limits define the minimum and maximum number of replicas allowed for your container app. Rules specify the triggers that determine when scaling occurs. Behavior describes how the platform makes scaling decisions over time, including timing parameters and algorithms.</p>
+<p>Azure Container Apps is powered by <a href="https://keda.sh/">KEDA (Kubernetes Event-driven Autoscaling)</a>, which provides the underlying scaling infrastructure. When you configure scale rules, the platform translates your settings into KEDA specifications that monitor your defined triggers and adjust replica counts accordingly. Each replica is an instance of your container app that runs independently and can handle requests.</p>
+<p>The default scale behavior creates up to 10 replicas with a minimum of zero when ingress is enabled and no custom rules are defined. If ingress is disabled and you don&#x27;t specify a minimum replica count or custom scale rule, your container app scales to zero and can&#x27;t restart because there&#x27;s no trigger to activate it. You can configure the minimum to one or more replicas to ensure your application remains available without waiting for scale-up.</p>
+<p>Billing in Azure Container Apps depends on replica count. When your application scales to zero, you incur no compute charges. Replicas that are running but not actively processing requests are billed at a lower idle rate. Setting a minimum replica count of one or more ensures availability but increases costs compared to scale-to-zero configurations.</p>
+<h3>Configure HTTP scale rules</h3>
+<p>HTTP scaling adjusts replica count based on concurrent HTTP requests to your container app. The platform calculates concurrent requests by counting the number of requests received in the past 15 seconds and dividing by 15. When this value exceeds your configured threshold, the platform creates additional replicas to handle the load.</p>
+<p>The default HTTP concurrency threshold is 10 requests per replica. You can adjust this value based on your application&#x27;s capacity and response time requirements. Lower thresholds trigger scaling earlier, providing more headroom but potentially creating more replicas than necessary. Higher thresholds maximize utilization of each replica but might cause latency increases before new replicas are available.</p>
+<p>HTTP scaling is appropriate for synchronous API workloads and web applications where request volume directly correlates with resource needs. This scaling type supports scale-to-zero, meaning your application can have zero replicas when no requests arrive and automatically start replicas when traffic resumes. Container Apps jobs can&#x27;t use HTTP scaling rules because jobs don&#x27;t expose HTTP endpoints.</p>
+<p>The following command creates a container app with an HTTP scale rule that triggers scaling when concurrent requests exceed 50 per replica:</p>
+<pre><code class="lang-azurecli">az containerapp create \
+  --name order-api \
+  --resource-group rg-ecommerce \
+  --environment my-environment \
+  --image myregistry.azurecr.io/order-api:v1 \
+  --min-replicas 1 \
+  --max-replicas 10 \
+  --scale-rule-name http-scaling \
+  --scale-rule-type http \
+  --scale-rule-http-concurrency 50
+</code></pre>
+<h3>Configure TCP scale rules</h3>
+<p>TCP scaling adjusts replica count based on concurrent TCP connections to your container app. This scaling type is designed for applications that maintain persistent connections rather than short-lived HTTP request-response cycles. The platform counts active TCP connections and scales when the connection count exceeds your configured threshold.</p>
+<p>TCP scaling is preferable to HTTP scaling for WebSocket servers, gRPC services, and applications that use database connection pools or other long-lived connections. The platform calculates concurrent connections using the same 15-second averaging window as HTTP scaling. You configure TCP scaling using the <code>--scale-rule-tcp-concurrency</code> parameter when creating or updating your container app.</p>
+<p>Like HTTP scaling, TCP scaling supports scale-to-zero. When all TCP connections close, the platform can scale your application down to zero replicas after the cool-down period. New incoming connections trigger scale-up automatically.</p>
+<h3>Configure CPU and memory scale rules</h3>
+<p>CPU and memory scaling adjust replica count based on resource utilization across your container app replicas. These rules are implemented as KEDA custom scalers and trigger scaling when average utilization exceeds your configured percentage threshold. CPU scaling monitors processor utilization, while memory scaling monitors memory consumption.</p>
+<p>Resource-based scaling has a critical limitation: CPU and memory rules can&#x27;t scale your application to zero. The platform requires at least one running replica to measure utilization, so these scaling types always maintain a minimum of one replica regardless of your configured minimum. If you need scale-to-zero capability, combine resource scaling with HTTP or event-driven rules, or use HTTP scaling as your primary trigger.</p>
+<p>CPU scaling is appropriate for compute-intensive workloads such as image processing, video transcoding, or machine learning inference where processor utilization directly indicates capacity needs. Memory scaling suits applications with memory-intensive operations like caching, data aggregation, or processing large datasets where memory consumption reflects workload intensity.</p>
+<p>The following YAML configuration demonstrates combining HTTP and CPU scale rules. The application scales when either HTTP concurrency exceeds 100 requests or CPU utilization exceeds 70 percent:</p>
+<pre><code class="lang-yaml"># Code fragment - focus on scale rules configuration
+scale:
+  minReplicas: 1
+  maxReplicas: 20
+  rules:
+    - name: http-scaling
+      http:
+        metadata:
+          concurrentRequests: &quot;100&quot;
+    - name: cpu-scaling
+      custom:
+        type: cpu
+        metadata:
+          type: Utilization
+          value: &quot;70&quot;
+</code></pre>
+<h3>Understand scale behavior</h3>
+<p>The scaling algorithm in Azure Container Apps uses several timing parameters that affect how quickly your application responds to load changes. Understanding these parameters helps you configure rules that balance responsiveness with stability.</p>
+<p>The polling interval determines how frequently the platform checks your scale triggers. For custom scalers including CPU, memory, and event-driven triggers, the polling interval is 30 seconds. HTTP and TCP rules use a 15-second calculation window. This means changes in load might not trigger scaling for up to 30 seconds after they occur.</p>
+<p>The cool-down period is how long the platform waits after the last scaling event before considering scale-down to zero replicas. The default cool-down period is 300 seconds (five minutes). This delay prevents rapid scale-down when traffic temporarily drops and helps avoid repeated scale-up and scale-down cycles for bursty workloads.</p>
+<p>The scale-up stabilization window is zero seconds, meaning the platform can begin scaling up immediately when thresholds are exceeded. Scale-up proceeds in steps: 1, 4, 8, 16, 32, and so on, doubling each step until reaching the maximum replica count. This progressive scale-up prevents over-provisioning while still responding quickly to sustained load increases.</p>
+<p>The scale-down stabilization window is 300 seconds, matching the cool-down period. The platform waits this duration after detecting that scale-down conditions are met before removing replicas. When scaling down, all replicas that need to shut down are removed at once rather than gradually.</p>
+<h3>Best practices</h3>
+<ul>
+<li><p><strong>Set appropriate minimum replicas:</strong> Use at least one replica for production workloads to avoid cold start latency. Scale to zero only for development environments or truly intermittent workloads where cost savings outweigh the startup delay.</p>
+</li>
+<li><p><strong>Choose HTTP scaling for API workloads:</strong> HTTP scaling provides the most responsive scaling for synchronous request-response patterns and supports scaling to zero. Use HTTP rules as the primary trigger for web APIs and frontend applications.</p>
+</li>
+<li><p><strong>Combine multiple scale rules:</strong> When you define multiple rules, the platform scales out when any rule threshold is met. Combine HTTP scaling with CPU or memory rules to handle different traffic patterns and ensure your application scales appropriately for both request volume and resource utilization.</p>
+</li>
+<li><p><strong>Account for cool-down periods:</strong> The 300-second cool-down before scaling to zero can affect cost optimization for bursty workloads. If your application experiences short bursts followed by idle periods, the five-minute delay means replicas continue running and incurring charges during brief quiet periods.</p>
+</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/scale-app">Set scaling rules in Azure Container Apps</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/tutorial-scaling">Tutorial: Scale a container app</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-event-driven-scaling-keda"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/3-event-driven-scaling-keda">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/3-event-driven-scaling-keda.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Implement event-driven scaling with KEDA</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>9 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Event-driven scaling enables your container apps to respond to external signals beyond HTTP traffic. Azure Container Apps integrates with KEDA (Kubernetes Event-driven Autoscaling) to provide scaling based on message queues, event streams, and other Azure services. This capability is essential for applications that process asynchronous workloads where scaling based on request volume alone doesn&#x27;t reflect actual work being performed.</p>
+<h3>Understand KEDA integration</h3>
+<p>Azure Container Apps uses KEDA to provide event-driven scaling beyond the built-in HTTP and TCP triggers. KEDA monitors external event sources and adjusts replica counts based on metrics like queue depth, partition lag, or custom metrics. The platform translates KEDA scaler configurations into Container Apps scale rules, handling the integration transparently.</p>
+<p>Custom scalers in Container Apps follow the KEDA ScaledObject specification pattern. You specify the scaler type, metadata parameters that configure the connection and thresholds, and authentication settings. The platform polls the event source at 30-second intervals and calculates the desired replica count based on current metric values.</p>
+<p>Microsoft maintains several Azure-native scalers with first-party support: Azure Service Bus, Azure Event Hubs, Azure Storage Queue, Azure Blob Storage, Azure Log Analytics, and Azure Monitor. These scalers receive regular updates and benefit from direct integration with Azure services. Community-maintained scalers are also available for non-Azure event sources.</p>
+<p>Event-driven scaling supports scale-to-zero, making it ideal for background processing workloads. When no messages exist in a queue or no events are pending, your application can scale down to zero replicas. New messages or events trigger automatic scale-up, and the platform creates replicas to process the workload.</p>
+<h3>Configure Azure Service Bus scaling</h3>
+<p>Azure Service Bus scaling triggers replica changes based on message count in queues or topic subscriptions. The scaler monitors the active message count and calculates the desired replica count by dividing the current message count by your configured threshold. This approach ensures your application has enough replicas to process the backlog within an acceptable timeframe.</p>
+<p>The key metadata parameters for Service Bus scaling include <code>queueName</code> or <code>topicName</code> and <code>subscriptionName</code> (for topic subscriptions), <code>namespace</code>, and <code>messageCount</code>. The <code>messageCount</code> parameter sets the threshold that triggers scaling. For example, if you set <code>messageCount</code> to 5 and 50 messages are in the queue, the scaler requests 10 replicas.</p>
+<p>The following command creates a container app that scales based on an Azure Service Bus queue. The application starts with zero replicas and scales up to 30 replicas as messages accumulate:</p>
+<pre><code class="lang-azurecli">az containerapp create \
+  --name order-processor \
+  --resource-group rg-ecommerce \
+  --environment my-environment \
+  --image myregistry.azurecr.io/order-processor:v1 \
+  --min-replicas 0 \
+  --max-replicas 30 \
+  --secrets &quot;sb-connection=&lt;SERVICE_BUS_CONNECTION_STRING&gt;&quot; \
+  --scale-rule-name servicebus-scaling \
+  --scale-rule-type azure-servicebus \
+  --scale-rule-metadata &quot;queueName=orders&quot; \
+                        &quot;namespace=sb-ecommerce&quot; \
+                        &quot;messageCount=5&quot; \
+  --scale-rule-auth &quot;connection=sb-connection&quot;
+</code></pre>
+<p>When using topic subscriptions instead of queues, replace <code>queueName</code> with <code>topicName</code> and add <code>subscriptionName</code> to specify which subscription to monitor. Each subscription maintains its own message count, so different consumer applications can scale independently based on their specific backlogs.</p>
+<h3>Configure Azure Storage Queue scaling</h3>
+<p>Azure Storage Queue scaling provides a simpler alternative to Service Bus for basic queue-based workloads. The scaler monitors the approximate message count in a Storage Queue and adjusts replicas based on your configured threshold. Storage Queues offer lower cost than Service Bus but have fewer features and lower throughput limits.</p>
+<p>The metadata parameters for Storage Queue scaling include <code>queueName</code>, <code>accountName</code>, and <code>queueLength</code>. The <code>queueLength</code> parameter functions similarly to <code>messageCount</code> in Service Bus scaling, defining the number of messages per replica that triggers scaling. You authenticate using either a connection string stored as a secret or a managed identity with appropriate permissions.</p>
+<p>Choose Storage Queue scaling for straightforward queue processing scenarios where you don&#x27;t need advanced features like sessions, dead-letter queues, or scheduled messages. For applications requiring these capabilities or higher throughput, use Service Bus instead.</p>
+<h3>Configure Azure Event Hubs scaling</h3>
+<p>Azure Event Hubs scaling is designed for high-throughput streaming scenarios where events are processed in partitions. The scaler monitors the lag between the latest event in each partition and the checkpoint position of your consumer group. When unprocessed events accumulate, the scaler increases replica count to catch up with the event stream.</p>
+<p>The metadata parameters for Event Hubs scaling include <code>consumerGroup</code>, <code>unprocessedEventThreshold</code>, and <code>checkpointStrategy</code>. The <code>unprocessedEventThreshold</code> sets the number of unprocessed events per partition that triggers scaling. The <code>checkpointStrategy</code> specifies how the scaler determines checkpoint positions, with <code>blobMetadata</code> being the recommended approach for applications using Azure Blob Storage for checkpointing.</p>
+<p>Event Hubs partitions affect the maximum effective replica count. Since each partition can be read by one consumer at a time within a consumer group, your application can&#x27;t benefit from more replicas than partitions. If your Event Hub has 32 partitions, setting <code>maxReplicas</code> higher than 32 provides no additional scaling benefit.</p>
+<p>The following YAML configuration demonstrates Event Hubs scaling with checkpoint-based lag monitoring:</p>
+<pre><code class="lang-yaml"># Code fragment - focus on Event Hubs scaler configuration
+scale:
+  minReplicas: 0
+  maxReplicas: 32
+  rules:
+    - name: eventhubs-scaling
+      custom:
+        type: azure-eventhub
+        metadata:
+          consumerGroup: &quot;$Default&quot;
+          unprocessedEventThreshold: &quot;64&quot;
+          checkpointStrategy: &quot;blobMetadata&quot;
+        auth:
+          - secretRef: eh-connection
+            triggerParameter: connection
+</code></pre>
+<h3>Authenticate scale rules</h3>
+<p>Custom scalers require authentication to access the event sources they monitor. Azure Container Apps supports two authentication methods: secrets-based authentication using connection strings or keys, and managed identity for passwordless authentication.</p>
+<p>Secrets-based authentication stores connection strings or access keys as Container Apps secrets. You reference these secrets in the <code>--scale-rule-auth</code> parameter, mapping the secret name to the authentication parameter expected by the scaler. This approach works for all scenarios but requires managing and rotating secrets manually.</p>
+<p>Managed identity authentication eliminates the need to store connection strings in your application. You assign a user-assigned managed identity to your container app and grant it appropriate permissions on the target resource (such as Azure Service Bus Data Receiver role for Service Bus). The scaler uses this identity to authenticate directly, improving security posture and simplifying credential management.</p>
+<p>The following command creates a container app that uses managed identity to authenticate with Azure Storage Queue. No connection string secrets are required:</p>
+<pre><code class="lang-azurecli">az containerapp create \
+  --name queue-processor \
+  --resource-group rg-ecommerce \
+  --environment my-environment \
+  --image myregistry.azurecr.io/queue-processor:v1 \
+  --user-assigned &lt;MANAGED_IDENTITY_RESOURCE_ID&gt; \
+  --min-replicas 0 \
+  --max-replicas 20 \
+  --scale-rule-name storage-queue-scaling \
+  --scale-rule-type azure-queue \
+  --scale-rule-metadata &quot;accountName=stecommerce&quot; \
+                        &quot;queueName=inventory-updates&quot; \
+                        &quot;queueLength=10&quot; \
+  --scale-rule-identity &lt;MANAGED_IDENTITY_RESOURCE_ID&gt;
+</code></pre>
+<p>For production workloads, prefer managed identity authentication when the scaler supports it. Managed identity eliminates secret rotation requirements, reduces the risk of credential exposure, and aligns with Azure security best practices for service-to-service authentication.</p>
+<h3>Best practices</h3>
+<ul>
+<li><p><strong>Use managed identity for authentication:</strong> Managed identity eliminates secret management overhead and improves security posture for production deployments. Assign the minimum required permissions to your identity using Azure RBAC.</p>
+</li>
+<li><p><strong>Set message thresholds based on processing capacity:</strong> Measure each replica&#x27;s throughput under expected load, accounting for both message processing time and the number of messages processed concurrently. Use that measured capacity and your acceptable queue delay to tune <code>messageCount</code>, which sets the target queue depth per replica rather than controlling message-processing concurrency.</p>
+</li>
+<li><p><strong>Scale to zero for event-driven workloads:</strong> Message queue processors are ideal candidates for scale-to-zero configurations since new messages trigger scale-up automatically. This approach minimizes costs during idle periods while ensuring processing capacity scales with demand.</p>
+</li>
+<li><p><strong>Monitor queue depth alongside replica count:</strong> Use Azure Monitor to correlate queue depth with replica scaling. If queue depth grows faster than replicas scale, consider lowering your message threshold. If replicas frequently sit idle, raise the threshold to improve efficiency.</p>
+</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://keda.sh/docs/scalers/">KEDA scalers documentation</a></li>
+<li><a href="https://keda.sh/docs/scalers/azure-service-bus/">Azure Service Bus scaler</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets">Manage secrets in Azure Container Apps</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-keda-scalers-custom-workloads"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/4-keda-scalers-custom-workloads">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/4-keda-scalers-custom-workloads.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Apply KEDA scalers for custom workloads</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Container Apps supports a broad range of KEDA scalers beyond Azure-native services. These scalers enable event-driven scaling based on Apache Kafka consumer lag, Redis queue depth, Prometheus metrics, scheduled time windows, and many other event sources. Understanding how to configure these scalers expands your options for building applications that respond to diverse workload signals.</p>
+<h3>Explore available KEDA scalers</h3>
+<p>Azure Container Apps supports any ScaledObject-based KEDA scaler, providing access to dozens of event sources. Beyond the Azure-native scalers covered in the previous unit, commonly used scalers include Apache Kafka, Redis Lists, Redis Streams, Prometheus, Cron, PostgreSQL, MySQL, MongoDB, and external metrics APIs. Each scaler monitors a specific event source and reports metrics that drive scaling decisions.</p>
+<p>When evaluating whether a specific scaler meets your requirements, consider the authentication methods it supports, the metrics it exposes, and how those metrics translate to replica counts. Review the <a href="https://keda.sh/docs/scalers/">KEDA scalers documentation</a> for detailed specifications of each scaler, including required and optional metadata parameters, supported authentication mechanisms, and example configurations.</p>
+<p>Scalers are categorized by their maintainer. Microsoft maintains Azure-native scalers with direct support. Community-maintained scalers receive contributions from the open-source community and might have varying levels of documentation and support. External scalers run as separate components and require additional deployment steps not covered by the built-in Container Apps configuration.</p>
+<h3>Configure Apache Kafka scaling</h3>
+<p>Apache Kafka scaling triggers replica changes based on consumer group lag. The scaler monitors the difference between the latest offset in each partition and the committed offset of your consumer group. When lag accumulates, the scaler increases replica count to process messages faster and reduce the backlog.</p>
+<p>The key metadata parameters for Kafka scaling include <code>bootstrapServers</code>, <code>consumerGroup</code>, <code>topic</code>, and <code>lagThreshold</code>. The <code>lagThreshold</code> parameter sets the lag per partition that triggers scaling. For example, if you set <code>lagThreshold</code> to 100 and your consumer group has 500 messages of lag across partitions, the scaler calculates that five replicas are needed.</p>
+<p>Kafka authentication typically uses SASL mechanisms. You configure credentials as Container Apps secrets and reference them in the scaler authentication settings. The scaler supports SASL/PLAIN, SASL/SCRAM, and TLS authentication depending on your Kafka cluster configuration.</p>
+<p>The following YAML configuration demonstrates Kafka scaling for an order processing application. The scaler monitors the <code>orders</code> topic and scales when consumer lag exceeds 100 messages per partition:</p>
+<pre><code class="lang-yaml"># Code fragment - focus on Kafka scaler configuration
+scale:
+  minReplicas: 1
+  maxReplicas: 50
+  rules:
+    - name: kafka-scaling
+      custom:
+        type: kafka
+        metadata:
+          bootstrapServers: &quot;kafka-broker:9092&quot;
+          consumerGroup: &quot;order-consumers&quot;
+          topic: &quot;orders&quot;
+          lagThreshold: &quot;100&quot;
+        auth:
+          - secretRef: kafka-credentials
+            triggerParameter: sasl
+</code></pre>
+<p>Like Event Hubs, Kafka partition count affects maximum effective scaling. Each partition can have only one active consumer per consumer group, so replica count above your partition count provides no benefit. Plan your partition count based on expected maximum parallelism requirements.</p>
+<h3>Configure Redis scaling</h3>
+<p>Redis scaling supports workloads that use Redis Lists or Streams as task queues. The scaler monitors queue depth and adjusts replicas based on pending work. Two distinct scaler types exist: Redis Lists scalers monitor the length of a list, while Redis Streams scalers monitor pending entries in a consumer group.</p>
+<p>Redis Lists scaling is straightforward. The scaler queries the list length using <code>LLEN</code> and compares it to your configured threshold. This approach works well for simple producer-consumer patterns where items are pushed to a list and popped by workers. The metadata parameters include <code>address</code>, <code>listName</code>, and <code>listLength</code> (the threshold).</p>
+<p>Redis Streams scaling provides more sophisticated monitoring for applications using the Streams data type. The scaler tracks pending entries for a specific consumer group, accounting for messages that have been delivered but not yet acknowledged. This approach handles failure scenarios better than list length because it considers work in progress, not just queued work.</p>
+<p>Container Apps supports scalers for standard Redis deployments, Redis Cluster topologies, and Redis Sentinel configurations. Choose the appropriate scaler variant based on your Redis deployment architecture. Each variant has specific connection string formats and authentication requirements.</p>
+<h3>Configure cron-based scaling</h3>
+<p>Cron scaling enables scheduled scaling based on time rather than metrics. The scaler activates during specified time windows and requests a fixed number of replicas. Outside these windows, the scaler is inactive and doesn&#x27;t influence replica count. This approach is useful for predictable traffic patterns where you want to pre-scale capacity before expected load increases.</p>
+<p>The metadata parameters for cron scaling include <code>timezone</code>, <code>start</code>, <code>end</code>, and <code>desiredReplicas</code>. The <code>start</code> and <code>end</code> parameters use cron expression format to define when the scale window begins and ends. The <code>desiredReplicas</code> parameter specifies how many replicas the scaler requests during the active window.</p>
+<p>Cron scaling is most effective when combined with other scalers. Configure a cron scaler to establish baseline capacity during expected peak hours, and add HTTP or event-driven scalers to handle unexpected load spikes. When multiple scalers are active, Container Apps uses the highest replica count among them.</p>
+<p>The following YAML configuration demonstrates cron scaling combined with HTTP scaling. The cron scaler maintains five replicas during business hours (8 AM to 6 PM, Monday through Friday, Eastern time), while HTTP scaling handles variations in request volume:</p>
+<pre><code class="lang-yaml"># Code fragment - focus on cron scaler configuration
+scale:
+  minReplicas: 0
+  maxReplicas: 20
+  rules:
+    - name: business-hours
+      custom:
+        type: cron
+        metadata:
+          timezone: &quot;America/New_York&quot;
+          start: &quot;0 8 * * 1-5&quot;
+          end: &quot;0 18 * * 1-5&quot;
+          desiredReplicas: &quot;5&quot;
+    - name: http-scaling
+      http:
+        metadata:
+          concurrentRequests: &quot;50&quot;
+</code></pre>
+<p>Outside business hours, if no HTTP requests arrive, the application can scale to zero. During business hours, at least five replicas run regardless of HTTP traffic, providing immediate capacity when requests arrive.</p>
+<h3>Configure Prometheus metrics scaling</h3>
+<p>Prometheus scaling triggers replica changes based on custom metrics exposed by your application or infrastructure. The scaler queries a Prometheus server and evaluates the result against your configured threshold. This approach enables scaling based on application-specific business metrics, SLO indicators, or any metric available in your Prometheus deployment.</p>
+<p>The metadata parameters for Prometheus scaling include <code>serverAddress</code>, <code>metricName</code>, <code>query</code>, and <code>threshold</code>. The <code>query</code> parameter accepts a PromQL expression that returns a numeric value. The scaler divides this value by the threshold to determine desired replica count.</p>
+<p>Custom metrics scaling is appropriate when standard metrics like HTTP concurrency or queue depth don&#x27;t accurately reflect your application&#x27;s workload. For example, you might scale based on active user sessions, pending transactions, or custom business indicators that correlate with resource requirements.</p>
+<h3>Convert KEDA specifications to Container Apps rules</h3>
+<p>When migrating from Kubernetes with KEDA or adapting example configurations from KEDA documentation, you need to convert KEDA ScaledObject specifications to Container Apps scale rules. The process involves extracting key values from the KEDA format and mapping them to Container Apps CLI parameters or YAML properties.</p>
+<p>Follow these steps to convert a KEDA scaler specification:</p>
+<ol>
+<li><p>Identify the scaler type from the KEDA <code>triggers[].type</code> field. Use this value as the <code>--scale-rule-type</code> parameter or the <code>type</code> field under <code>custom</code> in YAML.</p>
+</li>
+<li><p>Extract metadata values from the KEDA <code>triggers[].metadata</code> section. Convert these to key-value pairs for <code>--scale-rule-metadata</code> or the <code>metadata</code> object in YAML.</p>
+</li>
+<li><p>Map authentication parameters from the KEDA <code>TriggerAuthentication</code> object. Create Container Apps secrets for credentials and reference them in <code>--scale-rule-auth</code> or the <code>auth</code> array in YAML. Alternatively, use managed identity with <code>--scale-rule-identity</code> if the scaler supports it.</p>
+</li>
+<li><p>Configure scale limits using <code>--min-replicas</code> and <code>--max-replicas</code>. These correspond to the <code>minReplicaCount</code> and <code>maxReplicaCount</code> in KEDA ScaledObject specifications.</p>
+</li>
+</ol>
+<p>The Container Apps format differs from native KEDA in several ways. Container Apps doesn&#x27;t support the full TriggerAuthentication resource type; instead, you reference secrets directly in the scale rule. Some advanced KEDA features like external scalers or custom scaling intervals might not be available or might require different configuration approaches.</p>
+<h3>Best practices</h3>
+<ul>
+<li><p><strong>Start with Azure-native scalers:</strong> Azure Service Bus, Event Hubs, and Storage Queue scalers have first-party support and are maintained by Microsoft. Use these for Azure resources before considering community-maintained alternatives.</p>
+</li>
+<li><p><strong>Test scaler behavior in staging:</strong> Custom scalers might have unexpected polling or threshold behaviors. Validate scaling patterns in a non-production environment before deploying to production. Monitor how quickly scaling responds to load changes and verify that thresholds produce the expected replica counts.</p>
+</li>
+<li><p><strong>Combine scheduled and reactive scaling:</strong> Use cron scalers to establish baseline capacity before known peak periods. Add event-driven or HTTP scalers to handle variations and unexpected spikes. This combination ensures capacity is available when needed while still responding to actual demand.</p>
+</li>
+<li><p><strong>Document scaler configurations:</strong> Custom scaler metadata isn&#x27;t self-documenting. Maintain documentation that explains why specific thresholds were chosen, how authentication is configured, and what metrics drive scaling decisions. This documentation helps team members understand and maintain scaling configurations over time.</p>
+</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://keda.sh/docs/scalers/">KEDA scalers catalog</a></li>
+<li><a href="https://keda.sh/docs/scalers/apache-kafka/">Apache Kafka scaler</a></li>
+<li><a href="https://keda.sh/docs/scalers/cron/">Cron scaler</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-compute-resources-performance-cost"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/5-compute-resources-performance-cost">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/5-compute-resources-performance-cost.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Select compute resources for performance and cost</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>9 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Resource allocation decisions in Azure Container Apps affect both application performance and operating costs. Each container app replica consumes CPU and memory resources, and the combination of per-replica resources and replica count determines your total capacity and cost. Understanding how to configure these resources helps you build applications that meet performance requirements without overspending.</p>
+<h3>Understand resource allocation</h3>
+<p>Azure Container Apps allocates CPU and memory resources per container. You specify CPU in cores (or fractions of cores) and memory in gibibytes (GiB). Each replica of your container app receives the configured resources, and the platform enforces these limits to prevent resource contention between applications in the same environment.</p>
+<p>The relationship between CPU and memory follows a constraint: memory must be at least twice the CPU value in GiB. For example, if you allocate 0.5 CPU cores, you must allocate at least 1.0 GiB of memory. This constraint reflects the typical resource balance needed for containerized workloads and simplifies capacity planning.</p>
+<p>Resource allocation affects billing directly. Container Apps charges based on vCPU-seconds and GiB-seconds consumed. Larger resource allocations per replica increase per-replica costs, but might reduce the total replica count needed to handle your workload. Finding the right balance requires understanding your application&#x27;s actual resource requirements under load.</p>
+<p>When a replica exceeds its memory limit, the platform terminates and restarts that replica. CPU limits work differently; when a replica exceeds its CPU allocation, the platform throttles the replica rather than terminating it. This difference means memory limits cause hard failures while CPU limits cause performance degradation.</p>
+<h3>Configure container resources</h3>
+<p>You configure CPU and memory for containers using the <code>--cpu</code> and <code>--memory</code> parameters when creating or updating a container app. The default allocation is 0.25 cores and 0.5 GiB memory per container, which suits lightweight applications with modest resource requirements. Maximum values depend on your environment type and workload profile selection.</p>
+<p>In the Consumption plan, the maximum allocation per container is 4 cores and 8 GiB memory. These limits apply per container, not per replica. If your container app includes multiple containers (such as a main application container and a sidecar), each container has its own resource allocation that counts against the environment limits.</p>
+<p>The following command creates a container app with custom resource allocation. This configuration provides 0.5 cores and 1.0 GiB memory to each replica:</p>
+<pre><code class="lang-azurecli">az containerapp create \
+  --name order-api \
+  --resource-group rg-ecommerce \
+  --environment my-environment \
+  --image myregistry.azurecr.io/order-api:v1 \
+  --cpu 0.5 \
+  --memory 1.0Gi \
+  --min-replicas 2 \
+  --max-replicas 20
+</code></pre>
+<p>Total capacity equals per-replica resources multiplied by replica count. In this example, with 20 maximum replicas at 0.5 cores each, the application can scale up to 10 total cores of processing capacity. Plan your maximum replica count and per-replica resources to handle peak load requirements.</p>
+<h3>Choose workload profiles</h3>
+<p>Azure Container Apps environments support two types: Consumption-only and Workload profiles. Your environment type determines the compute options available to your container apps and affects both performance characteristics and billing models.</p>
+<p>Consumption-only environments use a serverless billing model where you pay only for the resources your replicas consume while running. The platform handles all infrastructure provisioning, and your applications share compute resources with other tenants. This model works well for variable workloads where demand fluctuates significantly and scale-to-zero provides meaningful cost savings.</p>
+<p>Workload profile environments offer additional compute options. The Consumption profile within a Workload profiles environment provides the same serverless billing as Consumption-only environments. Dedicated profiles provision specific VM sizes reserved for your workloads, providing consistent performance and supporting larger resource allocations. Dedicated profiles are required for GPU workloads and scenarios requiring more than 4 cores or 8 GiB memory per container.</p>
+<p>For most web APIs and background processing applications, the Consumption plan provides cost efficiency without requiring capacity planning. Choose Dedicated profiles when you need consistent latency (serverless might have higher variability), require GPU compute, need larger resource allocations, or have compliance requirements that mandate dedicated infrastructure.</p>
+<h3>Optimize for cost efficiency</h3>
+<p>Cost optimization starts with understanding what you&#x27;re paying for. Container Apps bills for active replicas based on their resource allocation. Replicas that are running but not processing requests incur an idle rate that&#x27;s lower than the active rate. When replicas scale to zero, you incur no compute charges for that container app.</p>
+<p>Scale-to-zero is the most effective cost optimization for intermittent workloads. If your application experiences extended idle periods where no requests or messages arrive, configuring zero minimum replicas eliminates cost during those periods. Combine scale-to-zero with event-driven triggers that reliably restart replicas when work arrives.</p>
+<p>Right-sizing container resources based on actual utilization prevents over-provisioning. Start with default allocations (0.25 cores, 0.5 GiB memory) and monitor actual CPU and memory usage during representative workloads. Increase allocations only when you observe throttling, out-of-memory errors, or performance degradation that correlates with resource constraints.</p>
+<p>The Consumption plan is typically more cost-efficient for variable traffic patterns than Dedicated profiles. You pay only for what you use, and the platform handles scaling without requiring you to maintain baseline capacity. Dedicated profiles make sense when consistent utilization justifies reserved capacity or when your workload characteristics require dedicated infrastructure.</p>
+<h3>Optimize for performance</h3>
+<p>Performance optimization focuses on ensuring your application has sufficient resources to meet response time and throughput requirements. Under-provisioned applications exhibit increased latency, request timeouts, and degraded user experience during peak load.</p>
+<p>Allocate sufficient CPU and memory to handle request processing without throttling. If your application performs CPU-intensive work like JSON serialization, image processing, or complex calculations, allocate more CPU cores. Memory-intensive applications that maintain caches, process large payloads, or aggregate data benefit from larger memory allocations.</p>
+<p>Set minimum replicas to eliminate cold start latency for latency-sensitive workloads. When a container app scales from zero, the first request experiences a delay while the platform provisions and starts a replica. For applications where this delay is unacceptable, maintain at least one replica to ensure immediate availability.</p>
+<p>Dedicated workload profiles provide more consistent performance than Consumption because resources aren&#x27;t shared with other tenants. If your application has strict latency requirements or experiences performance variability under the Consumption model, Dedicated profiles might provide the consistency you need.</p>
+<p>Monitor resource utilization to identify bottlenecks before they affect users. Azure Monitor provides metrics for CPU and memory utilization across your replicas. Watch for sustained high utilization that indicates resource pressure, or low utilization that suggests over-provisioning.</p>
+<h3>Balance scaling limits with resources</h3>
+<p>The relationship between per-replica resources, maximum replica count, and total capacity requires careful planning. Your scaling configuration determines both peak capacity and cost ceiling for your application.</p>
+<p>Total capacity equals per-replica resources multiplied by maximum replica count. If each replica can handle 100 requests per second with 0.5 cores, and you expect peak load of 2000 requests per second, you need 20 replicas maximum. Setting <code>--max-replicas 20</code> with <code>--cpu 0.5</code> provides this capacity.</p>
+<p>There&#x27;s a trade-off between replica size and scaling granularity. Larger replicas (more CPU and memory each) mean fewer replicas are needed for the same total capacity, which reduces scaling frequency and overhead. However, larger replicas provide coarser granularity; you might provision more capacity than needed between scaling steps. Smaller replicas scale more precisely but incur more scaling events and management overhead.</p>
+<p>The maximum replica count in Azure Container Apps is 1000 per revision. For most applications, you hit practical limits based on your workload characteristics before reaching this limit. Ensure your per-replica resources and maximum count together provide sufficient peak capacity for your requirements.</p>
+<h3>Best practices</h3>
+<ul>
+<li><p><strong>Start with default resources and scale:</strong> Begin with 0.25 cores and 0.5 GiB memory, then increase based on observed utilization and performance metrics. Avoid pre-optimizing before you have data about actual resource consumption.</p>
+</li>
+<li><p><strong>Use Consumption plan for most workloads:</strong> The pay-per-use model provides cost efficiency for variable traffic patterns without requiring capacity planning. Reserve Dedicated profiles for workloads that genuinely require dedicated infrastructure or larger resource allocations.</p>
+</li>
+<li><p><strong>Monitor actual resource utilization:</strong> Use Azure Monitor to track CPU and memory usage over time. Over-provisioned containers waste money; under-provisioned containers cause performance problems. Regular monitoring helps you tune resource allocation to actual needs.</p>
+</li>
+<li><p><strong>Consider total cost of scaling:</strong> Smaller containers that scale more frequently might incur more scaling overhead and potential request impact during scale operations. Balance per-replica size against scaling responsiveness and your application&#x27;s ability to handle replica additions and removals gracefully.</p>
+</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/billing">Billing in Azure Container Apps</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/workload-profiles-overview">Workload profiles in Azure Container Apps</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-revision-modes-traffic-management"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/6-revision-modes-traffic-management">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/6-revision-modes-traffic-management.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Choose and apply revision modes</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Revision modes in Azure Container Apps determine how your application handles deployments and how multiple versions can coexist. The revision mode you choose affects scaling behavior, traffic distribution, and deployment strategies. Understanding these modes helps you implement appropriate deployment patterns for your operational requirements.</p>
+<h3>Understand revisions and scaling</h3>
+<p>A revision is an immutable snapshot of a container app version. Each time you deploy changes to certain configuration properties, Container Apps creates a new revision. Revisions can&#x27;t be modified after creation; to make changes, you deploy a new revision. This immutability provides a reliable rollback target if a new version has problems.</p>
+<p>Changes to your container app fall into two categories. Revision-scope changes create a new revision and include modifications to container images, scale rules, environment variables, and other properties in the <code>template</code> section of the configuration. Application-scope changes don&#x27;t create a new revision and include modifications to secrets, ingress settings, and traffic splitting rules.</p>
+<p>Each active revision can scale independently based on its own scale rules. If you have two active revisions with the same scale rules and split traffic between them, each revision scales based on its share of traffic. This independent scaling means total resource consumption across all revisions might be higher than a single revision would require for the same total traffic.</p>
+<p>Replicas are instances of a specific revision. When scaling occurs, the platform adds or removes replicas of the affected revision. Multiple revisions can have different replica counts simultaneously, depending on their individual traffic loads and scale rule thresholds.</p>
+<h3>Configure single revision mode</h3>
+<p>Single revision mode is the default for new container apps. In this mode, only one revision is active at a time. When you deploy changes that create a new revision, Container Apps provisions the new revision and waits for it to become ready before shifting traffic from the old revision.</p>
+<p>Zero-downtime deployment happens automatically in single revision mode. The platform keeps the existing revision running and receiving traffic while the new revision starts. Once the new revision passes its health checks and scales to match the previous revision&#x27;s replica count, traffic shifts to the new revision. The old revision then deactivates and stops consuming resources.</p>
+<p>Single revision mode is appropriate for straightforward deployments where you want each deployment to fully replace the previous version. You don&#x27;t need to manage multiple active versions, configure traffic splitting, or manually deactivate old revisions. The platform handles the transition automatically, ensuring your application remains available during deployments.</p>
+<p>The trade-off is that single revision mode doesn&#x27;t support traffic splitting or gradual rollouts. All traffic goes to the current active revision. If you need to test a new version with a subset of traffic before full rollout, you must use multiple revision mode.</p>
+<h3>Configure multiple revision mode</h3>
+<p>Multiple revision mode allows multiple revisions to be active simultaneously. Each active revision can receive traffic, scale independently, and remain operational until you explicitly deactivate it. This mode enables advanced deployment patterns like canary releases, blue-green deployments, and A/B testing.</p>
+<p>You enable multiple revision mode using the <code>--revision-mode multiple</code> parameter when creating or updating a container app:</p>
+<pre><code class="lang-azurecli">az containerapp update \
+  --name order-api \
+  --resource-group rg-ecommerce \
+  --revision-mode multiple
+</code></pre>
+<p>In multiple revision mode, you control which revisions are active and how traffic is distributed among them. New deployments create new revisions, but don&#x27;t automatically deactivate previous revisions. You decide when to shift traffic and when to deactivate old revisions.</p>
+<p>Revisions have two states: active and inactive. Active revisions can receive traffic and scale based on their scale rules. Inactive revisions consume no resources and can&#x27;t receive traffic, but remain available for reactivation. Container Apps maintains up to 100 inactive revisions, automatically purging the oldest when you exceed this limit.</p>
+<p>Multiple revision mode requires more operational attention than single revision mode. You must manage traffic distribution, monitor multiple revisions, and explicitly deactivate revisions when they&#x27;re no longer needed. This overhead is justified when you need the flexibility of gradual rollouts or traffic splitting.</p>
+<h3>Implement traffic splitting</h3>
+<p>Traffic splitting distributes incoming requests across active revisions based on percentage weights. You configure traffic weights that total 100 percent, and the platform routes each request to a revision based on these weights. This distribution is probabilistic; individual requests are randomly assigned, so actual percentages might vary slightly from configured values.</p>
+<p>The following command configures traffic splitting between two revisions, sending 80 percent of traffic to the first version and 20 percent to the second:</p>
+<pre><code class="lang-azurecli">az containerapp ingress traffic set \
+  --name order-api \
+  --resource-group rg-ecommerce \
+  --revision-weight order-api--v1=80 order-api--v2=20
+</code></pre>
+<p>Traffic splitting enables canary deployments where you send a small percentage of traffic to a new version to validate its behavior in production. Start with a low percentage (such as 5 or 10 percent), monitor for errors and performance degradation, then gradually increase traffic to the new version. If problems occur, you can quickly shift traffic back to the stable version.</p>
+<p>You can also configure traffic splitting to target the latest revision automatically. By setting a weight for <code>latest</code> instead of a specific revision name, new deployments automatically receive that traffic percentage without requiring you to update traffic rules. This approach simplifies continuous deployment pipelines.</p>
+<h3>Use revision labels for direct access</h3>
+<p>Revision labels provide named endpoints that route directly to specific revisions regardless of traffic splitting configuration. Labels enable testing specific revisions without affecting the traffic distribution that other users experience. Each label creates a unique URL that always routes to the labeled revision.</p>
+<p>Labels are useful for several scenarios. During canary deployments, you can assign a label to the new revision and share the label URL with testers for validation before adding the revision to traffic splitting. For blue-green deployments, labels identify the &quot;blue&quot; (production) and &quot;green&quot; (staging) revisions, and you switch production traffic by moving the label rather than reconfiguring traffic weights.</p>
+<p>Label names must start with a letter, contain only lowercase alphanumeric characters and dashes, not contain consecutive dashes, and not exceed 64 characters. Each label can point to only one revision at a time, but you can move labels between revisions. Moving a label is an atomic operation that immediately redirects traffic for that label URL.</p>
+<p>Labels work independently of traffic splitting. Traffic to the main application URL follows traffic splitting rules. Traffic to a label URL always goes to the labeled revision. You can use both mechanisms together; traffic splitting for gradual production rollouts and labels for directed testing.</p>
+<h3>Scaling considerations with multiple revisions</h3>
+<p>When multiple revisions are active, each scales independently based on its own scale rules and traffic share. This independence has implications for resource consumption and cost. Two revisions receiving 50 percent traffic each might together consume more resources than a single revision receiving 100 percent traffic, because each revision maintains its own minimum replicas and scales based on its own metrics.</p>
+<p>Consider a scenario where you have two revisions with <code>minReplicas: 1</code> and split traffic 50/50. Each revision maintains at least one replica, so you have at least two replicas total. If your scale rules would trigger a third replica at full traffic, each revision independently might not trigger scaling because each sees only half the traffic. This behavior can lead to different performance characteristics during traffic transitions.</p>
+<p>To manage resource consumption during deployments, plan your traffic splitting transitions carefully. Rather than maintaining 50/50 splits for extended periods, move through traffic percentages relatively quickly: deploy, validate with 10 percent traffic, increase to 50 percent briefly, then complete at 100 percent. Deactivate old revisions promptly after completing transitions to free resources.</p>
+<p>Monitor each revision separately during traffic splitting. Use Azure Monitor to track replica counts, resource utilization, and error rates per revision. Differences between revisions might indicate problems with the new version that warrant investigation before increasing its traffic share.</p>
+<h3>Best practices</h3>
+<ul>
+<li><p><strong>Use single revision mode for simple deployments:</strong> Single revision mode provides zero-downtime deployments automatically without configuration complexity. Choose this mode unless you specifically need traffic splitting, canary releases, or other multi-revision capabilities.</p>
+</li>
+<li><p><strong>Enable multiple revision mode for canary releases:</strong> When you need to validate new versions with production traffic before full rollout, multiple revision mode provides the necessary traffic control. Plan your validation process and traffic percentages in advance.</p>
+</li>
+<li><p><strong>Deactivate old revisions promptly:</strong> Active revisions scale independently and consume resources. After completing a traffic transition, deactivate the old revision to prevent ongoing resource consumption. Inactive revisions remain available for reactivation if you need to roll back.</p>
+</li>
+<li><p><strong>Test with labels before traffic splitting:</strong> Use revision labels to validate new revisions through direct access before adding them to traffic distribution. This approach lets testers validate the new revision without affecting production traffic. Once validation completes, add the revision to traffic splitting.</p>
+</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/revisions">Update and deploy changes in Azure Container Apps</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/traffic-splitting">Traffic splitting in Azure Container Apps</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/blue-green-deployment">Blue-green deployment in Azure Container Apps</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-exercise-configure-autoscaling-keda"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/7-exercise-configure-autoscaling-keda">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/7-exercise-configure-autoscaling-keda.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Configure autoscaling using KEDA triggers</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>AI applications often experience unpredictable workloads—a surge in inference requests, batch jobs, or sudden spikes from an agent-based workflow. KEDA-based autoscaling in Azure Container Apps allows your workloads to scale to zero when idle (saving costs) and rapidly scale out when demand increases.</p>
+<p>In this exercise, you deploy a mock agent API and configure autoscaling based on <strong>HTTP concurrent requests</strong>. You then generate concurrent load and observe how the app scales out and creates new revisions when configuration changes are applied.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Create Azure Container Registry and Container Apps resources</li>
+<li>Deploy a mock agent API container app</li>
+<li>Configure an HTTP concurrency scale rule using KEDA</li>
+<li>Generate concurrent requests to trigger scale-out and monitor replica count changes in real-time</li>
+<li>Configure scale rules using YAML</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a Pay-As-You-Go, or another paid plan.</p>
+</div>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-scale-containers-azure-container-apps.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="8-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/8-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/8-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>A developer wants to configure a container app that processes messages from an Azure Service Bus queue and scales to zero replicas when no messages are present. Which scaling configuration meets this requirement?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set <code>--min-replicas 0</code> with an HTTP scale rule</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set <code>--min-replicas 0</code> with a CPU scale rule</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set <code>--min-replicas 0</code> with an azure-servicebus scale rule</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>A development team wants to ensure their container app has five replicas ready before the morning traffic spike at 8 AM, while still allowing scale-to-zero overnight. Which scaling approach meets this requirement?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Configure a cron scale rule combined with an HTTP scale rule</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set minimum replicas to five with an HTTP scale rule</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Configure a CPU scale rule with a low utilization threshold</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>A team is deploying a new version of their container app and wants to send 10% of traffic to the new version for validation before full rollout. What must they configure?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Enable multiple revision mode and configure traffic splitting with revision weights</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use single revision mode with zero-downtime deployment</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Configure a cron scale rule to schedule traffic shifts</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>When configuring KEDA scale rules for Azure services, which authentication method is recommended for production workloads?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Connection strings stored as container app secrets</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Managed identity with <code>--scale-rule-identity</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Anonymous access without authentication</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>A developer wants to configure a container app that processes messages from an Azure Service Bus queue and scales to zero replicas when no messages are present. Which scaling configuration meets this requirement?</p><ol type="A"><li>Set `--min-replicas 0` with an HTTP scale rule</li><li>Set `--min-replicas 0` with a CPU scale rule</li><li>Set `--min-replicas 0` with an azure-servicebus scale rule</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> HTTP scale rules monitor HTTP request concurrency, not Service Bus queue depth. To scale based on queue messages, you need a custom Service Bus scale rule.</li><li><strong>Incorrect:</strong> CPU scale rules can&#x27;t scale to zero because the platform requires at least one running replica to measure CPU utilization. CPU-based scaling always maintains a minimum of one replica.</li><li><strong>Correct:</strong> The azure-servicebus scale rule monitors queue depth and supports scale-to-zero. When no messages are in the queue, the application can scale to zero replicas. New messages trigger automatic scale-up.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>A development team wants to ensure their container app has five replicas ready before the morning traffic spike at 8 AM, while still allowing scale-to-zero overnight. Which scaling approach meets this requirement?</p><ol type="A"><li>Configure a cron scale rule combined with an HTTP scale rule</li><li>Set minimum replicas to five with an HTTP scale rule</li><li>Configure a CPU scale rule with a low utilization threshold</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Cron scaling activates during specified time windows and requests a fixed number of replicas. Combined with HTTP scaling, the cron rule establishes baseline capacity before expected peak hours while HTTP scaling handles variations. Outside the cron window, the app can scale to zero when no traffic arrives.</li><li><strong>Incorrect:</strong> Setting minimum replicas to five prevents scale-to-zero entirely. The application would maintain five replicas always, including overnight when no traffic arrives, increasing costs unnecessarily.</li><li><strong>Incorrect:</strong> CPU scale rules can&#x27;t scale to zero because the platform requires at least one running replica to measure utilization. Additionally, CPU scaling reacts to current load rather than anticipating future demand based on time schedules.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>A team is deploying a new version of their container app and wants to send 10% of traffic to the new version for validation before full rollout. What must they configure?</p><ol type="A"><li>Enable multiple revision mode and configure traffic splitting with revision weights</li><li>Use single revision mode with zero-downtime deployment</li><li>Configure a cron scale rule to schedule traffic shifts</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Multiple revision mode allows multiple revisions to be active simultaneously. Traffic splitting with revision weights distributes traffic by percentage, enabling canary deployments where a small percentage of traffic goes to the new version for validation.</li><li><strong>Incorrect:</strong> Single revision mode only allows one active revision at a time. Zero-downtime deployment shifts all traffic to the new revision once it&#x27;s ready, without the ability to split traffic between versions.</li><li><strong>Incorrect:</strong> Cron scale rules control replica count based on time schedules, not traffic distribution. Traffic splitting requires multiple revision mode and explicit traffic weight configuration.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>When configuring KEDA scale rules for Azure services, which authentication method is recommended for production workloads?</p><ol type="A"><li>Connection strings stored as container app secrets</li><li>Managed identity with `--scale-rule-identity`</li><li>Anonymous access without authentication</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> While connection strings work for authentication, they require manual secret management and rotation. Managed identity provides a more secure approach for production by eliminating the need to store and rotate credentials.</li><li><strong>Correct:</strong> Managed identity authentication eliminates the need to store connection strings as secrets. The scaler authenticates directly using the identity, reducing security risks, and simplifying credential management for production deployments.</li><li><strong>Incorrect:</strong> Azure services like Service Bus, Event Hubs, and Storage require authentication. Anonymous access isn&#x27;t supported for these services and would prevent the scaler from accessing the event source.</li></ol></details></section></section><section class="official-unit" id="9-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/9-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/9-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to configure automatic horizontal scaling for containerized applications in Azure Container Apps. You explored the scale definition components including limits, rules, and behaviors that determine how your application responds to changing demand. You configured HTTP, TCP, CPU, and memory scale rules to handle synchronous API traffic and compute-intensive workloads. You implemented event-driven scaling using KEDA scalers for Azure Service Bus, Storage Queues, Event Hubs, and custom event sources like Apache Kafka. You learned to authenticate scale rules using both secrets and managed identity for improved security. You examined compute resource allocation strategies to balance performance requirements with cost efficiency, including when to use Consumption versus Dedicated workload profiles. Finally, you applied revision modes and traffic splitting to control how scaling affects deployment rollouts, enabling canary releases and gradual migrations between application versions.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/scale-app">Set scaling rules in Azure Container Apps</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/revisions">Update and deploy changes in Azure Container Apps</a></li>
+<li><a href="https://keda.sh/docs/scalers/">KEDA scalers documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/billing">Billing in Azure Container Apps</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

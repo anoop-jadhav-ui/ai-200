@@ -7,6 +7,7 @@ GROUPS = ("foundation", "containers", "data", "integration", "security")
 
 
 def plain(value):
+    value = re.sub(r'<span\b[^>]*\bdata-group-progress\b[^>]*>.*?</span>', "", value, flags=re.S)
     return unescape(re.sub(r"<[^>]+>", "", value)).strip()
 
 
@@ -77,35 +78,56 @@ def lesson_body(lesson):
 
 
 def dashboard_body(plan):
-    cards = []
-    for group in plan["groups"]:
-        lessons = [lesson for lesson in plan["lessons"] if lesson["group"] == group["id"]]
-        intro = (
-            '<details class="guide-context"><summary>Chapter overview and prerequisites</summary>'
-            f'{group["intro"]}</details>' if group["intro"].strip() else ""
-        )
-        entries = "".join(
-            '<li class="lesson-card">'
-            f'<a href="{lesson["path"]}"><span class="lesson-number">Lesson {plan["lessons"].index(lesson) + 1}</span>'
-            f'<strong>{escape(lesson["title"])}</strong><span data-lesson-badge="{lesson["id"]}">Not marked complete</span></a>'
-            '</li>' for lesson in lessons
-        )
-        cards.append(
-            f'<section class="guide-group" data-learning-group="{group["id"]}">'
-            f'{group["heading"]}<p data-group-progress>0 of {len(lessons)} lessons marked complete</p>'
-            f'<progress max="{len(lessons)}" value="0" aria-label="{escape(group["title"], quote=True)} completion" hidden></progress>'
-            f'{intro}<ol class="lesson-list">{entries}</ol></section>'
+    tracks = []
+    for track, label in (("python", "Python"), ("azure", "Azure")):
+        track_lessons = [
+            lesson for lesson in plan["lessons"]
+            if bool(re.match(r"p\d+-", lesson["id"])) == (track == "python")
+        ]
+        chapters = []
+        for group in plan["groups"]:
+            lessons = [lesson for lesson in track_lessons if lesson["group"] == group["id"]]
+            if not lessons:
+                continue
+            azure_foundations = track == "azure" and group["id"] == "foundation"
+            heading = (
+                '<h3 id="azure-foundations">Azure foundations</h3>' if azure_foundations
+                else group["heading"].replace("<h2", "<h3").replace("</h2>", "</h3>")
+            )
+            group_id = "azure-foundations" if azure_foundations else group["id"]
+            intro = (
+                '<details class="guide-context"><summary>Chapter overview and prerequisites</summary>'
+                f'{group["intro"]}</details>' if group["intro"].strip() and not azure_foundations else ""
+            )
+            entries = "".join(
+                '<li class="lesson-card">'
+                f'<a href="{lesson["path"]}"><span class="lesson-number">Lesson {plan["lessons"].index(lesson) + 1}</span>'
+                f'<strong>{escape(lesson["title"])}</strong><span data-lesson-badge="{lesson["id"]}">Not marked complete</span></a>'
+                '</li>' for lesson in lessons
+            )
+            chapters.append(
+                f'<section class="guide-group" data-learning-group="{group_id}">'
+                f'{heading}<p data-group-progress>0 of {len(lessons)} lessons marked complete</p>'
+                f'<progress max="{len(lessons)}" value="0" aria-label="{escape(plain(heading), quote=True)} completion" hidden></progress>'
+                f'{intro}<ol class="lesson-list">{entries}</ol></section>'
+            )
+        tracks.append(
+            f'<details class="guide-track" data-learning-track="{track}">'
+            f'<summary><h2 id="{track}"><span>{label}</span>'
+            f'<span data-group-progress>0 of {len(track_lessons)} lessons marked complete</span>'
+            f'<progress max="{len(track_lessons)}" value="0" aria-label="{label} completion" hidden></progress>'
+            f'</h2></summary>{"".join(chapters)}</details>'
         )
     title = re.match(r"<h1.*?</h1>", plan["prefix"], re.S)
     if title is None:
         raise ValueError("Guide overview is missing its title")
     return (
         title[0] + learning_panel() +
-        '<p class="guide-summary">Learn one topic at a time. Progress stays in this browser.</p>'
+        '<p class="guide-summary">Read Microsoft Learn first. Open our extra explanations when needed.</p>'
         '<details class="guide-context"><summary>How to study with this guide</summary>'
         '<p>Your explicit lesson completion is separate from bookmarks, reading position, and exam attempts. '
         'It does not sync across devices.</p>'
-        + plan["prefix"][title.end():] + '</details>' + "".join(cards) +
+        + plan["prefix"][title.end():] + '</details>' + "".join(tracks) +
         '<p><a href="02-study-guide-full.html">Open the full guide for reference or printing</a>. '
         'All explanations, diagrams, code, and checkpoint solutions remain available.</p>'
     )

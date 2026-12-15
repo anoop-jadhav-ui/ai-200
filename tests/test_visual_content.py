@@ -35,7 +35,7 @@ class VisualTeachingTests(unittest.TestCase):
         checked = self.assert_section_visuals(
             "02-study-guide.md", r"(?![0-4]\. )", leaves_only=True
         )
-        self.assertEqual(len(checked), 43)
+        self.assertEqual(len(checked), 44)
 
     def test_every_foundation_lesson_has_a_visual_near_its_start(self):
         source = (ROOT / "02-study-guide.md").read_text(encoding="utf-8")

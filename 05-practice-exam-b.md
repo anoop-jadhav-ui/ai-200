@@ -153,7 +153,7 @@ D. Skip access checks on cache hits
 
 ### Q16
 
-A Cosmos query is expensive and frequently cross-partition. The required tenant key is known, but the SDK call does not scope the query to it. What should be evaluated first?
+A Cosmos query is expensive and frequently cross-partition. The container uses the tenant ID as its partition key. The required tenant ID is known, but the SDK query does not specify it. What should be evaluated first?
 
 A. Raise consistency to strong  
 B. Scope to partition  
@@ -167,7 +167,7 @@ A change-feed handler updates a downstream index, then crashes before its checkp
 A. The lease rolls back the index update  
 B. The index write checkpoints atomically  
 C. A new processor instance starts after the failed batch without replaying it  
-D. Replay-safe downstream writes
+D. The failed batch can be replayed
 
 ### Q18
 
@@ -314,7 +314,7 @@ A service's backing password has been rotated and a matching new Key Vault versi
 
 A. Verify consumers refreshed and successfully authenticated  
 B. Check only vault version existence  
-C. Check pins, caches, overlap, and rollback  
+C. Check pinned secret versions, caches, rotation overlap, and rollback  
 D. Retire old credentials immediately after the vault write
 
 ### Q34
@@ -408,7 +408,7 @@ Source codes resolve in the [reference library](07-reference-library.md).
 | 7 | B | C6, C7 | OOMKilled points to memory pressure/limits and workload behavior. Review evidence before right-sizing; unrelated routing/retry changes do not address it. | C-AKS |
 | 8 | C | C7, S1 | The failure is vault access during startup. Inspect the selected runtime principal, secret data access, and network path. More replicas, developer management access, and startup timeouts do not establish these. | C-TROUBLE, S-VAULT |
 | 9 | A | C6 | Readiness controls traffic eligibility. Liveness restarts are inappropriate merely because healthy warm-up is incomplete; startup probes may complement slow initialization. | C-MANIFEST |
-| 10 | B | D7, D9 | The operator class must support the requested distance metric. Removing tenant isolation or result limits is not a valid correction. | D-PGVECTOR, D-PG-TUNE |
+| 10 | B | D7, D9 | The operator class must support the requested distance metric. Increasing search effort or build memory, or removing LIMIT, does not correct an operator-class mismatch. | D-PGVECTOR, D-PG-TUNE |
 | 11 | A, D | D7 | HNSW's resource tradeoff and query-time recall tuning are relevant. IVFFlat is not always exact, and HNSW does not require the same training step. | D-PG-TUNE |
 | 12 | C | D7, D9 | ANN candidates can be lost to selective filters. Investigate supported query/index strategies while preserving authorization; underfilled results do not prove the database lacks matching rows. | D-PG-TUNE, D-PG-UPSTREAM |
 | 13 | D | D8 | Observed disk pressure warrants memory/working-set and I/O analysis. CPU-only scaling is not evidence-led; more connections or retries can amplify the same I/O pressure. | D-PG-TUNE, D-PG-PATH |
@@ -428,10 +428,10 @@ Source codes resolve in the [reference library](07-reference-library.md).
 | 27 | B | I1 | Send deduplication is scoped to its feature/window. It is not a cross-service transaction or a consumer exactly-once guarantee. | I-BUS |
 | 28 | D | I2 | The first exhausted bound can end delivery. Dead-lettering must be configured; it is not guaranteed by the existence of retry settings. | I-EVENT |
 | 29 | A | I2 | CloudEvents and Event Grid envelopes differ. Align schema and parser; renaming data fields, response headers, and more retries do not repair an envelope mismatch. | I-EVENT-PY |
-| 30 | C | I2 | Supported subscription advanced filters avoid unwanted deliveries. Handler scaling merely processes more of the already-delivered events. | I-FILTER |
-| 31 | B | I4 | A local installed package may be absent from deployment. Check requirements/build/runtime support rather than unrelated naming or removing bindings. | I-FUNCTIONS |
+| 30 | C | I2 | Supported subscription advanced filters avoid unwanted deliveries. Handler-side conditions, a filter object in event data, and downstream rules do not prevent Event Grid from delivering nonmatching events. | I-FILTER |
+| 31 | B | I4 | A locally installed package may be absent from deployment. Check deployment requirements, build configuration, and runtime support. A local installation or interpreter path does not ensure the package is deployed, and an extension bundle does not install arbitrary Python application libraries. | I-FUNCTIONS |
 | 32 | D | S1 | The same credential-chain code can select different principals in local and deployed contexts. Role assignments do not move with the source code. | F-IDENTITY |
-| 33 | A, C | S1 | Verify actual consumer authentication and check pins/caches/rollback before retirement. A vault version's existence alone is not evidence that consumers use it; immediate retirement can cause an outage. | S-ROTATE |
+| 33 | A, C | S1 | Verify actual consumer authentication and check pinned secret versions, cached credentials, rotation overlap, and rollback before retirement. A vault version's existence alone is not evidence that consumers use it; immediate retirement can cause an outage. | S-ROTATE |
 | 34 | B | S2 | Refresh must be invoked through the supported application lifecycle, and refreshed values must actually be used. The interval does not rewrite cached local variables. | S-REFRESH |
 | 35 | C | S3 | A business ID aids log search but does not establish span parentage. Propagation and correct context use are required across the queue boundary. | S-OTEL-PY |
 | 36 | D | S4 | Stored rows and represented source items differ under sampling. ItemCount can support estimated totals; count() itself does not expand weights. | S-SCHEMA |

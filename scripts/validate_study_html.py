@@ -5,6 +5,7 @@ from pathlib import Path, PurePosixPath
 import re
 from urllib.parse import unquote, urlsplit
 import xml.etree.ElementTree as ET
+from source_lessons import load_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
@@ -14,8 +15,12 @@ VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input",
 
 
 class InspectPage(HTMLParser):
-    def __init__(self):
+    def __init__(self, *, include_official=True):
         super().__init__(convert_charrefs=True)
+        self.include_official = include_official
+        self.official_depth = 0
+        self.official_sources = []
+        self.annotations = []
         self.ids = set()
         self.links = []
         self.assets = []
@@ -49,6 +54,11 @@ class InspectPage(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if not self.include_official and ("data-official-source" in attrs or self.official_depth):
+            self.official_depth += int(tag not in VOID_TAGS)
+            return
+        if "data-official-source" in attrs:
+            self.official_sources.append(attrs)
         self.current_pages += attrs.get("aria-current") == "page"
         if tag not in VOID_TAGS:
             self.stack.append(tag)
@@ -98,9 +108,11 @@ class InspectPage(HTMLParser):
             self.pre_depth += 1
             self.code_blocks.append([])
         if tag == "details":
-            if attrs.get("class") == "page-contents":
+            if attrs.get("class") in {"page-contents", "lesson-annotations"}:
                 self.detail_stack.append(None)
-                self.contents_sidebars += int(not self.in_article)
+                self.contents_sidebars += int(attrs.get("class") == "page-contents" and not self.in_article)
+                if attrs.get("class") == "lesson-annotations":
+                    self.annotations.append(attrs)
             else:
                 detail = {"open": "open" in attrs, "tables": 0, "summaries": 0}
                 self.details.append(detail)
@@ -117,6 +129,9 @@ class InspectPage(HTMLParser):
             self.cell = []
 
     def handle_endtag(self, tag):
+        if self.official_depth and not self.include_official:
+            self.official_depth -= int(tag not in VOID_TAGS)
+            return
         if not self.stack or self.stack[-1] != tag:
             self.errors.append(f"Mismatched closing tag: {tag}")
         else:
@@ -150,6 +165,8 @@ class InspectPage(HTMLParser):
             self.row = None
 
     def handle_data(self, data):
+        if self.official_depth and not self.include_official:
+            return
         if self.pre_depth:
             self.code_blocks[-1].append(data)
         if self.heading is not None:
@@ -173,10 +190,17 @@ def main():
         if sha256(source_bytes).hexdigest() != MANIFEST["source_hashes"][source_name]:
             errors.append(f"{source_name}: original changed")
         source = source_bytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-        page = InspectPage()
-        page.feed((ROOT / output_name).read_text(encoding="utf-8"))
+        rendered_html = (ROOT / output_name).read_text(encoding="utf-8")
+        # Compare the original Markdown against only the preserved annotation layer.
+        # Imported instruction is independently checked below, not mistaken for loss
+        # or reordering of the original code, tables, and answer disclosures.
+        page = InspectPage(include_official=False)
+        page.feed(rendered_html)
         page.close()
-        pages[output_name] = page
+        complete = InspectPage()
+        complete.feed(rendered_html)
+        complete.close()
+        pages[output_name] = complete
         asset_paths = {urlsplit(asset).path for asset in page.assets}
         errors.extend(f"{output_name}: {error}" for error in page.errors)
         if page.stack:
@@ -286,6 +310,21 @@ def main():
         summary["lesson_pages"] += int(output_name.startswith("guide-"))
         summary["top_navigation_pages"] += page.top_navigation
         summary["contents_sidebars"] += page.contents_sidebars
+    lesson_paths = [name for name in MANIFEST.get("extra_outputs", []) if name.startswith("guide-")]
+    mappings = load_sources(ROOT, lesson_paths)
+    for name in ["02-study-guide-full.html"] + lesson_paths:
+        page = pages[name]
+        expected = [source for lesson in lesson_paths if name == lesson or name == "02-study-guide-full.html"
+                    for source in mappings[lesson]["sources"]]
+        actual = [(entry["data-official-source"], entry.get("data-source-fragment"), entry.get("data-source-sha256"))
+                  for entry in page.official_sources]
+        if actual != [(entry["path"], entry["fragment"], entry["sha256"]) for entry in expected]:
+            errors.append(f"{name}: inline official source provenance/order mismatch")
+        if len(page.annotations) != (36 if name == "02-study-guide-full.html" else 1):
+            errors.append(f"{name}: missing extra explanation disclosure")
+        if any("open" in entry for entry in page.annotations):
+            errors.append(f"{name}: extra explanations must be initially closed")
+        errors.extend(f"{name}: {error}" for error in page.errors)
     diagrams = set()
     for name, page in pages.items():
         for href in page.links + page.assets:

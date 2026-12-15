@@ -1,0 +1,666 @@
+{
+  "publisher": "Microsoft Corporation and contributors",
+  "licenses_checked_per_repository": [
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/LICENSE",
+      "path": "LICENSE",
+      "blob_sha": "e056e7c3ec54533985dfb3a4c6ef70dab8ca2e42",
+      "sha256": "7183ef9749eb9b75e710a81a4c812a9405cc184f087500581a973e5929ac3f5e",
+      "repository": "MicrosoftDocs/learn",
+      "local_path": "assets/learn-python/core-LICENSE"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/LICENSE-CODE",
+      "path": "LICENSE-CODE",
+      "blob_sha": "b17b032a43088ac7f3d2f3e34a2431c778a95e6f",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2",
+      "repository": "MicrosoftDocs/learn",
+      "local_path": "assets/learn-python/core-LICENSE-CODE"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/ThirdPartyNotices",
+      "path": "ThirdPartyNotices",
+      "blob_sha": "25ca6dcd63ab578ea8d686741dfbb9637211e366",
+      "sha256": "9a04bd7340ae1cffff45b60b5fbde1b92322228466670fcba41ea672aaca35ed",
+      "repository": "MicrosoftDocs/learn",
+      "local_path": "assets/learn-python/core-ThirdPartyNotices-learn"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/LICENSE",
+      "path": "LICENSE",
+      "blob_sha": "d25662e286797b896fe5c692b1a8565b50d1bfe8",
+      "sha256": "15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90",
+      "repository": "MicrosoftDocs/azure-docs",
+      "local_path": "assets/learn-python/core-LICENSE-azure-docs"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/LICENSE-CODE",
+      "path": "LICENSE-CODE",
+      "blob_sha": "b17b032a43088ac7f3d2f3e34a2431c778a95e6f",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2",
+      "repository": "MicrosoftDocs/azure-docs",
+      "local_path": "assets/learn-python/core-LICENSE-CODE-azure-docs"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/ThirdPartyNotices.md",
+      "path": "ThirdPartyNotices.md",
+      "blob_sha": "9a00ee81f8a3e635b27a70fccd54fb6d5a628270",
+      "sha256": "2ef59328f75d44d3dcf2526630cc6e5985b021bf116ee60c9f0de480d15ab174",
+      "repository": "MicrosoftDocs/azure-docs",
+      "local_path": "assets/learn-python/core-ThirdPartyNotices-azure-docs.md"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/LICENSE",
+      "path": "LICENSE",
+      "blob_sha": "e056e7c3ec54533985dfb3a4c6ef70dab8ca2e42",
+      "sha256": "7183ef9749eb9b75e710a81a4c812a9405cc184f087500581a973e5929ac3f5e",
+      "repository": "MicrosoftDocs/sql-docs",
+      "local_path": "assets/learn-python/core-LICENSE-sql-docs"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/LICENSE-CODE",
+      "path": "LICENSE-CODE",
+      "blob_sha": "b17b032a43088ac7f3d2f3e34a2431c778a95e6f",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2",
+      "repository": "MicrosoftDocs/sql-docs",
+      "local_path": "assets/learn-python/core-LICENSE-CODE-sql-docs"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/ThirdPartyNotices",
+      "path": "ThirdPartyNotices",
+      "blob_sha": "a0bd09d68f8e81ae85dc6795ded21106a0949aac",
+      "sha256": "f90a4ebe55a146d29bae7ce11cb57faf7346beab9dd9db5f15b533ac6c48a37f",
+      "repository": "MicrosoftDocs/sql-docs",
+      "local_path": "assets/learn-python/core-ThirdPartyNotices-sql-docs"
+    }
+  ],
+  "sources": [
+    {
+      "path": "assets/learn-python/core-environments.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/install-configure-visual-studio-code-python/3-understand-environments-packages",
+      "title": "Understand environments and packages",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/de937ac3c0ba7302378d0b9ec983856166d618d7/learn-pr/wwl-data-ai/install-configure-visual-studio-code-python/3-understand-environments-packages.yml",
+      "sha256": "048a8c3c8c63167b36c996ef77aa25b2fa642bef5ef849827f5edacb97d6ec2f",
+      "uid": "learn.wwl.install-configure-visual-studio-code-python.understand-environments-packages",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/install-configure-visual-studio-code-python/3-understand-environments-packages.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/install-configure-visual-studio-code-python/3-understand-environments-packages.yml",
+          "path": "learn-pr/wwl-data-ai/install-configure-visual-studio-code-python/3-understand-environments-packages.yml",
+          "blob_sha": "191f3431befda07b7910d0f4b0b34c463eb09682",
+          "sha256": "59eac969624bc8278fdc46799eaec3ac60b1471e15cd9341c865dba89374c3e8"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/install-configure-visual-studio-code-python/includes/3-understand-environments-packages.md",
+          "path": "learn-pr/wwl-data-ai/install-configure-visual-studio-code-python/includes/3-understand-environments-packages.md",
+          "blob_sha": "dd27705310598f6111d8f45615464ede3cb293f1",
+          "sha256": "6d6897e6db94075e61665abd6771027d37f34a2076808adaa7e51fa6b4684559"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 1710,
+      "code_blocks": 5,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-variables.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/work-with-data-python/2-understand-variables-dynamic-typing",
+      "title": "Understand variables and dynamic typing",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/de937ac3c0ba7302378d0b9ec983856166d618d7/learn-pr/wwl-data-ai/work-with-data-python/2-understand-variables-dynamic-typing.yml",
+      "sha256": "f6235f2f5a53f9b7c10628afba5aa0793b5b678d8fa887c95fe27d786ec56b03",
+      "uid": "learn.wwl.work-with-data-python.understand-variables-dynamic-typing",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/work-with-data-python/2-understand-variables-dynamic-typing.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/work-with-data-python/2-understand-variables-dynamic-typing.yml",
+          "path": "learn-pr/wwl-data-ai/work-with-data-python/2-understand-variables-dynamic-typing.yml",
+          "blob_sha": "5c33fa76713719d1fb00144cc25d575df2bd45af",
+          "sha256": "9ce94ca9c2dc6b8598f4a31997cf002e3b60919d858e9aa4902cbf2bffe354bb"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/work-with-data-python/includes/2-understand-variables-dynamic-typing.md",
+          "path": "learn-pr/wwl-data-ai/work-with-data-python/includes/2-understand-variables-dynamic-typing.md",
+          "blob_sha": "d3b4e8acd448f788d06c2536caefc0961b2d7a75",
+          "sha256": "8ee5fdf48bf621aeeafb4324b70871c51531e167cf3c4ef7f06018953d788fb9"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 2317,
+      "code_blocks": 5,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-lists.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/organize-data-with-collections-python/2-store-manage-data-with-lists",
+      "title": "Store and manage data with lists",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/organize-data-with-collections-python/2-store-manage-data-with-lists.yml",
+      "sha256": "5ff5869ac70a6c2ad9c17d0f5ae2811f8f5d51a521e15943b8c3114c4d92a488",
+      "uid": "learn.wwl.organize-data-with-collections-python.store-manage-data-with-lists",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/organize-data-with-collections-python/2-store-manage-data-with-lists.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/organize-data-with-collections-python/2-store-manage-data-with-lists.yml",
+          "path": "learn-pr/wwl-data-ai/organize-data-with-collections-python/2-store-manage-data-with-lists.yml",
+          "blob_sha": "bdab424534dfc42b226e9341d130d183605f2b1c",
+          "sha256": "ef74acac59eaaa2053546b5c36c7b473a9cac6b5206fe8106b5d4c86b1facc6e"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/organize-data-with-collections-python/includes/2-store-manage-data-with-lists.md",
+          "path": "learn-pr/wwl-data-ai/organize-data-with-collections-python/includes/2-store-manage-data-with-lists.md",
+          "blob_sha": "91bb11b431885973f1b826e91b8169b46ab9d119",
+          "sha256": "fb55661e97e86c886228470c9a6c0a8363bf8a4488224a6f8518430b21369990"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 1800,
+      "code_blocks": 6,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-dictionaries.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/organize-data-with-collections-python/3-store-organize-data-with-dictionaries",
+      "title": "Store and organize data with dictionaries",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/organize-data-with-collections-python/3-store-organize-data-with-dictionaries.yml",
+      "sha256": "8995e2ab1fa313715d7db17cb4fbd678e1547e61cececdf00ecd57f6d5b109c4",
+      "uid": "learn.wwl.organize-data-with-collections-python.store-organize-data-with-dictionaries",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/organize-data-with-collections-python/3-store-organize-data-with-dictionaries.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/organize-data-with-collections-python/3-store-organize-data-with-dictionaries.yml",
+          "path": "learn-pr/wwl-data-ai/organize-data-with-collections-python/3-store-organize-data-with-dictionaries.yml",
+          "blob_sha": "3c0f943ff77ea98fe691f5ff4853c5a5f673da0d",
+          "sha256": "54809cccd95ace54516af4cafe321eb69cccde67181e0c6bc56008b4afadc0db"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/organize-data-with-collections-python/includes/3-store-organize-data-with-dictionaries.md",
+          "path": "learn-pr/wwl-data-ai/organize-data-with-collections-python/includes/3-store-organize-data-with-dictionaries.md",
+          "blob_sha": "519b7133a652b3c9b9f68099ce2e8b42fd942129",
+          "sha256": "c3f7b3391e0611167c417dc053c6177652e71fefd6542499914eb6f1620d9119"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 2225,
+      "code_blocks": 6,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-loops.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/repeat-actions-loops-python/2-choose-between-for-while-loops",
+      "title": "Choose between for and while loops",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/repeat-actions-loops-python/2-choose-between-for-while-loops.yml",
+      "sha256": "736561d0d4f515f0df516748e669af93312264eddd36937e64d08c2ebfc89cd9",
+      "uid": "learn.wwl.repeat-actions-loops-python.choose-between-for-while-loops",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/repeat-actions-loops-python/2-choose-between-for-while-loops.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/repeat-actions-loops-python/2-choose-between-for-while-loops.yml",
+          "path": "learn-pr/wwl-data-ai/repeat-actions-loops-python/2-choose-between-for-while-loops.yml",
+          "blob_sha": "f75231a857574257abc551dfaac15febbc0f9428",
+          "sha256": "6e94ca23276d99faa360d5367ea806c563a5c65ab3181157f40f9e66f7ea4425"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/repeat-actions-loops-python/includes/2-choose-between-for-while-loops.md",
+          "path": "learn-pr/wwl-data-ai/repeat-actions-loops-python/includes/2-choose-between-for-while-loops.md",
+          "blob_sha": "ecd7f294feee18a30148615e6790661dd91f1fe1",
+          "sha256": "bab33031e205a8ad1a1af7086d477a14f573e6058defc9879618ab16ce9c8f41"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 2553,
+      "code_blocks": 6,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-loop-control.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/repeat-actions-loops-python/3-controlling-loop-execution-with-break-continue",
+      "title": "Controlling loop execution with break and continue",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/repeat-actions-loops-python/3-controlling-loop-execution-with-break-continue.yml",
+      "sha256": "a42e9009f6e12236c1bfd4c679a0995cec712c3397ddb9aac1d5207939ab8520",
+      "uid": "learn.wwl.repeat-actions-loops-python.controlling-loop-execution-with-break-continue",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/repeat-actions-loops-python/3-controlling-loop-execution-with-break-continue.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/repeat-actions-loops-python/3-controlling-loop-execution-with-break-continue.yml",
+          "path": "learn-pr/wwl-data-ai/repeat-actions-loops-python/3-controlling-loop-execution-with-break-continue.yml",
+          "blob_sha": "a2c3901935300b6fbdfd30b678cc1b3b6cc362e0",
+          "sha256": "22adde354c81ed364677c6ef3327094cabc2540486c96d4db3f4ae6226f7e8ad"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/repeat-actions-loops-python/includes/3-controlling-loop-execution-with-break-continue.md",
+          "path": "learn-pr/wwl-data-ai/repeat-actions-loops-python/includes/3-controlling-loop-execution-with-break-continue.md",
+          "blob_sha": "2f971d0261d9ac4fcaa49ddf5ec2b261de801719",
+          "sha256": "59dc6c8f8ce2360394f851e470e1d6c59d37fd812b2b148be6afc1efbdf1a948"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 3593,
+      "code_blocks": 8,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-functions.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/2-create-functions-with-parameters",
+      "title": "Create functions with parameters",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/2-create-functions-with-parameters.yml",
+      "sha256": "3a13717df1700e1233851d7e98a05af5b14d97e904bd678939e15e2df4a37948",
+      "uid": "learn.wwl.write-reusable-code-python.create-functions-with-parameters",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/write-reusable-code-python/2-create-functions-with-parameters.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-reusable-code-python/2-create-functions-with-parameters.yml",
+          "path": "learn-pr/wwl-data-ai/write-reusable-code-python/2-create-functions-with-parameters.yml",
+          "blob_sha": "8437e663de09a37b03c800453d2aa9f43d5e8513",
+          "sha256": "63d29942588b4e0ef8795b7e1a71a67c9837e1b46c670f68e5878ca2d418bef7"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-reusable-code-python/includes/2-create-functions-with-parameters.md",
+          "path": "learn-pr/wwl-data-ai/write-reusable-code-python/includes/2-create-functions-with-parameters.md",
+          "blob_sha": "65fe852ba31e0510a5ad3d27a14c72957721885b",
+          "sha256": "e70ebaa8ba8588aecc374ca197ac1d63cb4b30b3176d5b55de9c042d75d45440"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 1609,
+      "code_blocks": 5,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-returns.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/3-return-values-from-functions",
+      "title": "Return values from functions",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/3-return-values-from-functions.yml",
+      "sha256": "bc57038962245e837e987f7ee77c3b8e274d7273c2e309447840892e5b291c1f",
+      "uid": "learn.wwl.write-reusable-code-python.return-values-from-functions",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/write-reusable-code-python/3-return-values-from-functions.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-reusable-code-python/3-return-values-from-functions.yml",
+          "path": "learn-pr/wwl-data-ai/write-reusable-code-python/3-return-values-from-functions.yml",
+          "blob_sha": "396db052461be47c97436652812f0407ff92ed35",
+          "sha256": "ffc9de47981f1a5a497c69eeb2f4197233d122d354c1cd2568bb895a89065b43"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-reusable-code-python/includes/3-return-values-from-functions.md",
+          "path": "learn-pr/wwl-data-ai/write-reusable-code-python/includes/3-return-values-from-functions.md",
+          "blob_sha": "8fa0f1694d4dc34c9c1729a135224a00564ab5fc",
+          "sha256": "5ec7136f42ad6601342bbc9bc5409f8a7f95e05e9063c6d0ebb3ce97fd131003"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 1671,
+      "code_blocks": 5,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-scope.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/4-manage-variable-scope",
+      "title": "Manage variable scope",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/4-manage-variable-scope.yml",
+      "sha256": "5768b5a8cddeaefc644961d86fc677cff9054ec01745852b29f3f5957e6c294c",
+      "uid": "learn.wwl.write-reusable-code-python.manage-variable-scope",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/write-reusable-code-python/4-manage-variable-scope.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-reusable-code-python/4-manage-variable-scope.yml",
+          "path": "learn-pr/wwl-data-ai/write-reusable-code-python/4-manage-variable-scope.yml",
+          "blob_sha": "8573879e464a5600c6bc90139651d51dc651c2d1",
+          "sha256": "ad715637aa1c5d593efa4fb0b070de60b493e520f87ead1fac989283ef031014"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-reusable-code-python/includes/4-manage-variable-scope.md",
+          "path": "learn-pr/wwl-data-ai/write-reusable-code-python/includes/4-manage-variable-scope.md",
+          "blob_sha": "224d89e5aa5f76f9802a79d65befde25699edf92",
+          "sha256": "e728131af0663d855229eea1cd0f663b81296e1d11d846ae1757d578319a88f3"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 2173,
+      "code_blocks": 5,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-modules.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/5-create-importable-modules",
+      "title": "Create importable modules",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/5-create-importable-modules.yml",
+      "sha256": "1ead76739eccfde4a796bb741501a2a0e208ea97922468b37670240f1915e48b",
+      "uid": "learn.wwl.write-reusable-code-python.create-importable-modules",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/write-reusable-code-python/5-create-importable-modules.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-reusable-code-python/5-create-importable-modules.yml",
+          "path": "learn-pr/wwl-data-ai/write-reusable-code-python/5-create-importable-modules.yml",
+          "blob_sha": "efe3c55a440786e1d47cc2c8db653353185ea9aa",
+          "sha256": "843f072254116cdf140bc825cb3acd80a6c6b331c77eb928d7938113e04ec69b"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-reusable-code-python/includes/5-create-importable-modules.md",
+          "path": "learn-pr/wwl-data-ai/write-reusable-code-python/includes/5-create-importable-modules.md",
+          "blob_sha": "993c97bef6692745a82ed7eccc46c169e328c918",
+          "sha256": "d9c8976c95d0a1e14d256ebe6d112f3bd824366a0d934e49aeccf5c8fa1a6c76"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 1957,
+      "code_blocks": 5,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-strings.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/write-first-python-code/4-manipulate-strings",
+      "title": "Manipulate strings",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/de937ac3c0ba7302378d0b9ec983856166d618d7/learn-pr/wwl-data-ai/write-first-python-code/4-manipulate-strings.yml",
+      "sha256": "b64c9e026a855733d7c41e7154f520cc3a3cf7db62badd681b062a4e65ecc576",
+      "uid": "learn.wwl.write-first-python-code.manipulate-strings",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/write-first-python-code/4-manipulate-strings.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-first-python-code/4-manipulate-strings.yml",
+          "path": "learn-pr/wwl-data-ai/write-first-python-code/4-manipulate-strings.yml",
+          "blob_sha": "64f9cb091d244386e11bc72c0493a2a5811f40a3",
+          "sha256": "01bc40d3f2987ff79d7286f9b6e927bb520938b7dc3810421e3a3ca79dca701e"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/write-first-python-code/includes/4-manipulate-strings.md",
+          "path": "learn-pr/wwl-data-ai/write-first-python-code/includes/4-manipulate-strings.md",
+          "blob_sha": "7e7855a3166c12776efdb4ca4e65682de88e4904",
+          "sha256": "43d127bac580432d95bdb59226a48ab73e6a16729592e40ec52c63c64e4167b8"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 2683,
+      "code_blocks": 8,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-unicode.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/string-unicode?view=sql-server-ver17",
+      "title": "Handle strings and Unicode",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/sql-docs-pr/blob/f61ebb1b49145d7c6f06b3116a6de300d93c4e15/docs/connect/python/mssql-python/string-unicode.md",
+      "sha256": "a552512d9759b74fbbe50a15f5e06d092ff5026176ed952694e867b9dabfad38",
+      "uid": null,
+      "repository": "MicrosoftDocs/sql-docs",
+      "public_source_url": "https://github.com/MicrosoftDocs/sql-docs/blob/main/docs/connect/python/mssql-python/string-unicode.md",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/docs/connect/python/mssql-python/string-unicode.md",
+          "path": "docs/connect/python/mssql-python/string-unicode.md",
+          "blob_sha": "26633c792f5192a22dde6926ebd7c58ec4f949a9",
+          "sha256": "2351ed862e765c880c71391421cdc336d1cc8ef123bf4bc9c6d0f9029c418371"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 490,
+      "code_blocks": 1,
+      "selected_sections": [
+        "Handle binary strings separately"
+      ],
+      "adaptation": "Selected complete conceptual sections retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-configuration.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python",
+      "title": "Azure Functions developer reference guide for Python apps",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/d5edbde84fb3eed427fe7845265301ea5a5f0884/articles/azure-functions/functions-reference-python.md",
+      "sha256": "505e344cfe2d39b4f8e4df80ca7f21687e336afd80875096dd41f295086a7687",
+      "uid": null,
+      "repository": "MicrosoftDocs/azure-docs",
+      "public_source_url": "https://github.com/MicrosoftDocs/azure-docs/blob/main/articles/azure-functions/functions-reference-python.md",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-functions/functions-reference-python.md",
+          "path": "articles/azure-functions/functions-reference-python.md",
+          "blob_sha": "b381c23072582551c3487981a74e0409f61e000a",
+          "sha256": "54bfbfa5216a34d7152e2039418aaff211b016dcff2244de1b1f02adcd8d65a8"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 1043,
+      "code_blocks": 1,
+      "selected_sections": [
+        "Environment variables"
+      ],
+      "adaptation": "Selected complete conceptual sections retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-required-configuration.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/app-service/configure-language-python",
+      "title": "Configure a Linux Python app for Azure App Service",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/a2bb9daf205d2a6acb013573d10d7f52b6381ee3/articles/app-service/configure-language-python.md",
+      "sha256": "185cf82dd54124553cbce36d4887b04980291ac737dc641c22f48a1f258705c4",
+      "uid": null,
+      "repository": "MicrosoftDocs/azure-docs",
+      "public_source_url": "https://github.com/MicrosoftDocs/azure-docs/blob/main/articles/app-service/configure-language-python.md",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/configure-language-python.md",
+          "path": "articles/app-service/configure-language-python.md",
+          "blob_sha": "459e0d07315a0a856f9b5368e396d90337426732",
+          "sha256": "d25b5deeb5283b9b724dafd00dd16bcf0053c308ba4541aba93a91a52bbec36c"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 673,
+      "code_blocks": 1,
+      "selected_sections": [
+        "Access app settings as environment variables"
+      ],
+      "adaptation": "Selected complete conceptual sections retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-exceptions.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/code-defensively-with-best-practices/4-implement-error-handling",
+      "title": "Validate input and handle exceptions",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/aafee2c2e0c4c4c91f39effa92efd2fca8fa0e5d/learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
+      "sha256": "cef5e2f403f80ba02f55f62726fb83e36bb669097d47f505492a42f0ee4d32bb",
+      "uid": "learn.wwl.code-defensively-with-best-practices.implement-error-handling",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
+          "path": "learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
+          "blob_sha": "9b990bbd2275cb14ea262974cfbfff6b9b5da454",
+          "sha256": "72398c1449ff4cbd81c0b12d0fb9ac21631c68e407e5a4dc68e56d3e4c4cf64d"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/code-defensively-with-best-practices/includes/4-implement-error-handling.md",
+          "path": "learn-pr/wwl-data-ai/code-defensively-with-best-practices/includes/4-implement-error-handling.md",
+          "blob_sha": "4a9e1a7b483b2655bd15727430f4fe616e65e4f4",
+          "sha256": "3a105ead6e1c14548bd1dbaab3de9d8ce2bac44da956e9c801777020f10a4823"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 4557,
+      "code_blocks": 12,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-context-managers.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/read-write-files-python/2-open-files-safely-with-context-managers",
+      "title": "Open files safely with context managers",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/read-write-files-python/2-open-files-safely-with-context-managers.yml",
+      "sha256": "3226e8b7f0ce7b105d3a49c28b8dc03dbeb15c6597b71035f11e27edac298cd3",
+      "uid": "learn.wwl.read-write-files-python.open-files-safely-with-context-managers",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/read-write-files-python/2-open-files-safely-with-context-managers.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/read-write-files-python/2-open-files-safely-with-context-managers.yml",
+          "path": "learn-pr/wwl-data-ai/read-write-files-python/2-open-files-safely-with-context-managers.yml",
+          "blob_sha": "25e57fb65ed55d2f9a1c3df4267a3651f1a4f0b6",
+          "sha256": "f34303ad655486b5714544d6162f475db973417fd0d607625ff8d333a57ed1c8"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/read-write-files-python/includes/2-open-files-safely-with-context-managers.md",
+          "path": "learn-pr/wwl-data-ai/read-write-files-python/includes/2-open-files-safely-with-context-managers.md",
+          "blob_sha": "60d689528541db8772263e22f6444156aae2afa6",
+          "sha256": "ea801b176678f7828a47e3b496964ef5111ebbb99d35e73a2c7ae3317719a357"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 1689,
+      "code_blocks": 2,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-file-iteration.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/training/modules/read-write-files-python/3-read-data-from-files",
+      "title": "Read data from files",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/read-write-files-python/3-read-data-from-files.yml",
+      "sha256": "18748eb00458713885c8a307cb6f15aff40f10ba7bd8130862ac076337119183",
+      "uid": "learn.wwl.read-write-files-python.read-data-from-files",
+      "repository": "MicrosoftDocs/learn",
+      "public_source_url": "https://github.com/MicrosoftDocs/learn/blob/main/learn-pr/wwl-data-ai/read-write-files-python/3-read-data-from-files.yml",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/read-write-files-python/3-read-data-from-files.yml",
+          "path": "learn-pr/wwl-data-ai/read-write-files-python/3-read-data-from-files.yml",
+          "blob_sha": "d2524f429882d9f4cf8b55b04968347823241b3c",
+          "sha256": "b87eafa4a3a7697152e81624c5f7b479574dfdcdc4d8cbadecfb8048db99c4a3"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/wwl-data-ai/read-write-files-python/includes/3-read-data-from-files.md",
+          "path": "learn-pr/wwl-data-ai/read-write-files-python/includes/3-read-data-from-files.md",
+          "blob_sha": "810ee9351f29be1a7401d1e145e7afb44a688bd9",
+          "sha256": "d7fa37c5048a4a278b046db460b9c1b9f02b3afe038df164bf4c270ce6514179"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 1414,
+      "code_blocks": 3,
+      "selected_sections": [],
+      "adaptation": "Complete instructional text retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    },
+    {
+      "path": "assets/learn-python/core-pagination.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/pagination?view=sql-server-ver17",
+      "title": "Implement pagination",
+      "license": "assets/learn-python/core-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/sql-docs-pr/blob/96e9d3c167a61aaf57f4af783a9250e14db4e0a3/docs/connect/python/mssql-python/pagination.md",
+      "sha256": "516d6df71633b7c4c0aa8e13d1a7b26422c80c32a07f8fcde3a02411db87ef2f",
+      "uid": null,
+      "repository": "MicrosoftDocs/sql-docs",
+      "public_source_url": "https://github.com/MicrosoftDocs/sql-docs/blob/main/docs/connect/python/mssql-python/pagination.md",
+      "public_files": [
+        {
+          "url": "https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/docs/connect/python/mssql-python/pagination.md",
+          "path": "docs/connect/python/mssql-python/pagination.md",
+          "blob_sha": "06a27ab00472dfc9b67a2b519c9f0f2ba94fc844",
+          "sha256": "381b84ecd0f566bb9976707c03fab84cfe118dc0077199b8de3487d01c8f8360"
+        }
+      ],
+      "images": [],
+      "documentation_license": "CC-BY-4.0",
+      "code_license": "MIT",
+      "teaching_characters": 1115,
+      "code_blocks": 1,
+      "selected_sections": [
+        "Generator-based iteration"
+      ],
+      "adaptation": "Selected complete conceptual sections retained; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained."
+    }
+  ],
+  "limitations": [
+    "The public MicrosoftDocs/azure-dev-docs repository could not be verified and no content from it was copied.",
+    "Retired Python training module URLs redirect to browse; current published beginner units were used instead.",
+    "Whole SQL Server JSON/Unicode/pagination articles and the App Configuration quickstart are deliberately excluded from primary teaching.",
+    "P4 imports beginner strings/input-validation units and one standalone str/bytes subsection. Suitable independent beginner Learn JSON serialization/parsing and encoding/decoding instruction could not be verified; those topics remain optional annotations, not imported Learn text.",
+    "P5 imports only complete environment-variable sections, without service provisioning or deployment.",
+    "P8 imports only the generator-based iteration section from the pagination article. Its example's database cursor is contextual, not a required SQL Server exercise; continuation tokens and the iterator protocol need annotations.",
+    "Video/audio players are omitted; complete published text-and-images teaching is retained."
+  ]
+}

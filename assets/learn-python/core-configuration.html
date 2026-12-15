@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Azure Functions developer reference guide for Python apps</title></head><body><h1>Azure Functions developer reference guide for Python apps</h1><article id="unit"><aside><p>Source-selection notice (local edition): only these complete conceptual sections are reproduced, not the full article: Environment variables. Original instructional prose and examples below are unchanged.</p></aside><h3 id="environment-variables">Environment variables</h3>
+<p>Environment variables in Azure Functions let you securely manage configuration values, connection strings, and app secrets without hardcoding them in your function code.</p>
+<p>You can define environment variables:</p>
+<ul>
+<li>Locally: in the <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-develop-local#local-settings-file">local.settings.json file</a>, during local development.</li>
+<li>In Azure: as <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-how-to-use-azure-function-app-settings#settings">Application Settings</a> in your Function App's configuration page in the Azure portal.</li>
+</ul>
+<p>Access the variables directly in your code by using <code>os.environ</code> or <code>os.getenv</code>.</p>
+<pre><code class="lang-python">setting_value = os.getenv("myAppSetting", "default_value")
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<p>Azure Functions also recognizes system environment variables that configure the Functions runtime and Python worker behavior. These variables aren't explicitly used in your function code but affect how your app runs. For a complete list of system environment variables, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-app-settings">App settings reference</a>.</p>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python">Microsoft Learn: Azure Functions developer reference guide for Python apps</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Selected complete conceptual sections retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

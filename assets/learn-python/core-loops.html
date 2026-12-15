@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Choose between for and while loops</title></head><body><h1>Choose between for and while loops</h1><article id="unit">
+
+<div data-pivot="text">
+<p>Programs become more useful when they can automate repetitive tasks. Instead of writing the same code over and over, you can use a <strong>loop</strong> to repeat a block of code automatically.</p>
+<p>Python has two types of loops: <code>for</code> loops and <code>while</code> loops. Choosing the right one depends on whether you know how many times to repeat ahead of time.</p>
+<h2 id="the-for-loop-known-number-of-repetitions">The for loop (known number of repetitions)</h2>
+<p>Use a <code>for</code> loop when you want to repeat an action a <strong>known number of times</strong>, or when you want to go through each item in a collection.</p>
+<h3 id="looping-with-range">Looping with range()</h3>
+<p>The built-in <code>range()</code> function generates a sequence of numbers to loop over:</p>
+<pre><code class="lang-python">for i in range(5):
+    print(i)
+</code></pre>
+<p>Output:</p>
+<pre><code class="lang-output">0
+1
+2
+3
+4
+</code></pre>
+<p>Notice that <code>range(5)</code> produces the numbers 0 through 4. The loop runs 5 times, and the variable <code>i</code> takes on each value in the sequence. The <code>range()</code> function starts at 0 by default and stops <strong>before</strong> the number you specify (5 in this case).</p>
+<p>You can customize the sequence by providing up to three settings: <code>range(start, stop, step)</code>. The loop will stop before it hits the stop target:</p>
+<pre><code class="lang-python">for number in range(1, 10, 2):  # Start at 1, stop before 10, step by 2
+    print(number)
+</code></pre>
+<p>Output:</p>
+<pre><code class="lang-output">1
+3
+5
+7
+9
+</code></pre>
+<h2 id="the-while-loop">The while loop</h2>
+<p>Use a <code>while</code> loop when you want to repeat something <strong>as long as a condition remains True</strong>. You can use this when you don't know how many times you'll need to repeat the action ahead of time.</p>
+<pre><code class="lang-python">health = 3
+
+while health &gt; 0:
+    print(f"Player is alive. Health: {health}")
+    health -= 1  # Modify the condition so the loop will eventually stop
+</code></pre>
+<p>Output:</p>
+<pre><code class="lang-output">Player is alive. Health: 3
+Player is alive. Health: 2
+Player is alive. Health: 1
+</code></pre>
+<h3 id="avoid-infinite-loops">Avoid infinite loops</h3>
+<p>A <code>while</code> loop inspects its condition before each iteration. If the condition is always <code>True</code>, the loop will never stop. This behavior is called an <strong>infinite loop</strong> and will freeze your program.</p>
+<p>Always ensure your code updates the condition so that it will eventually become <code>False</code>. In the example above, we subtracted 1 from <code>health</code> each time through the loop. When <code>health</code> reached 0, the condition became <code>False</code>, and the loop stopped.</p>
+<h2 id="choosing-the-right-loop">Choosing the right loop</h2>
+<p>Choose a <code>for</code> loop when:</p>
+<ul>
+<li>You know how many times you want to repeat the action.</li>
+<li>You want an automatic exit after a certain number of repetitions.</li>
+<li>You want a counter variable to keep track of how many times the loop has run.</li>
+</ul>
+<p>Choose a <code>while</code> loop when:</p>
+<ul>
+<li>The total number of repetitions depends on a variable state.</li>
+<li>You're waiting for something specific to happen before stopping the loop (e.g., user input).</li>
+<li>You need control over when the loop stops, rather than a fixed number of repetitions.</li>
+</ul>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/repeat-actions-loops-python/2-choose-between-for-while-loops">Microsoft Learn: Choose between for and while loops</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

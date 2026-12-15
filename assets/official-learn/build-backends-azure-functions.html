@@ -1,0 +1,909 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build Serverless AI Backends with Azure Functions | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Build Serverless AI Backends with Azure Functions</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-33-azure-functions-i3-i4.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-understand-hosting-scaling">Understand Azure Functions Hosting and Scaling for AI Workloads</a></li><li><a href="#3-set-up-local-development-environment">Set Up the Local Development Environment for Functions</a></li><li><a href="#4-create-triggers-bindings-ai-patterns">Create Triggers and Bindings for AI Integration Patterns</a></li><li><a href="#5-manage-secrets-configuration">Manage Secrets and Configuration in Functions</a></li><li><a href="#6-configure-identity-access">Configure Identity and Access for Functions</a></li><li><a href="#7-exercise-create-mcp-server">Exercise - Create an MCP Server with Azure Functions</a></li><li><a href="#8-knowledge-check">Module Assessment</a></li><li><a href="#9-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-backends-azure-functions/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI solutions require lightweight, event-driven compute to handle tasks such as serving inference requests, processing data pipelines, and integrating with external services. This module guides you through building serverless AI backends with Azure Functions to create responsive, cost-efficient, and secure endpoints that scale automatically with demand.</p>
+<p>Imagine you&#x27;re a developer at a company building an intelligent document processing pipeline. The system receives documents through an API, extracts text using an Azure AI service, classifies the content, and stores the results in a database. The current architecture runs on dedicated virtual machines that sit idle most of the day but struggle to keep up during peak upload windows. Operational costs are climbing because the VMs run around the clock, and the team spends significant effort maintaining the infrastructure. Your manager asks you to move the processing logic to a serverless architecture that scales with actual demand and charges only for execution time. You need an HTTP endpoint that accepts document uploads, a queue-based processor that handles classification asynchronously, and output bindings that write results to storage. Each component must securely access Azure AI services and databases without embedding credentials in code. The client expects the new system to handle bursts of several hundred concurrent requests while keeping average response latency under 500 milliseconds. You choose Azure Functions because it provides event-driven triggers, built-in bindings to Azure services, and flexible hosting plans that let you balance cold start latency against cost. Building this solution requires understanding how Functions scales, how to develop and debug locally, and how to properly manage secrets and identity.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Evaluate cold start, scaling, and instance memory trade-offs when choosing between Flex Consumption and Premium hosting for AI workloads.</li>
+<li>Set up a local development environment for Azure Functions using Core Tools, emulators, and an IDE.</li>
+<li>Create triggers and bindings that implement common AI integration patterns such as HTTP inference endpoints and queue-based batch processors.</li>
+<li>Configure secrets management and application settings using Key Vault references and Azure App Configuration.</li>
+<li>Apply managed identity and function-level authorization to secure access between Functions and other Azure resources.</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the Azure Functions libraries at the time of writing. The libraries are updated often and the recommendation is to visit the <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python">Azure Functions Python developer guide</a> for the most up-to-date information.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-understand-hosting-scaling"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/2-understand-hosting-scaling">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-backends-azure-functions/2-understand-hosting-scaling.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Understand Azure Functions hosting and scaling for AI workloads</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>The hosting plan you choose for your Azure Functions app determines how instances start, how the app scales under load, and how much memory each instance provides. These decisions directly affect the latency, throughput, and cost of an AI backend. This unit focuses on the two hosting plans most relevant to serverless AI workloads, the Flex Consumption plan and the Premium plan, and explains how to configure scaling and handle long-running tasks.</p>
+<h3>Understand cold start and why it matters for AI</h3>
+<p>Cold start is the delay that occurs when the Azure Functions platform allocates a new instance, loads the runtime, and initializes your application&#x27;s dependencies before the instance can handle its first request. Every serverless hosting plan that scales to zero experiences cold start because no preallocated compute exists to serve the initial invocation. Understanding cold start behavior helps you make informed hosting decisions for latency-sensitive AI endpoints.</p>
+<p>AI workloads tend to amplify cold start latency beyond what simpler applications experience. Large dependency graphs from machine learning libraries and SDK packages increase the time the platform spends loading modules into memory. Model configuration loading, connection warm up to downstream services like Azure AI Services or databases, and initialization of HTTP clients all add seconds of latency on top of the base platform delay. For example, a Python function that imports <code>azure-ai-documentintelligence</code> and <code>azure-cosmos</code> adds measurably more startup time than a function with minimal dependencies.</p>
+<p>Cold start is a per-instance event. It affects only the first request routed to a new instance, not every request. Once an instance is warm, subsequent requests execute without the startup overhead. This distinction matters for AI workloads because consistent traffic to warm instances delivers predictable low latency, while bursty traffic that triggers new instance creation introduces intermittent delays.</p>
+<h3>Choose between Flex Consumption and Premium</h3>
+<p>Azure Functions offers several hosting plans, but two stand out for serverless AI backends: the Flex Consumption plan and the Premium plan. Each takes a different approach to managing cold starts and scaling, and the right choice depends on your workload&#x27;s traffic patterns and latency requirements.</p>
+<p>The <strong>Flex Consumption plan</strong> is the recommended default for new serverless function apps. It&#x27;s a Linux-only plan that provides per-function scaling, configurable instance memory sizes (512 MB, 2,048 MB, or 4,096 MB), virtual network integration, and always-ready instances. Flex Consumption scales up to 1,000 instances and charges based on active execution time plus any always-ready baseline. The always-ready feature lets you keep a minimum number of warm instances for latency-sensitive functions while other functions in the same app remain fully serverless and scale to zero. This approach gives you fine-grained control over the trade-off between cold start mitigation and cost, because you pay only for the always-ready instances you configure.</p>
+<p>The <strong>Premium plan</strong> eliminates cold starts entirely by keeping at least one pre-warmed worker always running. Premium provides event-driven scaling with pre-warmed instances, custom Linux image support, and virtual network connectivity. Choose Premium when your functions run continuously or nearly continuously and the always-on cost is justified, when you need larger compute sizes than Flex Consumption offers, or when you need to deploy functions using custom container images.</p>
+<p>The following list summarizes when to consider other hosting options beyond these two plans:</p>
+<ul>
+<li><strong>Dedicated (App Service) plan:</strong> Makes sense when underutilized App Service capacity already exists and you want to run functions on those instances without additional cost.</li>
+<li><strong>Container Apps hosting:</strong> Appropriate when functions need GPU access for model inference, custom OS-level packages, or need to run alongside other containerized microservices in the same environment.</li>
+<li><strong>Consumption plan (Linux):</strong> The legacy serverless plan. The ability to run function apps on Linux in a Consumption plan retires after September 2028. New projects should use the Flex Consumption plan instead.</li>
+</ul>
+<h3>Configure scaling and concurrency</h3>
+<p>The Flex Consumption plan introduces per-function scaling, which provides more deterministic resource allocation than plans that scale the entire function app as a single unit. Understanding how scaling works helps you tune throughput and cost for AI backends that handle multiple trigger types.</p>
+<p>In per-function scaling, each trigger type scales independently based on its own event-driven demand. All HTTP triggers in a function app scale together as a group on the same instances because HTTP traffic typically shares similar resource requirements. All other trigger types, such as queue triggers, Service Bus triggers, and timer triggers, each scale on their own independent set of instances. This separation means a surge in queue processing doesn&#x27;t compete with HTTP request handling for compute resources.</p>
+<p>Concurrency settings control the maximum number of parallel executions that each instance handles simultaneously. Lower concurrency values spread load across more instances, which isolates resource consumption per invocation. Higher concurrency values use fewer instances but require more memory per instance to handle multiple executions in parallel. For AI workloads that perform CPU-intensive or memory-intensive inference, lower concurrency often produces more predictable performance because each invocation has more dedicated resources.</p>
+<p>Instance memory selection determines the compute resources available to each instance. The 2,048-MB instance size is the default and suits most scenarios. Use the 4,096-MB size when functions load large models, process memory-intensive data, or require higher CPU allocation, because CPU cores scale proportionally with memory (2,048 MB provides one vCPU, 4,096 MB provides two vCPU). The 512-MB tier suits lightweight, high-volume event processors that don&#x27;t require significant memory or CPU per invocation.</p>
+<h3>Handle long-running AI tasks</h3>
+<p>HTTP-triggered functions face a 230-second timeout imposed by the Azure Load Balancer, regardless of the hosting plan or the <code>functionTimeout</code> setting in <code>host.json</code>. AI inference, document processing, and model training tasks that exceed this limit cause a timeout error for the caller even though the function might still be executing on the backend. Planning for this constraint is essential when building AI backends that process complex or batch workloads.</p>
+<p>The recommended approach uses the async request-reply pattern. The HTTP-triggered function accepts the incoming request, validates the input, writes a message to a Service Bus queue, and immediately returns a <code>202 Accepted</code> response with a status endpoint URL. A separate Service Bus-triggered function picks up the message and performs the long-running processing without any HTTP timeout constraint, because Service Bus-triggered functions can run for an unbounded duration on the Flex Consumption and Premium plans.</p>
+<pre><code class="lang-python"># Code fragment - focus on async request-reply pattern
+import azure.functions as func
+import json
+import uuid
+
+app = func.FunctionApp()
+
+@app.route(route=&quot;process-document&quot;, methods=[&quot;POST&quot;], auth_level=func.AuthLevel.FUNCTION)
+@app.service_bus_queue_output(arg_name=&quot;queue_msg&quot;, queue_name=&quot;document-jobs&quot;, connection=&quot;ServiceBusConnection&quot;)
+def accept_document(req: func.HttpRequest, queue_msg: func.Out[str]) -&gt; func.HttpResponse:
+    job_id = str(uuid.uuid4())
+    document_url = req.get_json().get(&quot;document_url&quot;)
+
+    queue_msg.set(json.dumps({&quot;job_id&quot;: job_id, &quot;document_url&quot;: document_url}))
+
+    return func.HttpResponse(
+        json.dumps({&quot;job_id&quot;: job_id, &quot;status_url&quot;: f&quot;/api/job-status/{job_id}&quot;}),
+        status_code=202,
+        mimetype=&quot;application/json&quot;
+    )
+</code></pre>
+<p>This pattern also decouples ingestion throughput from processing throughput. The HTTP endpoint can accept hundreds of requests per second, while the Service Bus-triggered processor scales independently based on queue depth. Each component scales to its own optimal instance count without affecting the other.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan">Azure Functions Flex Consumption plan</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale">Azure Functions hosting options</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/performance-reliability">Improve Azure Functions performance and reliability</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-set-up-local-development-environment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/3-set-up-local-development-environment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-backends-azure-functions/3-set-up-local-development-environment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Set up the local development environment for Functions</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>11 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>A productive local development workflow lets you build and test Azure Functions on your own machine before deploying to Azure. Local development eliminates the need to provision cloud resources during the early stages of development, reduces the feedback loop between writing code and seeing results, and helps you catch configuration issues before they reach production. This unit walks through setting up Visual Studio Code with the Azure Functions extension, understanding the project structure, configuring emulators for dependent services, and debugging functions locally.</p>
+<h3>Install Azure Functions Core Tools</h3>
+<p>The <a href="https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurefunctions">Azure Functions extension for Visual Studio Code</a> provides an integrated development experience for creating, testing, and deploying functions. The extension depends on Azure Functions Core Tools, which provides the local version of the Azure Functions runtime. Core Tools includes the same trigger and binding processing logic that runs in Azure, so functions behave consistently between local and cloud environments.</p>
+<p>You can install Core Tools through several package managers depending on your operating system. On macOS, use Homebrew with <code>brew tap azure/functions &amp;&amp; brew install azure-functions-core-tools@4</code>. On Linux, use the appropriate package manager for your distribution. On Windows, use winget with <code>winget install Microsoft.Azure.FunctionsCoreTools</code>. After installation, verify the setup by running <code>func --version</code> in your terminal.</p>
+<p>You can create a new Functions project in Visual Studio Code by running the <strong>Azure Functions: Create Function...</strong> command from the Command Palette. This command walks you through selecting a project folder, language runtime, and trigger template. It scaffolds the project structure, creates a starter function, and generates the <code>.vscode/launch.json</code>, <code>.vscode/tasks.json</code>, and <code>.vscode/extensions.json</code> files that enable integrated debugging and task running. Starting the local runtime with <code>func start</code> or by pressing F5 launches the Functions host and exposes HTTP endpoints at <code>http://localhost:7071</code> by default.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>You can also create projects from the command line with <code>func init</code> and <code>func new</code>. The command <code>func init my-ai-backend --python</code> scaffolds the project structure, and <code>func new --name classify --template &quot;HTTP trigger&quot;</code> adds a function. However, these commands don&#x27;t generate the <code>.vscode</code> configuration files, so you need to create them manually or run <strong>Azure Functions: Create Function...</strong> afterward.</p>
+</div>
+<h3>Understand local project structure</h3>
+<p>Azure Functions projects follow a specific directory layout that the runtime uses to discover functions, load configuration, and manage dependencies. Understanding this structure helps you organize your code, troubleshoot startup issues, and configure deployments correctly.</p>
+<p>The Python v2 programming model uses a single entry point file, typically <code>function_app.py</code>, where you define functions and their triggers using decorators. This approach consolidates function definitions in one place rather than spreading them across multiple directories with individual <code>function.json</code> files.</p>
+<p>A single <code>function_app.py</code> file works well for projects with a handful of functions, such as an HTTP trigger for inference and a queue trigger for batch processing. As the number of functions grows, you can split definitions into separate files using <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python#blueprints">blueprints</a>. Blueprints let you define functions in individual modules and register them with the main <code>function_app.py</code> entry point, which keeps each file focused and easier to maintain.</p>
+<p>The <code>host.json</code> file contains global runtime configuration that applies to all functions in the app. Settings in this file control behavior such as function timeout duration, logging levels, extension bundle versions, and concurrency limits for specific trigger types. Changes to <code>host.json</code> affect every function in the app, so treat it as shared infrastructure configuration.</p>
+<p>The <code>local.settings.json</code> file stores application settings and connection strings for local development. The runtime reads values from the <code>Values</code> object in this file and exposes them as environment variables to your function code. This file is excluded from source control by the default <code>.gitignore</code> because it typically contains connection strings and other sensitive values. Never commit <code>local.settings.json</code> to a repository.</p>
+<p>The <code>.vscode</code> folder contains Visual Studio Code configuration files generated by the Azure Functions extension. The <code>launch.json</code> file configures the debugger to attach to the Core Tools process, <code>tasks.json</code> defines the build and host start tasks, and <code>extensions.json</code> recommends the Azure Functions extension to other developers who open the project. These files enable F5 debugging and should be committed to source control so the team shares a consistent development experience.</p>
+<p>Dependency management files, such as <code>requirements.txt</code> for Python or <code>package.json</code> for Node.js, list the packages your functions need. The runtime installs these dependencies during deployment or when you run <code>pip install -r requirements.txt</code> locally. The <code>.funcignore</code> file specifies files and folders to exclude from deployment packages, keeping your deployed artifact lean by omitting test files, documentation, and other development-only resources.</p>
+<h3>Use Azurite for the Functions runtime storage dependency</h3>
+<p>The Azure Functions runtime requires a storage account connection (configured through the <code>AzureWebJobsStorage</code> setting) to manage internal operations such as coordinating trigger processing across instances, tracking timer trigger state, and storing function access keys. This dependency exists regardless of whether your application code uses Azure Storage directly. Without a valid storage connection, non-HTTP triggers such as queue triggers and timer triggers don&#x27;t work.</p>
+<p>For local development, you can route the runtime&#x27;s storage dependency to the <a href="https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite">Azurite emulator</a> by setting <code>AzureWebJobsStorage</code> to <code>UseDevelopmentStorage=true</code> in <code>local.settings.json</code>. Azurite provides local implementations of Azure Blob Storage, Queue Storage, and Table Storage that behave like the cloud service. This approach eliminates the need to create an Azure Storage account for development purposes.</p>
+<p>The simplest way to run Azurite is through the <a href="https://marketplace.visualstudio.com/items?itemName=Azurite.azurite">Azurite Visual Studio Code extension</a>, which starts the emulator automatically when you launch a debugging session. You can also install Azurite globally through npm with <code>npm install -g azurite</code> and start it from the command line with <code>azurite --silent</code>. The following configuration in <code>local.settings.json</code> connects the runtime to Azurite:</p>
+<pre><code class="lang-json">{
+    &quot;IsEncrypted&quot;: false,
+    &quot;Values&quot;: {
+        &quot;AzureWebJobsStorage&quot;: &quot;UseDevelopmentStorage=true&quot;,
+        &quot;FUNCTIONS_WORKER_RUNTIME&quot;: &quot;python&quot;
+    }
+}
+</code></pre>
+<p>When you deploy a function app to Azure, the platform creates or requires a linked storage account automatically. The <code>UseDevelopmentStorage=true</code> setting applies only to local development and has no effect in the cloud.</p>
+<h3>Use emulators and local services for connected resources</h3>
+<p>Beyond the runtime storage dependency, AI backends typically connect to databases, caches, and other services for application-level data operations. Several emulators and local alternatives help you test these connections without provisioning cloud resources, keeping your development workflow fast and cost-free during the build phase.</p>
+<p>The <a href="https://learn.microsoft.com/en-us/azure/cosmos-db/emulator">Azure Cosmos DB emulator</a> runs locally on Windows, Linux, and macOS (through Docker). It supports the NoSQL API and provides a local endpoint that behaves like the cloud service. You can use the emulator&#x27;s connection string in <code>local.settings.json</code> and switch to the production endpoint when deploying. This approach works well for AI applications that store inference results, session state, or vector embeddings in Cosmos DB.</p>
+<p>Azure Database for PostgreSQL doesn&#x27;t have an Azure-specific emulator, but PostgreSQL is open source. You can run a local instance through Docker with <code>docker run -e POSTGRES_PASSWORD=mysecret -p 5432:5432 postgres</code> or install PostgreSQL natively. Your function code connects identically to a local instance and the Azure-managed service, because both use the same PostgreSQL wire protocol.</p>
+<p>Azure Managed Redis doesn&#x27;t have an Azure-specific emulator either, but Redis is open source. You can run a local instance through Docker with <code>docker run -p 6379:6379 redis</code> or install Redis natively. For AI backends that use Redis for caching inference results or managing rate limiting, local Redis provides a functional development target.</p>
+<p>You can configure connection strings for all local services in the <code>Values</code> section of <code>local.settings.json</code>. When deploying to Azure, swap these values to production connection strings or identity-based connections. This separation between local and production configuration keeps your development environment isolated from cloud resources.</p>
+<h3>Debug locally with Visual Studio Code</h3>
+<p>The Azure Functions extension for Visual Studio Code provides integrated debugging that lets you set breakpoints, inspect variables, and step through trigger execution in your functions. Debugging locally gives you the same visibility into function behavior that you&#x27;d have with any other application, which is essential for troubleshooting AI pipeline logic and data transformation issues.</p>
+<p>You can configure launch settings in the <code>.vscode/launch.json</code> file to attach the debugger to the Core Tools process. When you press F5, Visual Studio Code starts Core Tools, attaches the debugger, and opens the terminal showing the function endpoints. You can set breakpoints in your function code and step through execution when a trigger fires.</p>
+<p>For testing HTTP triggers, you can use <code>.http</code> files directly in Visual Studio Code with the REST Client extension, or tools like <code>curl</code> from the command line. The following example shows how to test an HTTP trigger locally:</p>
+<pre><code class="lang-bash">curl -X POST http://localhost:7071/api/classify \
+    -H &quot;Content-Type: application/json&quot; \
+    -d &#x27;{&quot;document_url&quot;: &quot;https://storage.example.com/docs/sample.pdf&quot;}&#x27;
+</code></pre>
+<p>You can also test Service Bus triggers locally by configuring a Service Bus connection string in <code>local.settings.json</code> and sending messages through the Azure portal&#x27;s Service Bus Explorer or the Azure CLI with <code>az servicebus queue message send</code>. Timer triggers fire automatically based on their CRON schedule when Core Tools runs.</p>
+<h3>Synchronize settings between local and Azure</h3>
+<p>Keeping local development settings aligned with your Azure function app&#x27;s configuration prevents environment-specific bugs and simplifies the transition from development to production. The Azure Functions extension and Core Tools both provide ways to synchronize settings between your local environment and Azure.</p>
+<p>In Visual Studio Code, you can right-click your function app in the Azure Resources panel and select <strong>Download Remote Settings</strong> to pull production app settings into your local <code>local.settings.json</code> file. You can also select <strong>Upload Local Settings</strong> to push local values to Azure. These commands provide a quick way to keep environments aligned without leaving the editor.</p>
+<p>The equivalent CLI commands are <code>func azure functionapp fetch-app-settings &lt;app-name&gt;</code> to download settings and <code>func azure functionapp publish &lt;app-name&gt;</code> to deploy code along with local settings. You can encrypt the local settings file with <code>func settings encrypt</code> to protect any secrets stored on your development machine. The encrypted file can only be decrypted by Core Tools on the same machine.</p>
+<p>Be mindful of which settings you push to Azure, because overwriting production settings with local development values can break your deployed application. A common practice is to manage production settings through Azure CLI (<code>az functionapp config appsettings set</code>) or infrastructure-as-code templates, and reserve <code>local.settings.json</code> for development-only values.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-run-local">Azure Functions Core Tools reference</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-develop-local">Code and test Azure Functions locally</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite">Use the Azurite emulator for local Azure Storage development</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-create-triggers-bindings-ai-patterns"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/4-create-triggers-bindings-ai-patterns">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-backends-azure-functions/4-create-triggers-bindings-ai-patterns.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Create triggers and bindings for AI integration patterns</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>16 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Functions triggers and bindings provide a declarative way to connect functions to external services without writing boilerplate connection and serialization code. Triggers determine how a function is invoked, while bindings move data into and out of functions through configuration rather than explicit SDK calls. For AI backends, triggers and bindings simplify the integration between inference endpoints, message queues, storage services, and databases. This unit covers how to create HTTP triggers for inference endpoints, queue triggers for batch processing, and output bindings for storing results.</p>
+<h3>Understand triggers and bindings</h3>
+<p>A trigger defines how a function starts executing. Every function has exactly one trigger, and the trigger type determines the event source that invokes the function. Common triggers include HTTP requests, queue messages, timer schedules, and database change feeds. The trigger also serves as an input binding, providing the event data to your function code as a parameter.</p>
+<p>Bindings connect a function to other services through input bindings (data flowing into the function) and output bindings (data flowing out). Bindings are optional, and a function can have zero or multiple bindings of either type. The runtime handles authentication to the target service and data serialization, so your code focuses on business logic rather than connection management.</p>
+<p>The combination of triggers and bindings eliminates the need to hardcode connection logic for Azure services that the runtime supports. For services without binding support, you create SDK clients directly in your function code. The <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-triggers-bindings#supported-bindings">supported bindings reference</a> lists all available binding extensions, including Blob Storage, Cosmos DB, Event Hubs, Service Bus, Queue Storage, and more.</p>
+<h3>Create HTTP triggers for inference endpoints</h3>
+<p>HTTP triggers turn a function into a REST API endpoint that responds to HTTP requests. They support GET, POST, and other HTTP methods, making them the primary pattern for building inference endpoints that clients call synchronously. HTTP triggers are the most common entry point for AI backends that serve predictions, classifications, or transformations in real time.</p>
+<p>In the Python v2 programming model, you define HTTP triggers using the <code>@app.route()</code> decorator. The decorator specifies the route path, accepted HTTP methods, and authorization level. The function receives an <code>HttpRequest</code> object containing headers, query parameters, and the request body, and returns an <code>HttpResponse</code> with the result.</p>
+<pre><code class="lang-python"># Code fragment - focus on HTTP trigger for an inference endpoint
+import azure.functions as func
+import json
+
+app = func.FunctionApp()
+
+@app.route(route=&quot;classify&quot;, methods=[&quot;POST&quot;], auth_level=func.AuthLevel.FUNCTION)
+def classify_document(req: func.HttpRequest) -&gt; func.HttpResponse:
+    payload = req.get_json()
+    document_text = payload.get(&quot;text&quot;)
+
+    # Call inference logic or Azure AI service
+    classification = perform_classification(document_text)
+
+    return func.HttpResponse(
+        json.dumps({&quot;category&quot;: classification}),
+        status_code=200,
+        mimetype=&quot;application/json&quot;
+    )
+</code></pre>
+<p>Authorization levels control who can invoke an HTTP-triggered function. The <code>anonymous</code> level requires no key, which suits development and internal health check endpoints. The <code>function</code> level requires a function-specific key sent in the <code>x-functions-key</code> header or <code>code</code> query parameter, and is the recommended baseline for production inference endpoints. The <code>admin</code> level requires the master key and should be reserved for administrative operations. Authorization keys provide a basic access barrier but don&#x27;t replace caller identity verification using Microsoft Entra ID or API Management.</p>
+<p>HTTP-triggered functions face a 230-second timeout imposed by the Azure Load Balancer. For AI tasks that take longer than this limit, such as large document processing or complex model inference, return a <code>202 Accepted</code> response with a status endpoint URL and process the work asynchronously using a Service Bus trigger. This async request-reply pattern was covered in the previous unit on hosting and scaling.</p>
+<h3>Create Service Bus triggers for batch processing</h3>
+<p>Service Bus queue triggers start a function when a message arrives in an Azure Service Bus queue. This trigger type is the foundation for asynchronous AI processing patterns where work items are submitted through one interface and processed independently at a rate determined by available compute resources. Service Bus triggers handle retry logic, dead-letter management, and concurrency scaling automatically. Service Bus also provides features beyond basic queuing, such as message sessions, duplicate detection, and scheduled delivery, which are valuable for coordinating complex AI processing pipelines.</p>
+<p>A common AI pattern pairs an HTTP endpoint with a Service Bus trigger. The HTTP function accepts a batch request, validates the input, writes individual work items to a Service Bus queue, and returns immediately. A separate Service Bus-triggered function processes each item independently, performing inference, calling Azure AI services, and writing results to storage. This separation decouples ingestion throughput from processing throughput, letting each scale to its own optimal instance count.</p>
+<p>In the Python v2 model, you define Service Bus queue triggers using the <code>@app.service_bus_queue_trigger()</code> decorator. The decorator specifies the queue name and the connection setting that resolves to the Service Bus namespace connection string or identity-based connection.</p>
+<pre><code class="lang-python"># Code fragment - focus on Service Bus queue trigger for processing work items
+@app.service_bus_queue_trigger(arg_name=&quot;msg&quot;, queue_name=&quot;document-jobs&quot;, connection=&quot;ServiceBusConnection&quot;)
+def process_document(msg: func.ServiceBusMessage) -&gt; None:
+    job = json.loads(msg.get_body().decode(&quot;utf-8&quot;))
+    document_url = job[&quot;document_url&quot;]
+    job_id = job[&quot;job_id&quot;]
+
+    # Perform document processing and classification
+    result = extract_and_classify(document_url)
+
+    # Store result (using output binding or SDK client)
+    save_result(job_id, result)
+</code></pre>
+<p>You can configure concurrency behavior for Service Bus triggers in <code>host.json</code>. The <code>maxConcurrentCalls</code> property controls how many messages each instance processes simultaneously, and <code>maxAutoLockRenewalDuration</code> sets how long the runtime renews the message lock while processing continues. For AI workloads that perform resource-intensive processing per message, setting <code>maxConcurrentCalls</code> to <code>1</code> ensures each message gets the full instance resources. The <code>maxAutoLockRenewalDuration</code> should be set high enough to cover your longest expected processing time, so the lock doesn&#x27;t expire while an AI service call is still in progress.</p>
+<pre><code class="lang-json">{
+    &quot;version&quot;: &quot;2.0&quot;,
+    &quot;extensions&quot;: {
+        &quot;serviceBus&quot;: {
+            &quot;maxConcurrentCalls&quot;: 1,
+            &quot;maxAutoLockRenewalDuration&quot;: &quot;00:05:00&quot;
+        }
+    }
+}
+</code></pre>
+<p>When a message exceeds the queue&#x27;s <code>maxDeliveryCount</code> (configured on the Service Bus queue resource itself, with a default of 10), the Service Bus broker automatically moves it to the queue&#x27;s built-in dead-letter sub-queue. You can monitor this dead-letter queue for messages that repeatedly fail processing, which helps identify issues with specific input data, downstream service outages, or bugs in your processing logic. The dead-letter queue includes metadata such as the dead-letter reason and description, providing richer diagnostic context than a simple failed message.</p>
+<h3>Use output bindings to store results</h3>
+<p>Output bindings write data to external services without requiring explicit SDK client code in your function. The runtime handles connection management, authentication, and serialization based on the binding configuration. For AI backends, output bindings provide a concise way to persist inference results, processed documents, and derived data to storage services.</p>
+<p>Common output binding targets for AI workloads include Azure Blob Storage for storing processed documents and binary artifacts, Azure Cosmos DB for writing structured inference results, and Azure Service Bus for fanning out work to downstream processors. The following example shows a Service Bus-triggered function that uses a Blob Storage output binding to save processed text:</p>
+<pre><code class="lang-python"># Code fragment - focus on output binding for storing results
+@app.service_bus_queue_trigger(arg_name=&quot;msg&quot;, queue_name=&quot;document-jobs&quot;, connection=&quot;ServiceBusConnection&quot;)
+@app.blob_output(arg_name=&quot;output_blob&quot;, path=&quot;results/{rand-guid}.json&quot;, connection=&quot;AzureWebJobsStorage&quot;)
+def process_and_store(msg: func.ServiceBusMessage, output_blob: func.Out[str]) -&gt; None:
+    job = json.loads(msg.get_body().decode(&quot;utf-8&quot;))
+
+    result = extract_and_classify(job[&quot;document_url&quot;])
+
+    output_blob.set(json.dumps({
+        &quot;job_id&quot;: job[&quot;job_id&quot;],
+        &quot;classification&quot;: result[&quot;category&quot;],
+        &quot;confidence&quot;: result[&quot;score&quot;]
+    }))
+</code></pre>
+<p>When a function needs to return an HTTP response and write to an output binding simultaneously, the Python v2 model supports multiple outputs through a custom return type. You can define the HTTP response and the output binding as separate properties, allowing the function to respond to the caller and persist data in a single invocation.</p>
+<p>Cosmos DB output bindings write JSON documents directly to a container. You can specify the database name, container name, and connection setting in the decorator. The runtime serializes your output object and inserts or upserts it into the target container.</p>
+<pre><code class="lang-python"># Code fragment - focus on Cosmos DB output binding
+@app.service_bus_queue_trigger(arg_name=&quot;msg&quot;, queue_name=&quot;classification-results&quot;, connection=&quot;ServiceBusConnection&quot;)
+@app.cosmos_db_output(
+    arg_name=&quot;output_doc&quot;,
+    database_name=&quot;ai-results&quot;,
+    container_name=&quot;classifications&quot;,
+    connection=&quot;CosmosDBConnection&quot;
+)
+def store_classification(msg: func.ServiceBusMessage, output_doc: func.Out[func.Document]) -&gt; None:
+    result = json.loads(msg.get_body().decode(&quot;utf-8&quot;))
+
+    output_doc.set(func.Document.from_dict({
+        &quot;id&quot;: result[&quot;job_id&quot;],
+        &quot;category&quot;: result[&quot;category&quot;],
+        &quot;confidence&quot;: result[&quot;score&quot;],
+        &quot;processed_at&quot;: datetime.utcnow().isoformat()
+    }))
+</code></pre>
+<h3>Connect to Azure AI services from a function</h3>
+<p>The triggers and bindings model doesn&#x27;t cover every Azure service. For services without dedicated bindings, such as Azure AI Document Intelligence, Azure OpenAI Service, or Azure AI Search, you create SDK clients directly in your function code. This approach gives you full access to the service&#x27;s API surface while still benefiting from the Functions hosting and scaling infrastructure.</p>
+<p>When creating SDK clients, initialize the client object outside the function handler so it persists across invocations on the same instance. Client initialization typically involves establishing connections, loading configuration, and caching authentication tokens. By placing this initialization at the module level, you avoid repeating this overhead on every function invocation.</p>
+<pre><code class="lang-python"># Code fragment - focus on SDK client initialization and reuse
+from azure.identity import DefaultAzureCredential
+from azure.ai.documentintelligence import DocumentIntelligenceClient
+import os
+
+credential = DefaultAzureCredential()
+
+doc_intelligence_client = DocumentIntelligenceClient(
+    endpoint=os.environ[&quot;DOCUMENT_INTELLIGENCE_ENDPOINT&quot;],
+    credential=credential
+)
+
+@app.service_bus_queue_trigger(arg_name=&quot;msg&quot;, queue_name=&quot;document-jobs&quot;, connection=&quot;ServiceBusConnection&quot;)
+def analyze_document(msg: func.ServiceBusMessage) -&gt; None:
+    job = json.loads(msg.get_body().decode(&quot;utf-8&quot;))
+
+    poller = doc_intelligence_client.begin_analyze_document(
+        &quot;prebuilt-layout&quot;,
+        analyze_request={&quot;url_source&quot;: job[&quot;document_url&quot;]},
+        content_type=&quot;application/json&quot;
+    )
+    result = poller.result()
+    # Process extraction results...
+</code></pre>
+<p>Using <code>DefaultAzureCredential</code> for authentication allows the same code to work both locally (using developer credentials from Azure CLI or Visual Studio Code) and in production (using the function app&#x27;s managed identity). This credential chain is covered in detail in a later unit on identity and access configuration.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-triggers-bindings">Azure Functions triggers and bindings</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-service-bus-trigger">Azure Service Bus trigger for Azure Functions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-storage-blob-output">Azure Blob Storage output binding for Azure Functions</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-manage-secrets-configuration"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/5-manage-secrets-configuration">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-backends-azure-functions/5-manage-secrets-configuration.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Manage secrets and configuration in Functions</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Functions stores configuration as application settings, which the runtime injects into the process as environment variables. For AI backends, these settings typically include service endpoints, model identifiers, connection strings, and feature flags. Managing these values securely across development, staging, and production environments require a layered approach that separates nonsecret configuration from sensitive credentials and provides auditability for secret access.</p>
+<h3>Use application settings for configuration</h3>
+<p>Application settings are key-value pairs that you configure in the Azure portal, Azure CLI, or through infrastructure-as-code templates. The Azure Functions runtime exposes these settings to your function code as environment variables, making them accessible through standard language mechanisms. Azure encrypts application settings at rest and decrypts them only when injecting them into the app&#x27;s process memory, so they aren&#x27;t stored in plaintext on disk.</p>
+<p>In Python, you access application settings using <code>os.environ</code> for required settings or <code>os.getenv</code> for settings with fallback defaults. This pattern keeps your function code environment-agnostic, since the same code reads configuration from <code>local.settings.json</code> during development and from Azure-managed application settings in production.</p>
+<pre><code class="lang-python"># Code fragment - focus on reading application settings
+import os
+
+ai_endpoint = os.environ[&quot;AI_SERVICE_ENDPOINT&quot;]
+model_id = os.environ[&quot;MODEL_ID&quot;]
+confidence_threshold = float(os.getenv(&quot;CONFIDENCE_THRESHOLD&quot;, &quot;0.85&quot;))
+max_batch_size = int(os.getenv(&quot;MAX_BATCH_SIZE&quot;, &quot;10&quot;))
+</code></pre>
+<p>Common application settings for AI workloads include Azure AI service endpoints, model deployment names, inference confidence thresholds, concurrency limits, and feature flags that toggle processing behavior. Keep each setting focused on a single value to make updates granular. Avoid encoding complex structures in a single setting when separate key-value pairs provide clearer configuration management.</p>
+<p>Locally, application settings live in <code>local.settings.json</code> under the <code>Values</code> object. This file is excluded from source control by the default <code>.gitignore</code> because it often contains connection strings and other sensitive values. When deploying, the runtime reads settings from the Azure-managed configuration store rather than from this file.</p>
+<h3>Reference secrets from Azure Key Vault</h3>
+<p>Key Vault references let you store sensitive values in Azure Key Vault and reference them from application settings. Instead of placing an API key or connection string directly in an application setting, you set the value to a Key Vault reference expression. The runtime resolves the reference at app startup, retrieves the secret from Key Vault, and injects the actual value as an environment variable. Your function code reads the setting with <code>os.environ</code> as usual, unaware that the value originates from Key Vault.</p>
+<p>Two reference syntaxes are available. The URI syntax points to a specific secret version or the latest version:</p>
+<pre><code>@Microsoft.KeyVault(SecretUri=https://myvault.vault.azure.net/secrets/AiServiceKey/)
+</code></pre>
+<p>The named syntax uses vault name and secret name as separate components:</p>
+<pre><code>@Microsoft.KeyVault(VaultName=myvault;SecretName=AiServiceKey)
+</code></pre>
+<p>Both syntaxes require the function app to have a managed identity (system-assigned or user-assigned) with the <code>Key Vault Secrets User</code> role on the target vault. Without this role assignment, the runtime can&#x27;t retrieve the secret and the application setting resolves to an error indicator rather than the secret value.</p>
+<p>Key Vault references resolve at app startup and are periodically re-resolved. When you use a versionless secret URI (omitting the version GUID), the runtime automatically detects new secret versions and begins using the latest version within 24 hours. Any configuration change to the app triggers an immediate refetch of all referenced secrets. If you specify a version in the URI, the reference remains pinned to that version until you update the application setting with a new version identifier. For AI backends that use API keys with scheduled rotation, use versionless URIs so the runtime picks up rotated secrets automatically.</p>
+<p>The benefits of Key Vault references extend beyond security. They centralize secret management across multiple function apps and services, provide audit logging through Key Vault&#x27;s access policies and diagnostic settings, and separate secret ownership from application deployment. A security team can manage and rotate secrets without modifying application configuration.</p>
+<h3>Integrate with Azure App Configuration</h3>
+<p>Azure App Configuration provides a centralized store for non-secret configuration values and feature flags. While application settings work well for individual function apps, App Configuration becomes valuable when multiple function apps or microservices share configuration values such as model endpoint URLs, inference thresholds, or feature toggles. Changing a setting once in App Configuration propagates the update across all connected applications.</p>
+<p>You connect to App Configuration using the App Configuration provider library for your language. In Python, the <code>azure-appconfiguration-provider</code> library loads configuration values during function startup and makes them available throughout the function&#x27;s lifetime. The provider supports label-based filtering, which lets you load different configuration sets for different environments (development, staging, production) from the same App Configuration store.</p>
+<pre><code class="lang-python"># Code fragment - focus on loading configuration from App Configuration
+from azure.appconfiguration.provider import load
+from azure.identity import DefaultAzureCredential
+import os
+
+config = load(
+    endpoint=os.environ[&quot;APP_CONFIG_ENDPOINT&quot;],
+    credential=DefaultAzureCredential(),
+    selects=[{&quot;key_filter&quot;: &quot;AIBackend/*&quot;}]
+)
+
+model_endpoint = config[&quot;AIBackend/ModelEndpoint&quot;]
+inference_timeout = int(config[&quot;AIBackend/InferenceTimeout&quot;])
+</code></pre>
+<p>A common architecture combines App Configuration for nonsecret values with Key Vault for secrets. App Configuration even supports Key Vault references as configuration values, creating a unified configuration surface where developers retrieve both regular settings and secrets through the same provider. This layered approach provides centralized management for shared configuration while maintaining strict access control over sensitive values.</p>
+<h3>Handle configuration in the local development workflow</h3>
+<p>Local development requires reproducing the same configuration structure that runs in Azure, but pointing to local services and emulators instead of cloud resources. The <code>local.settings.json</code> file mirrors the application settings that the Azure portal manages, giving developers a local equivalent of the production configuration surface.</p>
+<p>You can pull current application settings from a deployed function app into your local configuration using the Azure Functions Core Tools command. This command downloads all settings and writes them to <code>local.settings.json</code>, which is useful when you need to quickly replicate a production or staging environment&#x27;s configuration locally.</p>
+<pre><code class="lang-bash">func azure functionapp fetch-app-settings &lt;function-app-name&gt;
+</code></pre>
+<p>Because <code>local.settings.json</code> might contain connection strings or API keys after fetching settings, you can encrypt the file with Core Tools to protect secrets at rest on your development machine. The encrypted file is still readable by the local Functions runtime, but the values aren&#x27;t visible in plaintext in your editor or file system.</p>
+<pre><code class="lang-bash">func settings encrypt
+</code></pre>
+<p>For day-to-day development, maintain separate configuration values that point to local resources. Set <code>AzureWebJobsStorage</code> to <code>UseDevelopmentStorage=true</code> for Azurite, configure Cosmos DB connection strings to target the local emulator endpoint, and use local Redis or PostgreSQL instances. When the app is deployed, these values are replaced by production application settings, Key Vault references, or identity-based connections. This separation ensures that local development never accidentally touches production data or services.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-app-settings">App settings reference for Azure Functions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references">Use Key Vault references for App Service and Azure Functions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/overview">Azure App Configuration documentation</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-configure-identity-access"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/6-configure-identity-access">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-backends-azure-functions/6-configure-identity-access.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure identity and access for Functions</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>14 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Functions provides two identity and access mechanisms that differ from general Azure security patterns: identity-based connections that replace connection strings in trigger and binding configurations, and authorization keys that control access to HTTP-triggered endpoints. These mechanisms change how you configure bindings, authenticate to downstream services, and protect function endpoints from unauthorized callers. Understanding both features helps you eliminate stored credentials from your function app&#x27;s configuration while maintaining appropriate access control.</p>
+<h3>Replace connection strings with identity-based connections</h3>
+<p>Azure Functions binding extensions support identity-based connections, which use the function app&#x27;s managed identity to authenticate instead of requiring a connection string stored in application settings. This approach eliminates secrets from your trigger and binding configuration entirely. Rather than storing a full connection string that contains account keys or shared access signatures, you configure the binding with a named connection that includes only the service endpoint or account name. The runtime handles authentication transparently using the assigned managed identity.</p>
+<p>To set up an identity-based connection, enable a system-assigned managed identity on the function app, then assign the required Azure roles on the target resource. The function app authenticates using the identity, and no secret values appear in application settings. This is particularly valuable for AI backends that connect to multiple Azure services, because each additional connection string in configuration expands the surface area for credential leaks.</p>
+<p>The most common identity-based connection is for the runtime&#x27;s own storage dependency. You can replace the traditional <code>AzureWebJobsStorage</code> connection string with identity-based settings by configuring the storage account name and assigning the appropriate roles:</p>
+<pre><code>AzureWebJobsStorage__accountName = mystorageaccount
+</code></pre>
+<p>The runtime authenticates with the function app&#x27;s managed identity. The minimum required role is <code>Storage Blob Data Owner</code>, which covers host-level coordination such as function state, key storage, and timer locks. If your app uses blob triggers, you also need <code>Storage Queue Data Contributor</code> and <code>Storage Account Contributor</code> because blob triggers internally use storage queues for blob receipts. For the Service Bus and Cosmos DB patterns covered in this module, <code>Storage Blob Data Owner</code> alone is sufficient.</p>
+<h3>Use identity-based connections for trigger and output bindings</h3>
+<p>Identity-based connection configuration differs from connection string configuration in how you set up the named connection prefix. Each binding&#x27;s <code>connection</code> property in <code>function_app.py</code> references a named prefix (for example, <code>connection=&quot;ServiceBusConnection&quot;</code>). With connection strings, you create a single application setting with the prefix name containing the full connection string. With identity-based connections, you create settings using the prefix with property suffixes that specify the service endpoint.</p>
+<p>The following examples show how identity-based configuration works for common binding types used in AI backends:</p>
+<p><strong>Service Bus trigger with identity-based connection:</strong> Replace the Service Bus connection string with the fully qualified namespace. Assign the <code>Azure Service Bus Data Receiver</code> role to the function app&#x27;s managed identity on the Service Bus namespace. For output bindings, assign the <code>Azure Service Bus Data Sender</code> role instead.</p>
+<pre><code>ServiceBusConnection__fullyQualifiedNamespace = mynamespace.servicebus.windows.net
+</code></pre>
+<pre><code class="lang-python"># Code fragment - focus on Service Bus trigger with identity-based connection
+@app.service_bus_queue_trigger(
+    arg_name=&quot;msg&quot;,
+    queue_name=&quot;document-jobs&quot;,
+    connection=&quot;ServiceBusConnection&quot;
+)
+def process_document(msg: func.ServiceBusMessage) -&gt; None:
+    job = json.loads(msg.get_body().decode(&quot;utf-8&quot;))
+    # Process the document...
+</code></pre>
+<p><strong>Cosmos DB output binding with identity-based connection:</strong> Replace the Cosmos DB connection string with the account endpoint. Assign the <code>Cosmos DB Built-in Data Contributor</code> role to the function app&#x27;s managed identity.</p>
+<pre><code>CosmosDBConnection__accountEndpoint = https://mycosmosaccount.documents.azure.com:443/
+</code></pre>
+<p>Each binding extension documents its supported identity properties and required roles. The suffix pattern differs by service: storage bindings use <code>__accountName</code> or service-specific URIs, Cosmos DB uses <code>__accountEndpoint</code>, and messaging services use <code>__fullyQualifiedNamespace</code>. Consult the <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference#configure-an-identity-based-connection">identity-based connections reference</a> for the complete list of supported bindings and their configuration properties.</p>
+<h3>Authenticate SDK clients with managed identity</h3>
+<p>For Azure services without dedicated binding support, such as Azure AI Document Intelligence, Azure OpenAI Service, or Azure AI Search, you create SDK clients directly in your function code. These clients can authenticate using the same managed identity that serves your trigger and binding connections, providing a consistent identity-based approach across all service integrations.</p>
+<p><code>DefaultAzureCredential</code> from the Azure Identity library provides a credential chain that works in both local development and production environments. Locally, it authenticates using your developer credentials from Azure CLI or Visual Studio Code. In production, it uses the function app&#x27;s managed identity. This dual behavior means the same code runs without modifications across environments.</p>
+<p>Initialize both the credential object and the service client outside the function handler at the module level. This placement ensures the objects persist across invocations on the same instance, avoiding the overhead of repeated credential resolution and connection establishment. Module-level initialization is safe because Azure Functions reuses the same process for multiple invocations until the instance is recycled.</p>
+<pre><code class="lang-python"># Code fragment - focus on module-level client initialization
+import os
+from azure.identity import DefaultAzureCredential
+from azure.ai.documentintelligence import DocumentIntelligenceClient
+from azure.search.documents import SearchClient
+
+credential = DefaultAzureCredential()
+
+doc_client = DocumentIntelligenceClient(
+    endpoint=os.environ[&quot;DOCUMENT_INTELLIGENCE_ENDPOINT&quot;],
+    credential=credential
+)
+
+search_client = SearchClient(
+    endpoint=os.environ[&quot;SEARCH_ENDPOINT&quot;],
+    index_name=os.environ[&quot;SEARCH_INDEX&quot;],
+    credential=credential
+)
+</code></pre>
+<p>For production deployments, assign the minimum required roles for each service. Azure AI Document Intelligence requires the <code>Cognitive Services User</code> role, Azure AI Search requires <code>Search Index Data Reader</code> or <code>Search Index Data Contributor</code> depending on the operations your function performs, and Azure OpenAI Service requires <code>Cognitive Services OpenAI User</code>. Applying the principle of least privilege limits the impact of any identity compromise.</p>
+<h3>Secure HTTP endpoints with authorization keys</h3>
+<p>Azure Functions uses access keys to restrict access to HTTP-triggered function endpoints. This mechanism is specific to Azure Functions and operates independently from Microsoft Entra authentication. Access keys provide a basic barrier that prevents unauthorized callers from invoking your functions, but they don&#x27;t verify caller identity or provide fine-grained access control.</p>
+<p>Azure Functions defines four types of keys, each with a different scope:</p>
+<ul>
+<li><strong>Function keys:</strong> Scoped to a single function. Each function can have multiple named keys. Include the key in the <code>x-functions-key</code> header or the <code>code</code> query parameter when calling the function.</li>
+<li><strong>Host keys:</strong> Scoped to all functions in the function app. A single host key grants access to every HTTP-triggered function in the app. Use host keys for administrative tools or monitoring agents that need to call multiple functions.</li>
+<li><strong>System keys:</strong> Used by specific extensions to authenticate internal operations. For example, the MCP extension uses the <code>mcp_extension</code> system key to authenticate MCP client connections to the function app. System keys are managed by the runtime and shouldn&#x27;t be shared broadly.</li>
+<li><strong>Master key:</strong> Provides administrative access and overrides all other key types. The master key also grants access to the runtime REST APIs. Treat the master key as a highly sensitive credential and never embed it in client applications.</li>
+</ul>
+<p>You set the authorization level per HTTP trigger using the <code>auth_level</code> parameter in the <code>@app.route()</code> decorator. The <code>anonymous</code> level requires no key, which is appropriate for health check endpoints or functions behind an API gateway that handles authentication separately. The <code>function</code> level requires a function-specific key or a host key, and is the recommended baseline for production endpoints. The <code>admin</code> level requires the master key and should be reserved for administrative operations.</p>
+<pre><code class="lang-python"># Code fragment - focus on authorization levels
+@app.route(route=&quot;classify&quot;, methods=[&quot;POST&quot;], auth_level=func.AuthLevel.FUNCTION)
+def classify_document(req: func.HttpRequest) -&gt; func.HttpResponse:
+    # This function requires a function key or host key to invoke
+    pass
+
+@app.route(route=&quot;health&quot;, methods=[&quot;GET&quot;], auth_level=func.AuthLevel.ANONYMOUS)
+def health_check(req: func.HttpRequest) -&gt; func.HttpResponse:
+    return func.HttpResponse(&quot;OK&quot;, status_code=200)
+</code></pre>
+<p>Access keys provide a basic access barrier but don&#x27;t replace authentication for production AI endpoints. For applications that require caller identity verification, layer Azure API Management or App Service Authentication (Easy Auth) on top of access keys. API Management adds rate limiting, request validation, and OAuth 2.0 token verification, while Easy Auth integrates Microsoft Entra ID directly with the function app.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference#configure-an-identity-based-connection">Identity-based connections for Azure Functions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/security-concepts#function-access-keys">Azure Functions access keys</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/developer/python/sdk/authentication/credential-chains#defaultazurecredential-overview">DefaultAzureCredential overview</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-exercise-create-mcp-server"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/7-exercise-create-mcp-server">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-backends-azure-functions/7-exercise-create-mcp-server.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Create an MCP server with Azure Functions</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>25 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>The Model Context Protocol (MCP) is an open standard that defines how AI agents and language models discover and invoke external tools. Azure Functions includes an MCP extension that lets you expose function apps as MCP servers, where each function becomes a tool that MCP clients can call.</p>
+<p>In this exercise, you create an Azure Functions project with the MCP extension, define tool trigger functions for document processing, configure the MCP server settings, and test the server locally by connecting to it from GitHub Copilot in agent mode.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>This exercise uses the Azure Functions MCP extension, which is actively evolving. Visit the <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-mcp-tool-trigger">Azure Functions MCP extension documentation</a> for the most up-to-date setup instructions, API surface, and configuration options.</p>
+</div>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Create a new Azure Functions project with the MCP extension</li>
+<li>Configure the MCP server settings in <em>host.json</em></li>
+<li>Define MCP tool trigger functions in <em>function_app.py</em></li>
+<li>Verify the Python environment</li>
+<li>Test the MCP server locally using GitHub Copilot in agent mode</li>
+</ul>
+<p>This exercise takes approximately <strong>25</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The <a href="https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurefunctions">Azure Functions extension</a> for Visual Studio Code.</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-run-local">Azure Functions Core Tools</a> v4 or later.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.9</a> or later.</li>
+<li>The <a href="https://marketplace.visualstudio.com/items?itemName=GitHub.copilot">GitHub Copilot</a> extension for Visual Studio Code.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-build-backends-azure-functions.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+
+		</a></div><a href="lab-build-backends-azure-functions.html">
+		<div class="modular-content-container">
+		</div>
+	</a></div><a href="lab-build-backends-azure-functions.html">
+</a></div><a href="lab-build-backends-azure-functions.html">
+</a></div></section><section class="official-unit" id="8-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/8-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-backends-azure-functions/8-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>Your AI inference function experiences cold start latency of several seconds because it loads large ML libraries and initializes connections to Azure AI services. You need to reduce latency for the first request while keeping costs low during idle periods. Which approach should you use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use the Flex Consumption plan with always-ready instances configured for the function</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use the Consumption plan with increased function timeout settings</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use the Premium plan with pre-warmed workers disabled</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>You&#x27;re setting up a local development environment for Azure Functions. Your function app uses a Service Bus queue trigger, but you notice the trigger doesn&#x27;t fire when you run the function locally. What is the most likely cause?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The AzureWebJobsStorage setting in local.settings.json isn&#x27;t configured with a valid storage connection</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The function app needs to be deployed to Azure before Service Bus triggers can be tested</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Visual Studio Code doesn&#x27;t support debugging Service Bus-triggered functions</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>Your function processes documents asynchronously. An HTTP endpoint accepts requests, writes messages to a Service Bus queue, and a separate queue-triggered function performs the processing. You want to configure the queue trigger to process one message at a time per instance to maximize CPU and memory available for each document. Which configuration should you use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set maxConcurrentCalls to 1 in the serviceBus section of host.json</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set batchSize to 1 in the serviceBus section of host.json</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set maxDequeueCount to 1 on the Service Bus queue resource</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>You need to store an API key for an Azure AI service in your function app&#x27;s configuration. The security team requires that the key be stored in Azure Key Vault and rotated regularly without requiring application redeployment. Which approach meets these requirements?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Create a Key Vault reference in the application setting using a versionless secret URI</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Create a Key Vault reference in the application setting using a versioned secret URI</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Store the API key directly in the application setting with encryption enabled</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>You&#x27;re configuring identity-based connections for a Service Bus trigger in your function app. You&#x27;ve enabled a system-assigned managed identity and set ServiceBusConnection__fullyQualifiedNamespace to your namespace. The function fails to receive messages. What role assignment is missing?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Azure Service Bus Data Receiver on the Service Bus namespace</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Azure Service Bus Data Owner on the Service Bus namespace</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Key Vault Secrets User on the Service Bus namespace</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>Your AI inference function experiences cold start latency of several seconds because it loads large ML libraries and initializes connections to Azure AI services. You need to reduce latency for the first request while keeping costs low during idle periods. Which approach should you use?</p><ol type="A"><li>Use the Flex Consumption plan with always-ready instances configured for the function</li><li>Use the Consumption plan with increased function timeout settings</li><li>Use the Premium plan with pre-warmed workers disabled</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. The Flex Consumption plan&#x27;s always-ready feature lets you keep a minimum number of warm instances for latency-sensitive functions while other functions scale to zero. This provides cold start mitigation for critical endpoints without paying for always-on infrastructure across the entire app.</li><li><strong>Incorrect:</strong> Incorrect. The Consumption plan doesn&#x27;t provide always-ready instances, and function timeout settings don&#x27;t affect cold start behavior. Timeout settings only control how long a function can run after it starts executing.</li><li><strong>Incorrect:</strong> Incorrect. Disabling pre-warmed workers in the Premium plan would expose the function to cold starts. The Premium plan&#x27;s value for eliminating cold starts comes from its pre-warmed workers, which keep at least one instance always running.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>You&#x27;re setting up a local development environment for Azure Functions. Your function app uses a Service Bus queue trigger, but you notice the trigger doesn&#x27;t fire when you run the function locally. What is the most likely cause?</p><ol type="A"><li>The AzureWebJobsStorage setting in local.settings.json isn&#x27;t configured with a valid storage connection</li><li>The function app needs to be deployed to Azure before Service Bus triggers can be tested</li><li>Visual Studio Code doesn&#x27;t support debugging Service Bus-triggered functions</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. The Azure Functions runtime requires a storage account connection (AzureWebJobsStorage) to manage internal operations such as trigger coordination and state tracking. Without a valid connection to Azure Storage or the Azurite emulator, non-HTTP triggers like Service Bus triggers don&#x27;t work locally.</li><li><strong>Incorrect:</strong> Incorrect. Service Bus triggers can be tested locally using Azure Functions Core Tools, provided the runtime storage dependency is configured and a valid Service Bus connection string is available. Local testing doesn&#x27;t require deployment to Azure.</li><li><strong>Incorrect:</strong> Incorrect. Visual Studio Code with the Azure Functions extension fully supports debugging Service Bus-triggered functions locally. The extension attaches the debugger to Core Tools, which processes all supported trigger types.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>Your function processes documents asynchronously. An HTTP endpoint accepts requests, writes messages to a Service Bus queue, and a separate queue-triggered function performs the processing. You want to configure the queue trigger to process one message at a time per instance to maximize CPU and memory available for each document. Which configuration should you use?</p><ol type="A"><li>Set maxConcurrentCalls to 1 in the serviceBus section of host.json</li><li>Set batchSize to 1 in the serviceBus section of host.json</li><li>Set maxDequeueCount to 1 on the Service Bus queue resource</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. The maxConcurrentCalls property in host.json controls how many messages each instance processes simultaneously. Setting it to 1 ensures each message gets the full instance resources, which is appropriate for resource-intensive AI processing tasks.</li><li><strong>Incorrect:</strong> Incorrect. The batchSize property applies to Azure Storage Queue triggers, not Service Bus triggers. Service Bus triggers use maxConcurrentCalls to control parallel message processing per instance.</li><li><strong>Incorrect:</strong> Incorrect. maxDeliveryCount (not maxDequeueCount) is configured on the Service Bus queue resource and controls how many times a message is retried before moving to the dead-letter queue. It doesn&#x27;t affect concurrency within the function.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>You need to store an API key for an Azure AI service in your function app&#x27;s configuration. The security team requires that the key be stored in Azure Key Vault and rotated regularly without requiring application redeployment. Which approach meets these requirements?</p><ol type="A"><li>Create a Key Vault reference in the application setting using a versionless secret URI</li><li>Create a Key Vault reference in the application setting using a versioned secret URI</li><li>Store the API key directly in the application setting with encryption enabled</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. Key Vault references with versionless URIs automatically resolve to the latest secret version. The runtime re-resolves references periodically (within 24 hours) or immediately when any configuration change triggers an app restart, allowing rotated secrets to be picked up without redeploying the application.</li><li><strong>Incorrect:</strong> Incorrect. A versioned secret URI pins the reference to a specific secret version. When the secret is rotated, you must update the application setting with the new version identifier, which requires manual intervention and doesn&#x27;t meet the requirement to avoid redeployment.</li><li><strong>Incorrect:</strong> Incorrect. While Azure encrypts application settings at rest, storing the key directly in application settings doesn&#x27;t meet the requirement to store it in Key Vault. When the key rotates, you must update the application setting manually.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>You&#x27;re configuring identity-based connections for a Service Bus trigger in your function app. You&#x27;ve enabled a system-assigned managed identity and set ServiceBusConnection__fullyQualifiedNamespace to your namespace. The function fails to receive messages. What role assignment is missing?</p><ol type="A"><li>Azure Service Bus Data Receiver on the Service Bus namespace</li><li>Azure Service Bus Data Owner on the Service Bus namespace</li><li>Key Vault Secrets User on the Service Bus namespace</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. Identity-based connections for Service Bus triggers require the Azure Service Bus Data Receiver role to be assigned to the function app&#x27;s managed identity on the Service Bus namespace. This role grants permission to receive messages from queues and subscriptions.</li><li><strong>Incorrect:</strong> Incorrect. While Azure Service Bus Data Owner would grant sufficient permissions, it provides more access than necessary. The principle of least privilege recommends using Azure Service Bus Data Receiver for triggers that only need to receive messages.</li><li><strong>Incorrect:</strong> Incorrect. Key Vault Secrets User is a role for Azure Key Vault, not Service Bus. Identity-based connections to Service Bus use Service Bus-specific roles like Azure Service Bus Data Receiver.</li></ol></details></section></section><section class="official-unit" id="9-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-backends-azure-functions/9-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-backends-azure-functions/9-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how Azure Functions provides a serverless compute platform for building AI backends that scale automatically with demand and charge only for actual execution time. You explored the differences between the Flex Consumption, Premium, and Consumption hosting plans, and evaluated cold start behavior and scaling mechanics for latency-sensitive AI inference endpoints. You also set up a local development environment using Azure Functions Core Tools and the Azurite storage emulator to build and debug functions before deploying to Azure. You created HTTP triggers for inference endpoints and queue triggers for asynchronous batch processing, and used output bindings to write results to Azure Storage and Cosmos DB without writing boilerplate connection code. Additionally, you configured application settings, Key Vault references, and Azure App Configuration to manage secrets and configuration securely across environments. Finally, you applied managed identity to authenticate your function app to downstream Azure services without storing credentials, and secured HTTP endpoints using function-level authorization keys.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale">Azure Functions hosting options</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-triggers-bindings">Azure Functions triggers and bindings</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/security-concepts">Securing Azure Functions</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan">Azure Functions Flex Consumption plan</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

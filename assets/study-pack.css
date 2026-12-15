@@ -754,11 +754,19 @@ body:has(.study-saved-dialog[open]) { overflow: hidden; }
 .learning-storage:has(> .learning-issue[hidden]) { display: none; }
 .learning-dashboard .ui-button { white-space: normal; text-align: left; }
 .learning-issue { color: var(--danger); border-left: .25rem solid var(--danger); padding-left: .75rem; background: var(--danger-soft); }
-.learning-dashboard progress, .guide-group progress { display: block; width: 100%; height: .4rem; margin: var(--space-2) 0; border: 0; border-radius: var(--badge-radius); overflow: hidden; accent-color: var(--primary-bg); background: var(--soft); }
-:is(.learning-dashboard, .guide-group) progress::-webkit-progress-bar { background: var(--border); }
-:is(.learning-dashboard, .guide-group) progress::-webkit-progress-value { background: var(--primary-bg); border-radius: var(--badge-radius); }
-:is(.learning-dashboard, .guide-group) progress::-moz-progress-bar { background: var(--primary-bg); border-radius: var(--badge-radius); }
-.learning-dashboard progress[hidden], .guide-group progress[hidden] { display: none; }
+:is(.learning-dashboard, .guide-group, .guide-track) progress { display: block; width: 100%; height: .4rem; margin: var(--space-2) 0; border: 0; border-radius: var(--badge-radius); overflow: hidden; accent-color: var(--primary-bg); background: var(--soft); }
+:is(.learning-dashboard, .guide-group, .guide-track) progress::-webkit-progress-bar { background: var(--border); }
+:is(.learning-dashboard, .guide-group, .guide-track) progress::-webkit-progress-value { background: var(--primary-bg); border-radius: var(--badge-radius); }
+:is(.learning-dashboard, .guide-group, .guide-track) progress::-moz-progress-bar { background: var(--primary-bg); border-radius: var(--badge-radius); }
+:is(.learning-dashboard, .guide-group, .guide-track) progress[hidden] { display: none; }
+.study-article .guide-track { margin: var(--space-4) 0; }
+.guide-track > summary { display: block; position: relative; padding-left: 2.5rem; }
+.guide-track > summary::-webkit-details-marker { display: none; }
+.guide-track > summary::before { content: "+"; position: absolute; left: 1rem; top: .75rem; }
+.guide-track[open] > summary::before { content: "-"; }
+.study-article .guide-track > summary > h2 { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; font-size: 1.25rem; }
+.guide-track > summary [data-group-progress] { color: var(--muted); font-size: .875rem; font-weight: 400; line-height: 1.6; }
+.guide-track > summary progress { margin: 0; }
 .guide-group { margin: var(--space-6) 0; }
 .study-article .guide-summary { color: var(--muted); font-size: .9375rem; line-height: 1.6; }
 .guide-group > [data-group-progress] { margin: var(--space-2) 0; color: var(--muted); font-size: .875rem; line-height: 1.6; }
@@ -966,7 +974,30 @@ mark.study-highlight {
   html { scroll-behavior: auto; }
 }
 
+.source-first-label { color: var(--text); font-weight: 600; margin-block: 1.25rem .4rem; }
+.source-scope, .source-attribution, .source-license, .annotations-label {
+  color: var(--muted); font-size: .875rem; overflow-wrap: anywhere;
+}
+.official-source { min-width: 0; margin-block: 1.5rem 2rem; }
+.source-attribution { border-bottom: 1px solid var(--border); padding-bottom: .65rem; }
+.source-attribution strong { color: var(--text); }
+.source-license { margin-top: 1rem; line-height: 1.6; }
+.official-heading { color: var(--text); font-weight: 650; font-size: 1.2rem; margin-block: 1.5rem .65rem; line-height: 1.4; }
+.official-heading[aria-level="2"] { font-size: 1.4rem; }
+.official-source img { max-width: 100%; height: auto; }
+.official-source .table-wrap { max-width: 100%; }
+.official-source p, .official-source li, .official-source dd { overflow-wrap: anywhere; }
+.study-article details.lesson-annotations {
+  margin-top: 2rem; border: 0; border-top: 1px solid var(--border);
+  border-radius: 0; padding: 1rem 0 0; background: transparent; min-width: 0;
+}
+.lesson-annotations > summary { cursor: pointer; font-weight: 600; }
+/* Native fragment navigation opens details in current browsers; this also exposes
+   the target's ancestors without JavaScript in engines supporting ::details-content. */
+details:has(:target)::details-content { content-visibility: visible; display: block; }
+
 @media print {
+  .study-article details::details-content { content-visibility: visible; display: block; }
   .study-article .admonition { --callout-tone: var(--text); background: transparent; break-inside: avoid; }
   [data-learning-panel], .lesson-progress, .lesson-status, .lesson-finish, .learning-storage { display: none !important; }
   :root, :root[data-theme] {

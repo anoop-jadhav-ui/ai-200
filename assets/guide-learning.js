@@ -128,8 +128,9 @@
       panel.querySelector("[data-learning-retry]").hidden = !issue || corrupt;
       panel.querySelector("[data-learning-reset]").hidden = !corrupt;
     }
-    for (const group of document.querySelectorAll("[data-learning-group]")) {
-      const lessons = config.lessons.filter((lesson) => lesson.group === group.dataset.learningGroup);
+    for (const group of document.querySelectorAll("[data-learning-group], [data-learning-track]")) {
+      const members = new Set([...group.querySelectorAll("[data-lesson-badge]")].map((badge) => badge.dataset.lessonBadge));
+      const lessons = config.lessons.filter((lesson) => members.has(lesson.id));
       const count = lessons.filter((lesson) => state.completed.includes(lesson.id)).length;
       group.querySelector("[data-group-progress]").textContent = issue ? "Progress unavailable until storage is recovered."
         : `${count} of ${lessons.length} lessons marked complete (${Math.round(count / lessons.length * 100)}%).`;

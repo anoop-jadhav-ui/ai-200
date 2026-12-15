@@ -1,0 +1,754 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Configure Applications on Azure Kubernetes Service | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Configure Applications on Azure Kubernetes Service</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-14-aks-manifests-and-application-management-c6.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-define-configmaps">Define ConfigMaps for Application Settings</a></li><li><a href="#3-implement-secrets">Implement Secrets for Sensitive Data</a></li><li><a href="#4-persistent-storage">Attach Persistent Storage to an App</a></li><li><a href="#5-exercise-configure-apps">Exercise - Configure Apps on Azure Kubernetes Service</a></li><li><a href="#6-module-assessment">Module Assessment</a></li><li><a href="#7-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications on Azure need safe configuration, strong secret handling, and durable storage. These capabilities help you meet latency, reliability, and governance goals. Configuring applications on Azure Kubernetes Service (AKS) lets you externalize settings. You can also secure sensitive values and attach persistent storage for stateful AI workloads.</p>
+<p>Imagine you deploy an AI inference API that serves models at scale. The service needs environment-specific settings for endpoints. It also needs API keys for upstream services and a durable location for temporary artifacts and user uploads. You aim for predictable rollouts and secure operations. Without Kubernetes features, teams hardcode values into containers. They risk leaking credentials or losing state when Pods restart. ConfigMaps let you separate configuration from code. Secrets protect sensitive values like API keys and connection strings. PersistentVolumeClaims (PVCs) give you durable storage that survives Pod restarts. Together, these features help you run stateful AI workloads securely on AKS.</p>
+<h3>After completing this module, you&#x27;ll be able to:</h3>
+<ul>
+<li>Explain why externalized configuration and secret handling matter for AI solutions on Azure</li>
+<li>Implement ConfigMaps for nonsensitive settings and inject them into Pods</li>
+<li>Implement Secrets for sensitive values and consume them securely in Pods</li>
+<li>Attach persistent storage using PersistentVolume and PersistentVolumeClaim for stateful AI workloads</li>
+<li>Deploy and verify configuration and storage on AKS using <code>kubectl</code></li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All examples in this module follow current Kubernetes resource APIs. Validate fields against official Kubernetes and AKS documentation when adapting to your environment.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-define-configmaps"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/2-define-configmaps">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/2-define-configmaps.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Define ConfigMaps for application settings</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>AI inference services on Azure often require different settings across environments. You want to change these settings without rebuilding containers. ConfigMaps store non-sensitive configuration, such as feature flags and service endpoints. They keep configuration out of images and source code. This approach lets you make fast, controlled changes to settings. You can inject ConfigMap values into Pods as environment variables or as mounted files. Choose environment variables when your application reads from the process environment. Choose mounted files when your application expects configuration files on disk.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module show configuration patterns for Kubernetes resources. The specific values and resource names are examples. Adapt them to match your application requirements and naming conventions.</p>
+</div>
+<h3>Define a ConfigMap</h3>
+<p>A ConfigMap is a Kubernetes resource that stores configuration data as key-value pairs. You declare it using YAML and apply it to your cluster. The <code>data</code> field holds your configuration keys and their string values. ConfigMap data is limited to 1 MiB total size per ConfigMap. This limit ensures fast synchronization to nodes and efficient etcd storage. For larger configuration files or binary data, use persistent volumes or external configuration services. Use the <code>binaryData</code> field for base64-encoded binary values when necessary. ConfigMap keys must consist of alphanumeric characters, dashes, underscores, or dots.</p>
+<pre><code class="lang-yaml">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-settings
+data:
+  FEATURE_X_ENABLED: &quot;true&quot;
+  SERVICE_ENDPOINT: &quot;https://api.example.com&quot;
+  # File-like configuration can use multi-line values
+  app.config: |
+    log_level=info
+    timeout_seconds=30
+</code></pre>
+<h3>Consume ConfigMap values in a Deployment</h3>
+<p>You inject configuration into Pods through environment variables. This approach uses the <code>valueFrom</code> field with <code>configMapKeyRef</code> to reference specific keys from your ConfigMap. When the Pod starts, Kubernetes reads the ConfigMap and sets the environment variables in the container. You can also use <code>envFrom</code> with <code>configMapRef</code> to load all keys from a ConfigMap as environment variables in one declaration. This bulk loading approach works well when you have many configuration values and want to avoid repetitive YAML. After you deploy, validate that Pods receive expected values. Use <code>kubectl describe pod</code> and check your application logs to confirm the settings are correct.</p>
+<pre><code class="lang-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-api
+  template:
+    metadata:
+      labels:
+        app: web-api
+    spec:
+      containers:
+      - name: api
+        image: myregistry.azurecr.io/web-api:v1
+        env:
+        - name: FEATURE_X_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: app-settings
+              key: FEATURE_X_ENABLED
+        - name: SERVICE_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: app-settings
+              key: SERVICE_ENDPOINT
+        # Alternative: load all keys as environment variables
+        # envFrom:
+        # - configMapRef:
+        #     name: app-settings
+</code></pre>
+<h3>Mount ConfigMap as files</h3>
+<p>Some applications expect configuration files on disk rather than environment variables. You can mount a ConfigMap as files in the container filesystem. This approach uses a volume backed by the ConfigMap. You then add a <code>volumeMount</code> entry in the container spec to mount that volume at a specific path. Each key in the ConfigMap becomes a file in the mount directory. When you mount ConfigMaps as volumes, Kubernetes automatically updates the files when you modify the ConfigMap. The kubelet checks for updates on each sync period. However, containers using ConfigMaps as environment variables do not receive automatic updates and require Pod restarts. The automatic update behavior does not apply when you use <code>subPath</code> mounts. The following snippet shows the volume and mount configuration. Include these sections inside your Pod or Deployment spec.</p>
+<pre><code class="lang-yaml"># Code fragment - focus on volume mount
+volumes:
+- name: config-volume
+  configMap:
+    name: app-settings
+    # Optional: select specific keys to mount as files
+    # items:
+    # - key: app.config
+    #   path: application.conf
+containers:
+- name: api
+  volumeMounts:
+  - name: config-volume
+    mountPath: /app/config
+    readOnly: true
+</code></pre>
+<h3>Use immutable ConfigMaps</h3>
+<p>You can mark a ConfigMap as immutable to protect against accidental changes that could disrupt running applications. Immutable ConfigMaps offer performance benefits in large clusters by allowing Kubernetes to close watches on these resources. This reduces load on the API server when you have many ConfigMaps. Once you set a ConfigMap to immutable, you cannot change its data or revert the immutable setting. You must delete and recreate the ConfigMap to make changes. Existing Pods maintain mount points to the deleted ConfigMap until they restart. Use immutable ConfigMaps for configuration that should not change during application runtime. This pattern works well for configuration tied to specific application versions where changes require redeployment.</p>
+<pre><code class="lang-yaml">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-settings-v2
+data:
+  FEATURE_X_ENABLED: &quot;true&quot;
+  SERVICE_ENDPOINT: &quot;https://api.example.com&quot;
+immutable: true
+</code></pre>
+<h3>Integrate with Azure App Configuration</h3>
+<p>You can use <a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/overview">Azure App Configuration</a> for centralized configuration management across multiple applications and environments. The <a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-azure-kubernetes-service">Azure App Configuration Kubernetes Provider</a> runs in your cluster and generates ConfigMaps from data stored in App Configuration. This provider creates standard Kubernetes ConfigMaps that your applications consume through environment variables or volume mounts. The provider synchronizes changes from App Configuration to your cluster automatically. You can manage feature flags, configuration values, and Key Vault references in App Configuration and have them appear as ConfigMaps in your cluster. This approach separates configuration management from cluster operations and provides a centralized view of settings across multiple AKS clusters.</p>
+<h3>Verify with kubectl</h3>
+<p>You can apply the manifests and inspect resources to confirm the configuration is available to your Pods. These manifests are typically stored in files named <em>configmap.yaml</em> (ConfigMap) and <em>deployment.yaml</em> (Deployment).</p>
+<pre><code class="lang-bash">kubectl apply -f configmap.yaml
+kubectl apply -f deployment.yaml
+kubectl describe configmap app-settings
+kubectl describe deployment web-api
+# Check if Pod received configuration as environment variables
+kubectl exec &lt;pod-name&gt; -- printenv | grep FEATURE
+</code></pre>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-implement-secrets"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/3-implement-secrets">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/3-implement-secrets.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Implement secrets for sensitive data</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>AI applications often call external services and model endpoints. These services require keys and credentials to authenticate requests. Kubernetes Secrets store sensitive values, such as connection strings and API keys. Secrets keep credentials out of source control and container images. They help you follow security guidance for Azure workloads. For production scenarios with strict compliance requirements, consider integrating with Azure Key Vault. The Key Vault CSI driver provides centralized secret management and automated rotation.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Examples use Kubernetes Secrets in opaque form. For production scenarios on Azure, consider integrating with Azure Key Vault and CSI driver as appropriate.</p>
+</div>
+<h3>Create a Secret</h3>
+<p>You can create a Secret directly with <code>kubectl</code> using the <code>create secret</code> command. This approach takes literal values from the command line. You can also create Secrets from files or define them in YAML manifests. Use manifests when you manage resources through a GitOps workflow. The opaque Secret type works for most string values like API keys and passwords. Kubernetes provides other Secret types for specific use cases. Use <code>kubernetes.io/dockerconfigjson</code> for container registry credentials. Use <code>kubernetes.io/tls</code> for TLS certificates and keys. Secret manifests are typically stored in a file named <em>secret.yaml</em>.</p>
+<pre><code class="lang-bash">kubectl create secret generic app-secrets \
+  --from-literal=DB_CONNECTION=&quot;Host=db;User=app;Password=secure&quot; \
+  --from-literal=API_KEY=&quot;your-api-key&quot;
+</code></pre>
+<h3>Reference Secret values in a Deployment</h3>
+<p>After you create a Secret, you reference it in your Deployment manifest. Use the <code>valueFrom</code> field with <code>secretKeyRef</code> to point to specific keys in the Secret. When a Pod starts, Kubernetes reads the Secret and injects the values as environment variables in the container. The values remain in memory and are not written to disk by default. After deployment, validate that Pods receive the expected values. Check your application logs or use <code>kubectl exec</code> to inspect the environment. Also confirm that RBAC policies restrict who can view the Secret. Only service accounts and users with appropriate permissions should have access.</p>
+<pre><code class="lang-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-api
+  template:
+    metadata:
+      labels:
+        app: web-api
+    spec:
+      containers:
+      - name: api
+        image: myregistry.azurecr.io/web-api:v1
+        env:
+        - name: DB_CONNECTION
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: DB_CONNECTION
+        - name: API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: API_KEY
+</code></pre>
+<h3>Verify with kubectl</h3>
+<p>You can list and describe resources to confirm the Secret exists and Pods receive the expected configuration. Use <code>kubectl get secrets</code> to list all Secrets in the current namespace. The output shows the Secret name, type, data field count, and age. Use <code>kubectl describe secret</code> with the Secret name to see metadata and keys without exposing actual values. The describe command shows which keys exist in the Secret but masks the sensitive data for security. You can also describe the Deployment to verify that the Pod template references the correct Secret and keys. Look for the <code>secretKeyRef</code> entries in the environment variable section to confirm the mappings are correct. These manifests are typically stored in files named <em>deployment.yaml</em> (Deployment) and <em>secret.yaml</em> (Secret).</p>
+<pre><code class="lang-bash">kubectl get secrets
+kubectl describe secret app-secrets
+kubectl describe deployment web-api
+</code></pre>
+<h3>Integrate with Azure services for centralized secret management</h3>
+<p>Production AI workloads on Azure often require centralized secret management with audit trails and compliance features. Azure provides two primary options for managing secrets and configuration data in AKS clusters. Each option offers different capabilities suited to specific scenarios.</p>
+<p>Azure Key Vault provides dedicated secret storage with enterprise-grade security features. The Secrets Store CSI Driver mounts secrets from Key Vault directly into Pod filesystems as files. Secrets remain in Key Vault and sync to containers when Pods start. The driver polls for changes and updates mounted secrets automatically without Pod restarts. Key Vault supports automated rotation, detailed audit logging, and private endpoints for network isolation. This approach works well when you need strict compliance controls and want secrets to stay in a dedicated vault. For implementation details, visit <a href="https://learn.microsoft.com/en-us/azure/aks/csi-secrets-store-driver">Use the Azure Key Vault provider for Secrets Store CSI Driver</a>.</p>
+<p>Azure App Configuration stores references to secrets in Key Vault rather than the secrets themselves. The <a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-azure-kubernetes-service">App Configuration Kubernetes Provider</a> runs in your cluster, reads those Key Vault references from App Configuration, and resolves them by fetching the actual secret values from Key Vault. The App Configuration Kubernetes Provider then generates native Kubernetes Secret resources containing the resolved values. This pattern lets you manage which secrets each application uses centrally in App Configuration while keeping actual secret values in Key Vault. Applications receive secrets as standard Kubernetes resources without authenticating directly to Key Vault or App Configuration.</p>
+<p>Choose direct Key Vault integration when you need fine-grained audit trails for each secret access and want secrets to remain exclusively in the vault. Choose App Configuration with Key Vault references when you want to manage secret mappings centrally and provide secrets to applications as standard Kubernetes resources.</p>
+<h3>Best practices</h3>
+<p>Handling secrets securely on Azure Kubernetes Service (AKS) requires careful planning:</p>
+<ul>
+<li><strong>Restrict access with RBAC:</strong> Grant Secret view and modify permissions only to service accounts and users that need them.</li>
+<li><strong>Avoid source control exposure:</strong> Never commit Secret manifests with literal values. Create Secrets directly in the cluster or use external secret management tools.</li>
+<li><strong>Rotate credentials regularly:</strong> Update secrets periodically to reduce risk. Trigger Deployment rollouts after updates so Pods receive new values.</li>
+<li><strong>Integrate with Azure Key Vault for production:</strong> Use the Key Vault CSI driver for automated rotation, detailed audit trails, and secrets that stay in a dedicated vault. The CSI driver syncs rotated secrets automatically without manual Kubernetes updates.</li>
+<li><strong>Centralize secret mappings with App Configuration:</strong> Use App Configuration with Key Vault references when you want to manage which secrets each application uses from a central location while keeping actual values in Key Vault.</li>
+<li><strong>Enable encryption at rest:</strong> Configure etcd encryption when you create your cluster for an extra layer of protection. Combine with Key Vault integration for comprehensive security including rotation and audit capabilities.</li>
+</ul>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-persistent-storage"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/4-persistent-storage">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/4-persistent-storage.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Attach persistent storage to an app</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>AI services sometimes need durable storage for embeddings, cached artifacts, or conversation state. Container filesystems are ephemeral by default. Data is lost when a Pod restarts or moves to a different node. PersistentVolume (PV) and PersistentVolumeClaim (PVC) provide storage that survives Pod restarts and rescheduling. You declare a PVC to request storage with specific capacity and access modes. Kubernetes binds the claim to a PersistentVolume that meets your requirements. Azure provides multiple storage options for AKS including CSI drivers that integrate Azure storage services and Azure Container Storage for container-optimized performance.</p>
+<p>This unit focuses on using CSI drivers with standard Kubernetes storage patterns. CSI drivers provision Azure Disk or Azure Files resources through pre-configured StorageClasses.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The examples in this unit use CSI driver-based storage classes.</p>
+</div>
+<h3>Choose a persistent volume option</h3>
+<p>AKS supports two approaches for persistent storage. <a href="https://learn.microsoft.com/en-us/azure/aks/csi-storage-drivers">Container Storage Interface (CSI) drivers</a> integrate Azure storage services with Kubernetes using standard storage classes. CSI drivers provision <a href="https://learn.microsoft.com/en-us/azure/aks/azure-disk-csi">Azure Disk</a> for single-node block storage, <a href="https://learn.microsoft.com/en-us/azure/aks/azure-files-csi">Azure Files</a> for shared file access across multiple Pods, and <a href="https://learn.microsoft.com/en-us/azure/aks/azure-blob-csi">Azure Blob</a> for large unstructured datasets. This approach works well for general-purpose scenarios and provides compatibility with existing Azure storage features.</p>
+<p><a href="https://learn.microsoft.com/en-us/azure/storage/container-storage/container-storage-introduction">Azure Container Storage</a> provides a fully managed, container-native storage platform optimized for stateful workloads. The service uses network block storage protocols like NVMe-oF for fast volume attach and detach operations. Azure Container Storage reduces pod failover times and simplifies management through Kubernetes-native kubectl commands. Choose this option when you need optimized performance for I/O intensive applications or rapid scaling of stateful workloads.</p>
+<h3>Define a PersistentVolumeClaim</h3>
+<p>A PersistentVolumeClaim is a request for storage. You specify how much capacity you need and what access modes you require. The <code>storageClassName</code> field tells Kubernetes which StorageClass to use. The StorageClass controls the backing storage type and provisioning behavior. Common access modes include <code>ReadWriteOnce</code> for single-node access and <code>ReadWriteMany</code> for shared access across multiple nodes. Right-size your capacity request to avoid waste. Plan for growth so you don&#x27;t need to resize volumes frequently.</p>
+<p>AKS provides built-in StorageClasses for CSI drivers with different performance tiers and sharing capabilities. The following table shows the default CSI driver storage classes and their characteristics. Choose the storage type based on whether you need single-Pod or multi-Pod access and the performance tier your workload requires.</p>
+<table>
+<thead>
+<tr>
+<th>Storage class</th>
+<th>Backing storage</th>
+<th>Access mode</th>
+<th>Performance</th>
+<th>Use case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>managed-csi</code> (default)</td>
+<td>Azure Disk</td>
+<td>ReadWriteOnce</td>
+<td>Standard HDD/SSD</td>
+<td>Single Pod access, cost-efficient storage for databases and stateful apps</td>
+</tr>
+<tr>
+<td><code>managed-csi-premium</code></td>
+<td>Azure Disk Premium</td>
+<td>ReadWriteOnce</td>
+<td>Premium SSD</td>
+<td>Single Pod access, low latency and high throughput for I/O intensive workloads</td>
+</tr>
+<tr>
+<td><code>azurefile-csi</code></td>
+<td>Azure Files</td>
+<td>ReadWriteMany</td>
+<td>Standard HDD/SSD</td>
+<td>Shared access across multiple Pods, configuration files, logs, content management</td>
+</tr>
+<tr>
+<td><code>azurefile-csi-premium</code></td>
+<td>Azure Files Premium</td>
+<td>ReadWriteMany</td>
+<td>Premium SSD</td>
+<td>Shared access with high performance, collaborative workloads requiring low latency</td>
+</tr>
+</tbody>
+</table>
+<p>Azure Disk storage classes use <code>ReadWriteOnce</code> mode because the disk attaches to a single node. Only Pods on that node can access the volume. Azure Files storage classes use <code>ReadWriteMany</code> mode because the SMB file share mounts across multiple nodes simultaneously. Multiple Pods across different nodes can read and write to the same volume. Choose disk-based storage for single-Pod stateful applications like databases. Choose file-based storage when multiple Pods need concurrent access to shared data. PVC manifests are typically stored in a file named <em>pvc.yaml</em>.</p>
+<pre><code class="lang-yaml">apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-pvc
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: default
+</code></pre>
+<h3>Mount the PVC in a Deployment</h3>
+<p>After you create a PVC, you mount it in your Deployment. Add a volume entry in the Pod spec that references the claim by name. Then add a <code>volumeMount</code> entry in the container spec. The <code>mountPath</code> specifies where the volume appears in the container filesystem. Your application reads and writes files under that path. Data written to the mount path persists even when the Pod restarts. Before you deploy, confirm that your container has the correct permissions to read and write to the mount path. Check the ownership and permissions settings if you encounter access errors at runtime.</p>
+<pre><code class="lang-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-api
+  template:
+    metadata:
+      labels:
+        app: web-api
+    spec:
+      volumes:
+      - name: data-volume
+        persistentVolumeClaim:
+          claimName: data-pvc
+      containers:
+      - name: api
+        image: myregistry.azurecr.io/web-api:v1
+        volumeMounts:
+        - name: data-volume
+          mountPath: /app/data
+</code></pre>
+<h3>Verify persistence</h3>
+<p>Apply your PVC and Deployment manifests. Use <code>kubectl describe pvc</code> to check that the claim is bound to a volume. Use <code>kubectl get pods</code> to confirm your Pods are running. To test persistence, write a file to the mount path inside a Pod. Delete the Pod and wait for Kubernetes to create a replacement. Check that the file still exists in the new Pod to confirm that data survives Pod restarts. Before you move to production, run small load tests to verify that I/O performance meets your expectations. These manifests are typically stored in files named <em>pvc.yaml</em> (PVC) and <em>deployment.yaml</em> (Deployment).</p>
+<pre><code class="lang-bash">kubectl apply -f pvc.yaml
+kubectl apply -f deployment.yaml
+kubectl describe pvc data-pvc
+kubectl describe pod -l app=web-api
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/concepts-storage">Storage options for applications in AKS</a> - Compare storage types and access modes</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/azure-files-csi#use-managed-identity-to-access-azure-files-storage-preview">Use managed identity for Azure Files</a> - Configure identity-based access for Azure Files</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/azure-csi-disk-storage-provision#statically-provision-a-volume">Statically provision volumes with Azure Disk</a> - Configure permissions for external storage accounts and resource groups</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-exercise-configure-apps"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/5-exercise-configure-apps">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/5-exercise-configure-apps.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Configure apps on Azure Kubernetes Service</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you learn how to configure Kubernetes deployments with ConfigMaps for non-sensitive settings, Secrets for sensitive credentials, and PersistentVolumeClaims for persistent storage. You deploy a containerized API to Azure Kubernetes Service (AKS), configure it with various Kubernetes resources, and interact with it using a Python client application.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy resources to Azure (ACR, AKS cluster)</li>
+<li>Build and push a container image to Azure Container Registry</li>
+<li>Apply updated YAML files to AKS to create the pod and expose the API with a LoadBalancer</li>
+<li>Run the client app to test the API endpoints</li>
+<li>View API logs stored on persistent volume</li>
+<li>Clean up Azure resources</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a pay-as-you-go, or another paid plan.</p>
+</div>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli?view=azure-cli-latest&amp;preserve-view=true">Azure CLI</a>.</li>
+<li>The Kubernetes command-line tool, <a href="https://kubernetes.io/docs/tasks/tools/">kubectl</a>.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-configure-apps-azure-kubernetes-service.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/6-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/6-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>You need to store a database connection string for your application running on AKS. The connection string contains a password and shouldn&#x27;t be visible in your source code repository. Which Kubernetes resource should you use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>ConfigMap, because it stores configuration data</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Secret, because it stores sensitive values and keeps credentials out of source control</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>PersistentVolumeClaim, because it provides storage for application data</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>Your AI application reads feature flags and service endpoints from environment variables. You want to update these settings without rebuilding your container image. How should you inject these nonsensitive values into your Pods?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Create a ConfigMap with the settings and reference the keys using configMapKeyRef in the Deployment</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Store the values in a Secret and mount it as a volume</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Hardcode the values in the Deployment manifest and update the manifest when settings change</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>You create a PersistentVolumeClaim in your AKS cluster. What happens when you apply the PVC manifest?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>You must manually create an Azure Disk in the Azure portal before the PVC can bind</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>AKS uses the specified StorageClass to automatically provision Azure storage that backs the PVC</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The PVC remains unbound until you create a matching PersistentVolume manifest</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>Your application needs to access API keys stored in a Kubernetes Secret. You want to make the keys available as environment variables in the container. Which field should you use in the Deployment manifest to reference the Secret?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>valueFrom with secretKeyRef</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Volumes with secret type</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>configMapKeyRef pointing to the Secret name</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>You need to decide between mounting a ConfigMap as environment variables or as files. Your application reads a JSON configuration file at startup. Which approach should you choose?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Mount the ConfigMap as environment variables because all applications can read environment variables</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Mount the ConfigMap as files using a volume so the JSON file appears on disk where the application expects it</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Store the JSON content in a Secret and use secretKeyRef to inject it as an environment variable</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>You need to store a database connection string for your application running on AKS. The connection string contains a password and shouldn&#x27;t be visible in your source code repository. Which Kubernetes resource should you use?</p><ol type="A"><li>ConfigMap, because it stores configuration data</li><li>Secret, because it stores sensitive values and keeps credentials out of source control</li><li>PersistentVolumeClaim, because it provides storage for application data</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> ConfigMaps are designed for nonsensitive configuration. While they keep data out of container images, they shouldn&#x27;t be used for credentials or passwords.</li><li><strong>Correct:</strong> Secrets are the correct choice for storing sensitive values like connection strings with passwords. They keep credentials out of source control and can be protected with RBAC policies.</li><li><strong>Incorrect:</strong> PersistentVolumeClaims provide durable filesystem storage, not a mechanism for storing and injecting credentials into Pods.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>Your AI application reads feature flags and service endpoints from environment variables. You want to update these settings without rebuilding your container image. How should you inject these nonsensitive values into your Pods?</p><ol type="A"><li>Create a ConfigMap with the settings and reference the keys using configMapKeyRef in the Deployment</li><li>Store the values in a Secret and mount it as a volume</li><li>Hardcode the values in the Deployment manifest and update the manifest when settings change</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> ConfigMaps are designed for nonsensitive configuration. Using configMapKeyRef lets you inject values as environment variables and update them without rebuilding images.</li><li><strong>Incorrect:</strong> While this would work technically, Secrets are intended for sensitive data. ConfigMaps are the appropriate resource for nonsensitive configuration like feature flags.</li><li><strong>Incorrect:</strong> Hardcoding values in the Deployment manifest couples configuration to the deployment definition. ConfigMaps let you change settings independently of the Deployment.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>You create a PersistentVolumeClaim in your AKS cluster. What happens when you apply the PVC manifest?</p><ol type="A"><li>You must manually create an Azure Disk in the Azure portal before the PVC can bind</li><li>AKS uses the specified StorageClass to automatically provision Azure storage that backs the PVC</li><li>The PVC remains unbound until you create a matching PersistentVolume manifest</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> AKS StorageClasses handle dynamic provisioning automatically. You don&#x27;t need to manually create Azure storage resources.</li><li><strong>Correct:</strong> AKS includes preconfigured StorageClasses that dynamically provision Azure Disk or Azure Files resources when you create a PVC. No manual storage creation is required.</li><li><strong>Incorrect:</strong> With dynamic provisioning through StorageClasses, you don&#x27;t need to manually create PersistentVolume manifests. AKS creates them automatically.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>Your application needs to access API keys stored in a Kubernetes Secret. You want to make the keys available as environment variables in the container. Which field should you use in the Deployment manifest to reference the Secret?</p><ol type="A"><li>valueFrom with secretKeyRef</li><li>Volumes with secret type</li><li>configMapKeyRef pointing to the Secret name</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The valueFrom field with secretKeyRef is the correct way to inject Secret values as environment variables. This resolves the Secret key at Pod start time.</li><li><strong>Incorrect:</strong> This approach mounts the Secret as files in the container filesystem, not as environment variables. Use this when your application reads secrets from files.</li><li><strong>Incorrect:</strong> configMapKeyRef is used to reference ConfigMaps, not Secrets. You must use secretKeyRef to reference Secret keys.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>You need to decide between mounting a ConfigMap as environment variables or as files. Your application reads a JSON configuration file at startup. Which approach should you choose?</p><ol type="A"><li>Mount the ConfigMap as environment variables because all applications can read environment variables</li><li>Mount the ConfigMap as files using a volume so the JSON file appears on disk where the application expects it</li><li>Store the JSON content in a Secret and use secretKeyRef to inject it as an environment variable</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> While applications can read environment variables, this approach doesn&#x27;t provide a JSON file on disk. The application expects a file, not environment variables.</li><li><strong>Correct:</strong> When an application expects configuration files on disk, mount the ConfigMap as a volume. Each key becomes a file in the mount directory.</li><li><strong>Incorrect:</strong> This approach doesn&#x27;t match the requirement. The application needs a file on disk, not an environment variable. Also, Secrets are for sensitive data, and this appears to be nonsensitive configuration.</li></ol></details></section></section><section class="official-unit" id="7-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/7-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/configure-apps-azure-kubernetes-service/7-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to externalize configuration with ConfigMaps. You saw how to inject values as environment variables or mount them as files. You also explored using Secrets to protect API keys and connection strings. The <code>secretKeyRef</code> field lets you inject sensitive values securely at Pod start. You attached persistent storage using PersistentVolume and PersistentVolumeClaim. You learned how to choose access modes based on your read and write patterns. You also considered <code>StorageClass</code> options for different performance needs. Finally, you practiced applying these configurations on Azure Kubernetes Service with <code>kubectl</code>. You verified that Pods received the correct configuration and that storage persisted across Pod restarts.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/configmap/">Kubernetes ConfigMaps</a> - Store and consume non-sensitive configuration</li>
+<li><a href="https://kubernetes.io/docs/concepts/configuration/secret/">Kubernetes Secrets</a> - Manage sensitive data securely</li>
+<li><a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/">Persistent Volumes</a> - Provide durable storage for workloads</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/">AKS concepts and features</a> - Azure Kubernetes Service documentation</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

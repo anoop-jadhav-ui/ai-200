@@ -1,0 +1,1140 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Implement Event Messaging with Azure Managed Redis | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Implement Event Messaging with Azure Managed Redis</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-24-azure-managed-redis-d11-d12.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-redis-pub-sub">Publish and Subscribe to Events with Redis Pub/Sub</a></li><li><a href="#3-redis-streams">Implement Task Queues with Redis Streams</a></li><li><a href="#4-coordinate-multiple-subscribers">Choose Between Broadcast and Coordinated Distribution</a></li><li><a href="#5-exercise-publish-subscribe-events-redis">Exercise - Publish and Subscribe to Events in Azure Managed Redis</a></li><li><a href="#6-module-assessment">Module Assessment</a></li><li><a href="#7-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require real-time communication between distributed services to deliver responsive, intelligent experiences. This module guides you through implementing event streaming and messaging with Azure Cache for Redis and Azure Managed Redis to enable asynchronous communication in your AI solutions.</p>
+<p>Imagine you&#x27;re a developer building an AI-powered document analysis platform for a legal tech company. Your system receives document uploads that must flow through multiple AI services: an OCR service extracts text, an NER service identifies entities, a classification service categorizes content, and an embedding service generates vectors for semantic search. Each analysis step takes several seconds, and you have hundreds of documents arriving simultaneously from multiple users. Without proper messaging infrastructure, you face impossible choices: either block API responses while all processing completes (creating unacceptable delays), or build complex polling mechanisms and retry logic (creating brittle, hard-to-maintain code). You also need to broadcast real-time status updates to user dashboards, coordinate work across multiple processing instances to avoid duplicate effort, and ensure no documents get lost if a service crashes mid-processing. The client expects sub-second API responses, automatic recovery from failures, and the ability to scale processing capacity dynamically as load increases. Without the right event streaming architecture, delivering a reliable, performant AI pipeline would require extensive custom infrastructure code.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain Redis pub/sub messaging for broadcasting events to multiple AI services simultaneously</li>
+<li>Implement Redis Streams for reliable task queues with automatic retry and failure recovery</li>
+<li>Choose between pub/sub and Streams based on whether you need broadcast or coordinated work distribution</li>
+<li>Build Python applications that use pub/sub for notifications and Streams for processing pipelines</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>redis-py</code> library at the time of writing. The library is updated often and the recommendation is to visit the <a href="https://github.com/redis/redis-py">redis-py GitHub</a> site for the most up-to-date information.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-redis-pub-sub"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/2-redis-pub-sub">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/2-redis-pub-sub.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Publish and subscribe to events with Redis pub/sub</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Both Azure Cache for Redis and Azure Managed Redis provide powerful messaging capabilities through the publish/subscribe (pub/sub) pattern, enabling real-time, asynchronous communication between different parts of your AI application. This messaging model allows publishers to send messages to named channels without knowing which subscribers, if any, are listening. Subscribers can listen to one or more channels and receive messages as they&#x27;re published, creating a loosely coupled, event-driven AI architecture.</p>
+<p>Imagine you&#x27;re building an intelligent customer service system with multiple AI components: a conversation analyzer, sentiment detector, knowledge retrieval system, and response generator. Without pub/sub, each component would need to constantly poll for new messages or wait for direct API calls, creating bottlenecks and delays in AI processing. With Redis pub/sub (available in both Azure services), when a new customer message arrives, the message ingestion service publishes an event to the &quot;conversations:new&quot; channel. The sentiment analyzer, intent classifier, and context manager can all subscribe to this channel and immediately begin parallel processing, enabling real-time AI responses and seamless coordination between AI services without tight coupling.</p>
+<h3>How publish/subscribe works</h3>
+<p>The pub/sub pattern operates on a simple but powerful concept: <strong>channels</strong>. Publishers send messages to named channels, and subscribers listen to channels of interest. When a message is published to a channel, Redis immediately delivers it to all active subscribers of that channel.</p>
+<h4>Key characteristics</h4>
+<p>Redis pub/sub has several important characteristics that determine when and how to use it effectively:</p>
+<ul>
+<li><p><strong>At-most-once delivery:</strong> Messages are delivered to subscribers that are actively connected when the message is published. There are no delivery guarantees if a subscriber is temporarily disconnected.</p>
+</li>
+<li><p><strong>No message persistence:</strong> Messages exist only in memory while being distributed to subscribers. Once delivered, they&#x27;re not stored by Redis, making this pattern ideal for real-time notifications but unsuitable for scenarios requiring message durability.</p>
+</li>
+<li><p><strong>Fire-and-forget:</strong> Publishers don&#x27;t know if any subscribers received their messages. This decoupling is powerful for scalability but means you can&#x27;t rely on delivery confirmation.</p>
+</li>
+<li><p><strong>High throughput:</strong> Redis can handle high message volumes across thousands of channels, with performance scaling based on your Azure service tier and configuration. Making it excellent for high-volume, low-latency messaging scenarios.</p>
+</li>
+</ul>
+<h4>Channel naming and patterns</h4>
+<p>Channels in Redis are simply strings, giving you flexibility in organizing your AI messaging architecture:</p>
+<pre><code>ai:conversations:123       # Conversation-specific AI events
+ml:model:predictions       # ML model prediction results
+ai:training:status         # Model training status updates
+embeddings:cache:refresh   # Vector embedding cache updates
+</code></pre>
+<p>Redis also supports <strong>pattern matching</strong> for subscriptions, allowing AI components to listen to multiple related channels:</p>
+<pre><code>ai:conversations:*        # All conversation AI events
+ml:models:*:status       # All model status updates
+ai:*:predictions        # All AI prediction events
+</code></pre>
+<h3>Common use cases for pub/sub</h3>
+<p>Redis pub/sub shines in AI applications where components need to react immediately to events without blocking or polling. The following scenarios demonstrate how AI systems can use pub/sub to achieve better performance, scalability, and responsiveness while maintaining loose coupling between services.</p>
+<ul>
+<li><p><strong>Real-time AI coordination:</strong> Pub/sub excels at coordinating multiple AI components simultaneously. When new data arrives for processing, model training completes, or AI predictions are ready, a single publish operation can notify all interested AI services instantly.</p>
+</li>
+<li><p><strong>AI model and embedding cache invalidation:</strong> When AI models are updated or embeddings are refreshed, you can publish invalidation messages to ensure all AI services clear stale cached predictions and vectors simultaneously.</p>
+</li>
+<li><p><strong>Event-driven AI services:</strong> AI microservices can communicate through pub/sub without direct dependencies, enabling loose coupling and better scalability for AI workloads.</p>
+</li>
+<li><p><strong>AI system monitoring and model performance tracking:</strong> AI applications can publish model performance metrics, prediction accuracy, and resource utilization to monitoring channels that alerting and optimization systems subscribe to.</p>
+</li>
+</ul>
+<h3>Limitations to consider</h3>
+<p>While pub/sub is powerful for real-time messaging, it has important limitations:</p>
+<ul>
+<li><p><strong>No message durability:</strong> Messages that arrive when no subscribers are listening are lost forever. If a subscriber disconnects temporarily due to network issues or restarts, it misses messages published during the offline period.</p>
+</li>
+<li><p><strong>No delivery guarantees:</strong> Publishers don&#x27;t know if messages were successfully delivered. If all subscribers are offline or there&#x27;s a network partition, messages are discarded.</p>
+</li>
+<li><p><strong>Memory-only operation:</strong> Since messages aren&#x27;t persisted to disk, Redis pub/sub isn&#x27;t suitable for scenarios requiring message durability, ordered processing, or replay capabilities.</p>
+</li>
+<li><p><strong>No backpressure handling:</strong> If subscribers can&#x27;t keep up with message volume, Redis continues delivering messages, potentially causing memory issues or message loss in the subscriber applications.</p>
+</li>
+</ul>
+<h3>When to use pub/sub</h3>
+<p>Understanding when to choose Redis pub/sub versus other messaging solutions is crucial for building effective AI systems.</p>
+<p><strong>Use Redis pub/sub for AI solutions when you need</strong>:</p>
+<ul>
+<li>Real-time coordination between AI services with sub-millisecond latency</li>
+<li>Broadcasting model updates or predictions to multiple AI components simultaneously</li>
+<li>Loose coupling between AI microservices and ML pipelines</li>
+<li>High-throughput messaging for AI events and model predictions</li>
+<li>Simple event distribution for AI workflows without complex routing</li>
+<li>Parallel processing triggers for multiple AI models</li>
+</ul>
+<h3>Code examples for pub/sub</h3>
+<p>This section provides code examples showing how to implement pub/sub in your AI applications. All examples in this section assume a Redis client connection named <code>redis_client</code> is implemented.</p>
+<h4>Publishing events from your application</h4>
+<p>Use <code>PUBLISH</code> to send messages to channels. Publishers are typically part of your API handlers or services that detect events worth broadcasting.</p>
+<pre><code class="lang-python"># Publish a cache invalidation event
+def notify_model_updated(model_name, version):
+    message = f&quot;{model_name}:{version}&quot;
+    redis_client.publish(&#x27;ai:models:updated&#x27;, message)
+
+# Publish embedding refresh notification
+def notify_embeddings_refreshed(collection_id):
+    redis_client.publish(&#x27;ai:embeddings:refresh&#x27;, collection_id)
+</code></pre>
+<h4>Subscribing to channels in worker services</h4>
+<p>Use <code>SUBSCRIBE</code> to listen to specific channels. Subscribers run in background services or worker processes that react to events.</p>
+<pre><code class="lang-python"># Subscribe to specific channels
+pubsub = redis_client.pubsub()
+pubsub.subscribe(&#x27;ai:models:updated&#x27;, &#x27;ai:embeddings:refresh&#x27;)
+
+# Listen for messages
+for message in pubsub.listen():
+    if message[&#x27;type&#x27;] == &#x27;message&#x27;:
+        channel = message[&#x27;channel&#x27;]
+        data = message[&#x27;data&#x27;]
+
+        if channel == &#x27;ai:models:updated&#x27;:
+            # Clear model cache
+            clear_model_cache(data)
+        elif channel == &#x27;ai:embeddings:refresh&#x27;:
+            # Refresh embedding cache
+            refresh_embeddings(data)
+</code></pre>
+<h4>Using pattern subscriptions</h4>
+<p>Use <code>PSUBSCRIBE</code> to subscribe to multiple channels with pattern matching. This is useful when you want to listen to all channels in a category.</p>
+<pre><code class="lang-python"># Subscribe to all AI-related channels
+pubsub = redis_client.pubsub()
+pubsub.psubscribe(&#x27;ai:*&#x27;)
+
+# Handle messages from any AI channel
+for message in pubsub.listen():
+    if message[&#x27;type&#x27;] == &#x27;pmessage&#x27;:
+        pattern = message[&#x27;pattern&#x27;]  # &#x27;ai:*&#x27;
+        channel = message[&#x27;channel&#x27;]  # Actual channel name
+        data = message[&#x27;data&#x27;]
+
+        print(f&quot;Received on {channel}: {data}&quot;)
+        handle_ai_event(channel, data)
+</code></pre>
+<h4>Broadcasting to WebSocket clients</h4>
+<p>Combine pub/sub with WebSocket connections to push real-time AI updates to browser clients.</p>
+<pre><code class="lang-python">from fastapi import FastAPI, WebSocket
+import redis.asyncio as redis
+import asyncio
+
+app = FastAPI()
+
+# Background task to listen for Redis pub/sub messages
+async def redis_listener(websocket: WebSocket):
+    redis_client = redis.Redis(
+        host=&#x27;your-redis.redis.cache.windows.net&#x27;,
+        port=&lt;PORT&gt;,
+        password=&#x27;your-access-key&#x27;,
+        ssl=True,
+        decode_responses=True
+    )
+
+    async with redis_client.pubsub() as pubsub:
+        await pubsub.subscribe(&#x27;ai:predictions:ready&#x27;)
+
+        async for message in pubsub.listen():
+            if message[&#x27;type&#x27;] == &#x27;message&#x27;:
+                # Forward Redis message to WebSocket client
+                await websocket.send_json({
+                    &#x27;type&#x27;: &#x27;prediction&#x27;,
+                    &#x27;data&#x27;: message[&#x27;data&#x27;]
+                })
+
+@app.websocket(&quot;/ws/{client_id}&quot;)
+async def websocket_endpoint(websocket: WebSocket, client_id: str):
+    await websocket.accept()
+    await redis_listener(websocket)
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://redis.io/docs/latest/develop/pubsub/">Redis Pub/Sub Documentation</a> - Official Redis guide to publish/subscribe functionality</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/publisher-subscriber">Publish/Subscribe Pattern Overview</a> - Microsoft Learn article on the pub/sub pattern in distributed systems</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-redis-streams"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/3-redis-streams">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/3-redis-streams.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Implement task queues with Redis Streams</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Both Azure Cache for Redis and Azure Managed Redis support Redis Streams, a reliable way to implement task queues and event processing in your AI backend services. When you&#x27;re building AI applications that need to queue inference requests, coordinate multi-step processing pipelines, or handle long-running AI operations, Streams give you the durability and coordination capabilities that pub/sub doesn&#x27;t provide.</p>
+<p>Imagine you&#x27;re building an API that processes documents through multiple AI models. Each step takes several seconds, and you can&#x27;t block the API or lose documents if a service crashes. Redis Streams solves this: your upload handler adds the document to a Stream and returns immediately. Each AI service reads from the Stream at its own pace. If a service crashes while processing a document, that task stays in the pending list and gets automatically reassigned when the service restarts.</p>
+<h3>Implementing task queues with Redis Streams</h3>
+<p>From a developer perspective, Streams are append-only task queues where you add work items (inference requests, processing tasks, etc.) and consumers pull items off the queue. You use <code>XADD</code> to add tasks, <code>XREADGROUP</code> to pull tasks in your worker code, and <code>XACK</code> to mark tasks complete. The key difference from a simple list is that Streams track which consumer is processing which task, enabling automatic retry if your service crashes.</p>
+<h4>What developers get from Streams</h4>
+<ul>
+<li><p><strong>Tasks survive crashes:</strong> When your AI service restarts, unprocessed tasks are still in the Stream. You don&#x27;t lose inference requests or processing jobs.</p>
+</li>
+<li><p><strong>Automatic retry handling:</strong> If your code crashes while processing a task, that task automatically becomes available for retry without you writing retry logic.</p>
+</li>
+<li><p><strong>Built-in work distribution:</strong> When you scale to multiple workers, Stream consumer groups automatically distribute tasks across instances without duplicate processing.</p>
+</li>
+<li><p><strong>Processing history:</strong> You can query what happened in your pipeline, replay processing for debugging, or let new services catch up on historical data.</p>
+</li>
+<li><p><strong>Simple async patterns:</strong> Your API handlers can add tasks to Streams and return immediately while background workers process tasks at their own pace.</p>
+</li>
+</ul>
+<h4>Understanding Stream task structure</h4>
+<p>Each task you add to a Stream gets an auto-generated ID and can contain any fields your application needs. Think of it like adding a JSON object to a queue:</p>
+<pre><code class="lang-python"># Adding an AI processing task
+stream_id = redis.xadd(&#x27;ai:inference:requests&#x27;, {
+    &#x27;user_id&#x27;: &#x27;12345&#x27;,
+    &#x27;model&#x27;: &#x27;gpt-4&#x27;,
+    &#x27;prompt&#x27;: &#x27;Summarize this document...&#x27;,
+    &#x27;priority&#x27;: &#x27;high&#x27;
+})
+# Returns ID like: &#x27;1699980000000-0&#x27;
+</code></pre>
+<p>The ID ensures tasks are processed in order and lets you track which tasks are completed.</p>
+<h4>Scaling with multiple workers</h4>
+<p>When you deploy multiple instances of your AI worker service, consumer groups ensure each task goes to only one worker. You create a group once, then each worker instance reads from the same group:</p>
+<pre><code class="lang-python"># In your worker deployment/startup code
+try:
+    redis.xgroup_create(&#x27;ai:inference:requests&#x27;, &#x27;workers&#x27;, id=&#x27;0&#x27;, mkstream=True)
+except redis.ResponseError:
+    pass  # Group already exists
+
+# In your worker&#x27;s processing loop (runs on each instance)
+while True:
+    tasks = redis.xreadgroup(&#x27;workers&#x27;, &#x27;worker-instance-1&#x27;,
+                             {&#x27;ai:inference:requests&#x27;: &#x27;&gt;&#x27;},
+                             count=10, block=5000)
+    for task_id, task_data in tasks:
+        process_ai_task(task_data)
+        redis.xack(&#x27;ai:inference:requests&#x27;, &#x27;workers&#x27;, task_id)
+</code></pre>
+<p>Now you can scale horizontally—add more worker instances to share the workload.</p>
+<h3>When to use Streams</h3>
+<p>Redis Streams are ideal for specific development scenarios where reliability and task persistence matter. Here are the key situations where Streams solve real problems for AI backend developers:</p>
+<ul>
+<li><p><strong>API endpoints that queue AI inference requests:</strong> Instead of blocking your API while waiting for model inference, add the request to a Stream and return a job ID immediately. Background workers process requests and update results.</p>
+<pre><code class="lang-python"># In your FastAPI/Flask route handler
+@app.post(&quot;/api/analyze&quot;)
+async def analyze_document(doc: UploadFile):
+    job_id = redis.xadd(&#x27;ai:analysis:pending&#x27;, {
+        &#x27;doc_id&#x27;: doc.filename,
+        &#x27;uploaded_by&#x27;: current_user.id,
+        &#x27;timestamp&#x27;: time.time()
+    })
+    return {&quot;job_id&quot;: job_id, &quot;status&quot;: &quot;queued&quot;}
+</code></pre>
+</li>
+<li><p><strong>Multi-step AI processing pipelines:</strong> When processing requires multiple stages (extract → analyze → summarize → embed), each stage reads from one Stream and writes to the next. If any stage fails, you don&#x27;t lose progress.</p>
+</li>
+<li><p><strong>Worker services that scale horizontally:</strong> When you go from one worker to five workers processing AI tasks, Streams automatically distribute work without you implementing complex coordination logic.</p>
+</li>
+<li><p><strong>Long-running operations that need retry:</strong> If your embedding generation times out or your GPU runs out of memory mid-inference, Streams keep the failed task in a pending list for automatic retry when your service recovers.</p>
+</li>
+<li><p><strong>Systems requiring processing history:</strong> When debugging why certain predictions were made or investigating user complaints, you can read the Stream history to see exactly what tasks were processed and when.</p>
+</li>
+</ul>
+<h3>Code examples for Streams</h3>
+<p>This section provides practical code examples showing how to implement common Stream operations in your AI applications.</p>
+<h4>Adding AI tasks to a queue</h4>
+<p>Use <code>XADD</code> to add tasks to a Stream from your API handlers or application code. Each task gets a unique ID and can contain any fields your application needs.</p>
+<pre><code class="lang-python"># Your API handler code
+def queue_inference_request(user_prompt, model_name):
+    task_id = redis.xadd(&#x27;ai:inference:queue&#x27;, {
+        &#x27;prompt&#x27;: user_prompt,
+        &#x27;model&#x27;: model_name,
+        &#x27;user_id&#x27;: current_user.id,
+        &#x27;requested_at&#x27;: datetime.now().isoformat()
+    })
+    return task_id
+</code></pre>
+<h4>Processing tasks in your worker service</h4>
+<p>Worker services use <code>XREADGROUP</code> to fetch tasks from a Stream and <code>XACK</code> to mark them complete. Consumer groups ensure tasks are distributed across multiple worker instances without duplication.</p>
+<pre><code class="lang-python"># Worker service processing loop
+def process_ai_tasks():
+    # One-time setup: create consumer group
+    try:
+        redis.xgroup_create(&#x27;ai:inference:queue&#x27;, &#x27;workers&#x27;, id=&#x27;0&#x27;, mkstream=True)
+    except:
+        pass  # Already exists
+
+    # Main processing loop
+    while True:
+        # Get up to 5 tasks, wait 5 seconds if queue empty
+        messages = redis.xreadgroup(
+            groupname=&#x27;workers&#x27;,
+            consumername=f&#x27;worker-{os.getpid()}&#x27;,
+            streams={&#x27;ai:inference:queue&#x27;: &#x27;&gt;&#x27;},
+            count=5,
+            block=5000
+        )
+
+        for stream, tasks in messages:
+            for task_id, task_data in tasks:
+                try:
+                    # Do your AI processing
+                    result = run_inference(task_data[&#x27;prompt&#x27;], task_data[&#x27;model&#x27;])
+                    save_result(task_id, result)
+
+                    # Mark task complete
+                    redis.xack(&#x27;ai:inference:queue&#x27;, &#x27;workers&#x27;, task_id)
+                except Exception as e:
+                    # Task stays in pending, will retry
+                    log_error(f&quot;Task {task_id} failed: {e}&quot;)
+</code></pre>
+<h4>Handling failed tasks</h4>
+<p>Use <code>XPENDING</code> to find tasks that have been processing too long and <code>XCLAIM</code> to reassign them. This handles cases where workers crash mid-processing.</p>
+<pre><code class="lang-python"># Check for tasks that have been pending too long (stuck/crashed)
+def retry_stuck_tasks():
+    pending = redis.xpending(&#x27;ai:inference:queue&#x27;, &#x27;workers&#x27;, &#x27;-&#x27;, &#x27;+&#x27;, 10)
+
+    for task in pending:
+        task_id = task[&#x27;message_id&#x27;]
+        idle_time = task[&#x27;time_since_delivered&#x27;]
+
+        # If task pending more than 5 minutes, reassign it
+        if idle_time &gt; 300000:  # milliseconds
+            redis.xclaim(&#x27;ai:inference:queue&#x27;, &#x27;workers&#x27;,
+                        f&#x27;worker-{os.getpid()}&#x27;, 0, [task_id])
+</code></pre>
+<h4>Monitoring queue health</h4>
+<p>Use <code>XINFO</code> commands to get metrics about your Stream queues, including total tasks, pending tasks, and active consumers. This data is useful for monitoring dashboards and alerting.</p>
+<pre><code class="lang-python"># Get Stream metrics for your application dashboard
+def get_queue_stats():
+    info = redis_client.xinfo_stream(&#x27;ai:documents:queue&#x27;)
+    groups = redis_client.xinfo_groups(&#x27;ai:documents:queue&#x27;)
+
+    return {
+        &#x27;total_tasks&#x27;: info[&#x27;length&#x27;],
+        &#x27;pending_tasks&#x27;: groups[0][&#x27;pending&#x27;],
+        &#x27;consumers&#x27;: groups[0][&#x27;consumers&#x27;]
+    }
+</code></pre>
+<h3>Developer trade-offs to consider</h3>
+<p>While Streams provide powerful reliability features, they come with trade-offs you should understand before implementing them in your AI applications.</p>
+<ul>
+<li><p><strong>Memory management is your responsibility:</strong> Unlike pub/sub where messages disappear after delivery, Stream tasks stay in memory until you explicitly remove them. For high-volume queues, you need to add trimming to your code:</p>
+<pre><code class="lang-python"># Trim to most recent 10,000 tasks when adding new ones
+redis.xadd(&#x27;ai:inference:queue&#x27;, task_data, maxlen=10000, approximate=True)
+
+# Or trim periodically in your worker after acknowledging tasks
+if task_count % 100 == 0:  # Every 100 tasks
+    redis_client.xtrim(&#x27;ai:documents:queue&#x27;, maxlen=10000, approximate=True)
+</code></pre>
+</li>
+<li><p><strong>Slightly higher latency than pub/sub:</strong> Streams add a few milliseconds of latency due to persistence and acknowledgment tracking. If you need microsecond latency, use pub/sub. For AI workloads where inference takes seconds, this overhead is negligible.</p>
+</li>
+<li><p><strong>More code complexity:</strong> You need to handle consumer groups, acknowledgments, and pending task checks. This is extra code compared to simple pub/sub subscribe callbacks, but you get reliability in return.</p>
+</li>
+<li><p><strong>Tasks don&#x27;t auto-expire:</strong> Completed tasks stay in the Stream until trimmed. Plan your cleanup strategy upfront to avoid memory growth.</p>
+</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://redis.io/docs/latest/commands/?group=stream">Redis Streams Commands Reference</a> - Complete command documentation for implementing Streams</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-coordinate-multiple-subscribers"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/4-coordinate-multiple-subscribers">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/4-coordinate-multiple-subscribers.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Choose between broadcast and coordinated distribution</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>When building scalable AI applications with Azure Cache for Redis or Azure Managed Redis, understanding how to coordinate multiple subscribers is crucial for choosing the right architecture. The behavior differs significantly depending on whether you&#x27;re using pub/sub or Streams, and each approach serves different coordination needs in your AI backend services.</p>
+<p>Imagine you have three worker services processing AI inference requests. With pub/sub, if you subscribe all three workers to the same channel, every worker receives every message—creating duplicate processing. This wastes GPU cycles and produces inconsistent results. With Streams consumer groups, each inference request goes to exactly one worker, distributing the workload automatically. This difference helps you choose the right tool and avoid common scaling pitfalls.</p>
+<h3>Pub/sub: Broadcast to all subscribers</h3>
+<p>When you subscribe multiple services to the same Redis pub/sub channel, every subscriber receives every message. Redis pub/sub&#x27;s fundamental behavior is designed for broadcasting events to multiple interested parties simultaneously.</p>
+<h4>How broadcast distribution works</h4>
+<p>Redis delivers each published message to all active subscribers of that channel. If you have five AI services subscribed to <code>ai:models:updated</code>, and you publish one message to that channel, all five services receive the same message at the same time.</p>
+<pre><code class="lang-python"># Publisher service
+redis_client.publish(&#x27;ai:cache:invalidate&#x27;, &#x27;embeddings-v2&#x27;)
+
+# All of these subscribers receive the message:
+# - Subscriber 1 (API server instance 1)
+# - Subscriber 2 (API server instance 2)
+# - Subscriber 3 (Background worker)
+# - Subscriber 4 (Analytics service)
+</code></pre>
+<p>This broadcast behavior is intentional and useful for specific scenarios.</p>
+<h4>When broadcast is what you want</h4>
+<p>Use pub/sub when you need all your services to react to the same event:</p>
+<ul>
+<li><p><strong>Cache invalidation across multiple API instances:</strong> When your AI model is updated, all API instances need to clear their model cache simultaneously. Publishing to a channel ensures every instance receives the invalidation signal.</p>
+<pre><code class="lang-python"># Model update service
+def update_model(model_id, new_version):
+    save_model_to_storage(model_id, new_version)
+    # Notify all API instances to clear cache
+    redis_client.publish(&#x27;ai:models:cache:invalidate&#x27;,
+                        f&#x27;{model_id}:{new_version}&#x27;)
+
+# Each API instance subscribes and clears its own cache
+pubsub = redis_client.pubsub()
+pubsub.subscribe(&#x27;ai:models:cache:invalidate&#x27;)
+for message in pubsub.listen():
+    if message[&#x27;type&#x27;] == &#x27;message&#x27;:
+        clear_local_model_cache(message[&#x27;data&#x27;])
+</code></pre>
+</li>
+<li><p><strong>Configuration updates for distributed services:</strong> When you change feature flags or AI model parameters, all running services need to reload their configuration. Pub/sub ensures every instance receives the update notification.</p>
+</li>
+<li><p><strong>Real-time monitoring and metrics collection:</strong> Multiple monitoring systems can subscribe to the same metrics channel, each processing the data differently (dashboards, alerting, logging) without interfering with each other.</p>
+</li>
+<li><p><strong>Event notification to heterogeneous services:</strong> When a user completes an AI interaction, you might need to notify the analytics service, the billing service, and the recommendation engine. Each service subscribes and processes the event according to its own needs.</p>
+</li>
+</ul>
+<h4>When broadcast causes problems</h4>
+<p>Don&#x27;t use pub/sub when you want to distribute work:</p>
+<ul>
+<li><p><strong>Processing tasks that should only run once:</strong> If you publish an inference request and have three worker subscriptions, all three workers process the same request. You tripled your compute costs and created inconsistent results.</p>
+</li>
+<li><p><strong>Load balancing across workers:</strong> Pub/sub doesn&#x27;t distribute messages—it duplicates them. If you want to scale horizontally by adding more workers to share the load, pub/sub doesn&#x27;t help.</p>
+</li>
+<li><p><strong>Queue-like work distribution:</strong> When you need guaranteed processing and acknowledgments, pub/sub&#x27;s fire-and-forget nature creates problems. Messages might be processed multiple times or not at all.</p>
+</li>
+</ul>
+<h3>Streams: Coordinated work distribution</h3>
+<p>When you need to coordinate multiple subscribers to avoid duplicate processing and distribute workload, Redis Streams consumer groups solve the problem. Unlike pub/sub&#x27;s broadcast model, consumer groups ensure each message goes to exactly one subscriber.</p>
+<h4>How consumer groups distribute work</h4>
+<p>Consumer groups partition the Stream among group members. When multiple workers read from the same consumer group, Redis automatically assigns different messages to different workers. Each message is delivered to only one consumer in the group.</p>
+<pre><code class="lang-python"># Setup: Create a consumer group once
+redis_client.xgroup_create(&#x27;ai:inference:queue&#x27;, &#x27;workers&#x27;, &#x27;0&#x27;, mkstream=True)
+
+# Worker 1 gets messages 1, 3, 5
+# Worker 2 gets messages 2, 4, 6
+# Worker 3 gets messages 7, 8, 9
+
+# All workers use the same group name but different consumer names
+messages = redis_client.xreadgroup(
+    groupname=&#x27;workers&#x27;,  # Same group
+    consumername=f&#x27;worker-{worker_id}&#x27;,  # Unique per worker
+    streams={&#x27;ai:inference:queue&#x27;: &#x27;&gt;&#x27;},
+    count=10
+)
+</code></pre>
+<p>This work distribution happens automatically—you don&#x27;t write load balancing logic.</p>
+<h4>Setting up consumer groups in your worker services</h4>
+<p>The typical pattern is to create the consumer group once during application initialization, then have each worker instance read from the same group:</p>
+<pre><code class="lang-python"># Application startup code (runs once per deployment, not per instance)
+def setup_worker_infrastructure():
+    try:
+        redis_client.xgroup_create(
+            &#x27;ai:document:analysis&#x27;,
+            &#x27;analysis-workers&#x27;,
+            &#x27;0&#x27;,  # Start from beginning
+            mkstream=True  # Create stream if doesn&#x27;t exist
+        )
+    except redis.ResponseError as e:
+        # Group already exists, which is fine
+        if &#x27;BUSYGROUP&#x27; not in str(e):
+            raise
+
+# Worker processing loop (runs on each worker instance)
+def process_documents():
+    worker_id = f&quot;{os.getenv(&#x27;HOSTNAME&#x27;)}-{os.getpid()}&quot;
+
+    while True:
+        messages = redis_client.xreadgroup(
+            groupname=&#x27;analysis-workers&#x27;,
+            consumername=worker_id,
+            streams={&#x27;ai:document:analysis&#x27;: &#x27;&gt;&#x27;},
+            count=5,
+            block=5000
+        )
+
+        for stream, tasks in messages:
+            for task_id, task_data in tasks:
+                analyze_document(task_data)
+                redis_client.xack(&#x27;ai:document:analysis&#x27;,
+                                 &#x27;analysis-workers&#x27;,
+                                 task_id)
+</code></pre>
+<p>Each worker gets different tasks automatically, enabling horizontal scaling.</p>
+<h4>Understanding the <code>&gt;</code> symbol and consumer positions</h4>
+<p>When reading from a consumer group, the <code>&gt;</code> symbol tells Redis to give you new messages not yet delivered to any consumer:</p>
+<pre><code class="lang-python"># Read only NEW messages not yet delivered to any consumer
+redis_client.xreadgroup(&#x27;workers&#x27;, &#x27;worker-1&#x27;,
+                       {&#x27;ai:queue&#x27;: &#x27;&gt;&#x27;}, count=10)
+</code></pre>
+<p>This is what enables work distribution. When worker-1 reads with <code>&gt;</code>, it gets messages that worker-2 doesn&#x27;t receive. Redis tracks which messages are delivered to which consumers.</p>
+<p>You can also specify an ID to read from a specific position, which is useful for handling pending messages:</p>
+<pre><code class="lang-python"># Read messages pending for this specific consumer
+redis_client.xreadgroup(&#x27;workers&#x27;, &#x27;worker-1&#x27;,
+                       {&#x27;ai:queue&#x27;: &#x27;0&#x27;}, count=10)
+</code></pre>
+<h4>Scaling workers dynamically</h4>
+<p>One of the key advantages of consumer groups is that you can add or remove workers without code changes. When you scale your worker deployment from two instances to five instances, the new workers automatically participate in work distribution:</p>
+<pre><code class="lang-python"># This same code runs on 2 workers or 20 workers
+# Redis automatically distributes work based on how many workers are reading
+
+def worker_main():
+    setup_worker_infrastructure()  # Idempotent group creation
+
+    worker_id = generate_unique_worker_id()
+
+    while True:
+        tasks = fetch_next_tasks(&#x27;workers&#x27;, worker_id)
+        process_tasks(tasks)
+        acknowledge_completion(tasks)
+</code></pre>
+<p>As you add workers, each worker gets a smaller share of the total workload. As you remove workers, remaining workers automatically pick up the slack.</p>
+<h3>Handling failures and task reassignment</h3>
+<p>Consumer groups provide built-in mechanisms for handling worker failures. When a worker crashes while processing a task, that task stays in the pending list and can be reassigned to a healthy worker.</p>
+<h4>Detecting and claiming stuck tasks</h4>
+<p>Use <code>XPENDING</code> to find tasks in progress too long (likely due to worker crashes) and <code>XCLAIM</code> to reassign them:</p>
+<pre><code class="lang-python"># In a separate monitoring/health-check service or worker
+def reassign_abandoned_tasks():
+    # Check for tasks pending more than 5 minutes
+    pending = redis_client.xpending_range(
+        &#x27;ai:inference:queue&#x27;,
+        &#x27;workers&#x27;,
+        &#x27;-&#x27;, &#x27;+&#x27;,
+        count=100
+    )
+
+    current_time = int(time.time() * 1000)
+
+    for task in pending:
+        task_id = task[&#x27;message_id&#x27;]
+        idle_time = current_time - task[&#x27;time_since_delivered&#x27;]
+
+        # Task processes for more than 5 minutes, likely stuck
+        if idle_time &gt; 300000:
+            # Claim it for reprocessing
+            redis_client.xclaim(
+                &#x27;ai:inference:queue&#x27;,
+                &#x27;workers&#x27;,
+                f&#x27;recovery-worker-{os.getpid()}&#x27;,
+                300000,
+                message_ids=(task_id,)
+            )
+
+            # Now process it
+            reprocess_stuck_task(task_id)
+</code></pre>
+<p>This pattern ensures tasks don&#x27;t get lost when workers crash.</p>
+<h4>Implementing automatic retry in workers</h4>
+<p>Each worker can check for its own pending tasks on startup, enabling automatic recovery after restarts:</p>
+<pre><code class="lang-python">def worker_startup_recovery():
+    worker_id = get_worker_id()
+
+    # Check if this worker holds any pending tasks from before crash
+    pending = redis_client.xpending_range(
+        &#x27;ai:inference:queue&#x27;,
+        &#x27;workers&#x27;,
+        &#x27;-&#x27;, &#x27;+&#x27;,
+        count=100
+    )
+
+    # Filter for tasks assigned to this consumer
+    my_pending = [p for p in pending if p[&#x27;consumer&#x27;] == worker_id]
+
+    # Retry each pending task
+    for task in my_pending:
+        try:
+            retry_task(task[&#x27;message_id&#x27;])
+            redis_client.xack(&#x27;ai:inference:queue&#x27;, &#x27;workers&#x27;,
+                            task[&#x27;message_id&#x27;])
+        except Exception as e:
+            log_error(f&quot;Retry failed for {task[&#x27;message_id&#x27;]}: {e}&quot;)
+</code></pre>
+<p>This makes your AI services self-healing.</p>
+<h3>Choosing the right approach</h3>
+<p>The choice between pub/sub and Streams depends on whether you need broadcast or coordination:</p>
+<p><strong>Use pub/sub when:</strong></p>
+<ul>
+<li>All subscribers need to process the same message (cache invalidation, configuration updates, notifications)</li>
+<li>You don&#x27;t need delivery guarantees or acknowledgments</li>
+<li>Subscribers perform different actions based on the same event</li>
+</ul>
+<p><strong>Use Streams consumer groups when:</strong></p>
+<ul>
+<li>Each message should be processed by exactly one worker (task queues, job processing)</li>
+<li>You need guaranteed delivery and acknowledgments</li>
+<li>You need to scale processing by adding more workers</li>
+<li>You need to handle worker failures and task reassignment</li>
+</ul>
+<h3>Code examples for common scenarios</h3>
+<p>This section provides practical examples showing how to implement both broadcast and coordinated processing.</p>
+<h4>Broadcast cache invalidation</h4>
+<p>When you need all API instances to react to the same event (like clearing caches), use pub/sub:</p>
+<pre><code class="lang-python"># Service that updates AI models
+def deploy_new_model(model_name, version):
+    upload_model_to_storage(model_name, version)
+
+    # Notify all API servers to invalidate cache
+    redis_client.publish(&#x27;ai:models:invalidate&#x27;,
+                        json.dumps({
+                            &#x27;model&#x27;: model_name,
+                            &#x27;version&#x27;: version,
+                            &#x27;timestamp&#x27;: time.time()
+                        }))
+
+# Each API server instance runs this subscriber
+async def cache_invalidation_listener():
+    redis_client = redis.asyncio.Redis(...)
+
+    async with redis_client.pubsub() as pubsub:
+        await pubsub.subscribe(&#x27;ai:models:invalidate&#x27;)
+
+        async for message in pubsub.listen():
+            if message[&#x27;type&#x27;] == &#x27;message&#x27;:
+                data = json.loads(message[&#x27;data&#x27;])
+                invalidate_model_cache(data[&#x27;model&#x27;], data[&#x27;version&#x27;])
+                logger.info(f&quot;Cache invalidated for {data[&#x27;model&#x27;]}:{data[&#x27;version&#x27;]}&quot;)
+</code></pre>
+<h4>Distributed task processing</h4>
+<p>When you need to distribute AI processing tasks across multiple workers without duplication, use Streams with consumer groups:</p>
+<pre><code class="lang-python"># API endpoint that queues inference requests
+@app.post(&quot;/api/inference&quot;)
+async def queue_inference(request: InferenceRequest):
+    task_id = redis_client.xadd(&#x27;ai:inference:queue&#x27;, {
+        &#x27;prompt&#x27;: request.prompt,
+        &#x27;model&#x27;: request.model,
+        &#x27;user_id&#x27;: request.user_id,
+        &#x27;priority&#x27;: request.priority
+    })
+
+    return {&quot;task_id&quot;: task_id, &quot;status&quot;: &quot;queued&quot;}
+
+# Worker service (multiple instances running this code)
+def inference_worker():
+    # Setup consumer group (idempotent)
+    try:
+        redis_client.xgroup_create(&#x27;ai:inference:queue&#x27;,
+                                   &#x27;inference-workers&#x27;,
+                                   &#x27;0&#x27;, mkstream=True)
+    except:
+        pass
+
+    worker_id = f&quot;{socket.gethostname()}-{os.getpid()}&quot;
+
+    while True:
+        # Each worker gets different tasks automatically
+        messages = redis_client.xreadgroup(
+            groupname=&#x27;inference-workers&#x27;,
+            consumername=worker_id,
+            streams={&#x27;ai:inference:queue&#x27;: &#x27;&gt;&#x27;},
+            count=1,
+            block=5000
+        )
+
+        for stream, tasks in messages:
+            for task_id, task_data in tasks:
+                try:
+                    result = run_model_inference(
+                        task_data[&#x27;prompt&#x27;],
+                        task_data[&#x27;model&#x27;]
+                    )
+                    save_result(task_id, result)
+
+                    # Mark complete
+                    redis_client.xack(&#x27;ai:inference:queue&#x27;,
+                                     &#x27;inference-workers&#x27;,
+                                     task_id)
+                except Exception as e:
+                    # Task stays pending for retry
+                    logger.error(f&quot;Task {task_id} failed: {e}&quot;)
+</code></pre>
+<h4>Hybrid approach</h4>
+<p>Some AI architectures need both approaches. Use pub/sub to broadcast notifications and Streams to queue actual work:</p>
+<pre><code class="lang-python"># When a large document arrives for processing
+@app.post(&quot;/api/process-document&quot;)
+async def process_document(doc: UploadFile):
+    # Queue the actual processing work
+    task_id = redis_client.xadd(&#x27;ai:document:queue&#x27;, {
+        &#x27;doc_id&#x27;: doc.filename,
+        &#x27;size&#x27;: doc.size,
+        &#x27;user&#x27;: current_user.id
+    })
+
+    # Broadcast notification for real-time updates
+    redis_client.publish(&#x27;ai:documents:events&#x27;,
+                        json.dumps({
+                            &#x27;event&#x27;: &#x27;document_received&#x27;,
+                            &#x27;task_id&#x27;: task_id,
+                            &#x27;user&#x27;: current_user.id
+                        }))
+
+    return {&quot;task_id&quot;: task_id}
+
+# Multiple worker instances process from the Stream (coordinated)
+def document_processor_worker():
+    # ... worker code using consumer groups
+
+# Multiple services listen to events (broadcast)
+# - WebSocket service broadcasts to user&#x27;s browser
+# - Analytics service records metrics
+# - Monitoring service tracks queue depth
+async def event_listener_service():
+    async with redis_client.pubsub() as pubsub:
+        await pubsub.subscribe(&#x27;ai:documents:events&#x27;)
+        async for message in pubsub.listen():
+            # Each service processes events independently
+            handle_event(message[&#x27;data&#x27;])
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://redis.io/docs/latest/develop/pubsub/">Redis Pub/Sub Documentation</a> - Official Redis guide to publish/subscribe functionality</li>
+<li><a href="https://redis.io/docs/latest/develop/data-types/streams/">Redis Streams Consumer Groups</a> - Official documentation on coordinated message processing with consumer groups</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/publisher-subscriber">Publish/Subscribe Pattern Overview</a> - Microsoft Learn article on the pub/sub pattern in distributed systems</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-exercise-publish-subscribe-events-redis"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/5-exercise-publish-subscribe-events-redis">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/5-exercise-publish-subscribe-events-redis.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Publish and subscribe to events in Azure Managed Redis</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>40 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you deploy an Azure Managed Redis resource and complete a Python Flask web app that publishes and subscribes to Redis channels from a single page. You add code to connect to Redis with Microsoft Entra ID, publish event messages, broadcast to every channel, format received messages, listen for messages on a background thread, and subscribe to channels and patterns. You then run the app and watch messages arrive live as you publish them.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure Managed Redis resource</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app to publish and subscribe to messages</li>
+</ul>
+<p>This exercise takes approximately <strong>30-40</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli?view=azure-cli-latest&amp;preserve-view=true">Azure CLI</a>.</li>
+<li>The Azure CLI <strong>redisenterprise</strong> extension. You can install it by running the <strong>az extension add --name redisenterprise</strong> command.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-implement-event-messaging-azure-managed-redis.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/6-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/6-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>What is the key difference between Redis pub/sub and Redis Streams for event messaging?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Pub/sub delivers messages to active subscribers only, while Streams persist messages for consumer groups to process at their own pace</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Pub/sub can handle more messages per second than Streams</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Streams are only for string data while pub/sub works with any data type</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>When building a processing pipeline with multiple services that need automatic retry on failure, which pattern should you use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Redis Streams with consumer groups for reliable task coordination and built-in retry handling</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Redis pub/sub for real-time distribution of work items</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A simple Redis List with LPUSH and RPOP</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>Which Redis command is used to add a new message to a Stream?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>XADD</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>LPUSH</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>PUBLISH</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>Which scenario is best suited for Redis pub/sub messaging?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Broadcasting real-time status updates to multiple connected clients or services that are currently listening</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Storing messages that arrive when subscribers are offline and delivering them when subscribers reconnect</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Implementing a reliable work queue where tasks must be processed exactly once</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>How would you coordinate multiple AI workers processing documents from a Stream to ensure no document is processed by more than one worker simultaneously?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use XREADGROUP to pull tasks from a consumer group, which automatically assigns unacknowledged tasks to different workers</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use XREAD to have each worker independently read from the Stream without coordination</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use pub/sub channels with one channel per worker</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>What is the key difference between Redis pub/sub and Redis Streams for event messaging?</p><ol type="A"><li>Pub/sub delivers messages to active subscribers only, while Streams persist messages for consumer groups to process at their own pace</li><li>Pub/sub can handle more messages per second than Streams</li><li>Streams are only for string data while pub/sub works with any data type</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Pub/sub is fire-and-forget with no persistence. Streams store messages durably and allow multiple consumer groups to read at different speeds.</li><li><strong>Incorrect:</strong> While pub/sub is high-throughput, both patterns handle high volumes. The choice depends on durability and replay requirements, not throughput.</li><li><strong>Incorrect:</strong> Both pub/sub and Streams can handle complex data structures. The difference is in message delivery guarantees and persistence.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>When building a processing pipeline with multiple services that need automatic retry on failure, which pattern should you use?</p><ol type="A"><li>Redis Streams with consumer groups for reliable task coordination and built-in retry handling</li><li>Redis pub/sub for real-time distribution of work items</li><li>A simple Redis List with LPUSH and RPOP</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Streams provide durability, automatic retry on crash, and built-in consumer group coordination perfect for multi-step processing pipelines.</li><li><strong>Incorrect:</strong> Pub/sub doesn&#x27;t guarantee delivery or provide retry mechanisms. Messages are lost if subscribers disconnect, unsuitable for critical processing.</li><li><strong>Incorrect:</strong> While Lists can work as queues, they don&#x27;t provide consumer group coordination or automatic retry like Streams do.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>Which Redis command is used to add a new message to a Stream?</p><ol type="A"><li>XADD</li><li>LPUSH</li><li>PUBLISH</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> XADD adds a new message to a Stream with auto-generated or specified IDs. It&#x27;s the fundamental command for putting work items into a Stream queue.</li><li><strong>Incorrect:</strong> LPUSH adds items to a List, not a Stream. While both can work as queues, XADD is the command for Streams that provide better consumer group coordination.</li><li><strong>Incorrect:</strong> PUBLISH sends messages to pub/sub channels. For Streams, use XADD to add messages instead.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>Which scenario is best suited for Redis pub/sub messaging?</p><ol type="A"><li>Broadcasting real-time status updates to multiple connected clients or services that are currently listening</li><li>Storing messages that arrive when subscribers are offline and delivering them when subscribers reconnect</li><li>Implementing a reliable work queue where tasks must be processed exactly once</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Pub/sub excels at one-to-many broadcasting to active subscribers. Perfect for notifications, dashboards, and real-time alerts where subscribers are always connected.</li><li><strong>Incorrect:</strong> Pub/sub doesn&#x27;t persist messages. Use Streams if you need offline delivery. Messages are lost when no subscribers are listening.</li><li><strong>Incorrect:</strong> Pub/sub doesn&#x27;t guarantee task processing. Use Streams with consumer groups for reliable work queues with exactly-once semantics.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>How would you coordinate multiple AI workers processing documents from a Stream to ensure no document is processed by more than one worker simultaneously?</p><ol type="A"><li>Use XREADGROUP to pull tasks from a consumer group, which automatically assigns unacknowledged tasks to different workers</li><li>Use XREAD to have each worker independently read from the Stream without coordination</li><li>Use pub/sub channels with one channel per worker</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Consumer groups in Streams automatically distribute pending tasks among workers. Each task is assigned to one worker until acknowledged, preventing duplicate processing.</li><li><strong>Incorrect:</strong> XREAD doesn&#x27;t coordinate between workers. Multiple workers would read the same messages, causing duplicate processing.</li><li><strong>Incorrect:</strong> Pub/sub doesn&#x27;t provide built-in coordination. You&#x27;d need to implement complex logic outside Redis to prevent duplicates.</li></ol></details></section></section><section class="official-unit" id="7-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/7-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-event-messaging-azure-managed-redis/7-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned about Redis pub/sub messaging for broadcasting events to multiple services simultaneously, including channel-based communication and fire-and-forget delivery semantics. You also explored Redis Streams for implementing reliable task queues with consumer groups, including automatic work distribution and failure recovery mechanisms. Additionally, you learned how to coordinate multiple subscribers by understanding when to use pub/sub for broadcast scenarios versus Streams for coordinated work distribution. Finally, you reviewed practical Python code examples showing cache invalidation with pub/sub, distributed task processing with Streams, and hybrid approaches that combine both technologies.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://redis.io/docs/latest/develop/pubsub/">Redis Pub/Sub Documentation</a></li>
+<li><a href="https://redis.io/docs/latest/develop/data-types/streams/">Redis Streams Consumer Groups</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/publisher-subscriber">Publish/Subscribe Pattern Overview</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

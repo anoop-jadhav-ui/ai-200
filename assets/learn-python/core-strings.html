@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Manipulate strings</title></head><body><h1>Manipulate strings</h1><article id="unit">
+
+<div data-pivot="text">
+<p>Text is one of the most common types of data in programming. In Python, text is represented as a <strong>string</strong>—a sequence of characters enclosed in single or double quotes. Python provides many built-in ways to manipulate and format strings.</p>
+<h2 id="concatenation-gluing-strings-together">Concatenation (gluing strings together)</h2>
+<p>You can join two or more strings together into a single string using the <code>+</code> operator:</p>
+<pre><code class="lang-python">first = "Hello"
+last = "world"
+message = first + ", " + last + "!"
+print(message)
+</code></pre>
+<p>Output:</p>
+<pre><code class="lang-output">Hello, world!
+</code></pre>
+<p>While concatenation works great for simple combinations, it can become complicated when you try to mix variables, punctuation, and spaces together.</p>
+<h2 id="a-better-way-f-strings">A better way: f-strings</h2>
+<p>A cleaner, modern way to combine strings and variables is with an <strong>f-string</strong> (short for formatted string). To create this kind of string, place the letter <code>f</code> directly outside your opening quotes, and place any variable names inside curly braces <code>{}</code>:</p>
+<pre><code class="lang-python">name = "Alex"
+print(f"Hello, {name}!")
+</code></pre>
+<p>Output:</p>
+<pre><code class="lang-output">Hello, Alex!
+</code></pre>
+<p>You can try running this code yourself in an online python interpreter at <a data-linktype="external" href="https://aka.ms/python-coder">https://aka.ms/python-coder</a>.</p>
+<h3 id="no-more-type-errors">No more Type Errors</h3>
+<p>In the previous unit, we saw how <code>input() + 1</code> resulted in a <code>TypeError</code> because Python can't mix text and numbers. F-strings solve this problem. In an f-string, Python automatically formats numbers inside curly braces into text:</p>
+<pre><code class="lang-python">age = input("How old are you? ")
+print(f"Next year you will be {age + 1}") # Works perfectly!
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<p>If you forget the <code>f</code> prefix (e.g., <code>print("Hello, {name}")</code>), Python won't look inside the braces—it will literally print <code>{name}</code> on the screen.</p>
+</div>
+<h2 id="common-string-methods">Common string methods</h2>
+<p>Python strings have many built-in methods for common operations:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.upper()</code></td>
+<td>Converts text to uppercase</td>
+<td><code>"hello".upper()</code></td>
+<td><code>"HELLO"</code></td>
+</tr>
+<tr>
+<td><code>.lower()</code></td>
+<td>Converts text to lowercase</td>
+<td><code>"HELLO".lower()</code></td>
+<td><code>"hello"</code></td>
+</tr>
+<tr>
+<td><code>.strip()</code></td>
+<td>Trims accidental blank spaces from the ends</td>
+<td><code>" hi ".strip()</code></td>
+<td><code>"hi"</code></td>
+</tr>
+<tr>
+<td><code>.replace(old, new)</code></td>
+<td>Swaps out specific characters</td>
+<td><code>"cat".replace("c", "b")</code></td>
+<td><code>"bat"</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="counting-characters-with-len">Counting characters with len()</h2>
+<p>To find the total number of characters (including spaces and punctuation) in a string, use the standalone <code>len()</code> function. Notice that the text goes inside the parentheses:</p>
+<pre><code class="lang-python">username = "Alex!"
+print(len(username)) # Output: 5
+</code></pre>
+<h2 id="string-methods-return-a-new-string">String methods return a new string</h2>
+<p>String methods don't modify your original variable. Instead, they create a <strong>brand-new copy</strong> of the altered text.</p>
+<p>Look at this behavior:</p>
+<pre><code class="lang-python">greeting = "hello"
+greeting.upper()
+print(greeting) # Output is STILL lowercase "hello"!
+</code></pre>
+<p>If you want to keep the changes, you must overwrite the old variable or save the result to a new one:</p>
+<pre><code class="lang-python">greeting = "hello"
+greeting = greeting.upper() # Saving the new uppercase copy
+print(greeting) # Output: "HELLO"
+</code></pre>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/write-first-python-code/4-manipulate-strings">Microsoft Learn: Manipulate strings</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

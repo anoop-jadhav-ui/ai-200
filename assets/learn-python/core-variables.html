@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Understand variables and dynamic typing</title></head><body><h1>Understand variables and dynamic typing</h1><article id="unit">
+
+<div data-pivot="text">
+<p>A <strong>variable</strong> is a named container that holds a value in your computer's memory. You create a variable in Python by choosing a name and assigning it a value using the assignment operator (<code>=</code>).</p>
+<h2 id="right-to-left-rule">Right-to-left rule</h2>
+<p>When you assign a value to a variable, Python looks at the value on the <strong>right</strong> side first, and then assigns that value to the named container on the <strong>left</strong> side.</p>
+<pre><code class="lang-python">player_name = "Alex"
+player_age = 25
+high_score = 98.5
+</code></pre>
+<p>You can update a variable at any time by assigning it a new value:</p>
+<pre><code class="lang-python">score = 98.5
+score = 100
+print(score) # Output: 100
+</code></pre>
+<p>You can try running this code yourself in an online python interpreter at <a data-linktype="external" href="https://aka.ms/python-coder">https://aka.ms/python-coder</a>.</p>
+<h2 id="naming-variables">Naming variables</h2>
+<p>Python variable names must follow a few strict rules. Breaking them causes errors in your code:</p>
+<ul>
+<li>Must start with a letter or an underscore (<code>_</code>), never a number (for example, <code>1st_place</code> is illegal).</li>
+<li>Can only contain letters, numbers, and underscores. No spaces allowed.</li>
+<li>Are case-sensitive (<code>score</code> and <code>Score</code> are two completely separate containers).</li>
+</ul>
+<p>By convention, Python developers use <strong>snake_case</strong>—all lowercase letters with underscores between words:</p>
+<pre><code class="lang-python">student_name = "Alex"
+final_score = 95
+</code></pre>
+<h2 id="data-types">Data types</h2>
+<p>Every value stored in Python has a <strong>data type</strong> that tells the computer how to treat it. The three most common types are:</p>
+<table>
+<thead>
+<tr>
+<th>Type Name</th>
+<th>Python Label</th>
+<th>Description</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Integer</td>
+<td><code>int</code></td>
+<td>Whole numbers (positive or negative)</td>
+<td><code>42</code>, <code>-7</code></td>
+</tr>
+<tr>
+<td>Floating Point</td>
+<td><code>float</code></td>
+<td>Decimal numbers</td>
+<td><code>3.14</code>, <code>-0.5</code></td>
+</tr>
+<tr>
+<td>String</td>
+<td><code>str</code></td>
+<td>Text wrapped in quotes</td>
+<td><code>"Hello"</code>, <code>"42"</code></td>
+</tr>
+</tbody>
+</table>
+<div class="NOTE">
+<p>Note</p>
+<p>In Python, the <code>int 42</code> and <code>str "42"</code> are two completely different values. The first is a number you can perform math operations on, while the second is text.</p>
+</div>
+<h2 id="dynamic-typing">Dynamic typing</h2>
+<p>In many programming languages, you must explicitly tell the computer what type a variable holds before you can use it. However, Python uses <strong>dynamic typing</strong>—it figures out the type automatically based on the value you assign.</p>
+<p>Because of this behavior, a variable can even change its data type mid-program if you assign it something new:</p>
+<pre><code class="lang-python">system_status = 10        # Python automatically sets system_status to an 'int'
+system_status = "Active"  # Python dynamically changes system_status to a 'str'
+</code></pre>
+<h2 id="checking-a-type">Checking a type</h2>
+<p>You can check the type of any variable using the built-in <code>type()</code> function:</p>
+<pre><code class="lang-python">score = 98.5
+print(type(score)) # Output: &lt;class 'float'&gt;
+</code></pre>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/work-with-data-python/2-understand-variables-dynamic-typing">Microsoft Learn: Understand variables and dynamic typing</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

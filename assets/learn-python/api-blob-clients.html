@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Azure Storage Blobs client library for Python - version 12.32.0 — selected sections: Clients; Async Clients; Create a container</title>
+<meta name="source-url" content="https://learn.microsoft.com/en-us/python/api/overview/azure/storage-blob-readme?view=azure-python">
+<meta name="source-revision" content="https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/9daae6a57ea797000023caae4f339d1476d6c2cd/docs-ref-services/latest/storage-blob-readme.md">
+<meta name="source-updated-at" content="2026-11-12T12:13:00Z">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/docs-ref-services/latest/storage-blob-readme.md">
+<meta name="public-source-sha256" content="ce414af83246cf98c3e6101669ddf1701416b3e3d07c5e4ab083358fd214ff5c">
+<meta name="source-selection" content="{&quot;sections&quot;: [&quot;clients&quot;, &quot;async-clients&quot;, &quot;create-a-container&quot;]}">
+</head><body><h1>Azure Storage Blobs client library for Python - version 12.32.0 — selected sections: Clients; Async Clients; Create a container</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/storage-blob-readme?view=azure-python">Azure Storage Blobs client library for Python - version 12.32.0 — selected sections: Clients; Async Clients; Create a container</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit"><h3 id="clients">Clients</h3>
+<p>Four different clients are provided to interact with the various components of the Blob Service:</p>
+<ol>
+<li><a href="https://aka.ms/azsdk-python-storage-blob-blobserviceclient">BlobServiceClient</a> -
+this client represents interaction with the Azure storage account itself, and allows you to acquire preconfigured
+client instances to access the containers and blobs within. It provides operations to retrieve and configure the
+account properties as well as list, create, and delete containers within the account. To perform operations on a
+specific container or blob, retrieve a client using the <code>get_container_client</code> or <code>get_blob_client</code> methods.</li>
+<li><a href="https://aka.ms/azsdk-python-storage-blob-containerclient">ContainerClient</a> -
+this client represents interaction with a specific container (which need not exist yet), and allows you to acquire
+preconfigured client instances to access the blobs within. It provides operations to create, delete, or configure a
+container and includes operations to list, upload, and delete the blobs within it. To perform operations on a
+specific blob within the container, retrieve a client using the <code>get_blob_client</code> method.</li>
+<li><a href="https://aka.ms/azsdk-python-storage-blob-blobclient">BlobClient</a> -
+this client represents interaction with a specific blob (which need not exist yet). It provides operations to
+upload, download, delete, and create snapshots of a blob, as well as specific operations per blob type.</li>
+<li><a href="https://aka.ms/azsdk-python-storage-blob-blobleaseclient">BlobLeaseClient</a> -
+this client represents lease interactions with a <code>ContainerClient</code> or <code>BlobClient</code>. It provides operations to
+acquire, renew, release, change, and break a lease on a specified resource.</li>
+</ol>
+<h3 id="async-clients">Async Clients</h3>
+<p>This library includes a complete async API supported on Python 3.5+. To use it, you must
+first install an async transport, such as <a href="https://pypi.org/project/aiohttp/">aiohttp</a>.
+See
+<a href="https://github.com/Azure/azure-sdk-for-python/blob/azure-storage-blob_12.32.0/sdk/core/azure-core/CLIENT_LIBRARY_DEVELOPER.md#transport">azure-core documentation</a>
+for more information.</p>
+<p>Async clients and credentials should be closed when they're no longer needed. These
+objects are async context managers and define async <code>close</code> methods.</p>
+<h3 id="create-a-container">Create a container</h3>
+<p>Create a container from where you can upload or download blobs.</p>
+<pre><code class="lang-python">from azure.storage.blob import ContainerClient
+
+container_client = ContainerClient.from_connection_string(conn_str="&lt;connection_string&gt;", container_name="mycontainer")
+
+container_client.create_container()
+</code></pre>
+<p>Use the async client to create a container</p>
+<pre><code class="lang-python">from azure.storage.blob.aio import ContainerClient
+
+container_client = ContainerClient.from_connection_string(conn_str="&lt;connection_string&gt;", container_name="mycontainer")
+
+await container_client.create_container()
+</code></pre>
+</article>
+</body></html>

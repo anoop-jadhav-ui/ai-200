@@ -1,0 +1,802 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deploy Containers to Azure Container Apps | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Deploy Containers to Azure Container Apps</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-13-container-apps-environments-revisions-and-keda-c4-c5.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-container-apps-environments">Explore Container Apps Environments</a></li><li><a href="#3-deploy-container-app">Deploy a Container App Using the Azure CLI and YAML</a></li><li><a href="#4-configure-runtime">Configure Runtime Settings With Environment Variables and Secrets</a></li><li><a href="#5-connect-to-registries">Configure Image Pull Authentication for Private Registries</a></li><li><a href="#6-verify-deployment">Verify Deployments With Logs and Status</a></li><li><a href="#7-exercise-deploy-backend-api">Exercise - Deploy a Containerized Backend API to Container Apps</a></li><li><a href="#8-module-assessment">Module Assessment</a></li><li><a href="#9-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications often run as a set of containerized services that must scale quickly, handle bursty traffic, and integrate with Azure networking and observability. Azure Container Apps lets you deploy and operate these services without managing Kubernetes control planes or building custom orchestration layers. This module shows you how to deploy containers to Azure Container Apps and validate deployments using status and logs.</p>
+<p>Imagine you&#x27;re a developer building an AI document-processing backend API. The API accepts uploads, runs text extraction, and calls an embeddings provider to create vectors for downstream search. Your team expects the API to deploy quickly across environments, with configuration changes reviewed like code. Your client also expects you to rotate secrets without rebuilding images and to use a private container registry for production. Latency and reliability matter because upstream systems call the API during interactive workflows. You need visibility into container startup failures and request handling, because failures typically show up first in logs. You also need a deployment pattern that supports safe rollouts, so you can validate a new revision before shifting all traffic. Azure Container Apps helps you meet these requirements by combining a serverless container runtime with revision-based deployments, built-in ingress, and Azure-native management.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain how Azure Container Apps environments affect networking, logging, and isolation.</li>
+<li>Deploy a container app using the Azure CLI and using the Azure CLI with a YAML definition.</li>
+<li>Configure runtime settings using environment variables and secrets.</li>
+<li>Configure image pull authentication for private registries.</li>
+<li>Verify container app health using logs, revisions, and replica status.</li>
+</ul>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-container-apps-environments"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/2-container-apps-environments">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/2-container-apps-environments.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Explore Container Apps environments</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Container Apps organizes workloads into environments. An environment becomes a practical boundary for how your AI solution deploys and operates because it scopes shared networking and observability integration. When you decide how many environments to use, you&#x27;re choosing an isolation and management model for your containerized services.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Azure Container Apps commands can require the Container Apps extension. You can install or upgrade it with <code>az extension add --name containerapp --upgrade</code>. If you need preview features, you can add <code>--allow-preview true</code>.</p>
+</div>
+<h3>What a Container Apps environment provides</h3>
+<p>A Container Apps environment is a logical boundary where one or more container apps run. In real systems, you often group related services, such as an AI API and a background processor, into the same environment so they share networking and logging integration. You also use environments to separate development, test, and production deployments.</p>
+<p>An environment isn&#x27;t just a folder for resources. It influences how internal traffic works between apps, how you connect to logging backends, and how you apply consistent governance patterns.</p>
+<h3>Create and inspect an environment</h3>
+<p>You can create an environment explicitly, or you can let <code>az containerapp up</code> create one for you. Creating an environment first gives you more control over naming and lifecycle, which is useful when multiple apps share the same environment.</p>
+<p>The following example shows a typical flow where you create a resource group, then create an environment.</p>
+<pre><code class="lang-azurecli">az group create --name rg-aca-demo --location centralus
+
+az containerapp env create \
+    --name aca-env-demo \
+    --resource-group rg-aca-demo \
+    --location centralus
+</code></pre>
+<p>After the environment exists, you can inspect it. This is useful when you need to confirm which environment an app is using or when you&#x27;re troubleshooting region and configuration issues.</p>
+<pre><code class="lang-azurecli">az containerapp env show \
+    --name aca-env-demo \
+    --resource-group rg-aca-demo
+</code></pre>
+<h3>Plan for networking and ingress</h3>
+<p>Networking decisions affect how callers reach your AI services and how services talk to each other. In Container Apps, you typically choose between external ingress for public-facing APIs and internal ingress for services that should only be reachable within the environment. This choice impacts security posture and how you design authentication and rate limiting.</p>
+<p>When you deploy a container app, you control ingress using the <code>--ingress</code> option. For example, you can use <code>--ingress external</code> for an API that a web client calls directly, and <code>--ingress internal</code> for a service only called by other services in the environment.</p>
+<h3>Understand observability integration</h3>
+<p>AI applications benefit from high-quality logs because many failures are data-dependent. An environment commonly integrates with Azure Monitor logs so you can query container logs and system logs in one place. This helps you diagnose startup failures, configuration issues, and downstream dependency errors.</p>
+<p>Even when you use simple CLI-based deployments, you should plan how you collect logs early. The first time you investigate a failed deployment is often when you realize you need consistent logging across apps.</p>
+<h3>Best practices for environment design</h3>
+<p>Environment design is a trade-off between isolation and operational simplicity. You can use the following practices to guide how you structure environments for an AI solution.</p>
+<ul>
+<li><strong>Separate environments by lifecycle:</strong> Use separate environments for development, test, and production to reduce blast radius when you validate new revisions.</li>
+<li><strong>Align environments to networking boundaries:</strong> Place services that must communicate privately in the same environment and use internal ingress where appropriate.</li>
+<li><strong>Standardize naming conventions:</strong> Use consistent names for resource groups, environments, and apps so operational tooling can discover resources easily.</li>
+<li><strong>Plan for observability:</strong> Decide where logs should go and how you query them before you deploy production traffic.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<p>These resources help you go deeper on how environments shape networking, isolation, and observability for an AI solution on Azure. Use the overview to understand what an environment provides and which behaviors are environment-scoped. Use the quickstart and CLI reference when you want to compare the concepts in this unit to the latest supported command options.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/overview">Azure Container Apps overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/get-started">Quickstart: Deploy your first container app</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp/env">Azure CLI: az containerapp env</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-deploy-container-app"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/3-deploy-container-app">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/3-deploy-container-app.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Deploy a container app using the Azure CLI and YAML</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Deployment mechanics shape how reliably you can ship changes to an AI service. Azure Container Apps supports a fast, CLI-first workflow, and a more controlled workflow where configuration is stored in YAML. This unit shows both approaches and explains when each one helps.</p>
+<h3>Prepare Azure CLI for Container Apps</h3>
+<p>Before you deploy, you need an authenticated and up-to-date CLI. This reduces the chance of confusing errors during deployment, especially when the service adds or changes command options. You also need resource providers registered in the subscription so Azure can create Container Apps resources.</p>
+<p>The following commands match the setup flow used in the Container Apps quickstart.</p>
+<pre><code class="lang-azurecli">az login
+az upgrade
+az extension add --name containerapp --upgrade
+
+az provider register --namespace Microsoft.App
+az provider register --namespace Microsoft.OperationalInsights
+</code></pre>
+<h3>Deploy quickly with <code>az containerapp up</code></h3>
+<p>The <code>az containerapp up</code> command is the fastest way to deploy an initial version of an app. It can create the environment and supporting resources for you, which reduces the number of decisions you must make up front. This is useful for prototypes or for the first deployment when you&#x27;re still exploring the service.</p>
+<p>The following example deploys a public container image and returns the fully qualified domain name (FQDN) for the app.</p>
+<pre><code class="lang-azurecli">az containerapp up \
+    --name my-container-app \
+    --resource-group rg-aca-demo \
+    --location centralus \
+    --environment aca-env-demo \
+    --image mcr.microsoft.com/k8se/quickstart:latest \
+    --target-port 80 \
+    --ingress external \
+    --query properties.configuration.ingress.fqdn
+</code></pre>
+<p>If you use a container image reference, make sure the repository name is lower case. In practice, this means the image path portion (for example, <code>mcr.microsoft.com/k8se/quickstart</code>) should be lower case. This avoids image pull failures that can look like authentication errors.</p>
+<h3>Deploy with <code>az containerapp create</code></h3>
+<p>When you want a more explicit deployment, you can create the environment first and then use <code>az containerapp create</code>. This approach is useful when you must align the app to an existing environment and resource group. It also makes it easier to introduce consistent defaults across environments.</p>
+<p>The following example shows a simple create flow. In later units, you add environment variables, secrets, and registry authentication.</p>
+<pre><code class="lang-azurecli">az containerapp create \
+    --name ai-api \
+    --resource-group rg-aca-demo \
+    --environment aca-env-demo \
+    --image mcr.microsoft.com/k8se/quickstart:latest \
+    --ingress external \
+    --target-port 80
+</code></pre>
+<h3>Update an app by creating a new revision</h3>
+<p>Container Apps uses revisions to version configuration changes. When you update an app, you usually create a new revision that represents the new configuration, such as a new image tag or new environment variables. This revision model matters for AI services because you can validate a new revision before shifting all traffic.</p>
+<p>The following example updates only the image. In practice, you often combine image updates with configuration updates.</p>
+<pre><code class="lang-azurecli">az containerapp update \
+    --name ai-api \
+    --resource-group rg-aca-demo \
+    --image myregistry.azurecr.io/ai-api:v2
+</code></pre>
+<h3>Use YAML for consistent, reviewable deployments</h3>
+<p>YAML-based configuration helps you make deployments repeatable and reviewable. You can store the YAML file in source control and apply changes through code review, which reduces configuration drift across environments. This approach is especially helpful when your AI service has many settings, such as feature flags, dependency endpoints, and scaling configuration.</p>
+<p>Azure CLI supports creating and updating a container app using YAML. When you use <code>--yaml</code>, other flags are ignored, so the YAML becomes the source of truth.</p>
+<pre><code class="lang-azurecli">az containerapp create \
+    --name ai-api \
+    --resource-group rg-aca-demo \
+    --environment aca-env-demo \
+    --yaml ./containerapp.yml
+</code></pre>
+<pre><code class="lang-azurecli">az containerapp update \
+    --name ai-api \
+    --resource-group rg-aca-demo \
+    --yaml ./containerapp.yml
+</code></pre>
+<h3>Be aware of other deployment options</h3>
+<p>In real projects, you often move from CLI-first deployment to more structured deployment pipelines. Azure Container Apps supports multiple approaches, and you should choose one based on team workflow and compliance requirements. For example, you can use Bicep for infrastructure as code, GitHub Actions for continuous deployment, or the Azure portal for unplanned changes.</p>
+<p>Even when you use these other approaches, the CLI and YAML patterns in this unit remain useful. They help you understand which properties change when you deploy and where to look when troubleshooting.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources reinforce how Container Apps deployments work as you move from a first deployment to a repeatable, reviewable workflow. Use the quickstart to compare a minimal deployment to the patterns in this unit. Use the CLI reference to confirm the current flags and to understand how updates create new revisions.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/get-started">Quickstart: Deploy your first container app</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp">Azure CLI: az containerapp</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/revisions">Revisions in Azure Container Apps</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-configure-runtime"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/4-configure-runtime">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/4-configure-runtime.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure runtime settings with environment variables and secrets</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>7 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>AI services often depend on external systems and require many runtime settings. You typically configure endpoints, feature flags, and model selection settings using environment variables. You handle sensitive settings, such as API keys, using secrets and secret references.</p>
+<h3>Configure nonsensitive settings with environment variables</h3>
+<p>Environment variables are a good fit for non-sensitive configuration like log levels, feature flags, and dependency URLs. This approach keeps container images portable across environments because you can run the same image with different configuration values. For AI workloads, environment variables also help you tune behavior such as request timeouts and batch sizes without rebuilding images.</p>
+<p>You can set environment variables during create, or you can add them later. The following example uses <code>--env-vars</code> during create.</p>
+<pre><code class="lang-azurecli">az containerapp create -n ai-api -g rg-aca-demo \
+    --environment aca-env-demo \
+    --image myregistry.azurecr.io/ai-api:v1 \
+    --ingress external --target-port 8000 \
+    --env-vars LOG_LEVEL=info FEATURE_EMBEDDINGS=true
+</code></pre>
+<p>If you want to add or update variables without removing existing ones, you can use <code>--set-env-vars</code> during an update.</p>
+<pre><code class="lang-azurecli">az containerapp update -n ai-api -g rg-aca-demo \
+    --set-env-vars LOG_LEVEL=debug
+</code></pre>
+<h3>Store sensitive settings as Container Apps secrets</h3>
+<p>Secrets let you keep sensitive values out of container images and out of source control. Protecting sensitive values matters for AI services because provider API keys, database credentials, and signing keys rotate regularly. By storing secrets separately, you can rotate secrets without rebuilding or redeploying the image.</p>
+<p>You can create or update secrets using <code>az containerapp secret set</code>. Secrets are provided as <code>key=value</code> pairs.</p>
+<pre><code class="lang-azurecli">az containerapp secret set -n ai-api -g rg-aca-demo \
+    --secrets embeddings-api-key=&quot;REPLACE_WITH_REAL_VALUE&quot;
+</code></pre>
+<p>If you need to reference Azure Key Vault, the CLI also supports a Key Vault reference format for secrets. You use this approach when you want Key Vault to be the system of record and you want your container app to fetch the secret at runtime.</p>
+<h3>Reference secrets from environment variables</h3>
+<p>Most application frameworks read configuration from environment variables. Container Apps supports secret references so you can map a secret to an environment variable without exposing the value, which is a common pattern for AI apps that call external model endpoints.</p>
+<p>You reference a secret by setting the environment variable value to <code>secretref:&lt;secret-name&gt;</code>. The following example sets <code>EMBEDDINGS_API_KEY</code> to the secret value.</p>
+<pre><code class="lang-azurecli">az containerapp update -n ai-api -g rg-aca-demo \
+    --set-env-vars EMBEDDINGS_API_KEY=secretref:embeddings-api-key
+</code></pre>
+<h3>Use YAML to standardize runtime configuration</h3>
+<p>YAML-based configuration is useful when you want a single, reviewable source of truth for runtime settings. This is especially important for AI services where small configuration changes can affect cost, latency, and data flow. A YAML file also becomes a stable artifact for CI and CD pipelines.</p>
+<p>The following example shows a focused YAML fragment that sets one non-sensitive environment variable and one secret reference. You should keep secret values out of YAML files and store only secret names in source control.</p>
+<pre><code class="lang-yaml"># Code fragment - focus on environment variables and secret references
+properties:
+  template:
+    containers:
+    - name: ai-api
+      env:
+      - name: LOG_LEVEL
+        value: info
+      - name: EMBEDDINGS_API_KEY
+        secretRef: embeddings-api-key
+</code></pre>
+<p>After you update the YAML file, you can apply it with <code>az containerapp update --yaml</code>. This command treats the YAML file as the full configuration source.</p>
+<pre><code class="lang-azurecli">az containerapp update -n ai-api -g rg-aca-demo \
+    --yaml ./containerapp.yml
+</code></pre>
+<h3>Best practices for runtime configuration</h3>
+<p>Runtime configuration should reduce risk and simplify operations. You can use the following practices to keep configuration manageable as your AI solution grows.</p>
+<ul>
+<li><strong>Separate config from images:</strong> Use environment variables and secrets so the same image can run across multiple environments.</li>
+<li><strong>Prefer secret references:</strong> Use <code>secretref:</code> and <code>secretRef</code> so secret values don&#x27;t appear in YAML files or shell history.</li>
+<li><strong>Rotate secrets intentionally:</strong> Update secrets independently of images so you can respond quickly to credential rotation requirements.</li>
+<li><strong>Use YAML for consistency:</strong> Store YAML in source control to reduce drift and make configuration changes reviewable.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<p>These resources provide deeper reference material for how Container Apps stores secrets and projects them into your containers at runtime. Use the CLI reference for <code>az containerapp secret</code> when you need the exact supported secret formats, including Key Vault references and identity requirements. Use the secrets management article for operational guidance on updates and rotation.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp/secret">Azure CLI: az containerapp secret</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp">Azure CLI: az containerapp</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets">Manage secrets in Azure Container Apps</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-connect-to-registries"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/5-connect-to-registries">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/5-connect-to-registries.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure image pull authentication for private registries</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>6 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Production AI services often run images from private registries. A private registry helps you control supply chain risk, apply vulnerability scanning, and manage who can pull images. Azure Container Apps supports registry authentication through username and password and through managed identity when the registry is Azure Container Registry.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Registry configuration is separate from application configuration. If your app fails to start after a registry change, container logs often show image pull failures that look like authentication or permission errors.</p>
+</div>
+<h3>Understand registry options</h3>
+<p>When you configure a container app to pull from a private registry, you must provide credentials or an identity that can pull images. The simplest option is username and password, which is useful for quick validation and for registries that don&#x27;t support Azure-managed identities. For Azure Container Registry, managed identity is often a better fit because it avoids storing long-lived credentials.</p>
+<p>Your choice is a trade-off. Username and password works broadly, but it increases secret management overhead. Managed identity requires Azure role assignments, but it reduces the number of secrets your team must rotate.</p>
+<h3>Configure a registry using username and password</h3>
+<p>You can configure registry settings on an existing app using <code>az containerapp registry set</code>. This command associates registry configuration with the container app so image pulls succeed for future revisions.</p>
+<p>The following example configures a registry server and credentials.</p>
+<pre><code class="lang-azurecli">az containerapp registry set -n ai-api -g rg-aca-demo \
+    --server myregistry.azurecr.io \
+    --username MyRegistryUsername \
+    --password MyRegistryPassword
+</code></pre>
+<p>If you&#x27;re using Azure Container Registry, Azure CLI can sometimes infer credentials if you omit them. You should still prefer an explicit authentication approach in production so behavior is predictable.</p>
+<h3>Configure a registry using managed identity for Azure Container Registry</h3>
+<p>Managed identity is a good fit for production because it avoids username and password in deployment scripts. This is useful for AI systems where many services pull images, and rotating registry credentials across services becomes operationally expensive. With managed identity, you grant the identity the <code>AcrPull</code> role on the registry.</p>
+<p>The following example configures the app to authenticate to the registry using a managed identity reference. Before you use this pattern, assign the identity and grant it pull permissions.</p>
+<pre><code class="lang-azurecli">az containerapp registry set -n ai-api -g rg-aca-demo \
+    --server myregistry.azurecr.io \
+    --identity system
+</code></pre>
+<h3>Verify configured registries</h3>
+<p>When debugging image pull failures, it helps to confirm which registries are configured on the app. This is also useful when multiple registries exist across environments and you want to detect drift.</p>
+<p>You can list and inspect registry configuration using the following commands.</p>
+<pre><code class="lang-azurecli">az containerapp registry list -n ai-api -g rg-aca-demo
+</code></pre>
+<pre><code class="lang-azurecli">az containerapp registry show -n ai-api -g rg-aca-demo \
+    --server myregistry.azurecr.io
+</code></pre>
+<h3>Best practices for registry authentication</h3>
+<p>Registry authentication affects both security and reliability. You can use the following practices to keep image pulls consistent and secure.</p>
+<ul>
+<li><strong>Prefer managed identity for Azure Container Registry:</strong> Use <code>--identity</code> to reduce reliance on long-lived credentials.</li>
+<li><strong>Grant least privilege:</strong> Assign only <code>AcrPull</code> to identities that pull images.</li>
+<li><strong>Keep image references consistent:</strong> Use fully qualified image names, including the registry hostname, to avoid ambiguity.</li>
+<li><strong>Validate auth during rollout:</strong> Deploy a new revision and verify the revision starts before you assume the registry change is correct.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<p>These resources help you verify the supported registry authentication options and understand the trade-offs for production deployments. Use the CLI reference to confirm the current parameters for registry configuration and managed identity support. Use the Azure Container Registry overview when you want more context on registry capabilities like role-based access control and image management.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp/registry">Azure CLI: az containerapp registry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-intro">Azure Container Registry overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/overview">Azure Container Apps overview</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-verify-deployment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/6-verify-deployment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/6-verify-deployment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Verify deployments with logs and status</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>7 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Verification closes the loop between deployment intent and what actually runs in production. For AI services, verification is especially important because startup failures can look like model connectivity problems, missing secrets, or registry authentication errors. In Azure Container Apps, you can verify deployments through logs, revisions, and replica status.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Container Apps logs can include console logs from your container and system logs from the platform. These two log types answer different questions, so choose the one that matches the symptom you&#x27;re investigating.</p>
+</div>
+<h3>Confirm app configuration and ingress</h3>
+<p>Before you dive into logs, confirm the app configuration and ingress settings. This helps you detect obvious issues, such as internal ingress when you expected external ingress. It also helps you retrieve the FQDN so you can send a health check request.</p>
+<p>You can inspect the container app with <code>az containerapp show</code>.</p>
+<pre><code class="lang-azurecli">az containerapp show -n ai-api -g rg-aca-demo
+</code></pre>
+<h3>Investigate container logs</h3>
+<p>Container logs are usually the fastest way to understand why a revision fails. They commonly show errors such as missing environment variables, connection failures, or application crashes. When you&#x27;re deploying an AI API, logs often show HTTP binding issues, dependency endpoint issues, or authentication failures when calling model providers.</p>
+<p>You can view recent console logs using <code>az containerapp logs show</code>. By default, this command returns a limited number of lines.</p>
+<pre><code class="lang-azurecli">az containerapp logs show -n ai-api -g rg-aca-demo
+</code></pre>
+<p>If you need to tail logs while traffic is flowing, you can follow logs in real time and increase the tail count.</p>
+<pre><code class="lang-azurecli">az containerapp logs show -n ai-api -g rg-aca-demo \
+    --follow --tail 30
+</code></pre>
+<p>If you suspect a platform-level issue, you can also request system logs.</p>
+<pre><code class="lang-azurecli">az containerapp logs show -n ai-api -g rg-aca-demo \
+    --type system
+</code></pre>
+<h3>Check revisions to confirm which version is active</h3>
+<p>Revisions represent versioned changes to your container app configuration. This revision model is useful for safe rollouts because you can see which revision is active and which revisions are inactive. When you update a container app, listing revisions helps you confirm that the update created a new revision and that the revision reached a healthy state.</p>
+<p>You can list revisions with the following command.</p>
+<pre><code class="lang-azurecli">az containerapp revision list -n ai-api -g rg-aca-demo
+</code></pre>
+<p>If you need to include inactive revisions for deeper debugging, you can include the <code>--all</code> flag.</p>
+<pre><code class="lang-azurecli">az containerapp revision list -n ai-api -g rg-aca-demo --all
+</code></pre>
+<h3>Check replicas to understand scaling and availability</h3>
+<p>Replicas are the running instances of a revision. For request-driven AI workloads, replica behavior affects latency and throughput because cold starts and scale-out events can add delay. Listing replicas helps you determine whether the app is running and whether it&#x27;s scaling as expected.</p>
+<p>You can list replicas for the latest revision, or you can provide a revision name.</p>
+<pre><code class="lang-azurecli">az containerapp replica list -n ai-api -g rg-aca-demo
+</code></pre>
+<pre><code class="lang-azurecli">az containerapp replica list -n ai-api -g rg-aca-demo \
+    --revision MyRevision
+</code></pre>
+<h3>Best practices for verification</h3>
+<p>Verification is most effective when it&#x27;s consistent and repeatable. You can use the following practices to reduce time-to-diagnosis for AI services.</p>
+<ul>
+<li><strong>Start with logs:</strong> Use <code>az containerapp logs show</code> first to capture startup and runtime errors.</li>
+<li><strong>Use revisions for rollout validation:</strong> List revisions after updates to confirm a new revision exists and becomes active.</li>
+<li><strong>Inspect replicas during incidents:</strong> Check replicas to detect scale-to-zero, crash loops, or missing traffic.</li>
+<li><strong>Prefer automation-friendly outputs:</strong> Use <code>--query</code> to extract fields you commonly validate, such as ingress FQDN or revision status.</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<p>These resources help you go deeper on day-two verification and troubleshooting for Container Apps. Use the CLI reference pages to confirm flags for targeting specific revisions and replicas when you&#x27;re narrowing down an incident. You can also use these references to build automation that extracts the exact fields you validate in deployment pipelines.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp/logs">Azure CLI: az containerapp logs</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp/revision">Azure CLI: az containerapp revision</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp/replica">Azure CLI: az containerapp replica</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-exercise-deploy-backend-api"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/7-exercise-deploy-backend-api">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/7-exercise-deploy-backend-api.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Deploy a containerized backend API to Container Apps</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you deploy a containerized backend API that represents an AI document-processing service. You use a private registry for the image, configure secrets and environment variables, and verify the deployment using logs and revision status. The goal is to practice an end-to-end workflow that you can adapt for real AI services.</p>
+<p>In this exercise, you deploy a containerized backend API to Azure Container Apps. You use a managed identity to securely pull images from Azure Container Registry and configure secrets as environment variables.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files and deploy Azure services</li>
+<li>Deploy the container app with managed identity authentication</li>
+<li>Configure secrets and reference them from environment variables</li>
+<li>Verify the deployment by calling API endpoints and reviewing logs</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a Pay-As-You-Go, or another paid plan.</p>
+</div>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-deploy-containers-azure-container-apps.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="8-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/8-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/8-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>You&#x27;re deploying an AI document-processing API that must access a private endpoint and share logs and networking settings across multiple container apps. Which Azure Container Apps resource provides that shared boundary?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A Container Apps environment</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A Container Apps revision</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>A replica</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>You want a consistent, source-controlled deployment for a container app so that configuration is reviewed like code. Which approach best supports that goal?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use <code>az containerapp create --yaml</code> and <code>az containerapp update --yaml</code> with a YAML file stored in source control</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use <code>az containerapp update --set-env-vars</code> for all changes without maintaining a configuration file</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Rely on image tags and redeploy with <code>az containerapp update --image</code> to apply environment-specific configuration</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>Your container app needs an API key for an embeddings provider. You don&#x27;t want to store the value in a YAML file. Which pattern should you use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Store the secret in Container Apps secrets and reference it from an environment variable</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Add the API key as plain text in the YAML file under <code>env:</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Bake the API key into the container image</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>You updated a container app and want to confirm the new configuration is running in production. Which command helps you see the versioned change that Container Apps created?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>az containerapp revision list</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>az containerapp registry list</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>az containerapp secret list</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>A container app fails to start after you update the image. You need fast feedback to diagnose the issue. Which command is the best first step?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>az containerapp logs show</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>az containerapp revision list</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>az containerapp replica list</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>You&#x27;re deploying an AI document-processing API that must access a private endpoint and share logs and networking settings across multiple container apps. Which Azure Container Apps resource provides that shared boundary?</p><ol type="A"><li>A Container Apps environment</li><li>A Container Apps revision</li><li>A replica</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> A Container Apps environment is the shared boundary that groups container apps for networking and observability integration, which helps you manage shared settings for a solution.</li><li><strong>Incorrect:</strong> A revision is a versioned snapshot of a single container app&#x27;s configuration. It doesn&#x27;t provide a shared boundary for multiple apps.</li><li><strong>Incorrect:</strong> A replica is an instance of a revision that runs your workload. Replicas scale your app, but they don&#x27;t define shared networking or logging settings across apps.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>You want a consistent, source-controlled deployment for a container app so that configuration is reviewed like code. Which approach best supports that goal?</p><ol type="A"><li>Use `az containerapp create --yaml` and `az containerapp update --yaml` with a YAML file stored in source control</li><li>Use `az containerapp update --set-env-vars` for all changes without maintaining a configuration file</li><li>Rely on image tags and redeploy with `az containerapp update --image` to apply environment-specific configuration</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Using YAML definitions lets you store configuration in source control and apply it consistently across environments using CLI commands.</li><li><strong>Incorrect:</strong> `--set-env-vars` is useful for incremental updates, but it doesn&#x27;t provide a durable, reviewable source of truth for the full app configuration.</li><li><strong>Incorrect:</strong> Image tags aren&#x27;t a reliable configuration mechanism. Configuration should be separated from the image and applied through environment variables, secrets, and app settings.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>Your container app needs an API key for an embeddings provider. You don&#x27;t want to store the value in a YAML file. Which pattern should you use?</p><ol type="A"><li>Store the secret in Container Apps secrets and reference it from an environment variable</li><li>Add the API key as plain text in the YAML file under `env:`</li><li>Bake the API key into the container image</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> This pattern keeps secret values out of source control while still making them available to the running container through a referenced environment variable.</li><li><strong>Incorrect:</strong> Putting secret values directly in YAML risks exposure in source control and logs. Use secrets instead.</li><li><strong>Incorrect:</strong> Embedding secrets in the image is difficult to rotate and increases the risk of accidental disclosure.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>You updated a container app and want to confirm the new configuration is running in production. Which command helps you see the versioned change that Container Apps created?</p><ol type="A"><li>Run `az containerapp revision list`</li><li>Run `az containerapp registry list`</li><li>Run `az containerapp secret list`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Container Apps uses revisions to version configuration changes. Listing revisions helps you verify which revision is active after an update.</li><li><strong>Incorrect:</strong> Registry configuration helps with image pulls, but it doesn&#x27;t show which revision is active after an update.</li><li><strong>Incorrect:</strong> Secrets can affect app behavior, but listing secrets doesn&#x27;t show which revision is active or which configuration version is running.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>A container app fails to start after you update the image. You need fast feedback to diagnose the issue. Which command is the best first step?</p><ol type="A"><li>Run `az containerapp logs show`</li><li>Run `az containerapp revision list`</li><li>Run `az containerapp replica list`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Container logs provide immediate signals such as startup errors, missing environment variables, or authentication failures.</li><li><strong>Incorrect:</strong> Revision status is useful context, but logs usually provide the fastest, most actionable error details when the app fails to start.</li><li><strong>Incorrect:</strong> Replica state can show whether instances are crashing or restarting, but logs typically point you directly to the root cause.</li></ol></details></section></section><section class="official-unit" id="9-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/9-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/9-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how Azure Container Apps environments act as a boundary for networking and observability in an AI solution. You deployed a container app using Azure CLI and then used YAML as a source-controlled configuration approach for repeatable deployments. You configured runtime settings using environment variables and secrets so sensitive values stay out of container images and source control. You also configured private registry authentication and validated deployments by inspecting logs, revisions, and replica state. Finally, you practiced an end-to-end workflow by deploying a containerized backend API.</p>
+</div>
+<h3>Additional resources</h3>
+<p>These resources help you go deeper on production deployments and day-two operations.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/overview">Azure Container Apps overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-apps/get-started">Quickstart: Deploy your first container app</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp">Azure CLI: az containerapp</a></li>
+<li><a href="https://learn.microsoft.com/en-us/cli/azure/containerapp/logs">Azure CLI: az containerapp logs</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

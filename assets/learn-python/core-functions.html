@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Create functions with parameters</title></head><body><h1>Create functions with parameters</h1><article id="unit">
+
+<div data-pivot="text">
+<p>A <strong>function</strong> is a named, reusable block of code that runs when you call it. Functions let you write logic once and use it as many times as you need—with different inputs each time.</p>
+<h2 id="defining-a-function">Defining a function</h2>
+<p>You define a function with the <code>def</code> keyword, followed by a name, parentheses, and a colon. The indented lines beneath make up the function body.</p>
+<pre><code class="lang-python">def greet():
+    print("Hello, world!")
+
+greet()   # Output: Hello, world!
+</code></pre>
+<p>Function names should be lowercase with underscores between words, and they should describe what the function does.</p>
+<h2 id="adding-parameters">Adding parameters</h2>
+<p><strong>Parameters</strong> are named inputs listed inside the parentheses. They let you pass information into the function each time you call it.</p>
+<pre><code class="lang-python">def greet(name):
+    print(f"Hello, {name}!")
+
+greet("Alex")     # Output: Hello, Alex!
+greet("Sam")      # Output: Hello, Sam!
+</code></pre>
+<p>You can define multiple parameters by separating them with commas:</p>
+<pre><code class="lang-python">def greet(name, greeting):
+    print(f"{greeting}, {name}!")
+
+greet("Alex", "Hi")   # Output: Hi, Alex!
+</code></pre>
+<h2 id="default-parameter-values">Default parameter values</h2>
+<p>You can give a parameter a <strong>default value</strong> by using <code>=</code> in the function definition. If the caller doesn't provide that argument, the default is used.</p>
+<pre><code class="lang-python">def greet(name, greeting="Hello"):
+    print(f"{greeting}, {name}!")
+
+greet("Alex")             # Output: Hello, Alex!
+greet("Alex", "Welcome")  # Output: Welcome, Alex!
+</code></pre>
+<h2 id="keyword-arguments">Keyword arguments</h2>
+<p>You can also pass arguments by name, which makes your code easier to read—especially when a function has several parameters:</p>
+<pre><code class="lang-python">greet(name="Alex", greeting="Welcome")
+</code></pre>
+<p>Keyword arguments can appear in any order, as long as they come after any positional arguments.</p>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/2-create-functions-with-parameters">Microsoft Learn: Create functions with parameters</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

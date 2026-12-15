@@ -1,0 +1,984 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Implement Vector Storage in Azure Managed Redis | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Implement Vector Storage in Azure Managed Redis</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-24-azure-managed-redis-d11-d12.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-index-query-vector-data">Index and Query Vector Data</a></li><li><a href="#3-vector-types-index-strategy">Choose Vector Types and Indexing Strategies</a></li><li><a href="#4-optimize-redis-data-structure">Optimize Redis Data Structures for Vector Storage</a></li><li><a href="#5-exercise-semantic-search-azure-managed-redis">Exercise - Implement Semantic Search in Azure Managed Redis</a></li><li><a href="#6-module-assessment">Module Assessment</a></li><li><a href="#7-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require fast, accurate similarity search over high-dimensional embeddings to deliver intelligent, context-aware experiences. This module guides you through implementing vector storage and retrieval with Azure Managed Redis to enable semantic search, recommendations, and retrieval-augmented generation (RAG) in your AI solutions.</p>
+<p>Imagine you&#x27;re a developer building an AI-powered knowledge management system for a large enterprise. Your system stores millions of technical documents, and users need to find relevant information through natural language questions—not just keyword matching, but true semantic understanding. You integrated an embedding API to convert documents and queries into 1536-dimensional vectors, but now you need somewhere to store these millions of vectors and search them in milliseconds to keep users engaged. Without proper vector storage, you face impossible choices: either use a traditional database that can&#x27;t efficiently handle high-dimensional similarity search at scale (resulting in multi-second query times), or build a complex distributed search infrastructure from scratch (requiring months of development). You also need to handle metadata filtering (like &quot;find similar documents but only from the engineering department&quot;), update vectors as documents change, and choose between different data structures and indexing algorithms to balance accuracy, speed, and memory usage. The client expects sub-100ms query responses even with millions of vectors, the ability to filter by metadata, and the flexibility to switch between exact and approximate search as datasets grow. Without the right vector database infrastructure, delivering a performant, scalable semantic search system would require building extensive custom indexing code.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain how to create vector indexes and query embeddings for similarity search using Redis as a vector database</li>
+<li>Choose appropriate vector types, distance metrics, and indexing algorithms based on dataset size and accuracy requirements</li>
+<li>Select optimal Redis data structures (Hash vs JSON) for storing vectors with metadata</li>
+<li>Build Python applications that index and query high-dimensional embeddings with Azure Managed Redis</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>redis-py</code> library at the time of writing. The library is updated often and the recommendation is to visit the <a href="https://github.com/redis/redis-py">redis-py GitHub</a> site for the most up-to-date information.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-index-query-vector-data"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/2-index-query-vector-data">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/2-index-query-vector-data.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Index and query vector data</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Managed Redis provides vector database capabilities through RediSearch, enabling you to store and query high-dimensional embeddings for AI applications like semantic search, recommendation systems, and retrieval-augmented generation (RAG). Understanding how to create indexes, ingest vectors, and execute similarity searches is fundamental to building performant AI backends that need fast vector retrieval.</p>
+<p>Imagine you&#x27;re building a customer support chatbot that needs to find relevant documentation based on user questions. Your documentation exists as text, but you need semantic similarity—finding docs that mean the same thing even if they use different words. You generate 1536-dimensional embeddings from an AI model for each doc and for each user question, but now you need somewhere to store millions of these vectors and search them in milliseconds. A traditional database can&#x27;t efficiently handle high-dimensional similarity search at this scale. Azure Managed Redis with vector indexing solves this by providing specialized data structures (HNSW graphs or flat indexes) that make KNN queries fast, letting your chatbot respond to users in real-time even with large knowledge bases.</p>
+<h3>Creating a vector index</h3>
+<p>A vector index is a specialized data structure that Redis builds to organize your embeddings for fast similarity searches. Before you can store vectors, you need to define an index schema that specifies exactly how Redis should handle your embeddings—including the vector field name, data type, dimensionality, distance metric, and indexing algorithm. Think of the schema as a blueprint that tells Redis what kind of data to expect and how to structure it for optimal query performance.</p>
+<h4>Index schema components</h4>
+<p>The schema combines multiple field definitions that describe your data structure. The most critical component is <code>VectorField</code>, which tells Redis how to handle your embeddings: the field name identifies where vectors are stored in your Redis hashes, dimensions must match your embedding model&#x27;s output exactly (typically 384-3072 depending on your model), the data type determines memory usage (FLOAT32 is standard), and the distance metric controls how similarity is calculated (COSINE works best for text embeddings). When you create the index, Redis begins monitoring keys with the specified prefix and automatically indexes any vectors you add:</p>
+<pre><code class="lang-python"># Code fragment - focus on VectorField configuration
+from redis.commands.search.field import TextField, VectorField
+from redis.commands.search.indexDefinition import IndexDefinition, IndexType
+
+schema = (
+    TextField(&quot;title&quot;),
+    TextField(&quot;content&quot;),
+    VectorField(
+        &quot;embedding&quot;,           # Field name in your Redis hashes
+        &quot;HNSW&quot;,               # Algorithm: FLAT or HNSW
+        {
+            &quot;TYPE&quot;: &quot;FLOAT32&quot;,          # Standard for AI embeddings
+            &quot;DIM&quot;: 1536,                # Must match your model&#x27;s output
+            &quot;DISTANCE_METRIC&quot;: &quot;COSINE&quot; # Use COSINE for text, L2 for images
+        }
+    )
+)
+
+redis_client.ft(&quot;idx:documents&quot;).create_index(
+    fields=schema,
+    definition=IndexDefinition(
+        prefix=[&quot;doc:&quot;],          # Index keys starting with &quot;doc:&quot;
+        index_type=IndexType.HASH # HASH or JSON
+    )
+)
+</code></pre>
+<h4>Choosing an indexing algorithm</h4>
+<p>Redis offers two algorithms for organizing vectors: FLAT (brute force) and HNSW (graph-based approximation). FLAT compares your query against every single vector in the index to find exact matches—this guarantees perfect accuracy but becomes slow as your dataset grows. HNSW builds a graph structure that lets Redis navigate through vectors intelligently, finding approximate nearest neighbors in milliseconds even across millions of vectors by skipping irrelevant regions of the search space. Choose FLAT for small datasets (under 10,000 vectors) when you need perfect accuracy, or HNSW for large datasets when you need fast queries (&lt;10 ms) and can accept 95-99% accuracy. Most production AI systems use HNSW because the slight accuracy tradeoff is negligible compared to the massive performance gains.</p>
+<h3>Ingesting vector data</h3>
+<p>Ingestion is the process of loading your embeddings into Redis so they become searchable. Unlike regular data, vectors need special handling: Redis stores them as binary blobs (byte arrays) for maximum efficiency, which means you convert your NumPy arrays to bytes using <code>tobytes()</code> before storage. When you add vectors to keys matching your index prefix (like <code>doc:*</code>), Redis automatically indexes them in the background—no separate indexing step needed. This automatic indexing keeps your search index synchronized with your data as you add, update, or delete vectors.</p>
+<h4>Storing vectors with metadata</h4>
+<p>Storing vectors alone isn&#x27;t useful—you need metadata (like titles, content, categories) to make sense of search results. Redis Hash lets you store the vector and its metadata together in a single key using <code>hset</code> with a <code>mapping</code> dictionary. The embedding field contains your vector converted to bytes with <code>tobytes()</code>, while other fields hold human-readable information. This colocation means when Redis finds similar vectors, it can immediately return the context your application needs without additional lookups:</p>
+<pre><code class="lang-python"># Code fragment - focus on vector storage with tobytes()
+import numpy as np
+
+embedding = np.array([0.1, 0.2, 0.3, ...], dtype=np.float32)
+
+redis_client.hset(
+    &quot;doc:001&quot;,
+    mapping={
+        &quot;title&quot;: &quot;Getting Started with Azure AI&quot;,
+        &quot;content&quot;: &quot;Azure AI Services provide pre-built models...&quot;,
+        &quot;embedding&quot;: embedding.tobytes(),  # Convert NumPy array to bytes
+        &quot;category&quot;: &quot;documentation&quot;
+    }
+)
+</code></pre>
+<h4>Bulk ingestion for performance</h4>
+<p>When loading thousands or millions of vectors, sending individual <code>hset</code> commands creates network overhead that limits throughput to a few hundred operations per second. Pipelines solve this by batching multiple commands together and sending them to Redis in one network round-trip, which can increase throughput 10-100x depending on network latency. All commands in the pipeline execute atomically on the server, and you receive all responses at once when you call <code>execute()</code>:</p>
+<pre><code class="lang-python"># Code fragment - focus on bulk ingestion pattern
+# Assumes `documents` is a list of dicts with &#x27;id&#x27;, &#x27;title&#x27;, &#x27;content&#x27;, &#x27;embedding&#x27;
+
+pipeline = redis_client.pipeline()
+
+for doc in documents:
+    vector_bytes = np.array(doc[&#x27;embedding&#x27;], dtype=np.float32).tobytes()
+
+    pipeline.hset(
+        f&quot;doc:{doc[&#x27;id&#x27;]}&quot;,
+        mapping={
+            &quot;title&quot;: doc[&#x27;title&#x27;],
+            &quot;content&quot;: doc[&#x27;content&#x27;],
+            &quot;embedding&quot;: vector_bytes,
+            &quot;category&quot;: doc.get(&#x27;category&#x27;, &#x27;general&#x27;)
+        }
+    )
+
+# Execute all HSETs in one network round-trip
+pipeline.execute()
+</code></pre>
+<h3>Querying by similarity</h3>
+<p>Vector similarity search uses K-Nearest Neighbors (KNN) to find the vectors most similar to your query embedding. When you submit a query vector, Redis calculates the distance (using your chosen metric like COSINE) between your query and indexed vectors, then returns the K closest matches ranked by similarity score. Lower scores mean higher similarity in most metrics—for COSINE distance, 0.0 means identical vectors while 2.0 means opposite. Understanding these scores helps you set relevance thresholds and tune your application&#x27;s result quality.</p>
+<h4>Basic KNN queries</h4>
+<p>A KNN query requires several components working together: the query vector (converted to bytes), the number of neighbors K to return, the vector field to search (<code>@embedding</code>), and dialect 2 (required for vector queries). The query string <code>*=&gt;[KNN 5 @embedding $query_vec AS score]</code> breaks down as: <code>*</code> searches all documents, <code>=&gt;</code> indicates vector search syntax, <code>KNN 5</code> requests five nearest neighbors, <code>@embedding</code> specifies which field contains vectors, and <code>$query_vec</code> is a parameter placeholder you fill with your query bytes. The <code>AS score</code> clause returns the distance as a field you can sort by:</p>
+<pre><code class="lang-python"># Code fragment - focus on KNN query syntax
+from redis.commands.search.query import Query
+
+query_bytes = np.array(query_embedding, dtype=np.float32).tobytes()
+
+query = (
+    Query(&quot;*=&gt;[KNN 5 @embedding $query_vec AS score]&quot;)
+    .return_fields(&quot;title&quot;, &quot;content&quot;, &quot;score&quot;)
+    .sort_by(&quot;score&quot;)
+    .dialect(2)
+)
+
+results = redis_client.ft(&quot;idx:documents&quot;).search(
+    query,
+    query_params={&quot;query_vec&quot;: query_bytes}
+)
+</code></pre>
+<p>The query syntax <code>*=&gt;[KNN 5 @embedding $query_vec AS score]</code> searches all documents, finds five nearest neighbors in the <code>embedding</code> field, and returns similarity scores. Use <code>.dialect(2)</code> for vector queries.</p>
+<h4>Hybrid search: Filtering with metadata</h4>
+<p>Hybrid search combines vector similarity with traditional metadata filters, letting you find semantically similar items within a specific category or subset. Hybrid search is powerful for real-world applications—imagine searching for &quot;comfortable shoes&quot; but only within &quot;running shoes&quot; category, or finding similar documents but only from the last month. The syntax places the filter expression (like <code>@category:{documentation}</code>) before the vector search operator <code>=&gt;</code>, which tells Redis to first filter down to matching items, then find the K nearest neighbors only within that filtered set:</p>
+<pre><code class="lang-python"># Code fragment - focus on hybrid query syntax
+hybrid_query = Query(
+    &quot;@category:{documentation}=&gt;[KNN 3 @embedding $query_vec AS score]&quot;
+).return_fields(&quot;title&quot;, &quot;category&quot;, &quot;score&quot;).sort_by(&quot;score&quot;).dialect(2)
+
+results = redis_client.ft(&quot;idx:documents&quot;).search(
+    hybrid_query,
+    query_params={&quot;query_vec&quot;: query_bytes}
+)
+</code></pre>
+<h4>Range queries: Threshold-based retrieval</h4>
+<p>While KNN returns a fixed number of results (like top 5), range queries return all vectors within a distance threshold—useful when you want everything above a certain similarity level rather than an arbitrary count. For example, you might want all documents with COSINE distance under 0.2 from your query, which could return 3 results or 300 depending on your data. Use <code>VECTOR_RANGE</code> with a distance threshold to find all vectors within that boundary:</p>
+<pre><code class="lang-python"># Code fragment - focus on VECTOR_RANGE syntax
+range_query = Query(
+    &quot;@embedding:[VECTOR_RANGE 0.2 $query_vec]=&gt;{$YIELD_DISTANCE_AS: score}&quot;
+).return_fields(&quot;title&quot;, &quot;score&quot;).sort_by(&quot;score&quot;).dialect(2)
+
+results = redis_client.ft(&quot;idx:documents&quot;).search(
+    range_query,
+    query_params={&quot;query_vec&quot;: query_bytes}
+)
+</code></pre>
+<h3>Key considerations</h3>
+<p>Successful vector search depends on getting several technical details exactly right—small misconfigurations can cause queries to fail or return poor results. Understanding dimension matching, distance metrics, and HNSW tuning helps you avoid common pitfalls and optimize for your specific use case. These concerns aren&#x27;t theoretical: mismatched dimensions cause runtime errors, wrong distance metrics return irrelevant results, and poorly tuned HNSW parameters can make queries slower than necessary.</p>
+<h4>Dimension matching requirement</h4>
+<p>Vector dimensions must match exactly between your index definition and query vectors because the distance calculations rely on comparing each dimension position-by-position. If your index expects 1536-dimensional vectors but you query with a 768-dimensional vector, Redis can&#x27;t compute meaningful distances and rejects the query with an error. This is one of the most common mistakes when working with multiple embedding models or switching between model versions. Always verify your query vector dimension matches the DIM parameter you specified when creating the index.</p>
+<h4>Understanding distance metrics</h4>
+<p>Distance metrics define how Redis calculates &quot;similarity&quot; between vectors—essentially, they&#x27;re the mathematical formulas used to compare embeddings. Choosing the wrong metric returns irrelevant results because different metrics measure different properties of vectors. COSINE measures the angle between vectors (ignoring magnitude), which aligns with how language models encode semantic meaning. L2 measures straight-line distance considering both direction and magnitude, which works better for spatial data like images. Using L2 with text embeddings trained for COSINE comparison gives you mathematically correct but semantically meaningless results. Choose the metric matching your embedding model&#x27;s training objective:</p>
+<ul>
+<li><strong>COSINE:</strong> Use for text embeddings (OpenAI, Cohere, Sentence Transformers)</li>
+<li><strong>L2:</strong> Use for image embeddings and spatial data</li>
+<li><strong>IP:</strong> Use only for pre-normalized embeddings</li>
+</ul>
+<h4>Tuning HNSW performance</h4>
+<p>HNSW&#x27;s speed comes from selectively exploring the graph structure rather than checking every vector, but it creates a tradeoff: exploring more of the graph improves accuracy while exploring less improves speed. The <code>EF_RUNTIME</code> parameter controls how many graph nodes Redis examines during search—higher values mean more thorough exploration and better accuracy, but slower queries. The default is typically 10, which prioritizes speed. You can adjust this per-query to balance speed and accuracy for different use cases:</p>
+<pre><code class="lang-python"># Code fragment - focus on EF_RUNTIME parameter
+query = Query(&quot;*=&gt;[KNN 10 @embedding $query_vec EF_RUNTIME 200 AS score]&quot;)
+</code></pre>
+<p>Higher values improve accuracy but slow queries. Start with 50, increase to 100-200 if needed.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://redis.io/docs/latest/develop/interact/search-and-query/query/vector-search/">RediSearch Vector Similarity Documentation</a> - Official guide to vector indexing and queries</li>
+<li><a href="https://github.com/redis/redis-py/blob/master/docs/examples/search_vector_similarity_examples.ipynb">redis-py Vector Search Examples</a> - Comprehensive notebook with working code examples</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-vector-types-index-strategy"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Choose vector types and indexing strategies</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Choosing the right vector data type, distance metric, and indexing algorithm directly impacts your application&#x27;s accuracy, performance, and resource usage. Understanding these configuration options helps you optimize vector search for your specific AI workload.</p>
+<p>Imagine you&#x27;re building a recommendation engine that suggests similar products based on user browsing history. You generate embeddings for thousands of products, but your search needs to return results in under 10 milliseconds to keep users engaged. If you choose exact search (FLAT indexing), you might achieve perfect accuracy but with latency that scales poorly as your product catalog grows. Alternatively, approximate search (HNSW) can deliver 99% accuracy with sub-10ms queries even on millions of products. Making informed choices about vector types, distance metrics, and indexing algorithms ensures your system meets both accuracy and performance requirements.</p>
+<h3>Vector data types and dimensions</h3>
+<p>The data type you choose (FLOAT32 or FLOAT64) determines both the memory footprint of your vectors and the precision of similarity calculations. Each float in a FLOAT32 vector uses 4 bytes, while FLOAT64 uses 8 bytes—for a 1536-dimensional vector, that&#x27;s 6KB versus 12KB per vector. Multiply across millions of vectors and the choice significantly impacts your Redis memory costs and query performance (larger data means more memory transfers). Dimensionality must match your embedding model&#x27;s output exactly because distance calculations depend on comparing corresponding positions in the vector arrays. Understanding these constraints helps you configure indexes that work correctly and efficiently with your specific AI models.</p>
+<h4>Choosing vector data type</h4>
+<p>Vector data types represent a classic precision-versus-efficiency tradeoff. FLOAT32 (single-precision) provides about seven decimal digits of precision, which is more than sufficient for AI embeddings since the models themselves have inherent noise and approximation. FLOAT64 (double-precision) provides 15 decimal digits but doubles memory usage and slows down distance calculations due to larger data transfers. For nearly all AI applications, the extra precision of FLOAT64 provides no meaningful accuracy improvement because the embedding models don&#x27;t produce values that precise. Use FLOAT32 for standard work—it balances precision with memory efficiency and works with all major embedding models:</p>
+<pre><code class="lang-python"># Code fragment - focus on vector data type configuration
+VectorField(
+    &quot;embedding&quot;,
+    &quot;HNSW&quot;,
+    {
+        &quot;TYPE&quot;: &quot;FLOAT32&quot;,  # Standard choice for AI embeddings
+        &quot;DIM&quot;: 1536,
+        &quot;DISTANCE_METRIC&quot;: &quot;COSINE&quot;
+    }
+)
+</code></pre>
+<p>FLOAT32 uses 4 bytes per dimension (6KB for a 1536-dimensional vector), while FLOAT64 uses 8 bytes (12KB). For millions of vectors, FLOAT32&#x27;s smaller footprint means better performance and lower costs. Use FLOAT64 only when you need maximum precision for specialized research.</p>
+<h4>Matching embedding dimensions</h4>
+<p>Embedding models are neural networks trained to produce fixed-length vectors. Different models output different dimensions—common ranges are 384, 768, 1024, 1536, and 3072. Your Redis index DIM parameter must match your model&#x27;s output exactly because the distance calculations depend on position-by-position comparisons across all dimensions. If there&#x27;s a mismatch, Redis either rejects the data during ingestion, or queries fail with dimension errors. Always check your model&#x27;s documentation to confirm the output dimension before creating your index:</p>
+<pre><code class="lang-python"># Code fragment - focus on dimension matching
+embedding_models = {
+    &quot;small-model&quot;: 384,
+    &quot;medium-model&quot;: 768,
+    &quot;large-model&quot;: 1536,
+    &quot;xlarge-model&quot;: 3072,
+}
+
+# Create index matching your model
+VectorField(
+    &quot;embedding&quot;,
+    &quot;HNSW&quot;,
+    {
+        &quot;TYPE&quot;: &quot;FLOAT32&quot;,
+        &quot;DIM&quot;: 1536,  # Must match model output
+        &quot;DISTANCE_METRIC&quot;: &quot;COSINE&quot;
+    }
+)
+</code></pre>
+<p>Mismatched dimensions cause index creation or ingestion failures. Always verify your model&#x27;s output dimension before defining the schema.</p>
+<h3>Distance metrics</h3>
+<p>Distance metrics are mathematical functions that define how &quot;close&quot; two vectors are to each other in high-dimensional space. While vectors exist in abstract spaces with hundreds or thousands of dimensions, distance metrics give us a single number that quantifies similarity—lower numbers typically mean more similar vectors. The metric you choose must align with how your embedding model was trained because different metrics measure different properties: some measure angles (direction), others measure straight-line distance (magnitude and direction), and others compute overlap (dot product). Choosing the metric that matches your model&#x27;s training objective ensures your similarity scores reflect semantic meaning rather than only mathematical coincidence.</p>
+<h4>Understanding distance metric options</h4>
+<p>Redis supports three distance metrics, each measuring a different aspect of vector similarity. Understanding what each metric actually calculates helps you choose the right one for your data:</p>
+<ol>
+<li><p><strong>COSINE</strong> measures the angle between vectors, ignoring magnitude. Use this for text embeddings and semantic similarity—it&#x27;s what OpenAI, Cohere, and most language models expect.</p>
+</li>
+<li><p><strong>L2 (Euclidean)</strong> measures straight-line distance in vector space. Use this for image embeddings and spatial data where both direction and magnitude matter.</p>
+</li>
+<li><p><strong>IP (Inner Product)</strong> computes the dot product between vectors. Use this only when working with pre-normalized embeddings or specialized models that require it.</p>
+</li>
+</ol>
+<p>For most AI applications involving text understanding, choose COSINE.</p>
+<h4>Selecting the appropriate metric</h4>
+<p>Embedding models are trained with a specific distance metric in mind—the model learns to position similar concepts close together according to that metric&#x27;s geometry. Using a different metric at query time means you&#x27;re measuring similarity in a way the model wasn&#x27;t optimized for, leading to poor results. For example, text embedding models are typically trained with COSINE similarity, so using L2 distance would give mathematically valid but semantically meaningless results. Always match your metric to your embedding type:</p>
+<pre><code class="lang-python"># Code fragment - focus on distance metric selection
+
+# For text embeddings (most common)
+VectorField(&quot;embedding&quot;, &quot;HNSW&quot;, {
+    &quot;TYPE&quot;: &quot;FLOAT32&quot;,
+    &quot;DIM&quot;: 1536,
+    &quot;DISTANCE_METRIC&quot;: &quot;COSINE&quot;  # Use for OpenAI, Cohere, Sentence Transformers
+})
+
+# For image embeddings
+VectorField(&quot;image_embedding&quot;, &quot;HNSW&quot;, {
+    &quot;TYPE&quot;: &quot;FLOAT32&quot;,
+    &quot;DIM&quot;: 768,
+    &quot;DISTANCE_METRIC&quot;: &quot;L2&quot;  # Use for vision models
+})
+</code></pre>
+<h3>Indexing algorithms</h3>
+<p>The indexing algorithm determines how Redis organizes and searches through your vectors, presenting a fundamental tradeoff between perfect accuracy and practical performance. Exact search (FLAT) guarantees you find the true nearest neighbors by comparing against every vector, but this brute-force approach becomes prohibitively slow as datasets grow—searching 1 million vectors might take seconds. Approximate search (HNSW) uses a graph-based index to intelligently skip large portions of the search space, finding near-neighbors in milliseconds even across millions of vectors, but with a small chance of missing the absolute best matches. For most production AI systems, 95-99% accuracy at 100x the speed is a worthwhile tradeoff. Choose between FLAT and HNSW based on your dataset size and latency requirements.</p>
+<h4>FLAT indexing (exact search)</h4>
+<p>FLAT indexing uses brute-force search—when you query, Redis literally compares your query vector against every single stored vector using the distance metric, sorts all results, and returns the K nearest. This guarantees perfect accuracy because nothing is skipped, but query time grows linearly with dataset size: 10,000 vectors might take 10 ms, but 1 million vectors could take 1000ms. FLAT works well for development, prototyping, and production systems with small datasets. Use FLAT for small datasets (under 10,000 vectors), development and prototyping, or when you need perfect accuracy and can accept query latency under 100ms:</p>
+<pre><code class="lang-python"># Code fragment - focus on FLAT index configuration
+VectorField(
+    &quot;embedding&quot;,
+    &quot;FLAT&quot;,  # Exact nearest neighbor search
+    {
+        &quot;TYPE&quot;: &quot;FLOAT32&quot;,
+        &quot;DIM&quot;: 1536,
+        &quot;DISTANCE_METRIC&quot;: &quot;COSINE&quot;
+    }
+)
+</code></pre>
+<h4>HNSW indexing (approximate search)</h4>
+<p>HNSW (Hierarchical Navigable Small World) builds a multi-layer graph where each vector connects to nearby neighbors at different scales—like a highway system with interstate highways (top layer, long jumps), state highways (middle layers, medium jumps), and local streets (bottom layer, fine-grained navigation). When searching, Redis starts at the top layer and uses the graph connections to quickly navigate toward your query vector, progressively moving to lower layers for finer precision. This structure lets Redis examine only a small fraction of total vectors (maybe 1,000 out of 1 million) while still finding excellent matches. Use HNSW for large datasets (over 10,000 vectors), production systems needing fast queries (&lt;10ms), or when 95-99% accuracy is acceptable. Most production AI systems use HNSW because the slight accuracy tradeoff is negligible compared to the massive performance gains:</p>
+<pre><code class="lang-python"># Code fragment - focus on HNSW index configuration
+VectorField(
+    &quot;embedding&quot;,
+    &quot;HNSW&quot;,  # Approximate nearest neighbor search
+    {
+        &quot;TYPE&quot;: &quot;FLOAT32&quot;,
+        &quot;DIM&quot;: 1536,
+        &quot;DISTANCE_METRIC&quot;: &quot;COSINE&quot;
+    }
+)
+</code></pre>
+<p>HNSW delivers near-instant results on millions of vectors by trading a small amount of accuracy for massive speed improvements.</p>
+<h4>Tuning HNSW performance</h4>
+<p>The HNSW graph structure enables fast search by limiting how many vectors Redis examines, but this creates a tunable tradeoff between speed and accuracy. The <code>EF_RUNTIME</code> parameter controls how many graph nodes Redis explores during each query—think of it as &quot;effort level.&quot; Low values (like 10-50) mean Redis takes shorter paths through the graph, finding good matches quickly but potentially missing better ones. High values (like 100-200) mean Redis explores more paths, finding better matches but taking longer. The defaults work well for most applications, but you can tune HNSW if you need different speed-accuracy characteristics:</p>
+<p><strong>EF_RUNTIME</strong> (query-time tuning):</p>
+<pre><code class="lang-python"># Code fragment - focus on runtime tuning
+query = Query(
+    &quot;*=&gt;[KNN 10 @embedding $query_vec EF_RUNTIME 100 AS score]&quot;
+).dialect(2)
+</code></pre>
+<p>Higher <code>EF_RUNTIME</code> improves accuracy but slows queries. Start with 50, increase to 100-200 if you need better results.</p>
+<h3>Choosing the right configuration</h3>
+<p>With multiple options for data type, distance metric, and indexing algorithm, the key is matching your configuration to your specific requirements. Dataset size often determines the algorithm choice (FLAT vs HNSW), your embedding model determines the metric (usually COSINE for text), and memory constraints might influence data type (usually FLOAT32). Rather than trying every combination, use these guidelines to narrow down the right configuration for your use case, then validate with testing on your actual data.</p>
+<h4>Quick configuration guide</h4>
+<table>
+<thead>
+<tr>
+<th>Use Case</th>
+<th>Data Type</th>
+<th>Metric</th>
+<th>Algorithm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text search (small)</td>
+<td>FLOAT32</td>
+<td>COSINE</td>
+<td>FLAT</td>
+</tr>
+<tr>
+<td>Text search (large)</td>
+<td>FLOAT32</td>
+<td>COSINE</td>
+<td>HNSW</td>
+</tr>
+<tr>
+<td>Image similarity</td>
+<td>FLOAT32</td>
+<td>L2</td>
+<td>HNSW</td>
+</tr>
+<tr>
+<td>Recommendations</td>
+<td>FLOAT32</td>
+<td>COSINE</td>
+<td>HNSW</td>
+</tr>
+</tbody>
+</table>
+<h4>Testing your configuration</h4>
+<p>While guidelines provide starting points, your actual performance depends on your specific data characteristics—vector distribution, query patterns, and hardware all affect results. Testing different configurations with your real data helps you find the optimal balance between speed and accuracy for your application. For HNSW tuning specifically, measuring latency at different <code>EF_RUNTIME</code> values shows you exactly how much speed you trade for accuracy improvements:</p>
+<pre><code class="lang-python"># Code fragment - focus on performance testing
+import time
+
+for ef_runtime in [50, 100, 200]:
+    query = Query(
+        f&quot;*=&gt;[KNN 10 @embedding $query_vec EF_RUNTIME {ef_runtime} AS score]&quot;
+    ).return_fields(&quot;id&quot;, &quot;score&quot;).dialect(2)
+
+    start = time.time()
+    results = redis_client.ft(&quot;idx:docs&quot;).search(
+        query,
+        query_params={&quot;query_vec&quot;: query_vector.tobytes()}
+    )
+    latency = (time.time() - start) * 1000
+
+    print(f&quot;EF_RUNTIME={ef_runtime}: {latency:.2f}ms&quot;)
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://redis.io/docs/latest/develop/interact/search-and-query/advanced-concepts/vectors/">RediSearch Vector Field Documentation</a> - Comprehensive guide to vector field configuration</li>
+<li><a href="https://redis.io/docs/latest/develop/interact/search-and-query/advanced-concepts/vectors/#distance-metrics">Choosing Distance Metrics for Embeddings</a> - Official Redis guidance on similarity metrics</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-optimize-redis-data-structure"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/4-optimize-redis-data-structure">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/4-optimize-redis-data-structure.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Optimize Redis data structures for vector storage</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Choosing between Redis Hash and JSON data structures affects memory usage, performance, and how you work with your vector data. Understanding the tradeoffs helps you optimize for your application&#x27;s needs.</p>
+<p>Imagine you&#x27;re building a product catalog with vector embeddings for similarity search. Each product has a name, price, category, and a 1536-dimensional embedding. If your data is simple and flat, Redis Hash stores it compactly with minimal overhead—just the fields you need. But if products have nested attributes (like multiple images, variant SKUs, or hierarchical categories), JSON lets you store complex structures naturally while still supporting vector search. Choosing the right structure ensures your system is both performant and maintainable.</p>
+<h3>Using Redis Hash for vectors</h3>
+<p>Redis Hash is a data structure that stores information as field-value pairs within a single key, similar to a dictionary or map in programming languages. When you use Hash for vector storage, your embedding becomes one field (stored as binary bytes) alongside other fields like product name, price, or category—all under one Redis key like <code>product:12345</code>. This flat structure means Hash excels at performance and memory efficiency because it stores only the exact fields you define, with minimal formatting overhead. For vector search applications with straightforward metadata, Hash provides the fastest queries and smallest memory footprint. Use Hash when you have flat data models with no nested objects, need maximum query performance, or prioritize memory efficiency.</p>
+<h4>Storing vectors in Hash</h4>
+<p>Store your vector as bytes in a hash field alongside other metadata:</p>
+<pre><code class="lang-python"># Code fragment - focus on Hash storage
+import numpy as np
+
+embedding = np.array([0.1, 0.2, 0.3, ...], dtype=np.float32)
+
+redis_client.hset(
+    &quot;product:12345&quot;,
+    mapping={
+        &quot;name&quot;: &quot;Wireless Mouse&quot;,
+        &quot;price&quot;: &quot;29.99&quot;,
+        &quot;category&quot;: &quot;electronics&quot;,
+        &quot;embedding&quot;: embedding.tobytes()  # Store vector as bytes
+    }
+)
+</code></pre>
+<p>The vector is stored as a binary blob in the <code>embedding</code> field. This approach minimizes memory overhead—you only store what you need.</p>
+<h4>Creating an index for Hash-based vectors</h4>
+<p>Define your index to search Hash keys with a vector field:</p>
+<pre><code class="lang-python"># Code fragment - focus on Hash index
+from redis.commands.search.field import TextField, NumericField, VectorField
+from redis.commands.search.indexDefinition import IndexDefinition, IndexType
+
+schema = (
+    TextField(&quot;name&quot;),
+    NumericField(&quot;price&quot;),
+    TextField(&quot;category&quot;),
+    VectorField(&quot;embedding&quot;, &quot;HNSW&quot;, {
+        &quot;TYPE&quot;: &quot;FLOAT32&quot;,
+        &quot;DIM&quot;: 1536,
+        &quot;DISTANCE_METRIC&quot;: &quot;COSINE&quot;
+    })
+)
+
+redis_client.ft(&quot;idx:products&quot;).create_index(
+    fields=schema,
+    definition=IndexDefinition(
+        prefix=[&quot;product:&quot;],
+        index_type=IndexType.HASH
+    )
+)
+</code></pre>
+<h3>Using Redis JSON for vectors</h3>
+<p>Redis JSON stores data as JSON documents, allowing you to organize information hierarchically with nested objects and arrays. Unlike Hash&#x27;s flat field-value pairs, JSON lets you structure complex data naturally—for example, a product can have an array of images, nested specifications, or variant details, all in one document. When you use JSON for vector storage, your embedding is stored as a numeric array <code>[0.1, 0.2, 0.3, ...]</code> alongside other fields that can be as complex as your application needs. This flexibility comes with slightly higher memory overhead and query time compared to Hash.</p>
+<h4>Storing vectors in JSON</h4>
+<p>When storing vectors in JSON, you convert your NumPy array to a Python list using <code>tolist()</code>, which creates a JSON-compatible numeric array. This array format allows Redis to parse and index the vector while keeping your document flexible enough to include nested objects and complex metadata structures:</p>
+<pre><code class="lang-python"># Code fragment - focus on JSON storage
+import redis.commands.json as json_commands
+
+document = {
+    &quot;name&quot;: &quot;Wireless Mouse&quot;,
+    &quot;price&quot;: 29.99,
+    &quot;category&quot;: &quot;electronics&quot;,
+    &quot;embedding&quot;: embedding.tolist(),  # Convert to list for JSON
+    &quot;specs&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;wireless&quot;: True,
+        &quot;battery&quot;: &quot;AA&quot;
+    }
+}
+
+redis_client.json().set(&quot;product:12345&quot;, &quot;$&quot;, document)
+</code></pre>
+<p>The vector is stored as a JSON array <code>[0.1, 0.2, 0.3, ...]</code>. This format supports nested objects like <code>specs</code> naturally.</p>
+<h4>Creating an index for JSON-based vectors</h4>
+<p>Define your index to search JSON documents with a vector field. Use JSON when your data has nested structures, you need multiple vectors per document, your application already uses JSON format, or you need JSON query capabilities:</p>
+<pre><code class="lang-python"># Code fragment - focus on JSON index
+from redis.commands.search.field import TextField, NumericField, VectorField
+from redis.commands.search.indexDefinition import IndexDefinition, IndexType
+
+schema = (
+    TextField(&quot;$.name&quot;, as_name=&quot;name&quot;),
+    NumericField(&quot;$.price&quot;, as_name=&quot;price&quot;),
+    TextField(&quot;$.category&quot;, as_name=&quot;category&quot;),
+    VectorField(&quot;$.embedding&quot;, &quot;HNSW&quot;, {
+        &quot;TYPE&quot;: &quot;FLOAT32&quot;,
+        &quot;DIM&quot;: 1536,
+        &quot;DISTANCE_METRIC&quot;: &quot;COSINE&quot;
+    }, as_name=&quot;embedding&quot;)
+)
+
+redis_client.ft(&quot;idx:products&quot;).create_index(
+    fields=schema,
+    definition=IndexDefinition(
+        prefix=[&quot;product:&quot;],
+        index_type=IndexType.JSON
+    )
+)
+</code></pre>
+<p>Note the <code>$.</code> JSONPath syntax for field names and the <code>as_name</code> parameter for query references.</p>
+<h3>Comparing Hash and JSON</h3>
+<p>Choose based on your data complexity and performance requirements:</p>
+<table>
+<thead>
+<tr>
+<th>Factor</th>
+<th>Hash</th>
+<th>JSON</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Memory usage</td>
+<td>Lower (binary vector storage)</td>
+<td>Higher (JSON array format)</td>
+</tr>
+<tr>
+<td>Query performance</td>
+<td>Faster</td>
+<td>Slightly slower</td>
+</tr>
+<tr>
+<td>Data complexity</td>
+<td>Flat fields only</td>
+<td>Nested objects supported</td>
+</tr>
+<tr>
+<td>Vector storage</td>
+<td>Binary bytes</td>
+<td>Numeric array</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Simple records, max performance</td>
+<td>Complex documents, flexibility</td>
+</tr>
+</tbody>
+</table>
+<h4>Performance considerations</h4>
+<p>Hash storage is faster and uses less memory because vectors are stored as compact binary blobs. JSON storage adds overhead for the array structure but offers more flexibility:</p>
+<pre><code class="lang-python"># Code fragment - focus on storage comparison
+
+# Hash: 1536 floats × 4 bytes = 6,144 bytes for vector
+hash_vector = embedding.tobytes()  # 6,144 bytes
+
+# JSON: Similar data size but with JSON formatting overhead
+json_vector = embedding.tolist()  # 6,144 bytes + JSON structure
+</code></pre>
+<p>For 1 million products with 1536-dimensional vectors, Hash saves significant memory and improves query latency.</p>
+<h4>Switching between Hash and JSON</h4>
+<p>You can change your data structure by re-ingesting data with a new index:</p>
+<pre><code class="lang-python"># Code fragment - focus on migration approach
+
+# Read from Hash
+hash_data = redis_client.hgetall(&quot;product:12345&quot;)
+
+# Convert to JSON
+document = {
+    &quot;name&quot;: hash_data[&quot;name&quot;],
+    &quot;price&quot;: float(hash_data[&quot;price&quot;]),
+    &quot;category&quot;: hash_data[&quot;category&quot;],
+    &quot;embedding&quot;: np.frombuffer(hash_data[&quot;embedding&quot;], dtype=np.float32).tolist()
+}
+
+# Store as JSON
+redis_client.json().set(&quot;product:12345&quot;, &quot;$&quot;, document)
+</code></pre>
+<p>Delete the old index and create a new one with the appropriate <code>IndexType</code> for your new structure.</p>
+<h3>Quick decision guide</h3>
+<p>Use this guide to choose your data structure:</p>
+<p><strong>Choose Hash when:</strong></p>
+<ul>
+<li>Each item has simple, flat fields</li>
+<li>You prioritize memory efficiency</li>
+<li>You need maximum query speed</li>
+<li>Your data model won&#x27;t need nested objects</li>
+</ul>
+<p><strong>Choose JSON when:</strong></p>
+<ul>
+<li>Your data has nested structures</li>
+<li>You need to store multiple vectors per item</li>
+<li>Your application already uses JSON</li>
+<li>Flexibility is more important than raw performance</li>
+</ul>
+<p>For most vector search applications with simple metadata, Hash provides the best balance of performance and simplicity. Use JSON when your data complexity requires it.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://redis.io/docs/latest/develop/data-types/hashes/">Redis Hash Commands</a> - Working with Redis Hash data type</li>
+<li><a href="https://redis.io/docs/latest/develop/data-types/json/">Redis JSON Documentation</a> - Using JSON in Redis</li>
+<li><a href="https://redis.io/docs/latest/develop/interact/search-and-query/indexing/#index-json-documents">Indexing JSON Documents</a> - Creating indexes for JSON data</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-exercise-semantic-search-azure-managed-redis"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/5-exercise-semantic-search-azure-managed-redis">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/5-exercise-semantic-search-azure-managed-redis.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Implement semantic search in Azure Managed Redis</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>40 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you create an Azure Managed Redis resource and complete the code for a vector storage application. The application loads sample vector data, stores new vectors with metadata, retrieves vectors by key, and performs similarity searches to find related products. You implement core vector operations including storing vectors with metadata, retrieving stored vectors, calculating vector similarity using cosine similarity, and searching for similar vectors.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Create an Azure Managed Redis resource</li>
+<li>Add code to complete business logic</li>
+<li>Run the apps to load, store, and search vector data</li>
+</ul>
+<p>This exercise takes approximately <strong>40</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permission to create an Azure Managed Redis instance with an enterprise SKU. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli?view=azure-cli-latest&amp;preserve-view=true">Azure CLI</a>.</li>
+<li>The Azure CLI <strong>redisenterprise</strong> extension.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-implement-vector-storage-azure-managed-redis.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/6-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/6-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>Which distance metric should you use for text embeddings?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>COSINE</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>L2 (Euclidean)</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>IP (Inner Product)</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>When should you choose HNSW indexing over FLAT indexing for vector search?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>When you have large datasets (over 10,000 vectors) and need fast queries with acceptable 95-99% accuracy</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>When you need perfect 100% accuracy for all queries</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>When you have fewer than 1,000 vectors to index</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>Which data type should you use for vector storage in most AI applications?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>FLOAT32</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>FLOAT64</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>INT32</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>When should you use Redis Hash instead of JSON for storing vectors?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>When you have flat data models and need maximum memory efficiency and query performance</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>When your data has nested structures or multiple vectors per document</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>When you need JSON query capabilities</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>What does the EF_RUNTIME parameter control in HNSW queries?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The tradeoff between query speed and accuracy by controlling how many graph nodes are examined</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The maximum number of results returned by the query</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The distance metric used for similarity calculations</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>Which distance metric should you use for text embeddings?</p><ol type="A"><li>COSINE</li><li>L2 (Euclidean)</li><li>IP (Inner Product)</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> COSINE distance measures the angle between vectors and is the standard metric for text embeddings regardless of the model source.</li><li><strong>Incorrect:</strong> L2 distance is better suited for image embeddings and spatial data where both magnitude and direction matter.</li><li><strong>Incorrect:</strong> Inner Product is only used for pre-normalized embeddings or specialized models that require it.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>When should you choose HNSW indexing over FLAT indexing for vector search?</p><ol type="A"><li>When you have large datasets (over 10,000 vectors) and need fast queries with acceptable 95-99% accuracy</li><li>When you need perfect 100% accuracy for all queries</li><li>When you have fewer than 1,000 vectors to index</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> HNSW provides approximate nearest neighbor search that&#x27;s faster than FLAT on large datasets, with only a small accuracy tradeoff.</li><li><strong>Incorrect:</strong> FLAT indexing provides exact search with 100% accuracy. HNSW is approximate and might not find the absolute best matches.</li><li><strong>Incorrect:</strong> For small datasets under 10,000 vectors, FLAT indexing is simpler and provides perfect accuracy without significant performance penalty.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>Which data type should you use for vector storage in most AI applications?</p><ol type="A"><li>FLOAT32</li><li>FLOAT64</li><li>INT32</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> FLOAT32 balances precision with memory efficiency and works with all major embedding models, making it the standard choice.</li><li><strong>Incorrect:</strong> FLOAT64 uses twice the memory of FLOAT32 but provides no meaningful accuracy improvement for AI embeddings.</li><li><strong>Incorrect:</strong> Integer types can&#x27;t represent the floating-point values in AI model embeddings.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>When should you use Redis Hash instead of JSON for storing vectors?</p><ol type="A"><li>When you have flat data models and need maximum memory efficiency and query performance</li><li>When your data has nested structures or multiple vectors per document</li><li>When you need JSON query capabilities</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Hash stores vectors as binary blobs with minimal overhead, providing the best performance and memory usage for simple, flat data.</li><li><strong>Incorrect:</strong> JSON is better for nested structures and complex data. Hash only supports flat field-value pairs.</li><li><strong>Incorrect:</strong> If you need JSON query capabilities, you should use the JSON data structure, not Hash.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>What does the EF_RUNTIME parameter control in HNSW queries?</p><ol type="A"><li>The tradeoff between query speed and accuracy by controlling how many graph nodes are examined</li><li>The maximum number of results returned by the query</li><li>The distance metric used for similarity calculations</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Higher EF_RUNTIME values improve accuracy by exploring more of the graph, but slow down queries. Lower values are faster but less accurate.</li><li><strong>Incorrect:</strong> The K parameter in the KNN query controls the number of results, not EF_RUNTIME.</li><li><strong>Incorrect:</strong> The distance metric is set when creating the index, not at query time with EF_RUNTIME.</li></ol></details></section></section><section class="official-unit" id="7-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/7-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/7-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to create vector indexes and query embeddings for similarity search. You also learned how to include defining index schemas with vector fields, ingest vectors as byte-encoded arrays, and execute KNN queries with metadata filters. You also explored choosing vector types and indexing strategies, including selecting FLOAT32 for memory efficiency, choosing distance metrics that match your embedding model (COSINE for text, L2 for images), and deciding between FLAT indexing for exact search and HNSW for approximate search on large datasets. Additionally, you learned how to select optimal Redis data structures, including using Hash for flat, memory-efficient storage and JSON for nested or complex data structures. Finally, you reviewed practical considerations for balancing accuracy, performance, and memory usage when implementing vector search in production AI systems.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://redis.io/docs/latest/develop/interact/search-and-query/query/vector-search/">RediSearch Vector Similarity Documentation</a> - Official guide to vector indexing and search</li>
+<li><a href="https://redis.io/docs/latest/develop/get-started/vector-database/">Redis Vector Database Overview</a> - Getting started with Redis as a vector database</li>
+<li><a href="https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/managed-redis/managed-redis-overview">Azure Managed Redis Documentation</a> - Service features and capabilities</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

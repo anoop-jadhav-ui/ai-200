@@ -1,0 +1,399 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Publish and receive events with Azure Event Grid | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Publish and receive events with Azure Event Grid</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/integrate-services/02-eventgrid-publish-receive-events.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/02-eventgrid-publish-receive-events.md">Pinned licensed source</a> · <a href="event-driven-workflows-event-grid.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p><p>Offline starter downloads: <a href="lab-asset-6573146f9740bf38.zip">event-grid-python.zip</a>. Extract to a working folder before following the instructions.</p>
+                <h2>Publish and receive events with Azure Event Grid</h2>
+<p>AI content moderation systems generate a high volume of events as they classify and review submissions. Azure Event Grid provides the routing layer that directs these events to the right downstream consumers based on event type, so each handler receives only the events it needs without polling or manual filtering.</p>
+<p>In this exercise, you deploy an Event Grid Namespace with a namespace topic and filtered event subscriptions, then build a Python Flask application that publishes content moderation events and receives them using pull delivery. Event Grid subscriptions route flagged content, approved content, and all events to separate subscriptions so you can observe how filtering works in practice. You also use the receive, acknowledge, and reject operations that pull delivery provides to control how your application processes events.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy an Event Grid Namespace with a namespace topic</li>
+<li>Create event subscriptions with type filters</li>
+<li>Add code to the starter files to complete the app</li>
+<li>Run the app to publish, receive, and process moderation events</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with the permissions and quota to provision the necessary Azure services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li><strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+</ul>
+<h3>Download project starter files and deploy resources</h3>
+<p>In this section you download the starter files for the app and use a script to deploy an Event Grid Namespace to your subscription. The namespace contains a topic where your application publishes moderation events and event subscriptions that filter and hold events for pull delivery.</p>
+<ol>
+<li>
+<p>Open a browser and enter the following URL to download the starter file. The file will be saved in your default download location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/main/downloads/python/event-grid-python.zip
+</code></pre></li>
+<li>
+<p>Copy, or move, the file to a location in your system where you want to work on the project. Then unzip the file into a folder.</p>
+</li>
+<li>
+<p>Launch Visual Studio Code (VS Code) and select <strong>File &gt; Open Folder...</strong> in the menu, then choose the folder containing the project files.</p>
+</li>
+<li>
+<p>Open the <em>azdeploy.py</em> deployment script and change the two values at the top of the script to meet your needs, then save your changes. <strong>Note:</strong> Do not change anything else in the script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources
+</code></pre></li>
+<li>
+<p>In the menu bar select <strong>Terminal &gt; New Terminal</strong> to open a terminal window in VS Code.</p>
+</li>
+<li>
+<p>Run the following command to login to your Azure account. Answer the prompts to select your Azure account and subscription for the exercise.</p>
+<pre><code>az login
+</code></pre></li>
+<li>
+<p>Run the following command to ensure your subscription has the necessary resource provider for the exercise.</p>
+<pre><code>az provider register --namespace Microsoft.EventGrid
+</code></pre></li>
+<li>
+<p>Run the following command to install the Event Grid CLI extension. The namespace commands used by the deployment script require this extension.</p>
+<pre><code>az extension add --name eventgrid --yes
+</code></pre></li>
+<li>
+<p>Run the following command in the terminal to launch the deployment script.</p>
+<pre><code>python azdeploy.py
+</code></pre></li>
+<li>
+<p>When the script is running, enter <strong>1</strong> to launch the <strong>1. Create Event Grid namespace and topic</strong> option.</p>
+<p>This option creates the resource group if it doesn&#x27;t already exist, deploys an Event Grid Namespace with the Standard SKU, and creates a namespace topic named <strong>moderation-events</strong> configured for CloudEvents v1.0 input. The namespace is the container for your topic and event subscriptions, and pull delivery lets your application connect directly to Event Grid to receive events without needing a separate messaging service.</p>
+</li>
+<li>
+<p>Enter <strong>2</strong> to run the <strong>2. Create event subscriptions</strong> option.</p>
+<p>This option creates three event subscriptions on the namespace topic. The <strong>sub-flagged</strong> subscription uses an event type filter that delivers only <strong>com.contoso.ai.ContentFlagged</strong> events. The <strong>sub-approved</strong> subscription delivers only <strong>com.contoso.ai.ContentApproved</strong> events. The <strong>sub-all-events</strong> subscription has no filter and delivers every event published to the topic, serving as an audit log. Each subscription is configured with pull delivery mode, a 60-second receive lock duration, a maximum delivery count of 10, and a one-day event time-to-live.</p>
+</li>
+<li>
+<p>Enter <strong>3</strong> to run the <strong>3. Assign user roles</strong> option. This assigns the EventGrid Data Sender role and the EventGrid Data Receiver role on the namespace so your account can publish events and receive events using Microsoft Entra authentication.</p>
+</li>
+<li>
+<p>Enter <strong>4</strong> to run the <strong>4. Retrieve connection info</strong> option. This creates the environment variable files with the resource group name, namespace name, topic name, and namespace endpoint.</p>
+</li>
+<li>
+<p>Enter <strong>6</strong> to exit the deployment script.</p>
+<blockquote>
+<p><strong>Note:</strong> If you encounter issues later in the exercise, you can rerun the script and enter <strong>5</strong> to run <strong>5. Check deployment status</strong>. This troubleshooting option verifies that the namespace shows <strong>Succeeded</strong>, the topic is created, roles are assigned, and all event subscriptions are provisioned.</p>
+</blockquote>
+</li>
+<li>
+<p>Run the appropriate command to load the environment variables into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .env
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="w"> </span><span class="o">.</span><span class="n">\.env.ps1</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and create a new terminal, you need to run this command again to reload the environment variables.</p>
+</blockquote>
+</li>
+</ol>
+<h3>Complete the app</h3>
+<p>In this section you add code to the <em>event_grid_functions.py</em> file to complete the Event Grid publishing and pull delivery functions. The Flask app in <em>app.py</em> calls these functions and displays the results in the browser. You run the app later in the exercise.</p>
+<ol>
+<li>Open the <em>client/event_grid_functions.py</em> file to begin adding code.</li>
+</ol>
+<h4>Add code to publish moderation events</h4>
+<p>In this section, you add code to publish five content moderation events to the Event Grid namespace topic. The events use the CloudEvents v1.0 schema and represent different moderation outcomes — flagged content, approved content, and an escalated review — so you can observe how each subscription&#x27;s event type filter determines which events it delivers.</p>
+<p>The function loads event definitions from the <em>moderation_events.json</em> file, which contains the CloudEvent envelope fields (<strong>type</strong>, <strong>source</strong>, <strong>subject</strong>) and <strong>data</strong> payload for each event. At publish time, the function adds a unique <strong>id</strong> and a current UTC <strong>timestamp</strong> to each event, then creates <strong>CloudEvent</strong> objects and publishes them with the <strong>send()</strong> method in a single request. The <strong>EventGridPublisherClient</strong> is constructed with a <strong>namespace_topic</strong> parameter that targets the namespace topic endpoint, and uses <strong>DefaultAzureCredential</strong> for Microsoft Entra authentication.</p>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the code flush with the left margin (column 1), select all of the pasted lines, and press <strong>Tab</strong> to align the block with the <strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong> to outdent if needed.</p>
+</blockquote>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN PUBLISH EVENTS FUNCTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">publish_moderation_events</span><span class="p">():</span>
+    <span class="s">&quot;&quot;&quot;Publish content moderation events to the Event Grid namespace topic.&quot;&quot;&quot;</span>
+    <span class="n">client</span> <span class="o">=</span> <span class="n">get_publisher_client</span><span class="p">()</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="c1"># Load event definitions from the JSON file. Each entry contains the
+</span>    <span class="c1"># CloudEvent envelope fields (type, source, subject) and the data
+</span>    <span class="c1"># payload that mirrors a realistic AI content moderation pipeline.
+</span>    <span class="n">json_path</span> <span class="o">=</span> <span class="n">os</span><span class="p">.</span><span class="n">path</span><span class="p">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="p">.</span><span class="n">path</span><span class="p">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">__file__</span><span class="p">),</span> <span class="s">&quot;moderation_events.json&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">json_path</span><span class="p">,</span> <span class="s">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">event_definitions</span> <span class="o">=</span> <span class="n">json</span><span class="p">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+
+    <span class="c1"># Build CloudEvent objects from the definitions, adding a unique id
+</span>    <span class="c1"># and a current UTC timestamp to each event at publish time.
+</span>    <span class="n">events</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">defn</span> <span class="ow">in</span> <span class="n">event_definitions</span><span class="p">:</span>
+        <span class="n">defn</span><span class="p">[</span><span class="s">&quot;data&quot;</span><span class="p">][</span><span class="s">&quot;timestamp&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="p">.</span><span class="n">utc</span><span class="p">).</span><span class="n">isoformat</span><span class="p">()</span>
+        <span class="n">events</span><span class="p">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="n">CloudEvent</span><span class="p">(</span>
+                <span class="nb">type</span><span class="o">=</span><span class="n">defn</span><span class="p">[</span><span class="s">&quot;type&quot;</span><span class="p">],</span>
+                <span class="n">source</span><span class="o">=</span><span class="n">defn</span><span class="p">[</span><span class="s">&quot;source&quot;</span><span class="p">],</span>
+                <span class="n">subject</span><span class="o">=</span><span class="n">defn</span><span class="p">[</span><span class="s">&quot;subject&quot;</span><span class="p">],</span>
+                <span class="n">data</span><span class="o">=</span><span class="n">defn</span><span class="p">[</span><span class="s">&quot;data&quot;</span><span class="p">],</span>
+                <span class="nb">id</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">uuid</span><span class="p">.</span><span class="n">uuid4</span><span class="p">())</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="c1"># send() publishes all events to the Event Grid namespace topic in a
+</span>    <span class="c1"># single request. Event Grid then evaluates each subscription&#x27;s
+</span>    <span class="c1"># filters and routes matching events to the configured subscriptions.
+</span>    <span class="n">client</span><span class="p">.</span><span class="n">send</span><span class="p">(</span><span class="n">events</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+        <span class="n">results</span><span class="p">.</span><span class="n">append</span><span class="p">({</span>
+            <span class="s">&quot;content_id&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">[</span><span class="s">&quot;contentId&quot;</span><span class="p">],</span>
+            <span class="s">&quot;event_type&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="nb">type</span><span class="p">.</span><span class="n">split</span><span class="p">(</span><span class="s">&quot;.&quot;</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+            <span class="s">&quot;category&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">[</span><span class="s">&quot;category&quot;</span><span class="p">],</span>
+            <span class="s">&quot;confidence&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">[</span><span class="s">&quot;confidence&quot;</span><span class="p">],</span>
+            <span class="s">&quot;status&quot;</span><span class="p">:</span> <span class="s">&quot;published&quot;</span>
+        <span class="p">})</span>
+
+    <span class="k">return</span> <span class="n">results</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to receive and acknowledge events</h4>
+<p>In this section, you add code to receive events from each subscription and acknowledge them to verify that filtering works. Pull delivery means your application connects to Event Grid and requests events rather than Event Grid pushing them to an endpoint. Each received event includes a lock token that you must acknowledge to permanently remove the event from the subscription, or the event is redelivered after the lock duration expires.</p>
+<p>The function creates an <strong>EventGridConsumerClient</strong> for each of the three subscriptions. The <strong>receive()</strong> method returns a list of <strong>ReceiveDetails</strong> objects, each containing the <strong>CloudEvent</strong> (<strong>.event</strong>) and broker properties with a <strong>lock_token</strong>. After processing, the function calls <strong>acknowledge()</strong> with the collected lock tokens to confirm that the events were successfully handled.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN CHECK DELIVERY FUNCTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">check_filtered_delivery</span><span class="p">():</span>
+    <span class="s">&quot;&quot;&quot;Receive and acknowledge events from each subscription to verify filtering.&quot;&quot;&quot;</span>
+    <span class="n">flagged</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">approved</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">all_events</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="c1"># Receive from the sub-flagged subscription, which only delivers
+</span>    <span class="c1"># events where the event type is com.contoso.ai.ContentFlagged.
+</span>    <span class="c1"># receive() returns a list of ReceiveDetails, each containing
+</span>    <span class="c1"># the CloudEvent and a lock token for acknowledgment.
+</span>    <span class="n">consumer</span> <span class="o">=</span> <span class="n">get_consumer_client</span><span class="p">(</span><span class="n">SUB_FLAGGED</span><span class="p">)</span>
+    <span class="n">details</span> <span class="o">=</span> <span class="n">consumer</span><span class="p">.</span><span class="n">receive</span><span class="p">(</span><span class="n">max_events</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">max_wait_time</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">detail</span> <span class="ow">in</span> <span class="n">details</span><span class="p">:</span>
+        <span class="n">event</span> <span class="o">=</span> <span class="n">detail</span><span class="p">.</span><span class="n">event</span>
+        <span class="n">flagged</span><span class="p">.</span><span class="n">append</span><span class="p">({</span>
+            <span class="s">&quot;content_id&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;contentId&quot;</span><span class="p">),</span>
+            <span class="s">&quot;category&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;category&quot;</span><span class="p">),</span>
+            <span class="s">&quot;severity&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;severity&quot;</span><span class="p">),</span>
+            <span class="s">&quot;confidence&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;confidence&quot;</span><span class="p">)</span>
+        <span class="p">})</span>
+        <span class="n">tokens</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">broker_properties</span><span class="p">.</span><span class="n">lock_token</span><span class="p">)</span>
+    <span class="c1"># acknowledge() removes the events from the subscription so they
+</span>    <span class="c1"># are not delivered again on the next receive call.
+</span>    <span class="k">if</span> <span class="n">tokens</span><span class="p">:</span>
+        <span class="n">consumer</span><span class="p">.</span><span class="n">acknowledge</span><span class="p">(</span><span class="n">lock_tokens</span><span class="o">=</span><span class="n">tokens</span><span class="p">)</span>
+
+    <span class="c1"># Receive from the sub-approved subscription, which only delivers
+</span>    <span class="c1"># events where the event type is com.contoso.ai.ContentApproved.
+</span>    <span class="n">consumer</span> <span class="o">=</span> <span class="n">get_consumer_client</span><span class="p">(</span><span class="n">SUB_APPROVED</span><span class="p">)</span>
+    <span class="n">details</span> <span class="o">=</span> <span class="n">consumer</span><span class="p">.</span><span class="n">receive</span><span class="p">(</span><span class="n">max_events</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">max_wait_time</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">detail</span> <span class="ow">in</span> <span class="n">details</span><span class="p">:</span>
+        <span class="n">event</span> <span class="o">=</span> <span class="n">detail</span><span class="p">.</span><span class="n">event</span>
+        <span class="n">approved</span><span class="p">.</span><span class="n">append</span><span class="p">({</span>
+            <span class="s">&quot;content_id&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;contentId&quot;</span><span class="p">),</span>
+            <span class="s">&quot;category&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;category&quot;</span><span class="p">),</span>
+            <span class="s">&quot;severity&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;severity&quot;</span><span class="p">),</span>
+            <span class="s">&quot;confidence&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;confidence&quot;</span><span class="p">)</span>
+        <span class="p">})</span>
+        <span class="n">tokens</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">broker_properties</span><span class="p">.</span><span class="n">lock_token</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tokens</span><span class="p">:</span>
+        <span class="n">consumer</span><span class="p">.</span><span class="n">acknowledge</span><span class="p">(</span><span class="n">lock_tokens</span><span class="o">=</span><span class="n">tokens</span><span class="p">)</span>
+
+    <span class="c1"># Receive from the sub-all-events subscription, which has no filter
+</span>    <span class="c1"># and delivers every event published to the topic (audit log).
+</span>    <span class="n">consumer</span> <span class="o">=</span> <span class="n">get_consumer_client</span><span class="p">(</span><span class="n">SUB_ALL</span><span class="p">)</span>
+    <span class="n">details</span> <span class="o">=</span> <span class="n">consumer</span><span class="p">.</span><span class="n">receive</span><span class="p">(</span><span class="n">max_events</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">max_wait_time</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">detail</span> <span class="ow">in</span> <span class="n">details</span><span class="p">:</span>
+        <span class="n">event</span> <span class="o">=</span> <span class="n">detail</span><span class="p">.</span><span class="n">event</span>
+        <span class="n">all_events</span><span class="p">.</span><span class="n">append</span><span class="p">({</span>
+            <span class="s">&quot;content_id&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;contentId&quot;</span><span class="p">),</span>
+            <span class="s">&quot;event_type&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;modelName&quot;</span><span class="p">,</span> <span class="s">&quot;unknown&quot;</span><span class="p">),</span>
+            <span class="s">&quot;category&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;category&quot;</span><span class="p">),</span>
+            <span class="s">&quot;confidence&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;confidence&quot;</span><span class="p">)</span>
+        <span class="p">})</span>
+        <span class="n">tokens</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">broker_properties</span><span class="p">.</span><span class="n">lock_token</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tokens</span><span class="p">:</span>
+        <span class="n">consumer</span><span class="p">.</span><span class="n">acknowledge</span><span class="p">(</span><span class="n">lock_tokens</span><span class="o">=</span><span class="n">tokens</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s">&quot;flagged&quot;</span><span class="p">:</span> <span class="n">flagged</span><span class="p">,</span>
+        <span class="s">&quot;approved&quot;</span><span class="p">:</span> <span class="n">approved</span><span class="p">,</span>
+        <span class="s">&quot;all_events&quot;</span><span class="p">:</span> <span class="n">all_events</span>
+    <span class="p">}</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h4>Add code to inspect and reject an event</h4>
+<p>In this section, you add code that publishes a single test event, receives it, inspects the full CloudEvent envelope, and then rejects it. Rejecting an event tells Event Grid that the event cannot be processed. This is different from acknowledging, which confirms successful processing. Rejected events are discarded or moved to a dead-letter destination if one is configured.</p>
+<p>The function first publishes a test event using the <strong>EventGridPublisherClient</strong> so there is always an event available regardless of whether earlier events were already acknowledged. It then receives the event from the <strong>sub-flagged</strong> subscription, extracts the CloudEvent attributes and broker properties (including <strong>delivery_count</strong>), and calls <strong>reject()</strong> with the lock token.</p>
+<ol>
+<li>
+<p>Locate the <strong># BEGIN INSPECT AND REJECT FUNCTION</strong> comment and add the following code under the comment. Be sure to check for proper code alignment.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">inspect_and_reject</span><span class="p">():</span>
+    <span class="s">&quot;&quot;&quot;Publish one event, receive it, inspect the CloudEvent envelope, then reject it.&quot;&quot;&quot;</span>
+    <span class="n">publisher</span> <span class="o">=</span> <span class="n">get_publisher_client</span><span class="p">()</span>
+
+    <span class="c1"># Publish a single test event so there is always something to inspect,
+</span>    <span class="c1"># regardless of whether the student already acknowledged earlier events.
+</span>    <span class="n">test_event</span> <span class="o">=</span> <span class="n">CloudEvent</span><span class="p">(</span>
+        <span class="nb">type</span><span class="o">=</span><span class="s">&quot;com.contoso.ai.ContentFlagged&quot;</span><span class="p">,</span>
+        <span class="n">source</span><span class="o">=</span><span class="s">&quot;/services/content-moderation&quot;</span><span class="p">,</span>
+        <span class="n">subject</span><span class="o">=</span><span class="s">&quot;/content/text/test-inspect&quot;</span><span class="p">,</span>
+        <span class="n">data</span><span class="o">=</span><span class="p">{</span>
+            <span class="s">&quot;contentId&quot;</span><span class="p">:</span> <span class="s">&quot;test-inspect&quot;</span><span class="p">,</span>
+            <span class="s">&quot;contentType&quot;</span><span class="p">:</span> <span class="s">&quot;text&quot;</span><span class="p">,</span>
+            <span class="s">&quot;modelName&quot;</span><span class="p">:</span> <span class="s">&quot;text-moderator-v2&quot;</span><span class="p">,</span>
+            <span class="s">&quot;modelVersion&quot;</span><span class="p">:</span> <span class="s">&quot;2.4.0&quot;</span><span class="p">,</span>
+            <span class="s">&quot;confidence&quot;</span><span class="p">:</span> <span class="mf">0.76</span><span class="p">,</span>
+            <span class="s">&quot;category&quot;</span><span class="p">:</span> <span class="s">&quot;misinformation&quot;</span><span class="p">,</span>
+            <span class="s">&quot;severity&quot;</span><span class="p">:</span> <span class="s">&quot;medium&quot;</span><span class="p">,</span>
+            <span class="s">&quot;reviewRequired&quot;</span><span class="p">:</span> <span class="bp">True</span><span class="p">,</span>
+            <span class="s">&quot;timestamp&quot;</span><span class="p">:</span> <span class="n">datetime</span><span class="p">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="p">.</span><span class="n">utc</span><span class="p">).</span><span class="n">isoformat</span><span class="p">()</span>
+        <span class="p">},</span>
+        <span class="nb">id</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">uuid</span><span class="p">.</span><span class="n">uuid4</span><span class="p">())</span>
+    <span class="p">)</span>
+    <span class="n">publisher</span><span class="p">.</span><span class="n">send</span><span class="p">([</span><span class="n">test_event</span><span class="p">])</span>
+
+    <span class="c1"># Receive from the sub-flagged subscription to pick up the test event.
+</span>    <span class="n">consumer</span> <span class="o">=</span> <span class="n">get_consumer_client</span><span class="p">(</span><span class="n">SUB_FLAGGED</span><span class="p">)</span>
+    <span class="n">details</span> <span class="o">=</span> <span class="n">consumer</span><span class="p">.</span><span class="n">receive</span><span class="p">(</span><span class="n">max_events</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_wait_time</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">details</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">None</span>
+
+    <span class="n">detail</span> <span class="o">=</span> <span class="n">details</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">event</span> <span class="o">=</span> <span class="n">detail</span><span class="p">.</span><span class="n">event</span>
+    <span class="n">lock_token</span> <span class="o">=</span> <span class="n">detail</span><span class="p">.</span><span class="n">broker_properties</span><span class="p">.</span><span class="n">lock_token</span>
+    <span class="n">delivery_count</span> <span class="o">=</span> <span class="n">detail</span><span class="p">.</span><span class="n">broker_properties</span><span class="p">.</span><span class="n">delivery_count</span>
+
+    <span class="c1"># Capture the full CloudEvent envelope before rejecting.
+</span>    <span class="n">result</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s">&quot;specversion&quot;</span><span class="p">:</span> <span class="s">&quot;1.0&quot;</span><span class="p">,</span>
+        <span class="s">&quot;type&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="nb">type</span><span class="p">,</span>
+        <span class="s">&quot;source&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">source</span><span class="p">,</span>
+        <span class="s">&quot;subject&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">subject</span><span class="p">,</span>
+        <span class="s">&quot;id&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="nb">id</span><span class="p">,</span>
+        <span class="s">&quot;time&quot;</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="n">time</span><span class="p">)</span> <span class="k">if</span> <span class="n">event</span><span class="p">.</span><span class="n">time</span> <span class="k">else</span> <span class="s">&quot;&quot;</span><span class="p">,</span>
+        <span class="s">&quot;data&quot;</span><span class="p">:</span> <span class="n">event</span><span class="p">.</span><span class="n">data</span><span class="p">,</span>
+        <span class="s">&quot;delivery_count&quot;</span><span class="p">:</span> <span class="n">delivery_count</span><span class="p">,</span>
+        <span class="s">&quot;action&quot;</span><span class="p">:</span> <span class="s">&quot;rejected&quot;</span>
+    <span class="p">}</span>
+
+    <span class="c1"># reject() tells Event Grid this event cannot be processed. The event
+</span>    <span class="c1"># is moved to the dead-letter location if configured, or discarded
+</span>    <span class="c1"># if max delivery count has been reached.
+</span>    <span class="n">consumer</span><span class="p">.</span><span class="n">reject</span><span class="p">(</span><span class="n">lock_tokens</span><span class="o">=</span><span class="p">[</span><span class="n">lock_token</span><span class="p">])</span>
+
+    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes and take a few minutes to review the code.</p>
+</li>
+</ol>
+<h3>Configure the Python environment</h3>
+<p>In this section, you navigate to the client app directory, create the Python environment, and install the dependencies.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to navigate to the <em>client</em> directory.</p>
+<pre><code>cd client
+</code></pre></li>
+<li>
+<p>Run the following command to create the Python environment.</p>
+<pre><code>python -m venv .venv
+</code></pre></li>
+<li>
+<p>Run the following command to activate the Python environment. <strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows, use the PowerShell command. If using Git Bash on Windows, use <strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .venv/bin/activate
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv\Scripts\Activate.ps1</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Run the following command in the VS Code terminal to install the dependencies.</p>
+<pre><code>pip install -r requirements.txt
+</code></pre></li>
+</ol>
+<h3>Run the app</h3>
+<p>In this section, you run the completed Flask application to publish content moderation events and verify that filtered subscriptions deliver them correctly. The app provides a web interface that lets you publish events, receive and acknowledge events from filtered subscriptions, and inspect and reject an event to explore the full CloudEvent structure and pull delivery operations.</p>
+<ol>
+<li>
+<p>Run the following command in the terminal to start the app. Refer to the commands from earlier in the exercise to activate the environment, if needed, before running the command. If you navigated away from the <em>client</em> directory, run <strong>cd client</strong> first.</p>
+<pre><code>python app.py
+</code></pre></li>
+<li>
+<p>Open a browser and navigate to <code>http://localhost:5000</code> to access the app.</p>
+</li>
+<li>
+<p>Select <strong>Publish Moderation Events</strong> in the left panel. This publishes five content moderation events to the Event Grid namespace topic: two flagged content events, two approved content events, and one escalated review. The results in the right panel confirm each event was published along with its content ID, event type, and category.</p>
+</li>
+<li>
+<p>Select <strong>Receive &amp; Acknowledge Events</strong> in the left panel. This uses pull delivery to receive events from all three subscriptions and acknowledges them after processing. Verify the following delivery behavior based on the filters configured on each subscription:</p>
+<ul>
+<li><strong>Flagged Subscription:</strong> Should contain two events, both with category values indicating policy violations (violence and hate-speech). These are the <strong>ContentFlagged</strong> events.</li>
+<li><strong>Approved Subscription:</strong> Should contain two events, both with the category <strong>safe</strong>. These are the <strong>ContentApproved</strong> events.</li>
+<li><strong>All Events Subscription:</strong> Should contain all five events regardless of type, serving as the audit log.</li>
+</ul>
+<p>The escalated review event (<strong>ReviewEscalated</strong>) appears only in the all-events subscription because neither the flagged nor approved subscriptions include that event type in their filter. Because the events were acknowledged, selecting this button again will show zero events until you publish more.</p>
+</li>
+<li>
+<p>Select <strong>Inspect &amp; Reject Event</strong> in the left panel. This publishes a new test event, receives it from the flagged subscription, displays the full CloudEvent envelope including the <strong>delivery_count</strong> from the broker properties, and then rejects the event. The rejection tells Event Grid this event cannot be processed, so Event Grid either discards it or moves it to a dead-letter destination if one is configured.</p>
+</li>
+</ol>
+<h3>Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud resources you created to avoid unnecessary resource usage.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to delete the resource group, and all resources in the group. Replace <strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the exercise. The command will launch a background task in Azure to delete the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes
+</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all resources contained within it. If you chose an existing resource group for this exercise, any existing resources outside the scope of this exercise will also be deleted.</p>
+</blockquote>
+<h3>Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the following troubleshooting steps:</p>
+<p><strong>Verify Event Grid Namespace deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a> and locate your resource group.</li>
+<li>Confirm that the Event Grid Namespace shows a <strong>Provisioning State</strong> of <strong>Succeeded</strong>.</li>
+<li>Verify the namespace topic <strong>moderation-events</strong> exists within the namespace.</li>
+</ul>
+<p><strong>Check event subscriptions</strong></p>
+<ul>
+<li>Verify all three event subscriptions were created by running the deployment script status check (option 5).</li>
+<li>Confirm the subscriptions show <strong>Succeeded</strong> status: <strong>sub-flagged</strong>, <strong>sub-approved</strong>, and <strong>sub-all-events</strong>.</li>
+<li>If no events are received after publishing, ensure the subscriptions were created after the topic. Rerun the deployment script option 2 if needed.</li>
+</ul>
+<p><strong>Check code completeness and indentation</strong></p>
+<ul>
+<li>Ensure all code blocks were added to the correct sections in <em>event_grid_functions.py</em> between the appropriate BEGIN/END comment markers.</li>
+<li>Verify that Python indentation is consistent (use spaces, not tabs) and that all code aligns properly within functions.</li>
+<li>Confirm that no code was accidentally removed or modified outside the designated sections.</li>
+</ul>
+<p><strong>Verify environment variables</strong></p>
+<ul>
+<li>Check that both the <em>.env</em> and <em>.env.ps1</em> files exist in the project root and contain the <strong>EVENTGRID_ENDPOINT</strong>, <strong>EVENTGRID_TOPIC_NAME</strong>, <strong>RESOURCE_GROUP</strong>, and <strong>NAMESPACE_NAME</strong> values.</li>
+<li>Run <strong>source .env</strong> in Bash or <strong>. ..env.ps1</strong> in PowerShell to load the environment variables into your terminal session.</li>
+</ul>
+<p><strong>Check authentication</strong></p>
+<ul>
+<li>Confirm you are logged in to Azure CLI by running <strong>az account show</strong>.</li>
+<li>Verify the EventGrid Data Sender and EventGrid Data Receiver roles are assigned on the namespace. Run the deployment script&#x27;s role assignment option (option 3) again if needed.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm the virtual environment is activated before running the app.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were installed successfully by running <strong>pip list</strong>.</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

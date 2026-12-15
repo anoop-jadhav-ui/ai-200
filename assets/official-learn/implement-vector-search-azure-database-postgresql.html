@@ -1,0 +1,1160 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Implement Vector Search with Azure Database for PostgreSQL | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Implement Vector Search with Azure Database for PostgreSQL</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-23-azure-database-for-postgresql-and-pgvector-d5-d10.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-store-query-embeddings-pgvector">Store and Query Embeddings with pgvector</a></li><li><a href="#3-perform-fast-vector-similarity-search">Perform Fast Vector Similarity Search</a></li><li><a href="#4-manage-index-lifecycle-embedding-updates">Manage Index Lifecycle and Embedding Updates</a></li><li><a href="#5-run-vector-similarity-search-semantic-retrieval">Run Vector Similarity Search for Semantic Retrieval</a></li><li><a href="#6-implement-retrieval-patterns-rag-pipelines">Implement Retrieval Patterns for RAG Pipelines</a></li><li><a href="#7-exercise-implement-vector-search">Exercise - Implement Vector Search on Azure Database for PostgreSQL</a></li><li><a href="#8-knowledge-check">Module Assessment</a></li><li><a href="#9-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require efficient storage and retrieval of vector embeddings to power semantic search, recommendations, and retrieval-augmented generation. This module guides you through implementing vector search capabilities in Azure Database for PostgreSQL using the pgvector extension, enabling you to build AI solutions that find semantically similar content from your data.</p>
+<p>Imagine you&#x27;re a developer building a knowledge base search system for a legal services firm. The system needs to help attorneys find relevant case documents, contracts, and legal precedents based on the meaning of their queries rather than exact keyword matches. When an attorney searches for &quot;breach of fiduciary duty in corporate merger,&quot; the system must return documents that discuss similar concepts even if they use different terminology.</p>
+<p>Your team has chosen Azure Database for PostgreSQL because the firm already stores document metadata and client information there. Rather than introducing a separate vector database and managing data synchronization, you want to add vector search capabilities directly to the existing PostgreSQL instance. The system must handle hundreds of thousands of legal documents, support real-time queries with sub-second response times, and update embeddings as new documents arrive daily.</p>
+<p>You need to enable the pgvector extension, design a schema that stores embeddings alongside document metadata, create indexes that balance search speed against accuracy, and build queries that retrieve the most relevant documents for RAG-powered legal research assistants.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Store and query vector embeddings using the pgvector extension in Azure Database for PostgreSQL</li>
+<li>Execute vector similarity searches using different distance metrics and operators</li>
+<li>Create and manage vector indexes to optimize search performance</li>
+<li>Implement embedding update and refresh strategies for evolving datasets</li>
+<li>Build retrieval patterns that integrate PostgreSQL vector search with RAG pipelines</li>
+</ul>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-store-query-embeddings-pgvector"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Store and query embeddings with pgvector</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Vector embeddings transform text, images, and other content into numerical representations that capture semantic meaning. Azure Database for PostgreSQL supports storing and querying these embeddings through the pgvector extension, allowing you to add vector search capabilities to your existing PostgreSQL database without managing a separate vector store.</p>
+<p>This unit covers enabling the pgvector extension, designing schemas for vector storage, inserting and updating embeddings, and performing basic similarity queries. These foundational operations form the basis for building semantic search and retrieval features in your AI applications.</p>
+<h3>Enable the pgvector extension</h3>
+<p>The pgvector extension adds vector data types and similarity search operators to PostgreSQL. Before you can store embeddings, you must enable the extension in your database. Azure Database for PostgreSQL includes pgvector as one of the supported extensions, making it available without additional installation.</p>
+<p>To enable pgvector, connect to your database and run the <code>CREATE EXTENSION</code> command. You need the appropriate permissions to create extensions, typically granted to the server administrator or users with the <code>azure_pg_admin</code> role.</p>
+<pre><code class="lang-sql">CREATE EXTENSION IF NOT EXISTS vector;
+</code></pre>
+<p>After enabling the extension, you can verify it&#x27;s available by querying the installed extensions:</p>
+<pre><code class="lang-sql">SELECT * FROM pg_extension WHERE extname = &#x27;vector&#x27;;
+</code></pre>
+<p>The pgvector extension introduces the <code>vector</code> data type, which stores embeddings as arrays of single-precision floating-point numbers. Each vector has a fixed number of dimensions that you specify when creating a column. The extension also provides operators for calculating distances between vectors and index types for fast similarity search.</p>
+<h3>Design schemas for vector storage</h3>
+<p>Effective schema design for vector storage combines embeddings with the metadata your application needs for filtering and display. When you define a vector column, you specify the number of dimensions using the <code>vector(n)</code> syntax, where <code>n</code> must match the output dimension of your embedding model.</p>
+<p>Common embedding dimensions vary by model. Sentence transformer models typically produce 384-dimensional vectors. OpenAI&#x27;s text-embedding-ada-002 model outputs 1,536 dimensions, while text-embedding-3-large can produce up to 3,072 dimensions. Using the wrong dimension count causes insertion errors, so verify your model&#x27;s output dimension before creating tables.</p>
+<p>The following example creates a table that stores legal documents with embeddings alongside metadata useful for filtering and display:</p>
+<pre><code class="lang-sql">CREATE TABLE documents (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    content TEXT,
+    category TEXT,
+    practice_area TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    embedding vector(1536)
+);
+</code></pre>
+<p>This schema stores the document embedding in the same row as its metadata. This approach simplifies queries because you don&#x27;t need joins to retrieve both the similar documents and their details. For large content fields, consider storing the full text in a separate table and keeping only summaries or titles in the main table to reduce the data transferred during similarity searches.</p>
+<p>When designing for multiple embedding models or embedding different content types (such as titles versus full content), you can add multiple vector columns:</p>
+<pre><code class="lang-sql">CREATE TABLE documents (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    content TEXT,
+    title_embedding vector(384),
+    content_embedding vector(1536)
+);
+</code></pre>
+<h3>Insert and update embeddings</h3>
+<p>After creating your schema, you insert embeddings using standard SQL <code>INSERT</code> statements. Vectors are represented as string literals in array format and cast to the <code>vector</code> type. Your application code generates the embedding using an embedding API (such as Azure OpenAI) and passes it to the database as a parameter.</p>
+<pre><code class="lang-sql">INSERT INTO documents (title, content, category, practice_area, embedding)
+VALUES (
+    &#x27;Corporate Merger Agreement Template&#x27;,
+    &#x27;This agreement outlines the terms and conditions for the merger of...&#x27;,
+    &#x27;contracts&#x27;,
+    &#x27;corporate&#x27;,
+    &#x27;[0.0123, -0.0456, 0.0789, -0.0321, ...]&#x27;::vector
+);
+</code></pre>
+<p>For batch insertions when loading large datasets, use multi-row <code>INSERT</code> statements or the <code>COPY</code> command for better performance:</p>
+<pre><code class="lang-sql">INSERT INTO documents (title, content, category, embedding)
+VALUES
+    (&#x27;Document 1&#x27;, &#x27;Content...&#x27;, &#x27;legal&#x27;, &#x27;[...]&#x27;::vector),
+    (&#x27;Document 2&#x27;, &#x27;Content...&#x27;, &#x27;legal&#x27;, &#x27;[...]&#x27;::vector),
+    (&#x27;Document 3&#x27;, &#x27;Content...&#x27;, &#x27;legal&#x27;, &#x27;[...]&#x27;::vector);
+</code></pre>
+<p>When document content changes, update the embedding to reflect the new semantic meaning:</p>
+<pre><code class="lang-sql">UPDATE documents
+SET content = &#x27;Updated document content...&#x27;,
+    embedding = &#x27;[0.0234, -0.0567, ...]&#x27;::vector,
+    updated_at = NOW()
+WHERE id = 42;
+</code></pre>
+<p>For applications with frequent updates, consider batching embedding regeneration during off-peak hours rather than updating embeddings synchronously with content changes. This approach reduces latency for content updates and consolidates calls to the embedding API.</p>
+<h3>Query vectors with distance operators</h3>
+<p>The pgvector extension provides three distance operators for measuring similarity between vectors. Each operator calculates a different type of distance, and choosing the right one depends on your embedding model and use case.</p>
+<p><strong>L2 distance (Euclidean distance)</strong> measures the straight-line distance between two vectors in the embedding space. Use the <code>&lt;-&gt;</code> operator for L2 distance. Smaller values indicate more similar vectors. This metric works well when the magnitude of vectors carries meaning.</p>
+<pre><code class="lang-sql">SELECT id, title, embedding &lt;-&gt; &#x27;[0.0123, -0.0456, ...]&#x27;::vector AS distance
+FROM documents
+ORDER BY distance
+LIMIT 10;
+</code></pre>
+<p><strong>Cosine distance</strong> measures the angle between two vectors, ignoring their magnitudes. Use the <code>&lt;=&gt;</code> operator for cosine distance. Values range from 0 (identical direction) to 2 (opposite directions). Cosine distance is the most common choice for text embeddings because it focuses on the direction of meaning rather than the length of the vector.</p>
+<pre><code class="lang-sql">SELECT id, title, embedding &lt;=&gt; &#x27;[0.0123, -0.0456, ...]&#x27;::vector AS distance
+FROM documents
+ORDER BY distance
+LIMIT 10;
+</code></pre>
+<p><strong>Negative inner product</strong> calculates the dot product of two vectors and negates it. Use the <code>&lt;#&gt;</code> operator. This metric is useful for maximum inner product search, where larger dot products indicate more similar vectors. The negation converts it to a distance where smaller values are better, matching the behavior of the other operators.</p>
+<pre><code class="lang-sql">SELECT id, title, embedding &lt;#&gt; &#x27;[0.0123, -0.0456, ...]&#x27;::vector AS distance
+FROM documents
+ORDER BY distance
+LIMIT 10;
+</code></pre>
+<p>Most embedding models, including OpenAI&#x27;s embeddings, are optimized for cosine similarity. Check your embedding model&#x27;s documentation to confirm which distance metric it recommends.</p>
+<h3>Vector data types and precision</h3>
+<p>The pgvector extension offers three data types for storing vectors, each with different storage and performance characteristics.</p>
+<p>The <strong>vector</strong> type stores elements as single-precision (32-bit) floating-point numbers. This is the standard type for most use cases and provides a good balance of precision and storage efficiency. A 1536-dimensional vector uses approximately 6 KB of storage.</p>
+<p>The <strong>halfvec</strong> type stores elements as half-precision (16-bit) floating-point numbers. This type reduces storage by half compared to <code>vector</code> while maintaining sufficient precision for most similarity search tasks. Use <code>halfvec</code> when storage is a concern and you verified that reduced precision doesn&#x27;t significantly impact your search quality.</p>
+<pre><code class="lang-sql">CREATE TABLE documents_compact (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    embedding halfvec(1536)
+);
+</code></pre>
+<p>The <strong>sparsevec</strong> type stores sparse vectors where most elements are zero. Instead of storing all dimensions, it stores only the nonzero values and their positions. This type is useful for models that produce sparse embeddings, such as certain document representations. Specify the maximum dimension count when creating the column.</p>
+<pre><code class="lang-sql">CREATE TABLE sparse_documents (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    embedding sparsevec(10000)
+);
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<p>HNSW indexes on <code>sparsevec</code> columns support up to 1,000 non-zero elements. If your sparse vectors exceed this limit, consider dimensionality reduction or alternative indexing strategies.</p>
+</div>
+<p>For most AI applications using dense embeddings from models like OpenAI or sentence transformers, use the standard <code>vector</code> type. Consider <code>halfvec</code> only after benchmarking confirms that half-precision provides acceptable search quality for your specific use case.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-perform-fast-vector-similarity-search"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/3-perform-fast-vector-similarity-search">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/3-perform-fast-vector-similarity-search.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Perform fast vector similarity search</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>As your vector dataset grows, similarity queries that scan every row become too slow for production use. A table with one million vectors requires one million distance calculations for each query, resulting in latency measured in seconds rather than milliseconds. Vector indexes solve this problem by organizing embeddings into structures that enable fast approximate search.</p>
+<p>This unit covers the indexing strategies available in pgvector: IVFFlat and HNSW. You learn how each algorithm works, when to use each type, and how to configure indexes for your performance requirements.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Azure Database for PostgreSQL also supports <strong>DiskANN</strong> (Disk Approximate Nearest Neighbor) indexes, which offer a balance of high accuracy and fast build times. For details on DiskANN configuration and usage, see <a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-optimize-performance-pgvector">Optimize performance when using pgvector</a>.</p>
+</div>
+<h3>Understand exact versus approximate search</h3>
+<p>Without an index, pgvector performs <strong>exact nearest-neighbor search</strong>. The database calculates the distance between your query vector and every vector in the table, then returns the rows with the smallest distances. This approach guarantees to find the true nearest neighbors, but the computational cost grows linearly with the number of rows.</p>
+<p>For small tables (under 10,000 rows), exact search often provides acceptable performance. However, as tables grow larger, query times increase proportionally. A table with 100,000 vectors might take 500 milliseconds per query, while a table with one million vectors could take several seconds.</p>
+<p><strong>Approximate nearest-neighbor (ANN)</strong> search trades perfect accuracy for dramatic speed improvements. ANN algorithms organize vectors into structures that enable the database to examine only a subset of vectors during queries. The results might occasionally miss some true nearest neighbors, but queries complete in milliseconds regardless of table size.</p>
+<p>The key metric for ANN quality is <strong>recall</strong>: the percentage of true nearest neighbors that appear in the approximate results. For example, 95% recall means that on average, 95 out of 100 true nearest neighbors appear in the approximate results. Most AI applications achieve excellent results with 95-99% recall, making the speed trade-off worthwhile.</p>
+<h3>IVFFlat indexes</h3>
+<p>The <strong>Inverted File Flat (IVFFlat)</strong> algorithm partitions vectors into clusters during index creation. When you query, the database identifies the clusters closest to your query vector and searches only within those clusters instead of the entire table.</p>
+<p>Understanding IVFFlat&#x27;s internal mechanics helps you choose appropriate parameters and troubleshoot performance issues. During index creation, IVFFlat performs k-means clustering on your vectors, grouping them into a specified number of lists (clusters). Each cluster has a centroid—the average position of all vectors in that cluster. When you run a query, pgvector calculates distances from your query vector to each centroid, identifies the closest clusters (determined by the <code>probes</code> setting), and searches only within those clusters. This reduces the number of distance calculations from the total row count to approximately <code>(rows / lists) * probes</code>.</p>
+<p>Creating an IVFFlat index requires choosing parameters that balance query speed against search accuracy. The <code>lists</code> parameter controls the number of clusters: more lists mean each cluster contains fewer vectors, which speeds up queries but can reduce recall if clusters split semantically similar vectors. For tables up to one million rows, use <code>rows / 1000</code>; for larger tables, use <code>sqrt(rows)</code>.</p>
+<pre><code class="lang-sql">CREATE INDEX documents_embedding_idx ON documents
+USING ivfflat (embedding vector_cosine_ops)
+WITH (lists = 100);
+</code></pre>
+<p>The operator class must match the distance operator you use in queries: <code>vector_l2_ops</code> for L2 distance (<code>&lt;-&gt;</code>), <code>vector_cosine_ops</code> for cosine distance (<code>&lt;=&gt;</code>), or <code>vector_ip_ops</code> for inner product (<code>&lt;#&gt;</code>).</p>
+<p>The <code>probes</code> parameter controls how many clusters to search at query time. Higher values improve recall but increase latency. Set this at the session level with <code>SET ivfflat.probes = 10</code>. Start with <code>probes = sqrt(lists)</code> and adjust based on your recall and latency requirements.</p>
+<p>IVFFlat indexes require existing data to train the clustering algorithm. Creating an index on an empty table produces an index that isn&#x27;t usable for queries—load your initial data before creating the index. When data distribution changes significantly after adding data from a new domain, the clusters might no longer optimally partition your vectors. Monitor recall and rebuild the index if quality degrades.</p>
+<h3>HNSW indexes</h3>
+<p><strong>Hierarchical Navigable Small World (HNSW)</strong> indexes use a multi-layer graph structure for similarity search. This approach typically provides better query performance than IVFFlat, though with higher memory usage and longer build times.</p>
+<p>HNSW uses a fundamentally different approach than IVFFlat, building a navigable graph structure instead of partitioning vectors into clusters. The algorithm builds a graph where each vector is a node connected to its nearest neighbors, organized into multiple layers: the top layer contains the fewest nodes spaced far apart, each lower layer contains more nodes with denser connections, and the bottom layer contains all nodes. When you query, the algorithm starts at the top layer and navigates through the graph, moving to lower layers as it gets closer to the query vector. This coarse-to-fine approach quickly narrows down the search space. The design enables incremental index updates and typically achieves higher recall at the same query latency compared to IVFFlat.</p>
+<pre><code class="lang-sql">CREATE INDEX documents_embedding_idx ON documents
+USING hnsw (embedding vector_cosine_ops)
+WITH (m = 16, ef_construction = 64);
+</code></pre>
+<p>Unlike IVFFlat, HNSW indexes can be created on empty tables—the graph structure updates incrementally as you insert new rows.</p>
+<p>The <code>m</code> parameter sets the maximum number of connections per node in the graph. Higher values improve recall but increase memory usage and build time. The default of 16 works well for most use cases; consider increasing to 32 or 64 for datasets where high recall is critical. The <code>ef_construction</code> parameter controls the search width during index building: higher values create higher-quality indexes but slow down construction. For production indexes where query quality matters more than build time, consider values of 100-200.</p>
+<p>The <code>ef_search</code> parameter controls the search width during queries—set this at the session level with <code>SET hnsw.ef_search = 100</code>. Start with the default of 40 and increase if you need higher recall. Values of 100-200 typically achieve 99%+ recall.</p>
+<h3>Choose between IVFFlat and HNSW</h3>
+<p>Both index types enable fast approximate search, but they have different characteristics that make each better suited for specific scenarios.</p>
+<table>
+<thead>
+<tr>
+<th>Factor</th>
+<th>IVFFlat</th>
+<th>HNSW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Query performance</td>
+<td>Good</td>
+<td>Better</td>
+</tr>
+<tr>
+<td>Build time</td>
+<td>Faster</td>
+<td>Slower</td>
+</tr>
+<tr>
+<td>Memory usage</td>
+<td>Lower</td>
+<td>Higher</td>
+</tr>
+<tr>
+<td>Empty table support</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Insert performance</td>
+<td>Fast</td>
+<td>Moderate</td>
+</tr>
+<tr>
+<td>Recall at same latency</td>
+<td>Lower</td>
+<td>Higher</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Choose HNSW when:</strong></p>
+<ul>
+<li>Query performance is your primary concern</li>
+<li>You need high recall (99%+) with low latency</li>
+<li>Your dataset doesn&#x27;t change frequently</li>
+<li>Memory constraints aren&#x27;t severe</li>
+</ul>
+<p><strong>Choose IVFFlat when:</strong></p>
+<ul>
+<li>Memory usage is a concern</li>
+<li>You need faster index builds for frequently changing data</li>
+<li>You&#x27;re willing to trade some query performance for lower resource usage</li>
+<li>You can tolerate slightly lower recall</li>
+</ul>
+<p>For most production AI applications, HNSW provides the best user experience due to its superior query performance and recall characteristics. Start with HNSW unless you have specific constraints that favor IVFFlat.</p>
+<h3>Match index operators to distance functions</h3>
+<p>The operator class you specify when creating an index must match the distance operator in your queries. If they don&#x27;t match, PostgreSQL won&#x27;t use the index, falling back to a slow sequential scan.</p>
+<p>Each operator class corresponds to a specific distance operator:</p>
+<table>
+<thead>
+<tr>
+<th>Operator class</th>
+<th>Distance operator</th>
+<th>Use case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vector_l2_ops</code></td>
+<td><code>&lt;-&gt;</code></td>
+<td>L2 (Euclidean) distance</td>
+</tr>
+<tr>
+<td><code>vector_cosine_ops</code></td>
+<td><code>&lt;=&gt;</code></td>
+<td>Cosine distance</td>
+</tr>
+<tr>
+<td><code>vector_ip_ops</code></td>
+<td><code>&lt;#&gt;</code></td>
+<td>Negative inner product</td>
+</tr>
+</tbody>
+</table>
+<p>To verify that your queries use the index, run <code>EXPLAIN ANALYZE</code>:</p>
+<pre><code class="lang-sql">EXPLAIN ANALYZE
+SELECT id, title
+FROM documents
+ORDER BY embedding &lt;=&gt; &#x27;[0.0123, -0.0456, ...]&#x27;::vector
+LIMIT 10;
+</code></pre>
+<p>The output should show an index scan using your vector index:</p>
+<pre><code>Limit  (cost=40.02..44.27 rows=10 width=44) (actual time=0.512..0.518 rows=10 loops=1)
+  -&gt;  Index Scan using documents_embedding_idx on documents  (cost=40.02..2138.02 rows=4932 width=44) (actual time=0.510..0.515 rows=10 loops=1)
+        Order By: (embedding &lt;=&gt; &#x27;[...]&#x27;::vector)
+</code></pre>
+<p>If you see &quot;Seq Scan&quot; instead of &quot;Index Scan,&quot; check that:</p>
+<ol>
+<li>The operator class matches the distance operator</li>
+<li>The index exists and is valid</li>
+<li>The table has enough rows (PostgreSQL might choose a sequential scan for small tables)</li>
+<li>The LIMIT clause is present (indexes are most effective with ORDER BY and LIMIT)</li>
+</ol>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-manage-index-lifecycle-embedding-updates"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/4-manage-index-lifecycle-embedding-updates">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/4-manage-index-lifecycle-embedding-updates.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Manage index lifecycle and embedding updates</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Vector indexes and embeddings require ongoing maintenance as your data evolves. New documents shift the distribution of vectors, content updates invalidate existing embeddings, and embedding model upgrades require regenerating all vectors. Understanding how to manage these changes keeps your vector search performing well over time.</p>
+<p>This unit covers monitoring index health, rebuilding indexes when needed, updating embeddings efficiently, and handling embedding model migrations.</p>
+<h3>Monitor index health and performance</h3>
+<p>Effective maintenance starts with understanding your current index state. PostgreSQL provides system views and functions that reveal whether indexes are being used, how much space they consume, and whether queries perform as expected.</p>
+<p>The <code>pg_stat_user_indexes</code> view shows usage patterns for your indexes. If a vector index shows zero scans, queries might not be using it—often because the operator class doesn&#x27;t match the distance operator in your queries, or because the query planner chose a sequential scan for a small table. High scan counts confirm the index is working as expected.</p>
+<pre><code class="lang-sql">SELECT
+    schemaname,
+    relname AS table_name,
+    indexrelname AS index_name,
+    idx_scan AS times_used,
+    pg_size_pretty(pg_relation_size(indexrelid)) AS index_size
+FROM pg_stat_user_indexes
+WHERE indexrelname LIKE &#x27;%embedding%&#x27;
+ORDER BY idx_scan DESC;
+</code></pre>
+<p>Beyond usage statistics, query performance reveals index health over time. Run <code>EXPLAIN ANALYZE</code> periodically on representative queries and track the execution times. If queries that took 10 milliseconds now take 50 milliseconds without a corresponding increase in data volume, the index structure might have degraded. This commonly happens after adding significant new data, especially from a different domain or with different characteristics than the original dataset.</p>
+<p>Large index builds can take minutes or hours. Monitor progress using <code>pg_stat_progress_create_index</code>, which shows the current phase and completion percentage. HNSW builds progress through <code>initializing</code> and <code>loading tuples</code> phases, while IVFFlat shows additional phases for k-means clustering. The percentage completion is most meaningful during the final <code>loading tuples</code> phase.</p>
+<h3>Rebuild indexes when data distribution changes</h3>
+<p>ANN indexes optimize their internal structures based on the data distribution at creation time. When you add significant new data, especially data from a different domain or with different characteristics, the index might no longer partition vectors optimally. This degradation manifests as increased query latency, decreased result quality, or both.</p>
+<p>Several signals indicate that an index needs rebuilding. Query latency increases without a corresponding increase in data volume suggest structural degradation. Users reporting less relevant search results points to recall problems. Adding more than 20-30% new data, especially from a new source or domain, often warrants proactive reindexing even before you notice problems.</p>
+<p>For production systems that can&#x27;t tolerate downtime, use <code>CREATE INDEX CONCURRENTLY</code> to build a replacement index without blocking queries. This approach takes longer and uses more resources than a regular build, but your application continues serving requests throughout the process. Create the new index with a temporary name, verify it works with <code>EXPLAIN ANALYZE</code>, drop the old index, then rename the new one to take its place.</p>
+<pre><code class="lang-sql">-- Create new index concurrently (doesn&#x27;t block queries)
+CREATE INDEX CONCURRENTLY documents_embedding_new_idx
+ON documents USING hnsw (embedding vector_cosine_ops)
+WITH (m = 16, ef_construction = 64);
+
+-- Verify the new index works, then swap
+DROP INDEX documents_embedding_idx;
+ALTER INDEX documents_embedding_new_idx RENAME TO documents_embedding_idx;
+</code></pre>
+<p>For systems that can tolerate brief interruptions, <code>REINDEX INDEX documents_embedding_idx</code> is simpler but blocks writes during the rebuild. Schedule this during low-traffic periods.</p>
+<h3>Update embeddings efficiently</h3>
+<p>When source content changes, the associated embedding no longer accurately represents the content&#x27;s meaning. Keeping embeddings synchronized with content is essential for search quality, but the approach you choose depends on your update frequency and latency requirements.</p>
+<p>For occasional updates, updating the embedding in the same transaction as the content keeps everything consistent. Your application calls the embedding API, gets the new vector, and writes both the content and embedding together. This approach is simple and guarantees consistency, but it adds latency to every content update and tightly couples your content workflow to the embedding service&#x27;s availability.</p>
+<p>Applications with frequent content changes benefit from a batch approach that decouples content updates from embedding generation. Mark documents as needing embedding updates using a flag column or timestamp comparison, then process pending updates asynchronously in batches. This pattern reduces API costs through batching, improves content update latency, and makes your system more resilient to embedding service outages.</p>
+<pre><code class="lang-sql">-- Add a column to track embedding status
+ALTER TABLE documents ADD COLUMN embedding_stale BOOLEAN DEFAULT FALSE;
+
+-- When content changes, mark for embedding update (fast)
+UPDATE documents
+SET content = &#x27;New content...&#x27;, embedding_stale = TRUE, updated_at = NOW()
+WHERE id = 42;
+
+-- Background job processes stale embeddings in batches
+SELECT id, content FROM documents WHERE embedding_stale = TRUE LIMIT 100;
+
+-- After generating embeddings externally, update in bulk
+UPDATE documents
+SET embedding = data.embedding, embedding_stale = FALSE
+FROM (VALUES (1, &#x27;[...]&#x27;::vector), (2, &#x27;[...]&#x27;::vector)) AS data(id, embedding)
+WHERE documents.id = data.id;
+</code></pre>
+<p>Some applications benefit from periodically regenerating all embeddings, not just those with content changes. This catches subtle updates that don&#x27;t trigger the stale flag, ensures consistency across all embeddings, and helps when testing different embedding parameters. Implement this as a scheduled job that processes documents ordered by their last update time, refreshing older embeddings first.</p>
+<h3>Handle embedding model changes</h3>
+<p>Upgrading to a new embedding model or switching providers requires regenerating all embeddings. Because different models produce vectors with different dimensions and semantic relationships, you can&#x27;t mix embeddings from different models in the same column.</p>
+<h4>Migration strategy</h4>
+<p>Migrating to a new embedding model requires careful planning because you can&#x27;t simply overwrite existing embeddings—your application would return inconsistent results while the migration is in progress. The safest approach uses a parallel column strategy that lets you populate new embeddings alongside existing ones, validate search quality, and switch over atomically. This strategy adds temporary storage overhead but avoids downtime and lets you roll back if the new model underperforms.</p>
+<ol>
+<li><p><strong>Add a new vector column</strong> for the new embeddings:</p>
+<pre><code class="lang-sql">ALTER TABLE documents ADD COLUMN embedding_v2 vector(3072);
+</code></pre>
+</li>
+<li><p><strong>Create an index on the new column</strong>:</p>
+<pre><code class="lang-sql">CREATE INDEX documents_embedding_v2_idx
+ON documents USING hnsw (embedding_v2 vector_cosine_ops);
+</code></pre>
+</li>
+<li><p><strong>Backfill embeddings in batches</strong> to avoid overwhelming the embedding API:</p>
+<pre><code class="lang-sql">-- Process in batches, application code generates embeddings
+UPDATE documents
+SET embedding_v2 = &#x27;[...]&#x27;::vector
+WHERE id BETWEEN 1 AND 10000
+  AND embedding_v2 IS NULL;
+</code></pre>
+</li>
+<li><p><strong>Update application queries</strong> to use the new column. You can run both columns in parallel during testing:</p>
+<pre><code class="lang-sql">-- Compare results from both models
+SELECT id, title,
+       embedding &lt;=&gt; $1 AS v1_distance,
+       embedding_v2 &lt;=&gt; $2 AS v2_distance
+FROM documents
+ORDER BY embedding_v2 &lt;=&gt; $2
+LIMIT 10;
+</code></pre>
+</li>
+<li><p><strong>Drop the old column and index</strong> after validating the new embeddings:</p>
+<pre><code class="lang-sql">DROP INDEX documents_embedding_idx;
+ALTER TABLE documents DROP COLUMN embedding;
+ALTER TABLE documents RENAME COLUMN embedding_v2 TO embedding;
+ALTER INDEX documents_embedding_v2_idx RENAME TO documents_embedding_idx;
+</code></pre>
+</li>
+</ol>
+<h4>Estimate migration time</h4>
+<p>Plan your migration timeline based on:</p>
+<ul>
+<li><strong>Row count:</strong> More rows means more embedding API calls</li>
+<li><strong>API rate limits:</strong> Most embedding APIs have requests-per-minute limits</li>
+<li><strong>Batch size:</strong> Larger batches are more efficient but might time out</li>
+</ul>
+<p>For example, with 500,000 documents, an API rate limit of 3,000 requests per minute, and batches of 100 documents, the backfill would take approximately 28 hours of continuous processing.</p>
+<h3>Manage storage and cleanup</h3>
+<p>Vector columns consume significant storage. A 1536-dimensional vector uses approximately 6 KB per row. A table with one million documents and embeddings requires about 6 GB just for the vector data, plus additional space for indexes.</p>
+<h4>Estimate storage requirements</h4>
+<p>Vector data consumes significantly more storage than typical relational columns, so planning capacity before loading large datasets prevents surprises. Understanding the relationship between dimension count, row count, and index overhead helps you choose appropriate Azure Database for PostgreSQL compute tiers and storage configurations. You can query existing tables to understand current usage and extrapolate for growth.</p>
+<pre><code class="lang-sql">SELECT
+    pg_size_pretty(pg_relation_size(&#x27;documents&#x27;)) AS table_size,
+    pg_size_pretty(pg_indexes_size(&#x27;documents&#x27;)) AS index_size,
+    pg_size_pretty(pg_total_relation_size(&#x27;documents&#x27;)) AS total_size;
+</code></pre>
+<p>For planning purposes, estimate:</p>
+<ul>
+<li>Vector column storage: <code>dimensions * 4 bytes * row_count</code></li>
+<li>HNSW index overhead: approximately 1.5-2x the vector column size</li>
+<li>IVFFlat index overhead: approximately 1-1.5x the vector column size</li>
+</ul>
+<h4>Reclaim space after updates</h4>
+<p>PostgreSQL uses a multiversion concurrency control (MVCC) system that keeps old row versions until they&#x27;re no longer needed by any transaction. When you update or delete rows, PostgreSQL doesn&#x27;t immediately reclaim the disk space. For vector tables with frequent embedding updates, dead tuples accumulate faster than typical relational tables because each embedding change creates a new row version. This bloat can significantly impact query performance and storage costs if not managed proactively. Run <code>VACUUM</code> to reclaim space:</p>
+<pre><code class="lang-sql">-- Standard vacuum (runs concurrently)
+VACUUM documents;
+
+-- Full vacuum (reclaims more space but locks the table)
+VACUUM FULL documents;
+</code></pre>
+<p>For tables with heavy update activity, configure autovacuum to run more frequently:</p>
+<pre><code class="lang-sql">ALTER TABLE documents SET (
+    autovacuum_vacuum_scale_factor = 0.05,
+    autovacuum_analyze_scale_factor = 0.02
+);
+</code></pre>
+<p>These settings trigger autovacuum when 5% of rows are modified, rather than the default 20%.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-run-vector-similarity-search-semantic-retrieval"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/5-run-vector-similarity-search-semantic-retrieval">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/5-run-vector-similarity-search-semantic-retrieval.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Run vector similarity search for semantic retrieval</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Semantic retrieval finds documents based on meaning rather than exact keyword matches. This capability powers applications like knowledge base search, document discovery, and recommendation systems. Effective semantic retrieval combines vector similarity with metadata filtering, distance thresholds, and query patterns that return contextually relevant results.</p>
+<p>This unit covers practical query patterns for semantic retrieval scenarios. You learn to filter results by metadata, set quality thresholds, handle complex queries, and combine vector search with full-text search for hybrid retrieval.</p>
+<h3>Combine vector search with metadata filters</h3>
+<p>Real-world queries rarely search the entire document corpus. Users typically want results filtered by category, date range, author, or other attributes. The challenge is combining vector similarity with these filters while maintaining acceptable query performance.</p>
+<p>Adding <code>WHERE</code> clauses to filter documents before similarity calculation works intuitively: PostgreSQL first identifies rows matching your filters, then calculates distances only for those rows. For highly selective filters (matching a small percentage of rows), this dramatically reduces the search space. A query filtering to &quot;contracts&quot; in the &quot;corporate&quot; practice area might eliminate 95% of documents before any vector math happens.</p>
+<pre><code class="lang-sql">SELECT id, title, embedding &lt;=&gt; $1 AS distance
+FROM documents
+WHERE category = &#x27;contracts&#x27;
+  AND practice_area = &#x27;corporate&#x27;
+  AND created_at &gt; &#x27;2024-01-01&#x27;
+ORDER BY embedding &lt;=&gt; $1
+LIMIT 10;
+</code></pre>
+<p>To maintain performance with filtered queries, create B-tree indexes on columns you frequently filter. For queries that always combine specific columns, composite indexes can be more efficient than multiple single-column indexes. PostgreSQL&#x27;s query planner decides whether to use the vector index, metadata indexes, or both based on filter selectivity and table statistics. Run <code>ANALYZE</code> after loading data to ensure accurate statistics that help the planner make good decisions.</p>
+<p>Filter selectivity affects which execution strategy PostgreSQL chooses. When filters match a large portion of the table (low selectivity), the vector index dominates query performance. When filters are highly selective, PostgreSQL might scan matching rows without using the vector index at all. Neither approach is wrong—the planner optimizes for total query cost. Monitor query plans with <code>EXPLAIN ANALYZE</code> to understand how PostgreSQL handles your specific filter combinations.</p>
+<h3>Implement distance thresholds</h3>
+<p>Using only <code>LIMIT</code> returns the top N most similar documents regardless of their actual similarity. For some applications, returning irrelevant results is worse than returning no results. A legal research assistant that surfaces unrelated contracts when no relevant ones exist erodes user trust. Distance thresholds ensure a minimum quality level by filtering out results that fall below a similarity standard.</p>
+<p>Adding a <code>WHERE</code> clause that filters by distance creates this quality floor. The query returns at most N documents, but only if they meet the threshold. If no documents are similar enough, the query returns empty results—which might be the right answer.</p>
+<pre><code class="lang-sql">SELECT id, title, embedding &lt;=&gt; $1 AS distance
+FROM documents
+WHERE embedding &lt;=&gt; $1 &lt; 0.4
+ORDER BY embedding &lt;=&gt; $1
+LIMIT 10;
+</code></pre>
+<p>Choosing the right threshold requires understanding your data. Start by analyzing distance distributions: calculate distances between queries and documents you know are relevant (these should cluster at low distances) and between queries and clearly unrelated documents (these should have higher distances). The threshold should fall in the gap between these distributions. For cosine distance with OpenAI embeddings, thresholds typically fall between 0.3 (strict, high precision) and 0.6 (lenient, high recall).</p>
+<p>Most production queries combine both mechanisms: a distance threshold for quality and a limit for resource control. This returns up to five legal documents that are sufficiently similar, ordered by similarity, while avoiding the embarrassment of surfacing unrelated results when the knowledge base lacks relevant content.</p>
+<h3>Retrieve documents with content for context</h3>
+<p>Semantic retrieval often serves as input to downstream processing, such as displaying results to users or providing context to an LLM. Your queries should return all the information needed for these purposes in a single round trip.</p>
+<p>Retrieve the columns your application needs—title, content, metadata, distance score—in one query rather than fetching IDs first and making follow-up queries for details. For large content fields, consider whether you need the full text or just a summary; limiting data transfer improves response time. When document metadata spans multiple tables, use joins to retrieve complete information, ensuring joined tables have appropriate indexes on the join columns.</p>
+<pre><code class="lang-sql">SELECT
+    d.id,
+    d.title,
+    d.content,
+    d.embedding &lt;=&gt; $1 AS distance,
+    a.name AS author_name
+FROM documents d
+JOIN authors a ON d.author_id = a.id
+WHERE d.embedding &lt;=&gt; $1 &lt; 0.5
+ORDER BY d.embedding &lt;=&gt; $1
+LIMIT 5;
+</code></pre>
+<h3>Handle multi-vector queries</h3>
+<p>Some scenarios require finding documents similar to multiple examples rather than a single query vector. A user might provide several relevant documents as examples, or a complex query might have multiple distinct aspects that each need representation.</p>
+<p>When example documents are semantically related—all describing the same concept from different angles—averaging their vectors produces a combined embedding that represents the &quot;center&quot; of those examples in embedding space. This works well for queries like &quot;find more documents like these three merger agreements.&quot;</p>
+<p>When examples represent different aspects of a query that shouldn&#x27;t be averaged together, query each aspect separately and combine the results. A search for &quot;documents about mergers AND environmental compliance&quot; benefits from separate queries because averaging the merger embedding with the environmental embedding produces a point that might not be near either concept. Instead, retrieve candidates for each aspect and rank by combined relevance.</p>
+<pre><code class="lang-sql">WITH
+merger_results AS (
+    SELECT id, embedding &lt;=&gt; $1 AS distance FROM documents ORDER BY embedding &lt;=&gt; $1 LIMIT 20
+),
+environmental_results AS (
+    SELECT id, embedding &lt;=&gt; $2 AS distance FROM documents ORDER BY embedding &lt;=&gt; $2 LIMIT 20
+)
+SELECT d.id, d.title,
+       (COALESCE(mr.distance, 1) + COALESCE(er.distance, 1)) / 2 AS combined_score
+FROM documents d
+LEFT JOIN merger_results mr ON d.id = mr.id
+LEFT JOIN environmental_results er ON d.id = er.id
+WHERE mr.id IS NOT NULL OR er.id IS NOT NULL
+ORDER BY combined_score
+LIMIT 10;
+</code></pre>
+<p>This finds documents similar to either aspect and ranks them by combined proximity to both queries.</p>
+<h3>Implement hybrid search</h3>
+<p>Vector similarity excels at finding semantically related content but can miss documents with exact term matches that users expect. When an attorney searches for &quot;Smith v. Jones,&quot; they expect that exact case name to appear in results even if the semantic meaning of their query points elsewhere. Hybrid search combines vector similarity with keyword-based full-text search to capture both semantic and lexical relevance.</p>
+<p>PostgreSQL&#x27;s built-in full-text search provides <code>ts_rank</code> for scoring keyword matches. Combine this with vector distance (converted to a similarity score) for a hybrid ranking. The weights determine how much each signal contributes: higher semantic weight works better for queries where meaning matters more than exact terms, while higher keyword weight serves queries with specific technical terms, names, or codes that must match exactly.</p>
+<pre><code class="lang-sql">SELECT
+    id,
+    title,
+    (1 - (embedding &lt;=&gt; $1)) * 0.7 +
+        ts_rank(to_tsvector(&#x27;english&#x27;, content), plainto_tsquery(&#x27;english&#x27;, $2)) * 0.3 AS hybrid_score
+FROM documents
+WHERE to_tsvector(&#x27;english&#x27;, content) @@ plainto_tsquery(&#x27;english&#x27;, $2)
+   OR embedding &lt;=&gt; $1 &lt; 0.5
+ORDER BY hybrid_score DESC
+LIMIT 10;
+</code></pre>
+<p>To speed up keyword matching, create a GIN index on the full-text search vector. For frequently searched columns, storing the tsvector in a generated column avoids recomputing it for every query.</p>
+<p>Hybrid search adds complexity and computation. Use it when users search for specific terms that must match exactly, when your corpus includes technical jargon where synonyms don&#x27;t capture the right meaning, or when you want to boost results that match both semantically and lexically. For pure semantic search where meaning matters more than specific words, vector-only search is simpler and often sufficient.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-implement-retrieval-patterns-rag-pipelines"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/6-implement-retrieval-patterns-rag-pipelines">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/6-implement-retrieval-patterns-rag-pipelines.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Implement retrieval patterns for RAG pipelines</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Retrieval-augmented generation (RAG) enhances language model responses by providing relevant context from your data. The retriever component searches your knowledge base and returns documents that the LLM uses to generate accurate, grounded answers. Azure Database for PostgreSQL with pgvector serves as an effective retriever, storing your document embeddings and executing similarity queries that feed the generation step.</p>
+<p>This unit covers designing schemas for RAG workloads, implementing chunk retrieval queries, building document ingestion pipelines, returning citation metadata, and evaluating retrieval quality.</p>
+<h3>Understand RAG architecture and the retriever role</h3>
+<p>RAG systems follow a three-step pattern:</p>
+<ol>
+<li><strong>Query embedding:</strong> Convert the user&#x27;s question into a vector using an embedding model</li>
+<li><strong>Retrieval:</strong> Search the vector store for documents similar to the query embedding</li>
+<li><strong>Generation:</strong> Pass the retrieved documents as context to an LLM, which generates a response</li>
+</ol>
+<p>PostgreSQL acts as the retriever in this architecture. The quality of retrieval directly impacts generation quality. If the retriever returns irrelevant documents, the LLM lacks the context needed to answer correctly and might generate incorrect information. If the retriever misses relevant documents, the answer might be incomplete.</p>
+<p>For a legal research assistant, effective retrieval means finding the case precedents, statutes, and contract clauses that address the attorney&#x27;s question. The LLM then synthesizes these sources into a coherent answer with citations.</p>
+<h3>Design schemas for RAG workloads</h3>
+<p>RAG applications typically work with document chunks rather than whole documents. Long documents exceed LLM context limits and might contain sections irrelevant to a specific query. Chunking splits documents into smaller, focused segments that can be retrieved independently.</p>
+<h4>Separate documents and chunks</h4>
+<p>Use two tables: one for source documents and one for chunks with embeddings:</p>
+<pre><code class="lang-sql">CREATE TABLE source_documents (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    source_url TEXT,
+    document_type TEXT,
+    ingested_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE document_chunks (
+    id SERIAL PRIMARY KEY,
+    document_id INTEGER REFERENCES source_documents(id) ON DELETE CASCADE,
+    chunk_index INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    embedding vector(1536),
+    token_count INTEGER,
+    start_char INTEGER,
+    end_char INTEGER,
+    UNIQUE (document_id, chunk_index)
+);
+</code></pre>
+<p>This design provides several benefits:</p>
+<ul>
+<li><strong>Flexible retrieval:</strong> You can retrieve individual chunks or reconstruct document sections</li>
+<li><strong>Source tracking:</strong> Every chunk links back to its source for citations</li>
+<li><strong>Efficient storage:</strong> Document metadata is stored once, not duplicated per chunk</li>
+<li><strong>Easy updates:</strong> Replacing a document means deleting its chunks and reingesting</li>
+</ul>
+<h4>Add metadata for filtering and context</h4>
+<p>Include metadata that helps with filtering and context reconstruction:</p>
+<pre><code class="lang-sql">CREATE TABLE document_chunks (
+    id SERIAL PRIMARY KEY,
+    document_id INTEGER REFERENCES source_documents(id) ON DELETE CASCADE,
+    chunk_index INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    embedding vector(1536),
+    token_count INTEGER,
+    section_title TEXT,
+    page_number INTEGER,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+</code></pre>
+<p>Section titles and page numbers help users verify retrieved information and help the LLM understand the context of each chunk.</p>
+<h4>Create indexes for RAG query patterns</h4>
+<p>Vector similarity indexes (HNSW or IVFFlat) enable fast embedding lookups, as covered earlier in this module. RAG workloads also benefit from B-tree indexes that accelerate the joins and filters unique to chunk retrieval. When you retrieve chunks, you frequently join back to source documents for citation metadata and filter or order by chunk position within a document. Without these indexes, PostgreSQL scans the entire chunks table for every retrieval query.</p>
+<pre><code class="lang-sql">-- B-tree index for document lookups (speeds up JOINs to source_documents)
+CREATE INDEX document_chunks_document_id_idx
+ON document_chunks (document_id);
+
+-- Composite index for chunk ordering (supports context window queries)
+CREATE INDEX document_chunks_doc_chunk_idx
+ON document_chunks (document_id, chunk_index);
+</code></pre>
+<p>The composite index on <code>(document_id, chunk_index)</code> is particularly important for context-window retrieval, where you fetch adjacent chunks to provide surrounding context. Without it, PostgreSQL must scan all chunks for a document to find neighbors.</p>
+<h3>Implement chunk retrieval for context building</h3>
+<p>RAG queries retrieve chunks that become the LLM&#x27;s context. The retrieval pattern you choose affects both answer quality and token efficiency. You need to balance three competing concerns: retrieving enough relevant content, staying within token limits, and providing sufficient context for the LLM to understand each chunk.</p>
+<p>The simplest approach retrieves the top-k most similar chunks directly. This works well when your chunks are self-contained and your questions match single chunks cleanly. However, legal documents, technical specifications, and narrative content often spread concepts across multiple paragraphs. A chunk might reference &quot;the foregoing conditions&quot; or &quot;as described above&quot; without containing the referenced text.</p>
+<p>For these cases, context-window retrieval fetches adjacent chunks along with each match. If chunk 47 is most similar to the query, you also retrieve chunks 46 and 48. This increases token usage but reduces the risk of incomplete answers. The trade-off depends on your content structure: highly structured documents with clear section boundaries need less surrounding context than flowing narrative text.</p>
+<p>Token limits add another constraint. LLMs have fixed context windows, and you need room for the system prompt, user question, and generated response. If you retrieve 10 chunks averaging 500 tokens each, you&#x27;ve consumed 5,000 tokens before the LLM writes a single word. Track cumulative token counts during retrieval to stay within budget.</p>
+<p>The following query combines these patterns. It retrieves the most similar chunks with their neighbors, tracks cumulative tokens, and includes citation metadata:</p>
+<pre><code class="lang-sql">WITH matched_chunks AS (
+    -- Find the most similar chunks
+    SELECT id, document_id, chunk_index, embedding &lt;=&gt; $1 AS distance
+    FROM document_chunks
+    ORDER BY embedding &lt;=&gt; $1
+    LIMIT 3
+),
+context_window AS (
+    -- Expand to include adjacent chunks for context
+    SELECT DISTINCT dc.id, dc.document_id, dc.chunk_index, dc.content,
+           dc.token_count, mc.distance
+    FROM matched_chunks mc
+    JOIN document_chunks dc ON dc.document_id = mc.document_id
+        AND dc.chunk_index BETWEEN mc.chunk_index - 1 AND mc.chunk_index + 1
+),
+token_limited AS (
+    -- Track cumulative tokens to respect LLM context limits
+    SELECT cw.*, sd.title AS source_title, sd.source_url,
+           SUM(cw.token_count) OVER (ORDER BY cw.distance, cw.chunk_index) AS cumulative_tokens
+    FROM context_window cw
+    JOIN source_documents sd ON cw.document_id = sd.id
+)
+SELECT id, content, source_title, source_url, distance
+FROM token_limited
+WHERE cumulative_tokens &lt;= 3000
+ORDER BY distance, chunk_index;
+</code></pre>
+<p>Adjust the parameters based on your use case. For a legal research assistant answering specific clause questions, you might retrieve five matches with no context window. For a customer support bot answering open-ended questions about product documentation, you might retrieve three matches with two chunks of surrounding context each.</p>
+<h3>Handle document ingestion pipelines</h3>
+<p>New documents must be processed before they&#x27;re searchable. The ingestion pipeline splits documents into chunks, generates embeddings, and stores everything in PostgreSQL.</p>
+<p>How you split documents directly affects retrieval quality. The right chunking strategy depends on your content structure and query patterns:</p>
+<ul>
+<li><p><strong>Fixed-size chunks:</strong> Split every N characters or tokens. This approach is simple to implement and produces predictable token counts, but it might cut sentences or paragraphs mid-thought. Use fixed-size chunking when your content lacks clear structural boundaries or when you need consistent chunk sizes for token budget planning.</p>
+</li>
+<li><p><strong>Semantic chunks:</strong> Split at natural boundaries like paragraphs, sections, or sentences. This preserves meaning within each chunk but produces variable sizes. Use semantic chunking for structured documents where sections represent complete thoughts, such as legal clauses, API documentation, or FAQ entries.</p>
+</li>
+<li><p><strong>Overlapping chunks:</strong> Include text from adjacent chunks to preserve context at boundaries. For example, a 200-character overlap between 1,000-character chunks ensures that concepts spanning chunk boundaries appear in at least one complete chunk. Use overlapping when your queries might match content near chunk boundaries.</p>
+</li>
+</ul>
+<p>For the legal research assistant scenario, semantic chunking at paragraph or section boundaries works well because legal text is organized into discrete clauses and arguments. Each chunk represents a complete legal concept that can stand alone in the LLM&#x27;s context.</p>
+<p>Once you&#x27;ve chunked your documents and generated embeddings, insert them efficiently using batch operations. The two-table design requires inserting the source document first to obtain its ID, then inserting all chunks in a single multi-row <code>INSERT</code>. This approach minimizes round trips to the database and keeps the document-to-chunk relationship intact. Most embedding APIs also accept multiple texts per request, so you can generate embeddings for an entire document&#x27;s chunks in one API call before inserting.</p>
+<p>Document updates require a decision: do you version documents or replace them? For most RAG applications, replacement is simpler. Delete the existing chunks (the <code>ON DELETE CASCADE</code> constraint handles this automatically when you delete the source document), then reingest the updated content. This approach ensures your retrieval results always reflect the current document state. If you need version history, add a <code>version</code> column to <code>source_documents</code> and keep old chunks alongside new ones, filtering by version at query time.</p>
+<p>HNSW indexes handle deletions gracefully without rebuilding. IVFFlat indexes might accumulate fragmentation after significant changes, requiring periodic rebuilding to maintain query performance.</p>
+<h3>Implement retrieval with citations</h3>
+<p>Citations transform RAG from a black box into a transparent research tool. When the legal research assistant quotes a contract clause, the attorney needs to verify that quote against the original document. Without citation metadata, users must trust the LLM&#x27;s output blindly—a significant liability in legal, medical, or financial contexts where accuracy is critical.</p>
+<p>Effective citations require more than just the chunk content. Your retrieval queries should return the source document title, URL or document ID, section heading, and page number when available. This metadata lets your application format citations that users can actually follow back to the source. The distance score also helps: you might display high-confidence citations prominently while flagging lower-confidence matches for user verification.</p>
+<p>A common challenge arises when multiple chunks from the same document match a query. If chunks 12, 15, and 18 from &quot;Employment Agreement Template&quot; all appear in your top results, listing them as three separate citations clutters the response. Instead, group chunks by source document and present them as a single citation with multiple relevant excerpts. This approach produces cleaner output and helps users see the full context from each source.</p>
+<p>The following query demonstrates document-grouped retrieval. It ranks chunks within each document, limits to three chunks per document to avoid overwhelming the context, and aggregates the content for cleaner citation formatting:</p>
+<pre><code class="lang-sql">WITH ranked_chunks AS (
+    SELECT
+        dc.*,
+        sd.title AS document_title,
+        sd.source_url,
+        dc.embedding &lt;=&gt; $1 AS distance,
+        ROW_NUMBER() OVER (PARTITION BY dc.document_id ORDER BY dc.embedding &lt;=&gt; $1) AS rank_in_doc
+    FROM document_chunks dc
+    JOIN source_documents sd ON dc.document_id = sd.id
+    WHERE dc.embedding &lt;=&gt; $1 &lt; 0.5
+)
+SELECT
+    document_id,
+    document_title,
+    source_url,
+    array_agg(content ORDER BY chunk_index) AS chunks,
+    MIN(distance) AS best_distance
+FROM ranked_chunks
+WHERE rank_in_doc &lt;= 3
+GROUP BY document_id, document_title, source_url
+ORDER BY best_distance
+LIMIT 5;
+</code></pre>
+<p>Your application can then format this into user-friendly citations:</p>
+<blockquote>
+<p>&quot;The employer might terminate this agreement with 30 days notice.&quot;
+— <em>Employment Agreement Template</em>, Section 4.2, Page 3</p>
+</blockquote>
+<h3>Evaluate and improve retrieval quality</h3>
+<p>Retrieval quality determines RAG effectiveness. Poor retrieval leads to poor generation, regardless of how capable your LLM is. If the retriever returns irrelevant chunks, the LLM wastes context window capacity on useless text. If the retriever misses relevant chunks, the LLM lacks the information needed to answer correctly. Measuring retrieval quality separately from generation quality helps you diagnose where your RAG pipeline needs improvement.</p>
+<p>Three metrics capture different aspects of retrieval performance:</p>
+<ul>
+<li><p><strong>Precision:</strong> The fraction of retrieved chunks that are actually relevant. Low precision means the LLM receives irrelevant context that might confuse it or cause it to generate incorrect information. Improve precision by tightening distance thresholds or reducing the number of retrieved chunks.</p>
+</li>
+<li><p><strong>Recall:</strong> The fraction of relevant chunks that are retrieved. Low recall means the LLM misses important information, leading to incomplete or incorrect answers. Improve recall by loosening distance thresholds, increasing retrieved chunk count, or adjusting index parameters like <code>ef_search</code>.</p>
+</li>
+<li><p><strong>Mean Reciprocal Rank (MRR):</strong> How high the first relevant result appears in the ranked list. MRR matters because LLMs weight earlier context more heavily, and users scanning citations notice top results first. Improve MRR by refining your embedding model or query preprocessing.</p>
+</li>
+</ul>
+<p>To measure these metrics, you need an evaluation dataset: a set of representative queries paired with human judgments about which chunks are relevant. Building this dataset requires effort upfront—someone must run sample queries and label the results—but it pays off by letting you make data-driven improvements rather than guessing. Start with 20-50 queries that represent the types of questions your users actually ask. For each query, retrieve the top 10-20 chunks and have a domain expert rate their relevance on a simple scale (irrelevant, somewhat relevant, highly relevant).</p>
+<p>With this evaluation set in place, you can measure precision and recall at different cutoffs (precision@5, recall@10) and track how changes to your pipeline affect these metrics. Run your retrieval queries against the evaluation set, compare the results to the human judgments, and calculate the metrics. Most teams automate this into a scoring script that runs whenever they change chunking strategies, embedding models, or index parameters.</p>
+<p>When metrics fall below target, systematically experiment with parameters that affect the precision-recall trade-off:</p>
+<ul>
+<li><p><strong>Chunk size:</strong> Smaller chunks improve precision by returning more focused content, but might hurt recall by fragmenting relevant information across multiple chunks. Larger chunks improve recall but dilute relevance.</p>
+</li>
+<li><p><strong>Chunk overlap:</strong> More overlap preserves context across boundaries, helping queries that match content near chunk edges. However, overlap increases storage requirements and might return redundant content.</p>
+</li>
+<li><p><strong>Embedding model:</strong> Different models capture different semantic relationships. A model trained on legal text might outperform a general-purpose model for legal research. Consider domain-specific or fine-tuned models if general models underperform.</p>
+</li>
+<li><p><strong>Index parameters:</strong> Higher <code>ef_search</code> (HNSW) or <code>probes</code> (IVFFlat) improves recall by searching more candidates, at the cost of query latency. Start with default parameters and increase only if recall is insufficient.</p>
+</li>
+<li><p><strong>Distance thresholds:</strong> Tighter thresholds improve precision by excluding marginal matches. Looser thresholds improve recall by including more candidates. Use your evaluation dataset to find the threshold that balances both metrics for your use case.</p>
+</li>
+</ul>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-exercise-implement-vector-search"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/7-exercise-implement-vector-search">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/7-exercise-implement-vector-search.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Implement vector search on Azure Database for PostgreSQL</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you build a product similarity search application using Azure Database for PostgreSQL and the pgvector extension. You enable vector storage capabilities, create a database schema for products with embeddings, load sample data through a Flask web application, and perform similarity searches to find related products. This pattern provides a foundation for building recommendation systems, semantic search features, and other AI-powered applications.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment script</li>
+<li>Deploy an Azure Database for PostgreSQL Flexible Server with Microsoft Entra authentication</li>
+<li>Complete the Flask application code while the server deploys</li>
+<li>Enable the pgvector extension and create the products table schema</li>
+<li>Run the Flask application to load products and perform similarity searches</li>
+<li>Add new products and observe how similarity results change</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li><a href="https://www.postgresql.org/download/">PostgreSQL command-line tools</a> (<strong>psql</strong>)</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-implement-vector-search-azure-database-postgresql.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="8-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/8-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/8-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>Which pgvector distance operator should you use when your embeddings are normalized to unit length and you want to measure semantic similarity?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>&lt;=&gt;</code> (cosine distance)</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>&lt;-&gt;</code> (L2 distance)</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>&lt;#&gt;</code> (negative inner product)</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>You&#x27;re building a RAG pipeline that needs to retrieve relevant document chunks quickly from a collection of 5 million embeddings. The collection receives occasional batch updates but no real-time inserts. Which index type should you choose?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>IVFFlat with an appropriate number of lists</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>HNSW with high ef_construction value</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>No index, relying on exact sequential scan</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>When creating an HNSW index, what does the <code>m</code> parameter control?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The maximum number of connections per node in the graph</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The number of candidate neighbors considered during index construction</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The number of lists to partition vectors into</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>You need to update embeddings for 50,000 product descriptions after switching to a new embedding model. What approach minimizes the impact on concurrent searches?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Batch the updates into transactions of 1,000-5,000 rows each</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Update all 50,000 rows in a single transaction</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Drop the existing vector index before updating</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>In a hybrid search combining vector similarity with full-text search, what technique helps balance the relevance scores from both search methods?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Using Reciprocal Rank Fusion (RRF) to combine rankings</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Multiplying the vector distance by the text relevance score</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Always returning vector search results first</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>Which pgvector distance operator should you use when your embeddings are normalized to unit length and you want to measure semantic similarity?</p><ol type="A"><li>`&lt;=&gt;` (cosine distance)</li><li>`&lt;-&gt;` (L2 distance)</li><li>`&lt;#&gt;` (negative inner product)</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. The `&lt;=&gt;` operator computes cosine distance, which measures the angle between vectors. When embeddings are normalized to unit length, cosine similarity is the standard choice for measuring semantic similarity because it focuses on directional similarity rather than magnitude.</li><li><strong>Incorrect:</strong> Incorrect. The `&lt;-&gt;` operator computes L2 (Euclidean) distance, which measures the straight-line distance between vector endpoints. While it works for similarity search, cosine distance is preferred for normalized embeddings because it directly measures directional similarity.</li><li><strong>Incorrect:</strong> Incorrect. The `&lt;#&gt;` operator computes negative inner product and is primarily used for maximum inner product search scenarios rather than standard semantic similarity searches with normalized embeddings.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>You&#x27;re building a RAG pipeline that needs to retrieve relevant document chunks quickly from a collection of 5 million embeddings. The collection receives occasional batch updates but no real-time inserts. Which index type should you choose?</p><ol type="A"><li>IVFFlat with an appropriate number of lists</li><li>HNSW with high ef_construction value</li><li>No index, relying on exact sequential scan</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. IVFFlat indexes work well for large, relatively static datasets because they cluster vectors into lists and search only relevant clusters. They&#x27;re faster to build than HNSW indexes and perform well when the dataset doesn&#x27;t change frequently between index rebuilds.</li><li><strong>Incorrect:</strong> Incorrect. While HNSW provides excellent query performance and handles incremental updates better than IVFFlat, the scenario specifically mentions occasional batch updates rather than real-time inserts. IVFFlat is more efficient to build for static datasets and provides sufficient performance for batch-update scenarios.</li><li><strong>Incorrect:</strong> Incorrect. Sequential scans examine every vector in the table, which becomes prohibitively slow at 5 million embeddings. For any production workload with more than a few thousand vectors, approximate nearest neighbor indexes are essential for acceptable query performance.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>When creating an HNSW index, what does the `m` parameter control?</p><ol type="A"><li>The maximum number of connections per node in the graph</li><li>The number of candidate neighbors considered during index construction</li><li>The number of lists to partition vectors into</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. The `m` parameter sets the maximum number of bidirectional connections each node maintains to other nodes in the HNSW graph. Higher values create a more connected graph, improving recall at the cost of increased memory usage and longer index build times.</li><li><strong>Incorrect:</strong> Incorrect. The number of candidate neighbors considered during index construction is controlled by the `ef_construction` parameter, not `m`. The `ef_construction` parameter affects build quality and time, while `m` affects the graph structure and memory usage.</li><li><strong>Incorrect:</strong> Incorrect. The lists parameter is used with IVFFlat indexes, not HNSW. HNSW uses a graph-based approach with the `m` parameter controlling connections between nodes, rather than partitioning vectors into lists.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>You need to update embeddings for 50,000 product descriptions after switching to a new embedding model. What approach minimizes the impact on concurrent searches?</p><ol type="A"><li>Batch the updates into transactions of 1,000-5,000 rows each</li><li>Update all 50,000 rows in a single transaction</li><li>Drop the existing vector index before updating</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. Batching updates into manageable transaction sizes reduces lock contention and allows concurrent queries to proceed between batches. This approach maintains system responsiveness while still completing the migration in a reasonable timeframe.</li><li><strong>Incorrect:</strong> Incorrect. A single large transaction holds locks for the entire duration of the update, blocking concurrent queries and potentially causing timeouts. This approach provides no opportunity for other operations to proceed during the lengthy update process.</li><li><strong>Incorrect:</strong> Incorrect. Dropping the index before updates eliminates index maintenance overhead but also removes the ability to perform vector searches during the migration period. Batching updates with the index in place allows searches to continue, even if the index requires a rebuild afterward for optimal performance.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>In a hybrid search combining vector similarity with full-text search, what technique helps balance the relevance scores from both search methods?</p><ol type="A"><li>Using Reciprocal Rank Fusion (RRF) to combine rankings</li><li>Multiplying the vector distance by the text relevance score</li><li>Always returning vector search results first</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. Reciprocal Rank Fusion combines results from multiple search methods by computing a score based on each result&#x27;s rank position rather than raw scores. This approach effectively normalizes the different scoring scales used by vector distance and text relevance, producing balanced final rankings.</li><li><strong>Incorrect:</strong> Incorrect. Simply multiplying scores doesn&#x27;t account for the different scales and meanings of vector distances versus text relevance scores. Vector distances are typically smaller values where lower is better, while text relevance scores are higher for better matches. This mismatch makes multiplication ineffective for balanced ranking.</li><li><strong>Incorrect:</strong> Incorrect. Prioritizing one search method over the other defeats the purpose of hybrid search, which aims to leverage the strengths of both approaches. Some queries benefit more from semantic similarity while others need exact keyword matches, so balanced combination produces better overall results.</li></ol></details></section></section><section class="official-unit" id="9-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/9-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/9-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to implement vector search capabilities using the pgvector extension in Azure Database for PostgreSQL. You started by enabling the extension and designing schemas with vector columns to store embeddings from different models, understanding how dimension size affects storage and performance. You explored the three distance operators—Euclidean distance, cosine distance, and inner product—and learned when to apply each based on your embedding model and use case.</p>
+<p>You also learned how to create vector indexes using IVFFlat and HNSW algorithms to transform expensive sequential scans into fast approximate nearest neighbor searches. You discovered that IVFFlat requires existing data before index creation and uses lists and probes parameters to balance speed and recall, while HNSW can index data incrementally and offers better recall with the m, ef_construction, and ef_search parameters. You learned to verify index usage with EXPLAIN ANALYZE and match operator classes to your distance operators.</p>
+<p>Additionally, you explored index lifecycle management strategies including monitoring index health with pg_stat_user_indexes, determining when to rebuild indexes after significant data changes, and handling embedding model migrations that require updating all vectors. You implemented semantic retrieval patterns that combine vector similarity with metadata filtering, distance thresholds, and multi-vector queries. Finally, you designed RAG pipeline schemas that separate source documents from chunks, enabling context retrieval with full citation metadata for LLM applications.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-use-pgvector">Use pgvector on Azure Database for PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-optimize-performance-pgvector">Optimize performance when using pgvector</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/generative-ai-azure-overview">Integrate Azure Database for PostgreSQL with Azure AI Services</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/generative-ai-overview">Generative AI with Azure Database for PostgreSQL</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>REST in ASP.NET Core — selected sections: Introductory conceptual prose; REST: A common pattern for building APIs with HTTP</title>
+<meta name="source-url" content="https://learn.microsoft.com/en-us/training/modules/build-web-api-aspnet-core/2-what-is-rest-in-aspnet">
+<meta name="source-revision" content="https://github.com/MicrosoftDocs/learn-pr/blob/e5532728270b13ac0f2e548e4ac1b7e0bd2d450c/learn-pr/aspnetcore/build-web-api-aspnet-core/2-what-is-rest-in-aspnet.yml">
+<meta name="source-updated-at" content="2024-09-25T17:07:00Z">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/aspnetcore/build-web-api-aspnet-core/2-what-is-rest-in-aspnet.yml">
+<meta name="public-source-sha256" content="cdd6b9ec9cb1c10c6906a60846d9fce5d23ea8aa7937d918f483477fe6ff5711">
+<meta name="source-selection" content="{&quot;intro&quot;: true, &quot;sections&quot;: [&quot;rest-a-common-pattern-for-building-apis-with-http&quot;]}">
+</head><body><h1>REST in ASP.NET Core — selected sections: Introductory conceptual prose; REST: A common pattern for building APIs with HTTP</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/training/modules/build-web-api-aspnet-core/2-what-is-rest-in-aspnet">REST in ASP.NET Core — selected sections: Introductory conceptual prose; REST: A common pattern for building APIs with HTTP</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit">
+<p>When you browse to a webpage, the web server communicates with your browser by using HTML, CSS, and JavaScript. For example, If you interact with the page by submitting a sign-in form or selecting a buy button, the browser sends the information back to the web server.</p>
+<p>In a similar way, web servers can communicate with a broad range of clients (browsers, mobile devices, other web servers, and more) by using web services. API clients communicate with the server over HTTP, and the two exchange information by using a data format such as JSON or XML. APIs are often used in single-page applications (SPAs) that perform most of the user-interface logic in a web browser. Communication with the web server primarily happens through web APIs.</p>
+<h2 id="rest-a-common-pattern-for-building-apis-with-http">REST: A common pattern for building APIs with HTTP</h2>
+<p>Representational State Transfer (REST) is an architectural style for building web services. REST requests are made over HTTP. They use the same HTTP verbs that web browsers use to retrieve webpages and send data to servers. The verbs are:</p>
+<ul>
+<li><code>GET</code>: Retrieve data from the web service.</li>
+<li><code>POST</code>: Create a new item of data on the web service.</li>
+<li><code>PUT</code>: Update an item of data on the web service.</li>
+<li><code>PATCH</code>: Update an item of data on the web service by describing a set of instructions about how the item should be modified. The sample application in this module doesn't use this verb.</li>
+<li><code>DELETE</code>: Delete an item of data on the web service.</li>
+</ul>
+<p>Web service APIs that adhere to REST are called RESTful APIs. They're defined through:</p>
+<ul>
+<li>A base URI.</li>
+<li>HTTP methods, such as <code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, or <code>DELETE</code>.</li>
+<li>A media type for the data, such as JavaScript Object Notation (JSON) or XML.</li>
+</ul>
+<p>An API often needs to provide services for a few different but related things. For example, our pizza API might manage pizzas, customers, and orders. We use <em>routing</em> to map URIs (uniform resource identifiers) to logical divisions in our code, so that requests to https://localhost:5000/pizza are routed to <code>PizzaController</code> and requests to https://localhost:5000/order are routed to <code>OrderController</code>.</p>
+</article>
+</body></html>

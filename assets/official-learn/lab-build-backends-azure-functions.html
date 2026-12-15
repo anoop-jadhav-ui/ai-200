@@ -1,0 +1,307 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create an MCP server with Azure Functions | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Create an MCP server with Azure Functions</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/integrate-services/03-azure-functions-mcp-server.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/integrate-services/03-azure-functions-mcp-server.md">Pinned licensed source</a> · <a href="build-backends-azure-functions.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p>
+                <h2>Create an MCP server with Azure Functions</h2>
+<p>The Model Context Protocol (MCP) is an open standard that defines how AI agents and language models discover and invoke external tools. Azure Functions includes an MCP extension that lets you expose function apps as MCP servers, where each function becomes a tool that MCP clients can call.</p>
+<p>In this exercise, you create an Azure Functions project with the MCP extension, define tool trigger functions for document processing, configure the MCP server settings, and test the server locally by connecting to it from GitHub Copilot in agent mode.</p>
+<blockquote>
+<p><strong>Note:</strong> This exercise uses the Azure Functions MCP extension, which is actively evolving. Visit the <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-mcp">Azure Functions MCP extension documentation</a> for the most up-to-date setup instructions, API surface, and configuration options.</p>
+</blockquote>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Create a new Azure Functions project with the MCP extension</li>
+<li>Configure the MCP server settings in <em>host.json</em></li>
+<li>Define MCP tool trigger functions in <em>function_app.py</em></li>
+<li>Configure the Python environment</li>
+<li>Test the MCP server locally using GitHub Copilot in agent mode</li>
+</ul>
+<p>This exercise takes approximately <strong>25</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The <a href="https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurefunctions">Azure Functions extension</a> for Visual Studio Code.</li>
+<li><a href="https://learn.microsoft.com/azure/azure-functions/functions-run-local">Azure Functions Core Tools</a> v4 or later.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.9</a> or later.</li>
+<li>A <a href="https://github.com/">GitHub account</a> with access to GitHub Copilot. You must sign in to this account in Visual Studio Code before testing the MCP server.</li>
+<li>The <a href="https://marketplace.visualstudio.com/items?itemName=GitHub.copilot">GitHub Copilot</a> extension for Visual Studio Code.</li>
+<li><strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+</ul>
+<h3>Create a new Functions project with the MCP extension</h3>
+<p>In this section you create a new Azure Functions project in Visual Studio Code using the Azure Functions extension and configure the MCP server settings in <em>host.json</em>. The extension scaffolds the project structure, generates the <em>.vscode</em> configuration files for integrated debugging, and sets up the Python v2 programming model.</p>
+<ol>
+<li>
+<p>Create a folder for the project (for example, <em>mcp-server-functions</em>) and open it in Visual Studio Code by selecting <strong>File &gt; Open Folder...</strong> in the menu.</p>
+</li>
+<li>
+<p>Select <strong>View &gt; Command Palette...&quot;</strong> to open the Command Palette. Run the <strong>Azure Functions: Create Function...</strong> command and choose the following options when prompted:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Select the folder...</td>
+<td>Select the folder you opened in the previous step</td>
+</tr>
+<tr>
+<td>Select a project type</td>
+<td>Select <strong>Python</strong></td>
+</tr>
+<tr>
+<td>Select a Python interpreter...</td>
+<td>Select <strong>Skip virtual environment</strong></td>
+</tr>
+<tr>
+<td>Select a template...</td>
+<td>Select <strong>HTTP trigger</strong></td>
+</tr>
+<tr>
+<td>Function name</td>
+<td>Accept the default <strong>http_trigger</strong></td>
+</tr>
+<tr>
+<td>Authorization level</td>
+<td>Select <strong>ANONYMOUS</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The extension creates the project structure including <em>function_app.py</em>, <em>host.json</em>, <em>local.settings.json</em>, <em>requirements.txt</em>, and the <em>.vscode</em> folder with <em>launch.json</em>, <em>tasks.json</em>, and <em>extensions.json</em>. The scaffolded HTTP trigger function in <em>function_app.py</em> is replaced in the next section.</p>
+</li>
+<li>
+<p>Open <em>host.json</em> and replace its contents with the following code, then save your changes. The <strong>extensionBundle</strong> must use the <strong>Preview</strong> bundle because the <strong>mcpToolTrigger</strong> binding type is a preview feature not included in the stable extension bundle. The <strong>mcpToolTrigger</strong> section defines the MCP server name, version, and instructions that MCP clients display when connecting.</p>
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+    </span><span class="nl">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">,</span><span class="w">
+    </span><span class="nl">&quot;extensionBundle&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Microsoft.Azure.Functions.ExtensionBundle.Preview&quot;</span><span class="p">,</span><span class="w">
+        </span><span class="nl">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;[4.*, 5.0.0)&quot;</span><span class="w">
+    </span><span class="p">},</span><span class="w">
+    </span><span class="nl">&quot;extensions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">&quot;mcpToolTrigger&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+            </span><span class="nl">&quot;serverName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;document-tools&quot;</span><span class="p">,</span><span class="w">
+            </span><span class="nl">&quot;serverVersion&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1.0.0&quot;</span><span class="p">,</span><span class="w">
+            </span><span class="nl">&quot;serverInstructions&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Tools for document processing and classification&quot;</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Open <em>local.settings.json</em> and replace its contents with the following code.</p>
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">&quot;IsEncrypted&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w">
+  </span><span class="nl">&quot;Values&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">&quot;AzureWebJobsStorage&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="p">,</span><span class="w">
+    </span><span class="nl">&quot;FUNCTIONS_WORKER_RUNTIME&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;python&quot;</span><span class="p">,</span><span class="w">
+    </span><span class="nl">&quot;AzureWebJobsSecretStorageType&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Files&quot;</span><span class="w">
+  </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Create a <em>.vscode/mcp.json</em> file in the project to register the local MCP endpoint with Visual Studio Code. This file tells Visual Studio Code where to find MCP servers and how to connect to them. Add the following code to the file, then save your changes.</p>
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+    </span><span class="nl">&quot;servers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">&quot;document-tools-local&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+            </span><span class="nl">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sse&quot;</span><span class="p">,</span><span class="w">
+            </span><span class="nl">&quot;url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:7071/runtime/webhooks/mcp/sse&quot;</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+</li>
+</ol>
+<h3>Define MCP tool trigger functions</h3>
+<p>In this section you define two MCP tool trigger functions that become discoverable tools for MCP clients. Each function uses the <strong>@app.generic_trigger()</strong> decorator with the <strong>mcpToolTrigger</strong> type. You define the tool name, description, and input properties through the trigger configuration, and the function receives tool invocation requests from connected MCP clients.</p>
+<ol>
+<li>
+<p>Open <em>function_app.py</em> in the Visual Studio Code Explorer sidebar and replace its contents with the following code that defines two MCP tool trigger functions:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">azure.functions</span> <span class="k">as</span> <span class="n">func</span>
+<span class="kn">import</span> <span class="nn">json</span>
+<span class="kn">import</span> <span class="nn">logging</span>
+
+<span class="c1"># Initialize the FunctionApp instance that registers all trigger functions
+</span><span class="n">app</span> <span class="o">=</span> <span class="n">func</span><span class="p">.</span><span class="n">FunctionApp</span><span class="p">()</span>
+
+<span class="c1"># Define an MCP tool trigger that exposes &quot;summarize_text&quot; to MCP clients.
+# toolProperties defines the input schema: a single &quot;text&quot; string parameter.
+</span><span class="o">@</span><span class="n">app</span><span class="p">.</span><span class="n">generic_trigger</span><span class="p">(</span>
+    <span class="n">arg_name</span><span class="o">=</span><span class="s">&quot;context&quot;</span><span class="p">,</span>
+    <span class="nb">type</span><span class="o">=</span><span class="s">&quot;mcpToolTrigger&quot;</span><span class="p">,</span>
+    <span class="n">toolName</span><span class="o">=</span><span class="s">&quot;summarize_text&quot;</span><span class="p">,</span>
+    <span class="n">description</span><span class="o">=</span><span class="s">&quot;Summarize a block of text into key points&quot;</span><span class="p">,</span>
+    <span class="n">toolProperties</span><span class="o">=</span><span class="s">&#x27;[{&quot;propertyName&quot;: &quot;text&quot;, &quot;propertyType&quot;: &quot;string&quot;, &quot;description&quot;: &quot;The text to summarize&quot;}]&#x27;</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">summarize_text</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="c1"># Log the raw payload for debugging
+</span>    <span class="n">logging</span><span class="p">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;summarize_text raw context: </span><span class="si">{</span><span class="n">context</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+    <span class="c1"># Parse the outer request envelope sent by the MCP client
+</span>    <span class="n">request</span> <span class="o">=</span> <span class="n">json</span><span class="p">.</span><span class="n">loads</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="n">logging</span><span class="p">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;summarize_text parsed request: </span><span class="si">{</span><span class="n">request</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+    <span class="c1"># Extract the tool arguments from the request
+</span>    <span class="n">arguments</span> <span class="o">=</span> <span class="n">request</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;arguments&quot;</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="c1"># Retrieve the &quot;text&quot; property defined in toolProperties
+</span>    <span class="n">text</span> <span class="o">=</span> <span class="n">arguments</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;text&quot;</span><span class="p">,</span> <span class="s">&quot;&quot;</span><span class="p">)</span>
+
+    <span class="c1"># In a real implementation, call an Azure AI service here
+</span>    <span class="n">summary</span> <span class="o">=</span> <span class="sa">f</span><span class="s">&quot;Summary of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">.</span><span class="n">split</span><span class="p">())</span><span class="si">}</span><span class="s"> words: </span><span class="si">{</span><span class="n">text</span><span class="p">[</span><span class="si">:</span><span class="mi">100</span><span class="p">]</span><span class="si">}</span><span class="s">...&quot;</span>
+
+    <span class="c1"># Return a JSON response; the &quot;content&quot; field is displayed to the MCP client
+</span>    <span class="k">return</span> <span class="n">json</span><span class="p">.</span><span class="n">dumps</span><span class="p">({</span><span class="s">&quot;content&quot;</span><span class="p">:</span> <span class="n">summary</span><span class="p">})</span>
+
+<span class="c1"># Define a second MCP tool trigger that exposes &quot;classify_document&quot; to MCP clients.
+# toolProperties defines two input parameters: &quot;text&quot; and &quot;categories&quot;.
+</span><span class="o">@</span><span class="n">app</span><span class="p">.</span><span class="n">generic_trigger</span><span class="p">(</span>
+    <span class="n">arg_name</span><span class="o">=</span><span class="s">&quot;context&quot;</span><span class="p">,</span>
+    <span class="nb">type</span><span class="o">=</span><span class="s">&quot;mcpToolTrigger&quot;</span><span class="p">,</span>
+    <span class="n">toolName</span><span class="o">=</span><span class="s">&quot;classify_document&quot;</span><span class="p">,</span>
+    <span class="n">description</span><span class="o">=</span><span class="s">&quot;Classify a document into a category&quot;</span><span class="p">,</span>
+    <span class="n">toolProperties</span><span class="o">=</span><span class="s">&#x27;[{&quot;propertyName&quot;: &quot;text&quot;, &quot;propertyType&quot;: &quot;string&quot;, &quot;description&quot;: &quot;The document text to classify&quot;}, {&quot;propertyName&quot;: &quot;categories&quot;, &quot;propertyType&quot;: &quot;string&quot;, &quot;description&quot;: &quot;Comma-separated list of possible categories&quot;}]&#x27;</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">classify_document</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="c1"># Log the raw payload for debugging
+</span>    <span class="n">logging</span><span class="p">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;classify_document raw context: </span><span class="si">{</span><span class="n">context</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+    <span class="c1"># Parse the outer request envelope sent by the MCP client
+</span>    <span class="n">request</span> <span class="o">=</span> <span class="n">json</span><span class="p">.</span><span class="n">loads</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="n">logging</span><span class="p">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;classify_document parsed request: </span><span class="si">{</span><span class="n">request</span><span class="si">}</span><span class="s">&quot;</span><span class="p">)</span>
+    <span class="c1"># Extract the tool arguments from the request
+</span>    <span class="n">arguments</span> <span class="o">=</span> <span class="n">request</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;arguments&quot;</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="c1"># Retrieve the &quot;text&quot; and &quot;categories&quot; properties defined in toolProperties
+</span>    <span class="n">text</span> <span class="o">=</span> <span class="n">arguments</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;text&quot;</span><span class="p">,</span> <span class="s">&quot;&quot;</span><span class="p">)</span>
+    <span class="n">categories</span> <span class="o">=</span> <span class="n">arguments</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;categories&quot;</span><span class="p">,</span> <span class="s">&quot;general&quot;</span><span class="p">)</span>
+
+    <span class="c1"># In a real implementation, call an Azure AI service here
+</span>    <span class="c1"># Split the comma-separated categories string into a list
+</span>    <span class="n">category_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span><span class="p">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">categories</span><span class="p">.</span><span class="n">split</span><span class="p">(</span><span class="s">&quot;,&quot;</span><span class="p">)]</span>
+    <span class="c1"># Select the first category as the classification result
+</span>    <span class="n">selected_category</span> <span class="o">=</span> <span class="n">category_list</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">category_list</span> <span class="k">else</span> <span class="s">&quot;unknown&quot;</span>
+
+    <span class="c1"># Return a JSON response with the classification result
+</span>    <span class="k">return</span> <span class="n">json</span><span class="p">.</span><span class="n">dumps</span><span class="p">({</span>
+        <span class="s">&quot;content&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s">&quot;Classification: </span><span class="si">{</span><span class="n">selected_category</span><span class="si">}</span><span class="s">&quot;</span><span class="p">,</span>
+        <span class="s">&quot;category&quot;</span><span class="p">:</span> <span class="n">selected_category</span>
+    <span class="p">})</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save the file and take a few minutes to review the code. Each function uses the <strong>@app.generic_trigger()</strong> decorator with the <strong>mcpToolTrigger</strong> type. The <strong>toolName</strong> appears in the MCP client&#x27;s tool list, and <strong>description</strong> helps language models understand when to use each tool. The <strong>toolProperties</strong> parameter defines the input schema as a JSON array of property definitions.</p>
+</li>
+</ol>
+<h3>Configure the Python environment</h3>
+<p>In this section you create and activate a Python virtual environment, install the project dependencies, and configure Visual Studio Code to use the virtual environment.</p>
+<ol>
+<li>
+<p>In Visual Studio Code, select <strong>Terminal &gt; New Terminal</strong> to open an integrated terminal in the project directory.</p>
+</li>
+<li>
+<p>Run the following command in the VS Code terminal to create the Python environment.</p>
+<pre><code>python -m venv .venv
+</code></pre></li>
+<li>
+<p>Run the following command to activate the Python environment. <strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows, use the PowerShell command. If using Git Bash on Windows, use <strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .venv/bin/activate
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv\Scripts\Activate.ps1</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Run the following command in the VS Code terminal to install the dependencies.</p>
+<pre><code>pip install -r requirements.txt
+</code></pre></li>
+<li>
+<p>Select <strong>View &gt; Command Palette...</strong> to open the Command Palette and run the <strong>Python: Select Interpreter</strong> command. Select the interpreter from the <em>.venv</em> folder in the project directory. This ensures the debugger uses the correct environment when you start the Functions runtime with <strong>F5</strong>.</p>
+</li>
+</ol>
+<h3>Test the MCP server locally</h3>
+<p>In this section you start the local Functions runtime and connect to the MCP server from GitHub Copilot in agent mode to verify that the tools are discoverable and return the expected results.</p>
+<ol>
+<li>
+<p>In Visual Studio Code, select the <strong>Accounts</strong> icon and verify that you&#x27;re signed in to GitHub with an account that has access to GitHub Copilot. If you aren&#x27;t signed in, follow the prompts to sign in before continuing.</p>
+</li>
+<li>
+<p>Press <strong>F5</strong> to start the Functions runtime with the debugger attached. If you receive a warning about a required storage account, select <strong>Skip for now</strong> . Visual Studio Code launches Core Tools, attaches the debugger, and opens the terminal panel showing the function endpoints.</p>
+<blockquote>
+<p><strong>Note:</strong> You can also start the runtime without the debugger by running <code>func start</code> in the integrated terminal.</p>
+</blockquote>
+<p>The terminal output shows the registered MCP tool trigger functions. Verify you see output similar to:</p>
+<pre><code>Functions:
+    classify_document: mcpToolTrigger
+    summarize_text: mcpToolTrigger
+</code></pre>
+<p>If both functions appear, the MCP server is running and ready for connections.</p>
+<blockquote>
+<p>Note: You may see some warnings in the terminal depending on which verion of Azure Functions Core Tools you&#x27;re using. You can safely ignore these warnings about health checks.</p>
+</blockquote>
+</li>
+<li>
+<p>Visual Studio Code detects the <em>.vscode/mcp.json</em> file you created earlier and connects to the MCP server. Open GitHub Copilot chat and select the tools icon at the bottom of the chat window. Look for the <strong>document-tools-local</strong> group — this matches the server key name from <em>.vscode/mcp.json</em>. Verify that both <strong>summarize_text</strong> and <strong>classify_document</strong> appear under that group with their descriptions.</p>
+</li>
+</ol>
+<h4>Test with explicit prompts</h4>
+<p>Explicit prompts that name a tool directly are the most reliable way to trigger an MCP tool. The model will usually invoke the tool, but it may still rephrase or summarize the tool&#x27;s raw output in its response. If a tool is not invoked, check the terminal output to confirm, then try submitting the prompt again.</p>
+<ol>
+<li>
+<p>Test the <strong>classify_document</strong> tool by entering the following prompt in the Copilot chat. <strong>Note:</strong> When Copilot invokes an MCP tool for the first time, you may see a permission prompt. Select <strong>Allow in this Session</strong> to let Copilot call the tool.</p>
+<pre><code>Use the classify_document tool to classify this text: &#x27;This agreement is entered into by Party A and Party B&#x27;  with categories: contract, invoice, memo
+</code></pre>
+<p>Copilot invokes the tool and returns a response. Verify the result contains a classification of <strong>contract</strong>. The stub implementation selects the first category from the comma-separated list, so the result matches the first category you provided in the prompt. Check the terminal output for the function invocation log entry.</p>
+</li>
+<li>
+<p>Test the <strong>summarize_text</strong> tool by entering the following prompt in the Copilot chat.</p>
+<pre><code>Use the summarize_text tool to summarize this text: &#x27;Azure Functions is a serverless compute service that lets you run event-triggered code without having to explicitly provision or manage infrastructure.&#x27;
+</code></pre>
+<p>Verify the result contains a summary string starting with <strong>Summary of</strong> followed by the word count and a truncated preview of the input text.</p>
+</li>
+</ol>
+<h4>Test with natural language prompts</h4>
+<p>Natural language prompts are more likely to answer a prompt directly without invoking a tool, since the model must decide on its own whether a tool is relevant. Check the terminal output for logging entries to confirm whether a tool was actually invoked. If it was not, try rephrasing the prompt or explicitly naming the tool.</p>
+<ol>
+<li>
+<p>Enter the following prompt in the Copilot chat:</p>
+<pre><code>Is the following text an invoice, contract, or memo?
+&#x27;Invoice B1234 for services rendered in January 2026. Total amount due: $5,000.&#x27;
+</code></pre>
+<p>Copilot should recognize that the <strong>classify_document</strong> tool matches this request and invoke it automatically. Verify the result returns a classification. Check the terminal output to confirm the function was invoked.</p>
+</li>
+<li>
+<p>Enter the following prompt to test natural tool discovery for the <strong>summarize_text</strong> tool:</p>
+<pre><code>Give me a brief summary of this text: &#x27;Machine learning models require large datasets for training. The quality of the training data directly impacts model accuracy. Data preprocessing steps include cleaning, normalization, and feature extraction.&#x27;
+</code></pre>
+<p>Copilot should invoke the <strong>summarize_text</strong> tool and return a summary. Verify the terminal output shows the function invocation.</p>
+</li>
+<li>
+<p>Press <strong>Shift+F5</strong> to stop the debugger and shut down the Functions runtime.</p>
+</li>
+</ol>
+<h3>Next steps</h3>
+<p>In a production scenario, you would deploy the function app to Azure using the Flex Consumption plan, authenticate MCP client connections with the <strong>mcp_extension</strong> system key, and replace the placeholder logic in each tool function with calls to Azure AI services using <strong>DefaultAzureCredential</strong> and the function app&#x27;s managed identity. For more details, see the <a href="https://microsoftlearning.github.io/azure/azure-functions/functions-bindings-mcp">Azure Functions MCP extension documentation</a>.</p>
+<h3>Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the following troubleshooting steps:</p>
+<p><strong>Azure Functions Core Tools not starting</strong></p>
+<ul>
+<li>Confirm that Azure Functions Core Tools v4 or later is installed by running <strong>func --version</strong> in the terminal.</li>
+<li>Verify that port 7071 is not in use by another process.</li>
+<li>Ensure <em>local.settings.json</em> exists in the project root. The Azure Functions extension generates this file during project creation.</li>
+</ul>
+<p><strong>MCP tools not appearing in Copilot</strong></p>
+<ul>
+<li>Verify that <em>.vscode/mcp.json</em> is saved and the URL matches the local endpoint (<code>http://localhost:7071/runtime/webhooks/mcp/sse</code>).</li>
+<li>Confirm the Functions runtime is running and shows both tool trigger functions in the terminal output.</li>
+<li>Try restarting Visual Studio Code if the MCP server configuration is not detected after saving the file.</li>
+</ul>
+<p><strong>Function invocation returns errors</strong></p>
+<ul>
+<li>Check the terminal output for Python exceptions or stack traces.</li>
+<li>Verify <em>function_app.py</em> has correct indentation and that all code was entered as shown.</li>
+<li>Confirm the virtual environment is activated and all dependencies from <em>requirements.txt</em> are installed.</li>
+</ul>
+<p><strong>Check Python environment and dependencies</strong></p>
+<ul>
+<li>Confirm that Visual Studio Code is using the Python interpreter from the <em>.venv</em> folder by running the <strong>Python: Select Interpreter</strong> command.</li>
+<li>Verify that all packages from <em>requirements.txt</em> were installed successfully by running <strong>pip list</strong> in the integrated terminal.</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

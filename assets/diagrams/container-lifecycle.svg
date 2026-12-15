@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="720" viewBox="0 0 640 720" data-layout="compact" role="img" aria-labelledby="diagram-title diagram-description"><title id="diagram-title">Build an image, then create containers</title><desc id="diagram-description">The runtime creates and manages containers. When started, each runs application processes. Use persistent storage for data that must outlive a removed container.</desc><style>
+svg { --bg:#f8f0df; --panel:#fffaf0; --ink:#402a29; --muted:#725c50; --line:#d9c3a5; --accent:#802c40; --tint:#f2dedc; font-family:Segoe UI,Arial,sans-serif; }
+@media (prefers-color-scheme:dark) { svg { --bg:#24191c; --panel:#302126; --ink:#f6ead7; --muted:#cfb8a4; --line:#6b4c52; --accent:#f1b3bd; --tint:#522f3b; } }
+@media print { svg { --bg:#ffffff; --panel:#ffffff; --ink:#111111; --muted:#333333; --line:#777777; --accent:#802c40; --tint:#f7e9e3; } }
+.backdrop { fill:var(--bg); } .node { fill:var(--panel); stroke:var(--line); stroke-width:1.5; }
+.node.primary { fill:var(--tint); stroke:var(--accent); } .title { fill:var(--ink); font-size:23px; font-weight:650; }
+.label { fill:var(--ink); font-size:16px; font-weight:600; } .detail { fill:var(--muted); font-size:12px; }
+.note { fill:var(--muted); font-size:13px; } .edge { fill:none; stroke:var(--accent); stroke-width:2; marker-end:url(#arrow); }
+.branch { stroke-dasharray:6 4; } .step { fill:var(--accent); font-size:11px; font-weight:700; letter-spacing:1px; }
+
+.learning-title { fill:var(--ink); font-size:26px; font-weight:650; }
+.learning-heading { fill:var(--ink); font-size:24px; font-weight:650; }
+.learning-body { fill:var(--muted); font-size:22px; }
+.learning-small { fill:var(--muted); font-size:20px; }
+.learning-number { fill:var(--accent); font-size:24px; font-weight:700; }
+.learning-line { fill:none; stroke:var(--line); stroke-width:2; }
+.learning-dot { fill:var(--tint); stroke:var(--accent); stroke-width:2; }
+.learning-bar { fill:var(--accent); }
+.learning-other { fill:var(--line); }
+.learning-outline { fill:none; stroke:var(--accent); stroke-width:2; }
+</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--accent)" stroke-width="1.5"/></marker></defs><rect class="backdrop" width="640" height="720" rx="4"/><text class="learning-title" x="24" y="40">Build an image, then create containers</text><g class="learning-card"><rect class="node primary" x="24" y="116" width="592" height="122" rx="4"/><text class="learning-heading" x="42" y="148">Application files</text><text class="learning-body" x="42" y="176">Python code + dependencies</text><text class="learning-body" x="42" y="204">Dockerfile: build instructions</text></g><path class="edge" d="M320 240V261"/><g class="learning-card"><rect class="node" x="24" y="268" width="592" height="122" rx="4"/><text class="learning-heading" x="42" y="300">Container image</text><text class="learning-body" x="42" y="328">Packaged template</text><text class="learning-body" x="42" y="356">A tag names it; a digest identifies content</text></g><path class="edge" d="M320 392V413"/><g class="learning-card"><rect class="node" x="24" y="420" width="592" height="122" rx="4"/><text class="learning-heading" x="42" y="452">Container instances</text><text class="learning-body" x="42" y="480">Create A and B from the same image</text><text class="learning-body" x="42" y="508">Each has its own writable layer</text></g><text class="learning-body" x="24" y="584">The runtime creates and manages containers. When</text><text class="learning-body" x="24" y="612">started, each runs application processes. Use</text><text class="learning-body" x="24" y="640">persistent storage for data that must outlive a</text><text class="learning-body" x="24" y="668">removed container.</text></svg>

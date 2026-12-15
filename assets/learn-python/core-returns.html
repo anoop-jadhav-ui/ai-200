@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Return values from functions</title></head><body><h1>Return values from functions</h1><article id="unit">
+
+<div data-pivot="text">
+<p>Most useful functions don't just do something—they produce a <strong>result</strong> the caller can use. That result is passed back with the <code>return</code> statement.</p>
+<h2 id="returning-a-value">Returning a value</h2>
+<p>Use <code>return</code> to send a value out of a function. Once <code>return</code> runs, the function ends immediately.</p>
+<pre><code class="lang-python">def add(a, b):
+    return a + b
+
+result = add(3, 4)
+print(result)   # Output: 7
+</code></pre>
+<p>You can use the returned value directly in an expression:</p>
+<pre><code class="lang-python">print(add(10, 5) * 2)   # Output: 30
+</code></pre>
+<p>In this example, the <code>add()</code> function returns the sum of its two parameters, and that value is used in the multiplication expression before it's printed.</p>
+<h2 id="return-vs-print">Return vs. print</h2>
+<p>Notice the difference between <code>print()</code> and <code>return</code>:</p>
+<ul>
+<li><code>print()</code> displays a value to the console.</li>
+<li><code>return</code> gives a value back to the caller so it can be stored, used, or passed to another function.</li>
+</ul>
+<pre><code class="lang-python">def add(a, b):
+    print(a + b)   # Shows the result but returns None
+
+x = add(3, 4)
+print(x)           # Output: None
+</code></pre>
+<p>If you want to use the result of a function, you must use <code>return</code> instead of <code>print()</code>.</p>
+<h2 id="returning-multiple-values">Returning multiple values</h2>
+<p>A function can return more than one value by separating them with commas. Python packages them into a <strong>tuple</strong> you can unpack on the receiving end:</p>
+<pre><code class="lang-python">#coordinates example
+def get_coordinates():
+    return 10.0, 20.0
+
+x, y = get_coordinates()
+print(f"x: {x}, y: {y}")   # Output: x: 10.0, y: 20.0
+</code></pre>
+<h2 id="functions-with-no-return-value">Functions with no return value</h2>
+<p>A function that doesn't include a <code>return</code> statement still returns something—the special value <code>None</code>.</p>
+<pre><code class="lang-python">def greet(name):
+    print(f"Hello, {name}!")
+
+result = greet("Alex")
+print(result)   # Output: None
+</code></pre>
+<p>That's fine when the function's purpose is to <em>do</em> something (like print or write to a file) rather than produce a value.</p>
+</div>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/write-reusable-code-python/3-return-values-from-functions">Microsoft Learn: Return values from functions</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

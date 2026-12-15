@@ -1,0 +1,970 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build Queries for Azure Cosmos DB for NoSQL | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Build Queries for Azure Cosmos DB for NoSQL</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-22-cosmos-db-for-nosql-d1-d4.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-explore-cosmos-db-nosql">Explore Azure Cosmos DB for NoSQL</a></li><li><a href="#3-implement-cosmos-db-sdk">Implement the Azure Cosmos DB for NoSQL SDK</a></li><li><a href="#4-query-cosmos-db-nosql">Query Azure Cosmos DB for NoSQL</a></li><li><a href="#5-exercise-build-rag-document-store">Exercise - Build a RAG Document Store on Azure Cosmos DB for NoSQL</a></li><li><a href="#6-knowledge-check">Module Assessment</a></li><li><a href="#7-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications require data stores that deliver consistent low-latency performance while scaling to meet unpredictable demand. Azure Cosmos DB for NoSQL provides a globally distributed, schemaless document database that supports flexible JSON data models and automatic indexing. This module guides you through connecting to Azure Cosmos DB for NoSQL and building efficient queries to power AI solutions that retrieve and manipulate document data.</p>
+<p>Imagine you&#x27;re a developer building an AI-powered recommendation engine for an e-commerce platform. Your application stores product catalogs, user preferences, and interaction history as JSON documents. Each recommendation request requires retrieving relevant products based on category, price range, and user attributes. All of this must happen within milliseconds to maintain a responsive user experience. The existing relational database struggles to keep up with peak traffic, and schema changes require lengthy migrations that slow down feature development. Your team evaluates Azure Cosmos DB for NoSQL because it provides schema flexibility for evolving data models without downtime. The default indexing policy automatically indexes properties in your items, which reduces the amount of index setup you do upfront. As your query patterns evolve, you might still need to customize indexing policies, such as adding composite indexes for some <code>ORDER BY</code> patterns. You can scale throughput independently of storage to handle traffic spikes during promotional events. You need to understand how to structure your data across databases and containers, connect securely using the SDK, and write efficient queries that minimize request unit consumption while delivering the results your AI models need.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain the Azure Cosmos DB for NoSQL resource model and how databases, containers, and items relate to each other</li>
+<li>Implement SDK operations to connect to Azure Cosmos DB and perform CRUD operations on items</li>
+<li>Select between point reads and queries based on performance requirements and access patterns</li>
+<li>Build queries using SQL syntax to filter, project, and retrieve data from containers</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All code examples in this module are based on the most recent version of the <code>azure-cosmos</code> library for Python at the time of writing. The library is updated often and the recommendation is to visit the <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/cosmos-readme">Azure Cosmos DB SDK for Python documentation</a> for the most up-to-date information.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-explore-cosmos-db-nosql"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/2-explore-cosmos-db-nosql">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/2-explore-cosmos-db-nosql.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Explore Azure Cosmos DB for NoSQL</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Cosmos DB for NoSQL organizes data through a hierarchy of resources that developers must understand to design efficient data architectures. The decisions you make when creating databases and containers directly impact query performance and cost optimization throughout your application&#x27;s lifecycle. Partition key selection and throughput configuration are among the most important choices. AI applications benefit from understanding these foundational concepts because they determine how data distributes across infrastructure and how efficiently queries execute.</p>
+<h3>Understand the resource hierarchy</h3>
+<p>Azure Cosmos DB uses a hierarchical structure to organize and manage data. The structure flows from accounts at the top level down through databases, containers, and finally to individual items. Each level in the hierarchy serves a distinct purpose and offers configuration options that affect how your AI application stores and accesses data.</p>
+<p>An Azure Cosmos DB account serves as the top-level management unit and provides a unique DNS endpoint for all SDK and API connections. The endpoint follows the pattern <code>https://&lt;account-name&gt;.documents.azure.com:443/</code>. You configure account-level settings such as default consistency level, geo-replication regions, and network access policies. Each Azure subscription can contain multiple Cosmos DB accounts, allowing teams to separate production, staging, and development environments.</p>
+<p>Databases act as logical namespaces that group related containers together. By default, an Azure Cosmos DB account can contain up to 500 databases and containers combined. AI applications typically organize containers by functional area. They separate user data, product catalogs, and inference results into different containers within the same database. Databases also provide the scope for shared throughput allocation, which can reduce costs when you have multiple containers with variable usage patterns.</p>
+<p>Containers represent the fundamental unit of scalability and hold your JSON documents. Each container requires a partition key definition that determines how data distributes across physical partitions. Containers are schema-agnostic, meaning items within the same container can have different structures. This flexibility suits AI applications that store polymorphic data such as different event types or varying document formats.</p>
+<h3>Configure partition keys for optimal distribution</h3>
+<p>The partition key is the most critical design decision when creating a container. Azure Cosmos DB uses the partition key value to route operations to the correct physical partition and distribute data evenly across your infrastructure. A well-chosen partition key enables efficient queries, balanced storage, and optimal throughput utilization.</p>
+<p>Partition keys must be a property that exists in every document and has high cardinality—many distinct values across your dataset. For AI applications storing user-specific data, <code>userId</code> often serves as an effective partition key because each user&#x27;s data groups together while spreading the overall dataset across many partitions. For product catalogs, <code>categoryId</code> might provide good distribution if categories contain similar numbers of items.</p>
+<p>Avoid partition keys with low cardinality or skewed distributions. A partition key with only a few possible values creates &quot;hot partitions&quot; that receive disproportionate traffic and storage. For example, using a boolean <code>isActive</code> property results in only two partitions, limiting scalability and potentially causing throttling. Similarly, time-based keys like dates can create hot partitions during high-activity periods.</p>
+<p>The following example shows how to create a container with a partition key configured for product data:</p>
+<pre><code class="lang-python">from azure.cosmos import CosmosClient, PartitionKey
+
+# Code fragment - focus on container creation with partition key
+database = client.get_database_client(&quot;productcatalog&quot;)
+
+container = database.create_container_if_not_exists(
+    id=&quot;products&quot;,
+    partition_key=PartitionKey(path=&quot;/categoryId&quot;),
+    offer_throughput=400
+)
+</code></pre>
+<p>The <code>path</code> parameter specifies the JSON property path that serves as the partition key. You can use nested properties with paths like <code>/metadata/region</code>. Once created, you can&#x27;t change a container&#x27;s partition key without creating a new container and migrating data.</p>
+<h3>Configure throughput for your workload</h3>
+<p>Azure Cosmos DB measures capacity in request units per second (RU/s), which represents the throughput available for database operations. Every operation consumes RUs based on complexity, size, and consistency level. This includes reads, writes, queries, and stored procedure executions. Understanding throughput configuration helps you balance performance requirements with cost optimization.</p>
+<p>You can provision throughput at two levels: the database level or the container level. Database-level throughput shares capacity across all containers within that database, which works well when containers have variable usage patterns. Container-level throughput dedicates capacity to a specific container, ensuring predictable performance for critical workloads.</p>
+<p>Azure Cosmos DB offers two throughput modes. Manual throughput provisions a fixed number of RU/s that you specify. Autoscale throughput scales between a minimum (10 percent of the configured maximum) and the maximum RU/s based on demand. For AI applications with unpredictable inference traffic, autoscale helps handle usage spikes without manual intervention while reducing costs during quiet periods.</p>
+<p>The minimum throughput depends on the throughput model and the resource scope. With manual throughput, a container with dedicated throughput has a minimum of 400 RU/s. A database with shared throughput also has a minimum of 400 RU/s and can share that throughput across up to 25 containers. With autoscale, you configure a maximum RU/s and the service scales between 10 percent and one hundred percent of that maximum. The minimum autoscale maximum is 1,000 RU/s for a container or a shared-throughput database.</p>
+<h3>Work with items and system properties</h3>
+<p>Items are the individual JSON documents stored within containers. Each item contains user-defined properties that represent your application data, plus system-generated properties that Azure Cosmos DB manages automatically. Understanding these properties helps you work effectively with documents and implement features like optimistic concurrency control.</p>
+<p>Every item requires an <code>id</code> property within its logical partition. The combination of <code>id</code> and partition key value uniquely identifies an item across the entire container. You must provide an <code>id</code> value when creating an item because the SDK doesn&#x27;t generate one automatically. For AI applications, meaningful IDs like <code>user-12345</code> or <code>product-abc</code> simplify debugging and make point reads more intuitive.</p>
+<p>Azure Cosmos DB adds several system properties to each item:</p>
+<ul>
+<li><strong><code>_rid</code>:</strong> A system-generated resource identifier used internally for navigation and enumeration</li>
+<li><strong><code>_self</code>:</strong> A unique URI for addressing the resource directly</li>
+<li><strong><code>_etag</code>:</strong> An entity tag used for optimistic concurrency control, updated whenever the item changes</li>
+<li><strong><code>_ts</code>:</strong> A Unix timestamp representing the last modification time in seconds</li>
+<li><strong><code>_attachments</code>:</strong> A path for any attachments associated with the item (legacy feature)</li>
+</ul>
+<p>The <code>_etag</code> property enables optimistic concurrency patterns. When updating an item, you can include the <code>_etag</code> value in a condition. If the item changed since you read it, the update fails with a conflict error, preventing lost updates when multiple processes modify the same document. This pattern is valuable for AI applications that cache model outputs and need to ensure consistent updates.</p>
+<h3>Understand request units and cost optimization</h3>
+<p>Request units (RUs) provide a unified cost model that abstracts CPU, memory, and IOPS consumption into a single metric. Every operation against Azure Cosmos DB returns the RU charge in the response headers, allowing you to monitor and optimize your application&#x27;s resource consumption. For AI applications with high throughput requirements, understanding RU costs helps control expenses while maintaining performance.</p>
+<p>Different operations consume different amounts of RUs. Point reads (retrieving a single 1-KB item by <code>id</code> and partition key) typically cost around one RU. Writing a 1-KB item costs approximately 5-10 RUs depending on consistency level and indexing overhead. Queries vary widely based on complexity—a simple filtered query might cost 3-5 RUs while an aggregate query scanning thousands of items could consume hundreds of RUs.</p>
+<p>Several factors influence RU consumption:</p>
+<ul>
+<li><strong>Item size:</strong> Larger documents cost more to read and write</li>
+<li><strong>Indexing policy:</strong> More indexed properties increase write costs but can reduce query costs</li>
+<li><strong>Consistency level:</strong> Stronger consistency levels (bounded staleness, strong) consume more RUs</li>
+<li><strong>Query complexity:</strong> More filters, sorts, and aggregations increase query cost</li>
+<li><strong>Cross-partition queries:</strong> Queries that span multiple partitions cost more than single-partition queries</li>
+</ul>
+<p>Monitor RU consumption by examining response headers from SDK operations. The <code>x-ms-request-charge</code> header contains the RU cost for each operation. Aggregate these metrics to understand your application&#x27;s throughput patterns and identify expensive operations that might benefit from optimization. Azure Monitor and Cosmos DB insights provide dashboards for tracking RU consumption over time.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/resource-model">Azure Cosmos DB resource model</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview">Partitioning and horizontal scaling in Azure Cosmos DB</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/set-throughput">Provision throughput on containers and databases</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-implement-cosmos-db-sdk"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/3-implement-cosmos-db-sdk">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/3-implement-cosmos-db-sdk.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Implement the Azure Cosmos DB for NoSQL SDK</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Cosmos DB provides official SDKs for multiple programming languages that handle connection management, authentication, and request routing. AI applications interact with Cosmos DB through these SDKs to create, read, update, and delete items that store application data, user profiles, cached model outputs, and inference results. Understanding SDK patterns and best practices enables you to build efficient data access layers that minimize latency and optimize resource consumption.</p>
+<h3>Connect using the SDK</h3>
+<p>The <code>CosmosClient</code> class serves as the entry point for all interactions with Azure Cosmos DB. The client manages connection pooling, request routing, and failover handling transparently. You provide the account endpoint and credentials when creating the client, and then use the client to access databases and containers.</p>
+<p>Azure Cosmos DB offers SDKs for .NET, Python, JavaScript, Java, and Go. Each SDK follows similar patterns while providing language-idiomatic APIs. The Python SDK (<code>azure-cosmos</code>) integrates with the broader Azure SDK ecosystem, sharing authentication patterns with other Azure services. Regardless of which language you choose, the concepts remain consistent across SDKs.</p>
+<p>Creating a client requires your account endpoint and authentication credentials. The endpoint follows the pattern <code>https://&lt;account-name&gt;.documents.azure.com:443/</code>. You can find this value in the Azure portal under your Cosmos DB account&#x27;s overview page or keys section. The SDK uses this endpoint to route all requests to your specific account.</p>
+<pre><code class="lang-python">from azure.cosmos import CosmosClient
+
+# Code fragment - focus on client initialization
+endpoint = &quot;https://mycosmosaccount.documents.azure.com:443/&quot;
+key = &quot;&lt;your-account-key&gt;&quot;
+
+client = CosmosClient(endpoint, credential=key)
+</code></pre>
+<h3>Choose an authentication method</h3>
+<p>Azure Cosmos DB supports two primary authentication approaches: account keys and Microsoft Entra ID (formerly Azure Active Directory). Your choice affects security posture, operational complexity, and compliance requirements. For production AI applications, Microsoft Entra ID authentication provides stronger security through identity-based access control.</p>
+<p>Account keys are shared secrets that grant full access to all resources within an account. Cosmos DB provides both primary and secondary keys, allowing key rotation without downtime. While keys offer simplicity during development, they present security challenges in production: anyone with the key has complete access, and keys don&#x27;t integrate with centralized identity management or conditional access policies.</p>
+<p>Microsoft Entra ID authentication uses identity-based access control through role-based access control (RBAC). You assign roles to users, groups, service principals, or managed identities, granting specific permissions at the account, database, or container level. This approach integrates with Azure&#x27;s security infrastructure, supporting features like conditional access, audit logging, and just-in-time access.</p>
+<p>The <code>DefaultAzureCredential</code> class from the Azure Identity library simplifies Entra ID authentication by automatically selecting the appropriate credential based on the environment. During local development, it uses your Azure CLI login or Visual Studio credentials. In deployed environments, it uses managed identity. This single code path works across development and production without changes.</p>
+<pre><code class="lang-python">from azure.cosmos import CosmosClient
+from azure.identity import DefaultAzureCredential
+
+# Code fragment - focus on Entra ID authentication
+endpoint = &quot;https://mycosmosaccount.documents.azure.com:443/&quot;
+credential = DefaultAzureCredential()
+
+client = CosmosClient(endpoint, credential=credential)
+</code></pre>
+<p>Before using Entra ID authentication, assign appropriate RBAC roles to your identity. The built-in roles include <code>Cosmos DB Built-in Data Reader</code> for read operations and <code>Cosmos DB Built-in Data Contributor</code> for read/write operations. You can assign roles using the Azure portal, Azure CLI, or infrastructure-as-code tools.</p>
+<h3>Follow connection best practices</h3>
+<p>Reusing a single <code>CosmosClient</code> instance throughout your application lifecycle significantly improves performance and resource efficiency. The client maintains connection pools, caches routing information, and handles background operations like refreshing endpoints. Creating a new client for each request discards this cached state and adds latency for connection establishment.</p>
+<p>For AI applications with high request volumes, connection reuse becomes critical. A recommendation engine processing thousands of requests per second benefits from the warmed connection pool of a singleton client. Conversely, creating clients per request adds connection overhead, increases latency variance, and might exhaust available connections.</p>
+<p>In web frameworks, register the <code>CosmosClient</code> as a singleton or application-scoped service. In Python applications using frameworks like FastAPI or Flask, create the client during application startup and reuse it for all requests. Store references to frequently accessed database and container clients to avoid repeated lookups.</p>
+<pre><code class="lang-python">from azure.cosmos import CosmosClient
+from azure.identity import DefaultAzureCredential
+
+# Code fragment - focus on client reuse pattern
+class CosmosService:
+    def __init__(self, endpoint: str):
+        credential = DefaultAzureCredential()
+        self._client = CosmosClient(endpoint, credential=credential)
+        self._database = self._client.get_database_client(&quot;aidata&quot;)
+        self._products_container = self._database.get_container_client(&quot;products&quot;)
+
+    @property
+    def products(self):
+        return self._products_container
+
+# Create once at application startup
+cosmos_service = CosmosService(&quot;https://myaccount.documents.azure.com:443/&quot;)
+</code></pre>
+<h3>Navigate the resource hierarchy</h3>
+<p>After creating a <code>CosmosClient</code>, you access databases and containers through client objects. The <code>get_database_client()</code> and <code>get_container_client()</code> methods return lightweight client objects that reference specific resources. These methods don&#x27;t make network calls or verify that resources exist—they create handles for performing operations.</p>
+<p>Database and container clients provide methods for resource management and data operations. Database clients can create, list, and delete containers. Container clients support item operations like create, read, update, delete, and query. The separation of concerns allows you to structure your code around specific resources rather than passing around the root client.</p>
+<pre><code class="lang-python"># Code fragment - focus on navigating resource hierarchy
+database = client.get_database_client(&quot;productcatalog&quot;)
+products = database.get_container_client(&quot;products&quot;)
+users = database.get_container_client(&quot;users&quot;)
+
+# These operations use the container clients
+item = products.read_item(item=&quot;product-123&quot;, partition_key=&quot;electronics&quot;)
+</code></pre>
+<p>The container client doesn&#x27;t validate that the container exists when you create it. If you attempt an operation on a nonexistent container, the SDK raises an exception. For applications that create resources dynamically, you can use methods that handle both creation and existing resource scenarios.</p>
+<h3>Create databases and containers</h3>
+<p>Before storing items, you need databases and containers to organize your data. The SDK provides methods for creating these resources programmatically, which proves useful for application setup scripts, testing environments, and multitenant AI applications that provision resources dynamically. You can choose between methods that fail on existing resources or methods that handle both creation and lookup scenarios gracefully.</p>
+<p>The <code>create_database()</code> method creates a new database in your Cosmos DB account. This method fails with an exception if a database with the same ID already exists. Use this method when you expect the database to be new and want to catch accidental duplicates during provisioning.</p>
+<pre><code class="lang-python">from azure.cosmos import CosmosClient
+from azure.identity import DefaultAzureCredential
+
+# Code fragment - focus on database creation
+endpoint = &quot;https://mycosmosaccount.documents.azure.com:443/&quot;
+client = CosmosClient(endpoint, credential=DefaultAzureCredential())
+
+# Create a new database
+database = client.create_database(id=&quot;productcatalog&quot;)
+</code></pre>
+<p>The <code>create_database_if_not_exists()</code> method provides a safer approach for most scenarios. It creates the database if it doesn&#x27;t exist and returns the existing database if it does. This idempotent behavior simplifies application startup code where you want to ensure resources exist without failing on subsequent runs.</p>
+<pre><code class="lang-python"># Code fragment - focus on idempotent database creation
+database = client.create_database_if_not_exists(id=&quot;productcatalog&quot;)
+print(f&quot;Database ready: {database.id}&quot;)
+</code></pre>
+<p>Creating containers requires specifying a partition key, which determines how data distributes across physical partitions. The partition key path references a JSON property that exists in your items. Choose a partition key that provides even data distribution and aligns with your query patterns. For AI applications storing user-specific data, user ID or tenant ID often serves as an effective partition key.</p>
+<pre><code class="lang-python">from azure.cosmos import PartitionKey
+
+# Code fragment - focus on container creation with partition key
+container = database.create_container(
+    id=&quot;products&quot;,
+    partition_key=PartitionKey(path=&quot;/categoryId&quot;),
+    offer_throughput=400
+)
+</code></pre>
+<p>The <code>offer_throughput</code> parameter sets dedicated throughput in Request Units per second (RU/s) for the container. You can omit this parameter if the database uses shared throughput across containers. For production AI workloads with variable demand, consider using autoscale throughput instead.</p>
+<pre><code class="lang-python"># Code fragment - focus on autoscale throughput
+from azure.cosmos import ThroughputProperties
+
+container = database.create_container_if_not_exists(
+    id=&quot;inferencecache&quot;,
+    partition_key=PartitionKey(path=&quot;/modelId&quot;),
+    offer_throughput=ThroughputProperties(auto_scale_max_throughput=4000)  # Autoscale: 400-4000 RU/s
+)
+</code></pre>
+<p>The <code>create_container_if_not_exists()</code> method combines creation and lookup, making it ideal for application initialization. This method returns the existing container if it already exists, allowing your startup code to run repeatedly without errors.</p>
+<pre><code class="lang-python"># Code fragment - focus on idempotent container creation
+products_container = database.create_container_if_not_exists(
+    id=&quot;products&quot;,
+    partition_key=PartitionKey(path=&quot;/categoryId&quot;)
+)
+
+users_container = database.create_container_if_not_exists(
+    id=&quot;users&quot;,
+    partition_key=PartitionKey(path=&quot;/userId&quot;)
+)
+
+print(f&quot;Containers ready: {products_container.id}, {users_container.id}&quot;)
+</code></pre>
+<h3>Create and update items</h3>
+<p>The SDK provides several methods for writing items to containers. Understanding when to use each method helps you implement efficient data access patterns and handle edge cases like duplicate items or concurrent updates.</p>
+<p>The <code>create_item()</code> method inserts a new item into the container. It fails with a conflict error (HTTP 409) if an item with the same <code>id</code> and partition key already exists. Use this method when you expect the item to be new and want to catch accidental duplicates.</p>
+<pre><code class="lang-python"># Code fragment - focus on create operation
+from azure.cosmos import exceptions
+
+product = {
+    &quot;id&quot;: &quot;product-12345&quot;,
+    &quot;categoryId&quot;: &quot;electronics&quot;,
+    &quot;name&quot;: &quot;Smart Speaker&quot;,
+    &quot;price&quot;: 99.99,
+    &quot;features&quot;: [&quot;voice-control&quot;, &quot;wifi&quot;, &quot;bluetooth&quot;]
+}
+
+try:
+    response = container.create_item(body=product)
+    print(f&quot;Created item: {response[&#x27;id&#x27;]}&quot;)
+except exceptions.CosmosResourceExistsError:
+    print(&quot;Item already exists&quot;)
+</code></pre>
+<p>The <code>upsert_item()</code> method inserts a new item or replaces an existing item with the same <code>id</code> and partition key. This method simplifies update logic when you don&#x27;t care whether the item existed previously. AI applications commonly use upsert when caching model outputs or synchronizing data from external sources.</p>
+<pre><code class="lang-python"># Code fragment - focus on upsert operation
+product = {
+    &quot;id&quot;: &quot;product-12345&quot;,
+    &quot;categoryId&quot;: &quot;electronics&quot;,
+    &quot;name&quot;: &quot;Smart Speaker Pro&quot;,
+    &quot;price&quot;: 129.99,
+    &quot;features&quot;: [&quot;voice-control&quot;, &quot;wifi&quot;, &quot;bluetooth&quot;, &quot;smart-home-hub&quot;]
+}
+
+container.upsert_item(body=product)
+print(f&quot;Request charge: {container.client_connection.last_response_headers[&#x27;x-ms-request-charge&#x27;]} RUs&quot;)
+</code></pre>
+<p>The <code>replace_item()</code> method updates an existing item. Unlike upsert, replace requires the item to exist and fails if it doesn&#x27;t. Replace also supports optimistic concurrency through the <code>etag</code> parameter. When you provide an etag, the operation succeeds only if the item&#x27;s current etag matches, preventing lost updates from concurrent modifications.</p>
+<pre><code class="lang-python"># Code fragment - focus on optimistic concurrency
+from azure.cosmos import exceptions
+
+item = container.read_item(item=&quot;product-12345&quot;, partition_key=&quot;electronics&quot;)
+
+# Modify the item
+item[&quot;price&quot;] = 149.99
+
+# Replace with etag check
+try:
+    container.replace_item(
+        item=item[&quot;id&quot;],
+        body=item,
+        if_match=item[&quot;_etag&quot;]  # Optimistic concurrency
+    )
+except exceptions.CosmosAccessConditionFailedError:
+    print(&quot;Item was modified by another process&quot;)
+</code></pre>
+<h3>Read items efficiently</h3>
+<p>Reading items from Azure Cosmos DB involves choosing between point reads and queries. Point reads retrieve a single item by its <code>id</code> and partition key with the lowest possible latency and RU cost. Queries retrieve multiple items based on filter criteria and offer flexibility at the cost of higher resource consumption.</p>
+<p>Point reads using <code>read_item()</code> provide the most efficient way to retrieve a specific document. The operation routes directly to the correct partition and returns the item without query parsing or execution. For a 1-KB item, a point read typically costs approximately 1 RU—the minimum cost for any operation.</p>
+<pre><code class="lang-python"># Code fragment - focus on point read efficiency
+item = container.read_item(
+    item=&quot;product-12345&quot;,
+    partition_key=&quot;electronics&quot;
+)
+print(f&quot;Product name: {item[&#x27;name&#x27;]}&quot;)
+</code></pre>
+<p>Use point reads whenever you know the item&#x27;s <code>id</code> and partition key. Common scenarios include fetching user profiles by user ID, retrieving cached inference results by request ID, or loading configuration documents by known identifiers. Design your data model to enable point reads for your most frequent access patterns.</p>
+<p>If a point read fails because the item doesn&#x27;t exist, the SDK raises <code>CosmosResourceNotFoundError</code>. Handle this exception to implement fallback logic, such as computing a value that wasn&#x27;t cached or returning a default response.</p>
+<h3>Delete items</h3>
+<p>The <code>delete_item()</code> method removes an item from the container. Like point reads, deletes require both the item <code>id</code> and partition key to route the operation correctly. Deleted items don&#x27;t consume storage, but the delete operation itself consumes RUs.</p>
+<pre><code class="lang-python"># Code fragment - focus on delete operation
+from azure.cosmos import exceptions
+
+try:
+    container.delete_item(
+        item=&quot;product-12345&quot;,
+        partition_key=&quot;electronics&quot;
+    )
+    print(&quot;Item deleted successfully&quot;)
+except exceptions.CosmosResourceNotFoundError:
+    print(&quot;Item not found&quot;)
+</code></pre>
+<h3>Handle response metadata</h3>
+<p>Every SDK operation returns metadata alongside the operation result. This metadata includes the RU charge, request latency, and system properties like etags. Monitoring these values helps you understand your application&#x27;s resource consumption and identify optimization opportunities.</p>
+<p>Access response headers by examining the response headers from the last SDK operation. The <code>x-ms-request-charge</code> header contains the RU cost for the operation. Track this value across operations to understand which patterns consume the most resources.</p>
+<pre><code class="lang-python"># Code fragment - focus on response metadata
+container.upsert_item(body=product)
+
+# Access response headers
+headers = container.client_connection.last_response_headers
+request_charge = headers[&#x27;x-ms-request-charge&#x27;]
+activity_id = headers[&#x27;x-ms-activity-id&#x27;]
+
+print(f&quot;RU charge: {request_charge}&quot;)
+print(f&quot;Activity ID: {activity_id}&quot;)  # Useful for support requests
+</code></pre>
+<p>The activity ID uniquely identifies each request and proves invaluable when working with Azure support to diagnose issues. Log activity IDs alongside errors or unusually high RU charges to enable troubleshooting.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/python/api/overview/azure/cosmos-readme">Azure Cosmos DB SDK for Python</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/best-practice-python">Best practices for Azure Cosmos DB Python SDK</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-setup-rbac">Use Azure AD for authentication with Azure Cosmos DB</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-query-cosmos-db-nosql"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/4-query-cosmos-db-nosql">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/4-query-cosmos-db-nosql.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Query Azure Cosmos DB for NoSQL</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Cosmos DB for NoSQL supports a SQL-like query language optimized for JSON documents. While point reads provide the most efficient access to individual items, queries enable flexible data retrieval based on filter criteria, projections, and sorting. AI applications use queries to fetch batches of training data, retrieve items matching specific attributes, and aggregate statistics from document collections. Understanding query syntax and optimization techniques helps you balance retrieval flexibility with cost efficiency.</p>
+<h3>Write basic SELECT queries</h3>
+<p>The query language uses familiar SQL syntax extended for JSON document structures. Queries operate on a single container, using the <code>FROM</code> clause to reference the container and aliases to access item properties. The <code>SELECT</code> clause specifies which properties to return, while <code>WHERE</code> filters results based on conditions.</p>
+<p>A basic query that retrieves all items returns the complete JSON structure for each document. Use an alias (commonly <code>c</code> for container) after the <code>FROM</code> clause to reference item properties throughout the query. The asterisk (<code>*</code>) in the <code>SELECT</code> clause returns all properties.</p>
+<pre><code class="lang-sql">SELECT * FROM products p
+</code></pre>
+<p>Projecting specific properties reduces response size and can lower RU consumption by returning only the data your application needs. List the properties you want in the <code>SELECT</code> clause, using the alias to reference nested paths. Projection is valuable for AI applications that need only a subset of fields for inference.</p>
+<pre><code class="lang-sql">SELECT p.id, p.name, p.price, p.categoryId
+FROM products p
+</code></pre>
+<p>The query iterator handles executing queries and processing results. You can iterate through results directly or use pagination for large result sets. Each iteration fetches items from Azure Cosmos DB and might make multiple round trips for queries that return many results.</p>
+<pre><code class="lang-python"># Code fragment - focus on basic query execution
+query = &quot;SELECT p.id, p.name, p.price FROM products p&quot;
+
+items = container.query_items(query=query, enable_cross_partition_query=True)
+
+for item in items:
+    print(f&quot;{item[&#x27;name&#x27;]}: ${item[&#x27;price&#x27;]}&quot;)
+</code></pre>
+<h3>Filter results with WHERE clauses</h3>
+<p>The <code>WHERE</code> clause filters items based on conditions involving their properties. You can use comparison operators (<code>=</code>, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>), logical operators (<code>AND</code>, <code>OR</code>, <code>NOT</code>), and various built-in functions. Filters evaluate against each item, returning only those items where the condition evaluates to true.</p>
+<p>Comparison operators work with numbers, strings, booleans, and null values. String comparisons are case-sensitive by default. You can combine multiple conditions with <code>AND</code> and <code>OR</code> to create complex filters.</p>
+<pre><code class="lang-sql">SELECT * FROM products p
+WHERE p.categoryId = &quot;electronics&quot; AND p.price &lt; 500
+</code></pre>
+<p>String functions enable pattern matching and text manipulation within filters. <code>CONTAINS</code> checks if a string contains a substring, <code>STARTSWITH</code> and <code>ENDSWITH</code> check prefixes and suffixes, and <code>UPPER</code>/<code>LOWER</code> enable case-insensitive comparisons.</p>
+<pre><code class="lang-sql">SELECT * FROM products p
+WHERE CONTAINS(p.name, &quot;Speaker&quot;) AND p.price BETWEEN 50 AND 200
+</code></pre>
+<p>The <code>IN</code> operator checks if a value matches any item in a list, useful for filtering by multiple categories or statuses. Negating with <code>NOT IN</code> excludes specific values.</p>
+<pre><code class="lang-sql">SELECT * FROM products p
+WHERE p.categoryId IN (&quot;electronics&quot;, &quot;appliances&quot;, &quot;computers&quot;)
+</code></pre>
+<h3>Use parameterized queries</h3>
+<p>Parameterized queries separate the query structure from the values, preventing injection attacks and enabling query plan caching. Parameters use the <code>@parameterName</code> syntax in the query text, with values provided separately through a parameters array. The SDK substitutes parameter values safely at execution time.</p>
+<p>Always use parameters for values that come from user input or external sources. Beyond security benefits, parameterized queries allow Azure Cosmos DB to cache and reuse query plans, improving performance for repeated queries with different values.</p>
+<pre><code class="lang-python"># Code fragment - focus on parameterized query for security
+query = &quot;&quot;&quot;
+    SELECT * FROM products p
+    WHERE p.categoryId = @category AND p.price &lt; @maxPrice
+&quot;&quot;&quot;
+
+parameters = [
+    {&quot;name&quot;: &quot;@category&quot;, &quot;value&quot;: &quot;electronics&quot;},
+    {&quot;name&quot;: &quot;@maxPrice&quot;, &quot;value&quot;: 500.00}
+]
+
+items = container.query_items(
+    query=query,
+    parameters=parameters,
+    enable_cross_partition_query=True
+)
+</code></pre>
+<h3>Optimize with single-partition queries</h3>
+<p>Query performance depends significantly on whether the query targets a single partition or requires scanning multiple partitions. Single-partition queries include the partition key in the <code>WHERE</code> clause or explicitly specify the <code>partition_key</code> parameter. Cross-partition queries fan out to all partitions, consuming more RUs and increasing latency.</p>
+<p>When you include the partition key in your query, Azure Cosmos DB routes the request directly to the correct partition. This routing eliminates the overhead of querying multiple partitions and aggregating results. For AI applications with partition-aligned data, always design queries to include the partition key when possible.</p>
+<pre><code class="lang-python"># Code fragment - focus on single-partition routing
+query = &quot;&quot;&quot;
+    SELECT * FROM products p
+    WHERE p.categoryId = @category AND p.price &lt; @maxPrice
+&quot;&quot;&quot;
+
+parameters = [
+    {&quot;name&quot;: &quot;@category&quot;, &quot;value&quot;: &quot;electronics&quot;},
+    {&quot;name&quot;: &quot;@maxPrice&quot;, &quot;value&quot;: 500.00}
+]
+
+# Method 1: Specify partition key explicitly
+items = container.query_items(
+    query=query,
+    parameters=parameters,
+    partition_key=&quot;electronics&quot;  # Routes to single partition
+)
+
+# Method 2: Include partition key in WHERE clause
+# The query above includes categoryId (our partition key)
+# If enable_cross_partition_query is False, it routes to that partition
+</code></pre>
+<p>Cross-partition queries become necessary when you need to query across all data or when filter criteria don&#x27;t include the partition key. Set <code>enable_cross_partition_query=True</code> to allow these queries. Monitor RU consumption for cross-partition queries, as they typically cost more than single-partition equivalents.</p>
+<h3>Sort and paginate results</h3>
+<p>The <code>ORDER BY</code> clause sorts results by one or more properties. You can specify ascending (<code>ASC</code>, the default) or descending (<code>DESC</code>) order. Sorting adds overhead to query execution, particularly for cross-partition queries that must merge sorted results from multiple partitions.</p>
+<pre><code class="lang-sql">SELECT * FROM products p
+WHERE p.categoryId = &quot;electronics&quot;
+ORDER BY p.price DESC
+</code></pre>
+<p>For large result sets, implement pagination to retrieve results in manageable chunks. The SDK&#x27;s query iterator handles pagination automatically through continuation tokens. Set <code>max_item_count</code> to control the page size, balancing between fewer round trips (larger pages) and lower memory consumption (smaller pages).</p>
+<pre><code class="lang-python"># Code fragment - focus on pagination handling
+query = &quot;SELECT * FROM products p WHERE p.categoryId = @category ORDER BY p.price&quot;
+
+query_iterable = container.query_items(
+    query=query,
+    parameters=[{&quot;name&quot;: &quot;@category&quot;, &quot;value&quot;: &quot;electronics&quot;}],
+    partition_key=&quot;electronics&quot;,
+    max_item_count=50  # Items per page
+)
+
+# Iterate through pages
+for page in query_iterable.by_page():
+    for item in page:
+        process_item(item)
+
+    # If you build a web API, return the SDK&#x27;s continuation token
+    # (when available) so clients can request the next page.
+</code></pre>
+<p>For web APIs that expose pagination to clients, extract and return continuation tokens, allowing clients to request subsequent pages. Store the continuation token securely, as it encodes internal query state.</p>
+<h3>Shape results with projections</h3>
+<p>Projections transform query results into custom JSON structures. Beyond selecting specific properties, you can rename properties, compute derived values, and create nested objects. The <code>VALUE</code> keyword returns scalar values or arrays instead of wrapping results in objects.</p>
+<p>Create custom result shapes by defining the structure in the <code>SELECT</code> clause. This approach reduces post-processing in your application code and can reduce data transfer when the transformed shape is smaller than the original documents.</p>
+<pre><code class="lang-python"># Code fragment - focus on projection and shaping
+query = &quot;&quot;&quot;
+    SELECT VALUE {
+        &quot;productId&quot;: p.id,
+        &quot;productName&quot;: p.name,
+        &quot;currentPrice&quot;: p.price,
+        &quot;isAvailable&quot;: p.quantity &gt; 0,
+        &quot;category&quot;: p.categoryId
+    }
+    FROM products p
+    WHERE p.categoryId = @category
+&quot;&quot;&quot;
+
+items = container.query_items(
+    query=query,
+    parameters=[{&quot;name&quot;: &quot;@category&quot;, &quot;value&quot;: &quot;electronics&quot;}],
+    partition_key=&quot;electronics&quot;
+)
+
+# Results come as flat objects with renamed properties
+for item in items:
+    print(f&quot;{item[&#x27;productName&#x27;]}: ${item[&#x27;currentPrice&#x27;]}&quot;)
+</code></pre>
+<p>The <code>VALUE</code> keyword extracts values without the surrounding object structure. Use it to return arrays of scalar values or to unwrap nested results.</p>
+<pre><code class="lang-sql">-- Returns: [&quot;Smart Speaker&quot;, &quot;Wireless Headphones&quot;, &quot;Laptop&quot;]
+SELECT VALUE p.name
+FROM products p
+WHERE p.categoryId = &quot;electronics&quot;
+</code></pre>
+<h3>Calculate aggregates</h3>
+<p>Aggregate functions compute summary statistics across matching items. Azure Cosmos DB supports <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, and <code>MAX</code>. Aggregates scan all matching items, so they can be expensive on large datasets. Use filters to limit the scope of aggregation when possible.</p>
+<pre><code class="lang-sql">SELECT VALUE COUNT(1)
+FROM products p
+WHERE p.categoryId = &quot;electronics&quot;
+</code></pre>
+<p>Combine multiple aggregates in a single query to gather statistics efficiently. Each aggregate function operates independently across the filtered result set.</p>
+<pre><code class="lang-python"># Code fragment - focus on aggregate queries
+query = &quot;&quot;&quot;
+    SELECT
+        COUNT(1) as totalProducts,
+        AVG(p.price) as averagePrice,
+        MIN(p.price) as minPrice,
+        MAX(p.price) as maxPrice
+    FROM products p
+    WHERE p.categoryId = @category
+&quot;&quot;&quot;
+
+items = list(container.query_items(
+    query=query,
+    parameters=[{&quot;name&quot;: &quot;@category&quot;, &quot;value&quot;: &quot;electronics&quot;}],
+    partition_key=&quot;electronics&quot;
+))
+
+stats = items[0]
+print(f&quot;Products: {stats[&#x27;totalProducts&#x27;]}, Avg Price: ${stats[&#x27;averagePrice&#x27;]:.2f}&quot;)
+</code></pre>
+<h3>Query arrays within documents</h3>
+<p>Azure Cosmos DB documents often contain arrays representing one-to-many relationships, such as product tags, user roles, or feature lists. The <code>ARRAY_CONTAINS</code> function filters items based on array membership, checking if an array property contains a specific value.</p>
+<pre><code class="lang-sql">SELECT * FROM products p
+WHERE ARRAY_CONTAINS(p.features, &quot;wifi&quot;)
+</code></pre>
+<p>For more complex array queries, use <code>JOIN</code> with the <code>IN</code> operator to flatten arrays and query individual elements. The join creates a cross product between the item and its array elements, allowing you to filter based on array contents.</p>
+<pre><code class="lang-sql">SELECT p.name, f AS feature
+FROM products p
+JOIN f IN p.features
+WHERE f IN (&quot;wifi&quot;, &quot;bluetooth&quot;)
+</code></pre>
+<h3>Monitor query costs</h3>
+<p>Every query returns RU consumption in the response headers. Monitor these values to understand which queries consume the most resources and identify optimization opportunities. High RU queries might benefit from adding indexes, restricting filters, or redesigning data models.</p>
+<pre><code class="lang-python"># Code fragment - focus on monitoring query costs
+query = &quot;SELECT * FROM products p WHERE p.categoryId = @category&quot;
+
+query_iterable = container.query_items(
+    query=query,
+    parameters=[{&quot;name&quot;: &quot;@category&quot;, &quot;value&quot;: &quot;electronics&quot;}],
+    partition_key=&quot;electronics&quot;
+)
+
+total_rus = 0
+item_count = 0
+
+for page in query_iterable.by_page():
+    headers = container.client_connection.last_response_headers or {}
+    page_rus = float(headers.get(&#x27;x-ms-request-charge&#x27;, 0))
+    total_rus += page_rus
+
+    for item in page:
+        item_count += 1
+        process_item(item)
+
+print(f&quot;Query returned {item_count} items, consuming {total_rus:.2f} RUs&quot;)
+</code></pre>
+<p>Query cost optimization strategies include:</p>
+<ul>
+<li><strong>Filter early:</strong> Apply filters that reduce the result set as much as possible</li>
+<li><strong>Project needed fields:</strong> Return only properties your application uses</li>
+<li><strong>Use partition keys:</strong> Route queries to single partitions when possible</li>
+<li><strong>Limit results:</strong> Use <code>TOP</code> to restrict result count when you don&#x27;t need all matches</li>
+<li><strong>Optimize indexes:</strong> Ensure your indexing policy supports your query patterns</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/query/getting-started">Getting started with SQL queries in Azure Cosmos DB</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/query/parameterized-queries">Parameterized queries in Azure Cosmos DB</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/query/pagination">Pagination in Azure Cosmos DB</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-exercise-build-rag-document-store"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/5-exercise-build-rag-document-store">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/5-exercise-build-rag-document-store.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Build a RAG document store on Azure Cosmos DB for NoSQL</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you create an Azure Cosmos DB for NoSQL database that serves as a document store for retrieval-augmented generation (RAG) applications. The database stores chunked documents with metadata that an AI application can retrieve to provide context to language models. You design a schema optimized for document retrieval, build Python functions that store and query document chunks, and test the complete workflow using a Flask web application. This pattern provides a foundation for building AI applications that ground language model responses in your organization&#x27;s documents.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment script</li>
+<li>Deploy an Azure Cosmos DB for NoSQL account with a database and container</li>
+<li>Build Python functions for storing and retrieving document chunks</li>
+<li>Test the RAG functions using a Flask web application</li>
+<li>Query document context using the Cosmos DB SQL API</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-build-query-azure-cosmos-db.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/6-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/6-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best response for each of the following questions.</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>A developer is designing a container for an AI application that stores user interaction logs. Each document includes a userId property. The application frequently retrieves all logs for a specific user. Which partition key selection provides the best performance for this access pattern?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use userId as the partition key</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use a timestamp property as the partition key</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use a boolean isProcessed property as the partition key</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>An AI application caches model inference results in Azure Cosmos DB. The application periodically recomputes results and needs to store them regardless of whether a cached entry already exists. Which SDK method handles this requirement most effectively?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use create_item() to insert the item</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use replace_item() to update the item</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use upsert_item() to insert or replace the item</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>An AI application stores product recommendations with document IDs in the format product-{id}. The application needs to retrieve a specific recommendation by its known ID and category. Which method provides the most efficient retrieval?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use query_items() with a WHERE clause filtering by ID</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use read_item() with the item ID and partition key</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use query_items() with enable_cross_partition_query=True</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>A developer is building a search feature that accepts user-provided filter values. The feature filters products by category and maximum price. What is the primary reason to use parameterized queries instead of string concatenation?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Parameterized queries prevent injection attacks and enable query plan caching</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Parameterized queries automatically convert data types</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Parameterized queries run faster than queries with literal values</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>A data analyst notices that queries filtering products by price range consume more RUs than expected. The container uses categoryId as the partition key. Which optimization would most effectively reduce RU consumption?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Remove the ORDER BY clause from the query</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Increase the container&#x27;s provisioned throughput</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Add the partition key (categoryId) to the WHERE clause to enable single-partition routing</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>A developer is designing a container for an AI application that stores user interaction logs. Each document includes a userId property. The application frequently retrieves all logs for a specific user. Which partition key selection provides the best performance for this access pattern?</p><ol type="A"><li>Use userId as the partition key</li><li>Use a timestamp property as the partition key</li><li>Use a boolean isProcessed property as the partition key</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Using userId as the partition key groups all documents for a single user together in the same logical partition. This enables single-partition queries when filtering by user, providing the lowest latency and RU cost for the application&#x27;s primary access pattern.</li><li><strong>Incorrect:</strong> Using timestamp creates partitions based on time, which doesn&#x27;t align with the access pattern of retrieving logs by user. This would require cross-partition queries to gather all logs for a specific user, increasing latency and RU consumption.</li><li><strong>Incorrect:</strong> Using a boolean property creates only two logical partitions, severely limiting scalability. This low-cardinality partition key creates hot partitions and doesn&#x27;t support efficient queries by user.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>An AI application caches model inference results in Azure Cosmos DB. The application periodically recomputes results and needs to store them regardless of whether a cached entry already exists. Which SDK method handles this requirement most effectively?</p><ol type="A"><li>Use create_item() to insert the item</li><li>Use replace_item() to update the item</li><li>Use upsert_item() to insert or replace the item</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> The create_item() method fails with a conflict error (HTTP 409) if an item with the same ID and partition key already exists. For a caching scenario where entries might already exist, create_item() would require additional error handling to detect and handle duplicates.</li><li><strong>Incorrect:</strong> The replace_item() method requires the item to already exist and fails if it doesn&#x27;t. For a caching scenario where the entry might not yet exist, replace_item() would fail on the first write for any new cache key.</li><li><strong>Correct:</strong> The upsert_item() method inserts a new item if it doesn&#x27;t exist or replaces the existing item with the same ID and partition key. This simplifies update logic when you don&#x27;t need to know whether the item existed previously, making it ideal for caching scenarios where results are periodically recomputed.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>An AI application stores product recommendations with document IDs in the format product-{id}. The application needs to retrieve a specific recommendation by its known ID and category. Which method provides the most efficient retrieval?</p><ol type="A"><li>Use query_items() with a WHERE clause filtering by ID</li><li>Use read_item() with the item ID and partition key</li><li>Use query_items() with enable_cross_partition_query=True</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> While queries can retrieve items by ID, they consume more RUs than point reads because Azure Cosmos DB must parse and execute the query. Point reads are more efficient when you have both the ID and partition key.</li><li><strong>Correct:</strong> Point reads using read_item() retrieve a single item by ID and partition key with the lowest possible latency and RU cost (approximately 1 RU for a 1-KB item). This is the most efficient method when you know both values.</li><li><strong>Incorrect:</strong> Cross-partition queries fan out to all partitions, consuming more RUs than necessary. When you know the partition key, always use it to route requests to a single partition or use a point read.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>A developer is building a search feature that accepts user-provided filter values. The feature filters products by category and maximum price. What is the primary reason to use parameterized queries instead of string concatenation?</p><ol type="A"><li>Parameterized queries prevent injection attacks and enable query plan caching</li><li>Parameterized queries automatically convert data types</li><li>Parameterized queries run faster than queries with literal values</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Parameters separate query structure from values, preventing malicious input from modifying query logic. Additionally, Azure Cosmos DB can cache and reuse execution plans for parameterized queries, improving performance for repeated queries with different values.</li><li><strong>Incorrect:</strong> While the SDK handles type serialization, the primary benefits of parameterization are security (preventing injection) and performance (query plan caching). Type conversion isn&#x27;t the main reason to use parameters.</li><li><strong>Incorrect:</strong> Individual query execution speed is similar regardless of whether values are parameterized or literal. The performance benefit comes from query plan caching across multiple executions, not from faster single-query execution.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>A data analyst notices that queries filtering products by price range consume more RUs than expected. The container uses categoryId as the partition key. Which optimization would most effectively reduce RU consumption?</p><ol type="A"><li>Remove the ORDER BY clause from the query</li><li>Increase the container&#x27;s provisioned throughput</li><li>Add the partition key (categoryId) to the WHERE clause to enable single-partition routing</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> While ORDER BY adds some overhead, removing it might break application functionality. The more significant optimization is ensuring queries route to single partitions when possible, which has a larger impact on RU consumption.</li><li><strong>Incorrect:</strong> Increasing throughput provides more capacity but doesn&#x27;t reduce the RU cost of individual queries. The query still consumes the same RUs; you&#x27;re just provisioning more capacity. Optimizing the query to use single-partition routing actually reduces per-query cost.</li><li><strong>Correct:</strong> Including the partition key in the filter routes the query to a specific partition instead of fanning out to all partitions. Single-partition queries consume fewer RUs because they don&#x27;t require coordination across multiple physical partitions.</li></ol></details></section></section><section class="official-unit" id="7-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/7-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-cosmos-db/7-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how Azure Cosmos DB for NoSQL organizes data using a hierarchical resource model with accounts, databases, containers, and items. You explored how partition keys determine data distribution across physical partitions and why selecting an effective partition key is critical for query performance and scalability. You configured throughput using both manual provisioning and autoscale options to match your workload requirements. You implemented SDK operations to connect securely using both account keys and Microsoft Entra ID authentication, following the best practice of reusing a single client instance throughout your application. You performed CRUD operations including creates, upserts, point reads, and deletes, understanding when to use each method. You built SQL queries with filters, projections, parameters, and aggregations to retrieve data efficiently. You also learned the cost difference between single-partition queries that route to specific partitions and cross-partition queries that fan out across all partitions. These skills enable you to build AI applications that store and retrieve document data with low latency, flexible schemas, and predictable costs.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/">Azure Cosmos DB for NoSQL documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/python/api/overview/azure/cosmos-readme">Azure Cosmos DB SDK for Python</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/query/getting-started">Getting started with SQL queries in Azure Cosmos DB</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/best-practice-python">Best practices for Azure Cosmos DB Python SDK</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

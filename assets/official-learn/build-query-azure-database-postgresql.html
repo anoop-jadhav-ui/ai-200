@@ -1,0 +1,1020 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build and Query with Azure Database for PostgreSQL | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Build and Query with Azure Database for PostgreSQL</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-23-azure-database-for-postgresql-and-pgvector-d5-d10.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-explore-azure-database-postgresql">Explore Azure Database for PostgreSQL</a></li><li><a href="#3-connect-to-postgresql">Connect to PostgreSQL</a></li><li><a href="#4-create-manage-schemas">Create and Manage Schemas</a></li><li><a href="#5-query-data">Query Data</a></li><li><a href="#6-integrate-sdks-apps">Integrate SDKs and Applications</a></li><li><a href="#7-exercise-build-agent-tool-backend">Exercise - Build an Agent Tool Backend on Azure Database for PostgreSQL</a></li><li><a href="#8-knowledge-check">Module Assessment</a></li><li><a href="#9-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications and data-driven services require reliable, scalable database solutions to store and retrieve information efficiently. This module guides you through building applications with Azure Database for PostgreSQL to enable persistent data storage, complex querying, and seamless application integration for your AI solutions.</p>
+<p>Imagine you&#x27;re a developer building an AI agent that assists users with research tasks. Your agent needs to maintain conversation history across sessions, track multi-step task progress, and store structured data that informs its decision-making. The client expects the system to handle thousands of concurrent users, maintain sub-second query response times for context retrieval, and support complex queries across conversation histories.</p>
+<p>You chose PostgreSQL for its rich feature set, including JSON support for flexible schemas, robust transactional guarantees, and an extensive extension ecosystem. However, managing database infrastructure, ensuring high availability, handling backups, and scaling to meet demand requires significant operational overhead. The client also requires enterprise-grade security with Microsoft Entra integration for identity management.</p>
+<p>Azure Database for PostgreSQL provides a fully managed PostgreSQL experience that eliminates infrastructure management while delivering the control and flexibility developers need. The service handles patching, backups, and high availability automatically, letting you focus on building your application logic rather than maintaining database infrastructure.</p>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Explain the architecture and key features of Azure Database for PostgreSQL</li>
+<li>Establish secure connections to PostgreSQL using Microsoft Entra authentication and TLS</li>
+<li>Create and manage database schemas including tables, indexes, and constraints</li>
+<li>Write efficient SQL queries for common data operations</li>
+<li>Integrate Azure Database for PostgreSQL into applications using Python</li>
+</ul>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-explore-azure-database-postgresql"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/2-explore-azure-database-postgresql">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/2-explore-azure-database-postgresql.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Explore Azure Database for PostgreSQL</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>7 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure Database for PostgreSQL is a fully managed database service for PostgreSQL workloads on Azure. Understanding the service architecture, compute tiers, and managed capabilities helps you make informed decisions about configuration and capacity planning for your AI applications.</p>
+<h3>What is Azure Database for PostgreSQL?</h3>
+<p>Azure Database for PostgreSQL is a fully managed relational database service based on the open-source PostgreSQL database engine. The service runs the community edition of PostgreSQL, providing full compatibility with existing PostgreSQL applications and tools. Microsoft manages the underlying infrastructure, including hardware provisioning, software patching, backup management, and high availability configuration.</p>
+<p>The service provides granular control over database configuration while maintaining the benefits of a managed platform. You can customize maintenance windows, configure high availability options, and adjust compute resources to match your workload requirements.</p>
+<p>For AI applications that need relational data storage alongside vector operations, PostgreSQL offers a compelling combination of transactional reliability, flexible data modeling with JSONB, and an extension ecosystem that includes vector similarity search capabilities.</p>
+<h3>Architecture and deployment options</h3>
+<p>Azure Database for PostgreSQL separates compute and storage into independent components. The database engine runs on a Linux virtual machine, while data files reside on Azure managed storage. This separation enables independent scaling of compute and storage resources and provides built-in data durability through locally redundant storage replicas.</p>
+<p>The service offers three compute tiers to match different workload characteristics. Each provides different CPU and memory configurations:</p>
+<ul>
+<li><p><strong>Burstable:</strong> Provides baseline CPU performance with the ability to burst above the baseline when needed. Best suited for development environments, small applications, and workloads that don&#x27;t need continuous full CPU capacity. The B-series virtual machines offer a cost-effective option for intermittent workloads.</p>
+</li>
+<li><p><strong>General Purpose:</strong> Delivers balanced compute and memory resources for production workloads. The D-series virtual machines provide consistent performance for applications requiring predictable response times. Choose General Purpose for typical web applications and backend services.</p>
+</li>
+<li><p><strong>Memory Optimized:</strong> Offers high memory-to-vCPU ratios for workloads that benefit from large in-memory datasets. The E-series virtual machines excel at caching-heavy workloads, complex analytical queries, and applications that need to keep large working sets in memory. AI applications performing in-memory computations often benefit from this tier.</p>
+</li>
+</ul>
+<p>You can change compute tiers after deployment with a brief restart, allowing you to adjust resources as your workload evolves.</p>
+<h3>Managed service capabilities</h3>
+<p>Azure Database for PostgreSQL handles operational tasks that would otherwise require dedicated database administration effort.</p>
+<p>The service automatically creates backups of your database and stores them on zone-redundant storage in regions that support availability zones, or locally redundant storage in regions that don&#x27;t. Default backup retention is seven days, which you can extend up to 35 days based on your recovery requirements. Backups include both full snapshots and transaction logs, enabling point-in-time restore to any second within the retention period. Azure encrypts all backups using AES 256-bit encryption, with platform-managed keys by default or customer-managed keys for additional control.</p>
+<p>Point-in-time restore lets you recover your database to any moment within the backup retention period. The restore operation creates a new server instance with data recovered to the specified timestamp, which is useful for recovering from accidental data modifications or testing against a historical database state.</p>
+<p>Azure Database for PostgreSQL includes built-in PgBouncer, a lightweight connection pooler that reduces the overhead of establishing new database connections by maintaining a pool of reusable connections. You can enable PgBouncer through server configuration and connect on port 6432 instead of the standard PostgreSQL port 5432. Connection pooling is valuable for AI applications that make many short-lived database calls, such as storing individual messages or retrieving context for each inference request.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>PgBouncer is only available on General Purpose and Memory Optimized compute tiers. The Burstable tier doesn&#x27;t support the built-in PgBouncer feature.</p>
+</div>
+<p>Connection optimization strategies are covered in depth in the &quot;Optimize performance, indexing, and scaling&quot; module.</p>
+<h3>Supported PostgreSQL versions and extensions</h3>
+<p>Azure Database for PostgreSQL supports multiple major PostgreSQL versions concurrently. The service typically supports the current major version and several previous versions, following PostgreSQL&#x27;s community support timeline. You can check available versions when creating a new server or query the <code>server_version</code> setting on an existing server.</p>
+<p>PostgreSQL&#x27;s extension mechanism allows you to add functionality beyond the core database engine. Extensions can add new data types, functions, operators, and index types without modifying the core PostgreSQL code. Several extensions are relevant for AI applications:</p>
+<ul>
+<li><p><strong>pgvector:</strong> Enables vector data types and similarity search operations. You can store embeddings alongside relational data and perform approximate nearest neighbor searches. The &quot;Implement vector search with Azure PostgreSQL&quot; module covers pgvector in detail.</p>
+</li>
+<li><p><strong>pg_trgm:</strong> Provides trigram-based text similarity functions. Useful for fuzzy text matching, autocomplete features, and finding similar strings without exact matches.</p>
+</li>
+<li><p><strong>hstore:</strong> Adds a key-value data type for storing sets of key-value pairs within a single PostgreSQL value. Useful for semi-structured data that doesn&#x27;t require the full flexibility of JSONB.</p>
+</li>
+</ul>
+<p>You can enable extensions using the <code>CREATE EXTENSION</code> command after confirming the extension is available on your server instance.</p>
+<h3>Developer decision points</h3>
+<p>When configuring Azure Database for PostgreSQL for your application, consider these key decisions:</p>
+<ul>
+<li><p><strong>Choosing a compute tier:</strong> Select based on your workload&#x27;s CPU and memory requirements. Start with Burstable for development, testing, and proof-of-concept work where cost optimization matters more than consistent performance. Use General Purpose for production workloads with steady, predictable resource requirements. Choose Memory Optimized when your application benefits from large in-memory caches or performs complex analytical queries. You can monitor CPU and memory utilization after deployment and adjust the tier if needed.</p>
+</li>
+<li><p><strong>Evaluating extensions:</strong> Review available extensions early in your application design. Determine whether your application needs vector similarity search (pgvector), full-text search, or geospatial capabilities (PostGIS). Verify that required extensions are available on Azure Database for PostgreSQL before committing to a design. Plan for extension upgrades as part of your database maintenance strategy.</p>
+</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/">Azure Database for PostgreSQL documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/service-overview">Service overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-compute-storage">Compute and storage options</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/high-availability/concepts-high-availability">High availability concepts</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-connect-to-postgresql"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/3-connect-to-postgresql">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/3-connect-to-postgresql.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Connect to PostgreSQL</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Establishing secure connections to Azure Database for PostgreSQL requires understanding connection string components, authentication options, and transport layer security configuration. For AI applications that frequently read and write data, getting connection configuration right from the start prevents authentication failures and security vulnerabilities in production.</p>
+<h3>Connection fundamentals</h3>
+<p>PostgreSQL connections require several parameters that identify the server, database, and user credentials. Azure Database for PostgreSQL uses a specific endpoint format and enforces secure transport by default.</p>
+<p>Your server endpoint follows the pattern <code>&lt;server-name&gt;.postgres.database.azure.com</code>, where <code>&lt;server-name&gt;</code> is the unique name you specified when creating the server. The fully qualified domain name (FQDN) resolves to the server&#x27;s public IP address when using public access, or a private IP address when using VNet integration.</p>
+<p>A PostgreSQL connection requires these core parameters: the host (server FQDN), port (5432 for direct connections or 6432 for PgBouncer), database name, username (for Entra auth, use <code>username@servername</code> format), password (static or Entra token), and SSL mode. Different client libraries and tools accept these parameters in various formats, including connection strings, keyword-value pairs, or individual parameters.</p>
+<h3>Authentication methods</h3>
+<p>Azure Database for PostgreSQL supports two authentication approaches: Microsoft Entra authentication provides stronger security through token-based access, while PostgreSQL native authentication uses traditional username and password credentials.</p>
+<p>Microsoft Entra authentication uses OAuth 2.0 tokens instead of passwords. This approach integrates with Azure&#x27;s identity platform and provides centralized identity management, eliminates password storage (tokens are short-lived), supports managed identities for Azure-hosted applications, and creates audit trails in Entra sign-in logs. To use Entra authentication, configure a Microsoft Entra administrator on your server (a user account, group, or service principal). Once configured, Entra identities connect by obtaining a token from the <code>https://ossrdbms-aad.database.windows.net</code> resource.</p>
+<p>The connection process works as follows:</p>
+<ol>
+<li>Your application requests an access token from Microsoft Entra ID.</li>
+<li>Entra validates the identity and returns a token.</li>
+<li>Your application connects to PostgreSQL using the token as the password.</li>
+<li>PostgreSQL validates the token against the configured Entra administrator.</li>
+</ol>
+<p>In Python, you can use the <code>azure-identity</code> library to obtain tokens:</p>
+<pre><code class="lang-python">from azure.identity import DefaultAzureCredential
+
+credential = DefaultAzureCredential()
+token = credential.get_token(&quot;https://ossrdbms-aad.database.windows.net/.default&quot;)
+# Use token.token as the password in your connection string
+</code></pre>
+<p>The <code>DefaultAzureCredential</code> class automatically tries multiple authentication methods in order, including managed identity (when running on Azure), Azure CLI credentials (for local development), and other options.</p>
+<p>PostgreSQL native authentication stores usernames and encrypted passwords in the database. This approach is appropriate when applications can&#x27;t use Entra authentication (legacy applications), you need to grant access to identities outside your Entra tenant, or you&#x27;re running in an environment without Azure connectivity during development. When using PostgreSQL authentication, store passwords in Azure Key Vault rather than application configuration, rotate passwords regularly, use strong randomly generated passwords, and limit the permissions of each database user. The administrator username and password you specify during server creation use PostgreSQL authentication.</p>
+<h3>TLS/SSL configuration</h3>
+<p>Azure Database for PostgreSQL encrypts all connections using Transport Layer Security (TLS). The server requires TLS by default and supports TLS 1.2 and 1.3. Connections using older TLS versions are rejected.</p>
+<p>PostgreSQL clients use the <code>sslmode</code> parameter to control encryption and certificate validation. The available modes are:</p>
+<ul>
+<li><strong>disable:</strong> No encryption. Azure rejects connections using this mode.</li>
+<li><strong>allow:</strong> Encrypts if the server requires it, but doesn&#x27;t validate certificates.</li>
+<li><strong>prefer:</strong> Encrypts if the server supports it, but doesn&#x27;t validate certificates.</li>
+<li><strong>require:</strong> Enforces encryption but doesn&#x27;t validate certificates.</li>
+<li><strong>verify-ca:</strong> Enforces encryption and validates the server certificate against trusted certificate authorities.</li>
+<li><strong>verify-full:</strong> Enforces encryption, validates the CA, and confirms the certificate hostname matches the server.</li>
+</ul>
+<p>For production applications, use <code>verify-full</code> to ensure you&#x27;re connecting to the genuine Azure PostgreSQL server. This mode validates that the server presents a certificate signed by a trusted certificate authority, and that the certificate&#x27;s common name or subject alternative name matches the server hostname.</p>
+<p>The <code>verify-ca</code> and <code>verify-full</code> modes require your client to have access to the root CA certificates that signed the server&#x27;s certificate. Most operating systems and Azure hosting environments already include the DigiCert and Microsoft root CAs that Azure Database for PostgreSQL uses. If certificate validation fails, you might need to download the root certificates from Microsoft&#x27;s PKI repository and configure your client to use them.</p>
+<h3>Connection pooling with PgBouncer</h3>
+<p>Azure Database for PostgreSQL includes built-in PgBouncer, which you can enable through the server&#x27;s configuration settings in the Azure portal or using the Azure CLI. Once enabled, connect on port 6432 instead of 5432.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>PgBouncer is only available on General Purpose and Memory Optimized compute tiers. If your server uses the Burstable tier, you can&#x27;t enable built-in PgBouncer.</p>
+</div>
+<p>PgBouncer maintains a pool of connections to the database server and multiplexes client connections onto this pool. This reduces the overhead of connection establishment, which is valuable for applications that make many short-lived connections.</p>
+<p>To enable PgBouncer using the Azure CLI:</p>
+<pre><code class="lang-azurecli">az postgres flexible-server parameter set \
+    --resource-group myResourceGroup \
+    --server-name myserver \
+    --name pgbouncer.enabled \
+    --value true
+</code></pre>
+<p>After enabling, update your connection string to use port 6432:</p>
+<pre><code>postgresql://user@myserver.postgres.database.azure.com:6432/mydb?sslmode=require
+</code></pre>
+<p>Connection pooling optimization strategies, including pool sizing and transaction vs. session modes, are covered in the &quot;Optimize performance, indexing, and scaling&quot; module.</p>
+<h3>Network access considerations</h3>
+<p>Azure Database for PostgreSQL supports two networking models: public access with firewall rules, and private access with VNet integration. Your platform or operations team typically configures these settings, but understanding them helps you troubleshoot connection issues.</p>
+<p>With <strong>public access</strong>, the server has a public IP address and firewall rules control which client IPs can connect. If you can&#x27;t connect from your development machine, verify that your IP address is allowed in the firewall rules.</p>
+<p>With <strong>private access</strong>, the server has only a private IP address within an Azure Virtual Network. You can only connect from resources within the same VNet, peered networks, or through VPN/ExpressRoute. Private access is common in production environments where network isolation is required.</p>
+<h3>Connection string examples</h3>
+<p>The following examples show common connection string patterns for Azure Database for PostgreSQL.</p>
+<pre><code># Basic connection with SSL required
+postgresql://myuser:mypassword@myserver.postgres.database.azure.com/mydb?sslmode=require
+
+# Connection with certificate verification
+postgresql://myuser:mypassword@myserver.postgres.database.azure.com/mydb?sslmode=verify-full&amp;sslrootcert=/etc/ssl/certs/ca-certificates.crt
+
+# Connection through PgBouncer (note port 6432)
+postgresql://myuser:mypassword@myserver.postgres.database.azure.com:6432/mydb?sslmode=require
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-connect-tls-ssl">Connect with TLS to Azure Database for PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-azure-ad-authentication">Microsoft Entra authentication with PostgreSQL</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-networking">Networking overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-pgbouncer">PgBouncer in Azure Database for PostgreSQL</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-create-manage-schemas"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/4-create-manage-schemas">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/4-create-manage-schemas.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Create and manage schemas</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Database schema design determines how effectively your application stores and retrieves data. A well-designed schema enforces data integrity through constraints, enables efficient queries through appropriate data types, and supports application evolution through thoughtful structure. For AI applications that store conversation history, task state, and metadata, schema design choices directly affect both performance and maintainability.</p>
+<h3>Database and schema organization</h3>
+<p>PostgreSQL organizes objects in a hierarchy: a server instance contains databases, databases contain schemas, and schemas contain tables and other objects. Understanding this hierarchy helps you structure your application&#x27;s data appropriately.</p>
+<p>When you provision Azure Database for PostgreSQL, you create a server that can host multiple databases. Each database is an isolated container with its own tables, functions, and other objects. Connections target a specific database, and queries can&#x27;t directly access objects in other databases on the same server. Within a database, schemas provide a namespace for organizing objects. The default schema is <code>public</code>, which contains objects when you don&#x27;t specify a schema name. You can create more schemas to separate logical components of your application, isolate tenants in a multitenant application, or group related objects for easier permission management.</p>
+<p>Use separate databases when you need complete isolation between datasets, when different applications share the same server but shouldn&#x27;t access each other&#x27;s data, or when you want independent backup and restore capabilities. Use separate schemas within a database when related objects need to reference each other through foreign keys, when you want to run queries that join data across the namespaces, or when you&#x27;re implementing logical separation without full isolation. For most AI applications, a single database with the default <code>public</code> schema is sufficient.</p>
+<h3>Create tables</h3>
+<p>Tables store your application&#x27;s data in rows and columns. The <code>CREATE TABLE</code> statement defines the table structure, including column names, data types, and constraints.</p>
+<p>A table definition specifies each column&#x27;s name and data type, along with optional constraints that enforce data integrity rules. When you design tables for AI applications, consider what data you need to store, how you query that data, and what relationships exist between different entities:</p>
+<pre><code class="lang-sql">CREATE TABLE conversations (
+    id BIGSERIAL PRIMARY KEY,
+    session_id UUID NOT NULL,
+    user_id VARCHAR(255) NOT NULL,
+    started_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    ended_at TIMESTAMP WITH TIME ZONE,
+    metadata JSONB DEFAULT &#x27;{}&#x27;::jsonb
+);
+</code></pre>
+<p>This example creates a table for storing AI agent conversation sessions with an auto-incrementing primary key (<code>BIGSERIAL PRIMARY KEY</code>), required fields that can&#x27;t be null, timestamp fields with automatic defaults, and a JSONB column for flexible metadata storage.</p>
+<p>Every table should have a primary key that uniquely identifies each row. Serial columns auto-generate sequential integers (<code>SERIAL</code> for 32-bit, <code>BIGSERIAL</code> for 64-bit). UUID columns provide universally unique identifiers with <code>DEFAULT gen_random_uuid()</code>. Composite keys combine multiple columns when no single column is unique. For AI applications with high insert volumes, <code>BIGSERIAL</code> provides simple, sequential identifiers. Use UUIDs when you need to generate identifiers outside the database or merge data from multiple sources.</p>
+<p>Constraints enforce rules about what data can be stored. <code>NOT NULL</code> prevents null values. <code>DEFAULT</code> provides a value when none is specified. <code>CHECK</code> validates values against a condition (like <code>CHECK (status IN (&#x27;pending&#x27;, &#x27;completed&#x27;))</code>). <code>UNIQUE</code> ensures no duplicate values. PostgreSQL checks these rules whenever you insert or update data, catching errors at the database level.</p>
+<h3>Data types for AI applications</h3>
+<p>Choosing appropriate data types affects storage efficiency, query performance, and application flexibility. Several data types are relevant for AI workloads:</p>
+<ul>
+<li><p><strong>JSONB:</strong> Stores JSON data in a binary format that supports indexing and efficient querying. Use JSONB when data structure varies between records, you need to store nested objects or arrays, or schema flexibility is more important than strict typing. You can query JSONB fields using PostgreSQL&#x27;s JSON operators.</p>
+</li>
+<li><p><strong>TEXT and VARCHAR:</strong> Both store variable-length character strings. <code>TEXT</code> has no length limit, while <code>VARCHAR(n)</code> enforces a maximum. In PostgreSQL, there&#x27;s no performance difference between <code>TEXT</code> and unconstrained <code>VARCHAR</code>. Use <code>VARCHAR(n)</code> when you want the database to enforce a maximum length.</p>
+</li>
+<li><p><strong>TIMESTAMP WITH TIME ZONE:</strong> Always use <code>TIMESTAMPTZ</code> for temporal data in applications that might operate across time zones. PostgreSQL stores timestamps in UTC and converts them based on the session&#x27;s time zone setting when displaying.</p>
+</li>
+<li><p><strong>BYTEA:</strong> Stores binary data as a byte array. Use it for small binary objects that need to be stored alongside relational data. For large binary files, consider Azure Blob Storage with a reference in the database.</p>
+</li>
+<li><p><strong>SERIAL and BIGSERIAL:</strong> Pseudo-types that create auto-incrementing integer columns. PostgreSQL automatically creates a sequence and sets the default. Use <code>BIGSERIAL</code> for tables that might exceed two billion rows.</p>
+</li>
+</ul>
+<h3>Define relationships</h3>
+<p>Foreign keys establish relationships between tables and enforce referential integrity. When you define a foreign key, PostgreSQL ensures that values in the referencing column exist in the referenced table.</p>
+<p>A one-to-many relationship connects a single row in one table to multiple rows in another. This pattern appears frequently in AI applications: one conversation has many messages; one user has many sessions; one task has many checkpoints. Implement this using a foreign key in the &quot;many&quot; table that references the primary key in the &quot;one&quot; table:</p>
+<pre><code class="lang-sql">CREATE TABLE messages (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL REFERENCES conversations(id),
+    role VARCHAR(50) NOT NULL CHECK (role IN (&#x27;user&#x27;, &#x27;assistant&#x27;, &#x27;system&#x27;)),
+    content TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+</code></pre>
+<p>Referential actions define what happens when you delete or update a referenced row. <code>RESTRICT</code> (the default) prevents the operation if referenced rows exist. <code>CASCADE</code> automatically deletes or updates all referencing rows. <code>SET NULL</code> sets the foreign key to NULL. <code>SET DEFAULT</code> sets it to the default value. Use <code>ON DELETE CASCADE</code> carefully—deleting a conversation automatically deletes all messages, which can remove more data than intended if relationships are complex.</p>
+<p>Many-to-many relationships require a junction table that references both related tables. For example, conversations can have multiple tags, and tags can apply to multiple conversations:</p>
+<pre><code class="lang-sql">CREATE TABLE conversation_tags (
+    conversation_id BIGINT REFERENCES conversations(id) ON DELETE CASCADE,
+    tag_id BIGINT REFERENCES tags(id) ON DELETE CASCADE,
+    PRIMARY KEY (conversation_id, tag_id)
+);
+</code></pre>
+<p>The composite primary key ensures each combination appears only once.</p>
+<h3>Index basics</h3>
+<p>Indexes are data structures that speed up data retrieval at the cost of more storage and slower writes. PostgreSQL creates indexes automatically for primary keys and unique constraints. You create other indexes to optimize specific queries.</p>
+<p>B-tree is the default index type and works well for equality and range comparisons on most data types. These indexes organize data in a sorted tree structure, enabling fast lookups for exact matches and range queries. Create indexes on columns that appear frequently in <code>WHERE</code> clauses, <code>JOIN</code> conditions, and <code>ORDER BY</code> clauses:</p>
+<pre><code class="lang-sql">CREATE INDEX idx_messages_conversation_id ON messages(conversation_id);
+CREATE INDEX idx_messages_created_at ON messages(created_at);
+CREATE INDEX idx_messages_conversation_created ON messages(conversation_id, created_at);
+</code></pre>
+<p>The order of columns in a composite index matters. The index can satisfy queries that filter on the leading columns but not queries that filter only on trailing columns.</p>
+<p>Indexes improve read performance but come with costs. Every index consumes disk space and adds overhead to inserts, updates, and deletes. For AI applications that write frequently (storing every message, for example), be selective about which indexes you create. Monitor query performance and add indexes when you identify slow queries that would benefit. For information on optimizing vector indexes, visit <a href="optimize-vector-search-azure-database-postgresql.html">Optimize vector search in Azure Database for PostgreSQL</a>.</p>
+<h3>Schema management commands</h3>
+<p>As your application evolves, you need to modify table structures without losing existing data.</p>
+<p>The <code>ALTER TABLE</code> command modifies existing tables. You can add columns (<code>ADD COLUMN</code>), add constraints (<code>ALTER COLUMN ... SET NOT NULL</code>), or remove columns (<code>DROP COLUMN</code>). Some operations acquire locks that block other operations, so plan schema changes carefully for production databases. Adding a column with a default value is efficient in PostgreSQL—the database stores the default in the system catalog rather than updating every existing row.</p>
+<p>The <code>DROP TABLE</code> command permanently removes a table and all its data. This operation can&#x27;t be undone outside of a transaction. PostgreSQL protects you from breaking relationships by preventing drops when other tables reference the target through foreign keys. Use <code>CASCADE</code> to automatically drop foreign key constraints, but do so carefully—it might affect tables you didn&#x27;t intend to modify.</p>
+<p>Wrap schema changes in transactions when you need to make multiple related changes atomically:</p>
+<pre><code class="lang-sql">BEGIN;
+ALTER TABLE conversations ADD COLUMN category VARCHAR(100);
+CREATE INDEX idx_conversations_category ON conversations(category);
+COMMIT;
+</code></pre>
+<p>If any statement fails, you can <code>ROLLBACK</code> to leave the schema unchanged. Most DDL statements in PostgreSQL are transactional, unlike some other databases.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://www.postgresql.org/docs/current/datatype.html">PostgreSQL data types documentation</a></li>
+<li><a href="https://www.postgresql.org/docs/current/sql-createtable.html">CREATE TABLE reference</a></li>
+<li><a href="https://www.postgresql.org/docs/current/indexes.html">Indexes in PostgreSQL</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-query-data"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/5-query-data">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/5-query-data.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Query data</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>12 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>This unit covers PostgreSQL-specific query features and patterns that are essential for AI applications. The unit focuses on PostgreSQL&#x27;s unique capabilities and advanced patterns for managing conversation history, processing state, and application metadata.</p>
+<p>This unit assumes familiarity with standard SQL concepts like <code>SELECT</code>, <code>WHERE</code>, joins, and aggregation. If you need a refresher, the <a href="https://learn.microsoft.com/en-us/training/paths/get-started-querying-with-transact-sql/">Get started querying with Transact-SQL</a> learning path is a good resource.</p>
+<h3>Query execution and alias scope</h3>
+<p>Even experienced SQL developers get tripped up by execution order, particularly when using column aliases. SQL statements execute in a specific logical order that differs from how you write them, and understanding this order helps you troubleshoot cryptic &quot;column doesn&#x27;t exist&quot; errors.</p>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Clause</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>FROM</code></td>
+<td>Identify source tables</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>WHERE</code></td>
+<td>Filter rows</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>GROUP BY</code></td>
+<td>Group rows for aggregation</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>HAVING</code></td>
+<td>Filter groups</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>SELECT</code></td>
+<td>Choose columns and compute expressions</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>ORDER BY</code></td>
+<td>Sort results</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>LIMIT</code> / <code>OFFSET</code></td>
+<td>Restrict result count</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Alias scope rule:</strong> Column aliases defined in <code>SELECT</code> are only visible to clauses that execute <em>after</em> <code>SELECT</code>—namely <code>ORDER BY</code> and <code>LIMIT</code>/<code>OFFSET</code>. Clauses that execute earlier (<code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code>) can&#x27;t reference these aliases because they aren&#x27;t defined yet.</p>
+<p>This means you can&#x27;t filter by an alias in <code>WHERE</code>, but you can sort by one in <code>ORDER BY</code>:</p>
+<pre><code class="lang-sql">-- This FAILS: WHERE executes before SELECT, so &#x27;msg_date&#x27; doesn&#x27;t exist yet
+SELECT DATE(created_at) AS msg_date, content
+FROM messages
+WHERE msg_date &gt; &#x27;2024-01-01&#x27;;  -- Error: column &quot;msg_date&quot; does not exist
+
+-- This WORKS: repeat the expression in WHERE
+SELECT DATE(created_at) AS msg_date, content
+FROM messages
+WHERE DATE(created_at) &gt; &#x27;2024-01-01&#x27;;
+
+-- This also WORKS: ORDER BY executes after SELECT, so aliases are available
+SELECT DATE(created_at) AS msg_date, content
+FROM messages
+WHERE DATE(created_at) &gt; &#x27;2024-01-01&#x27;
+ORDER BY msg_date;
+</code></pre>
+<h3>PostgreSQL-specific filtering</h3>
+<p>PostgreSQL extends standard SQL with operators that simplify common filtering tasks. These features are useful for AI applications that need flexible text search and structured metadata queries.</p>
+<p>The <code>ILIKE</code> operator provides case-insensitive pattern matching without requiring functions like <code>LOWER()</code>. This is useful for user-facing search features where you want to match regardless of capitalization: <code>SELECT * FROM messages WHERE content ILIKE &#x27;%error%&#x27;</code>.</p>
+<p>PostgreSQL lets you control where <code>NULL</code> values appear in sorted results using <code>NULLS FIRST</code> or <code>NULLS LAST</code>. By default, <code>NULL</code> values sort as if larger than any other value. Use <code>ORDER BY ended_at NULLS LAST</code> to keep incomplete conversations at the end, or <code>ORDER BY completed_at NULLS FIRST</code> to show unprocessed tasks first.</p>
+<p>The <code>COALESCE</code> function returns the first non-null value from its arguments. Use it to provide default values in query results (<code>COALESCE(title, &#x27;Untitled&#x27;)</code>) or to handle nullable columns in expressions.</p>
+<h3>Query JSONB data</h3>
+<p>PostgreSQL&#x27;s JSONB type stores structured data that doesn&#x27;t fit a fixed schema. AI applications commonly use JSONB for metadata, configuration, model parameters, and variable response structures. PostgreSQL provides specialized operators for extracting values, checking structure, and filtering based on JSON content.</p>
+<p>Use <code>-&gt;</code> to extract a JSON element as JSON, or <code>-&gt;&gt;</code> to extract it as text (for comparisons and display). For nested paths, use <code>#&gt;</code> (returns JSON) or <code>#&gt;&gt;</code> (returns text). For example, <code>metadata-&gt;&gt;&#x27;status&#x27;</code> extracts the status field as text, while <code>checkpoint_data#&gt;&gt;&#x27;{results,0,score}&#x27;</code> navigates a nested path to get a specific value.</p>
+<p>Existence and containment operators enable efficient filtering. The <code>?</code> operator checks for key existence (<code>WHERE metadata ? &#x27;priority&#x27;</code>), while <code>@&gt;</code> tests containment (<code>WHERE checkpoint_data @&gt; &#x27;{&quot;status&quot;: &quot;completed&quot;}&#x27;</code>). These operators can use GIN indexes for efficient filtering on large tables.</p>
+<p>When JSONB columns contain arrays, use <code>jsonb_array_elements</code> to expand them for filtering or aggregation:</p>
+<pre><code class="lang-sql">-- Find conversations tagged with &#x27;support&#x27;
+SELECT DISTINCT c.*
+FROM conversations c,
+     jsonb_array_elements_text(c.metadata-&gt;&#x27;tags&#x27;) AS tag
+WHERE tag = &#x27;support&#x27;;
+</code></pre>
+<h3>Efficient pagination with keyset pagination</h3>
+<p>Traditional <code>OFFSET</code>-based pagination becomes slow on large tables because PostgreSQL must scan and discard all skipped rows. Page 1,000 with 20 rows per page requires scanning 20,000 rows and discarding 19,980. Keyset pagination (also called cursor-based pagination) uses <code>WHERE</code> clauses to skip rows, which performs consistently regardless of how deep you paginate.</p>
+<p>Instead of tracking page numbers, track the last value you saw and filter from there. This approach requires a unique, sortable column (or combination of columns):</p>
+<pre><code class="lang-sql">-- First page: get the 20 most recent messages
+SELECT id, conversation_id, content, created_at
+FROM messages
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+
+-- Next page: filter by the last seen timestamp and id
+SELECT id, conversation_id, content, created_at
+FROM messages
+WHERE (created_at, id) &lt; (&#x27;2024-06-15 10:30:00&#x27;, 12345)
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+</code></pre>
+<p>Including <code>id</code> in both the <code>ORDER BY</code> and <code>WHERE</code> clauses handles ties when multiple rows have the same timestamp. Your application stores the last row&#x27;s sort values and passes them to the next query. For ascending order, change <code>&lt;</code> to <code>&gt;</code> and <code>DESC</code> to <code>ASC</code>.</p>
+<h3>Common Table Expressions (CTEs)</h3>
+<p>CTEs define named temporary result sets that exist only during the execution of a query. They improve readability by letting you build complex queries step by step, and they enable recursive queries for hierarchical data.</p>
+<p>Use CTEs to break complex queries into logical steps. Each CTE can reference previously defined CTEs, creating a pipeline of transformations:</p>
+<pre><code class="lang-sql">WITH recent_conversations AS (
+    SELECT id, user_id, started_at
+    FROM conversations
+    WHERE started_at &gt; CURRENT_DATE - INTERVAL &#x27;7 days&#x27;
+),
+message_stats AS (
+    SELECT conversation_id, COUNT(*) AS message_count, MAX(created_at) AS last_message_at
+    FROM messages
+    GROUP BY conversation_id
+)
+SELECT rc.user_id, rc.started_at, COALESCE(ms.message_count, 0) AS message_count
+FROM recent_conversations rc
+LEFT JOIN message_stats ms ON rc.id = ms.conversation_id;
+</code></pre>
+<p>Recursive CTEs query tree structures like task hierarchies, organizational charts, or threaded conversations. They consist of a base case (anchor) and a recursive case that references the CTE itself. Always include a depth limit or other termination condition to prevent infinite loops if your data contains cycles:</p>
+<pre><code class="lang-sql">WITH RECURSIVE task_tree AS (
+    -- Base case: start with the parent task
+    SELECT id, parent_id, title, 1 AS depth
+    FROM tasks WHERE id = 1
+    UNION ALL
+    -- Recursive case: find children of current level
+    SELECT t.id, t.parent_id, t.title, tt.depth + 1
+    FROM tasks t
+    INNER JOIN task_tree tt ON t.parent_id = tt.id
+    WHERE tt.depth &lt; 10
+)
+SELECT * FROM task_tree ORDER BY depth, id;
+</code></pre>
+<p>AI applications often need to retrieve conversation threads where messages reference parent messages:</p>
+<pre><code class="lang-sql">WITH RECURSIVE thread AS (
+    -- Start with the root message
+    SELECT id, parent_id, content, role, 0 AS depth
+    FROM messages
+    WHERE id = :root_message_id
+
+    UNION ALL
+
+    -- Get all replies
+    SELECT m.id, m.parent_id, m.content, m.role, t.depth + 1
+    FROM messages m
+    INNER JOIN thread t ON m.parent_id = t.id
+    WHERE t.depth &lt; 50
+)
+SELECT * FROM thread ORDER BY depth, id;
+</code></pre>
+<h3>INSERT with RETURNING</h3>
+<p>PostgreSQL&#x27;s <code>RETURNING</code> clause retrieves values from inserted, updated, or deleted rows in a single round trip. This is essential for getting autogenerated IDs, timestamps, or computed defaults without a separate query.</p>
+<pre><code class="lang-sql">-- Get the generated ID after inserting a conversation
+INSERT INTO conversations (user_id, session_id)
+VALUES (&#x27;user123&#x27;, &#x27;sess_abc&#x27;)
+RETURNING id;
+
+-- Get multiple generated values
+INSERT INTO messages (conversation_id, role, content)
+VALUES (1, &#x27;user&#x27;, &#x27;Hello&#x27;)
+RETURNING id, created_at;
+
+-- Use RETURNING with UPDATE
+UPDATE tasks SET status = &#x27;completed&#x27;, completed_at = CURRENT_TIMESTAMP
+WHERE id = 5
+RETURNING id, status, completed_at;
+</code></pre>
+<h3>Upserts with ON CONFLICT</h3>
+<p>The <code>INSERT ... ON CONFLICT</code> clause handles unique constraint violations, enabling &quot;upsert&quot; operations that insert new rows or update existing ones. This pattern is valuable for idempotent operations and state management in AI applications.</p>
+<p>When a conflict occurs on a unique constraint, you can update the existing row with new values using <code>DO UPDATE</code>. The <code>EXCLUDED</code> pseudo-table references the values that would have been inserted:</p>
+<pre><code class="lang-sql">INSERT INTO user_preferences (user_id, preference_key, preference_value)
+VALUES (&#x27;user123&#x27;, &#x27;theme&#x27;, &#x27;dark&#x27;)
+ON CONFLICT (user_id, preference_key)
+DO UPDATE SET
+    preference_value = EXCLUDED.preference_value,
+    updated_at = CURRENT_TIMESTAMP;
+</code></pre>
+<p>Use <code>DO NOTHING</code> to silently skip rows that would violate constraints: <code>INSERT INTO tags (name) VALUES (&#x27;important&#x27;) ON CONFLICT (name) DO NOTHING</code>.</p>
+<p>You can add a <code>WHERE</code> clause to <code>DO UPDATE</code> for conditional logic, updating only when the new value differs from the existing one. Combine <code>ON CONFLICT</code> with <code>RETURNING</code> to know whether a row was inserted or updated—the expression <code>(xmax = 0)</code> returns <code>true</code> for newly inserted rows and <code>false</code> for updated rows.</p>
+<h3>Practical patterns for AI applications</h3>
+<p>These patterns combine the features covered earlier into solutions for common AI application requirements. The following query retrieves conversation history with metadata for context building:</p>
+<pre><code class="lang-sql">WITH conversation_context AS (
+    SELECT c.id, c.session_id, c.metadata-&gt;&gt;&#x27;model&#x27; AS model
+    FROM conversations c
+    WHERE c.session_id = :session_id AND c.ended_at IS NULL
+)
+SELECT cc.session_id, cc.model, m.role, m.content, m.created_at
+FROM conversation_context cc
+INNER JOIN messages m ON cc.id = m.conversation_id
+ORDER BY m.created_at
+LIMIT 50;
+</code></pre>
+<p>The following example shows recording task checkpoints with state management using upsert:</p>
+<pre><code class="lang-sql">INSERT INTO task_checkpoints (task_id, step_number, checkpoint_data)
+VALUES (:task_id, :step_number, :checkpoint_json::jsonb)
+ON CONFLICT (task_id, step_number)
+DO UPDATE SET checkpoint_data = EXCLUDED.checkpoint_data, updated_at = CURRENT_TIMESTAMP
+RETURNING id, created_at, (xmax = 0) AS is_new;
+</code></pre>
+<p>The following example shows a paginated search with JSONB filters:</p>
+<pre><code class="lang-sql">SELECT c.id, c.session_id, c.started_at, c.metadata-&gt;&gt;&#x27;status&#x27; AS status
+FROM conversations c
+WHERE c.user_id = :user_id
+  AND c.metadata @&gt; :filter_json::jsonb
+  AND (c.started_at, c.id) &lt; (:last_started_at, :last_id)
+ORDER BY c.started_at DESC, c.id DESC
+LIMIT 20;
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://www.postgresql.org/docs/current/functions-json.html">PostgreSQL JSON functions and operators</a></li>
+<li><a href="https://www.postgresql.org/docs/current/sql-insert.html">PostgreSQL INSERT documentation</a></li>
+<li><a href="https://www.postgresql.org/docs/current/queries-with.html">PostgreSQL WITH queries (CTEs)</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-integrate-sdks-apps"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/6-integrate-sdks-apps">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/6-integrate-sdks-apps.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Integrate SDKs and applications</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Integrating Azure Database for PostgreSQL into your applications requires choosing appropriate client libraries, managing connections effectively, and handling errors gracefully. This unit covers SDK integration patterns for Python, along with best practices that apply across programming languages.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Code examples in this unit demonstrate patterns for integrating PostgreSQL with your applications. The <code>psycopg</code> library is updated frequently. Visit the <a href="https://www.psycopg.org/psycopg3/docs/">psycopg documentation</a> for the most current API details and best practices.</p>
+</div>
+<h3>Python integration with psycopg</h3>
+<p>The <code>psycopg</code> library (version 3) is the recommended PostgreSQL adapter for Python. It provides both synchronous and asynchronous interfaces, connection pooling, and full support for PostgreSQL features.</p>
+<p>Install psycopg using pip with the binary extra for the simplest setup: <code>pip install &quot;psycopg[binary]&quot;</code>. The binary distribution includes pre-compiled dependencies, which avoids the need to install PostgreSQL client libraries on your development machine. For production deployments where you need to compile against specific PostgreSQL client libraries, install without the binary extra and ensure <code>libpq</code> development headers are available.</p>
+<p>Create connections using <code>psycopg.connect()</code> with either a connection string or individual parameters. Connection strings are convenient for configuration files, while individual parameters offer flexibility for computing values programmatically, such as retrieving passwords from Key Vault:</p>
+<pre><code class="lang-python">import psycopg
+
+# Connection string format
+conn = psycopg.connect(&quot;postgresql://user:password@myserver.postgres.database.azure.com/mydb?sslmode=require&quot;)
+
+# Individual parameters
+conn = psycopg.connect(host=&quot;myserver.postgres.database.azure.com&quot;, dbname=&quot;mydb&quot;,
+                       user=&quot;myuser&quot;, password=&quot;mypassword&quot;, sslmode=&quot;require&quot;)
+</code></pre>
+<p>Context managers ensure connections are properly closed, even when exceptions occur. The outer <code>with</code> block manages the connection, and the inner <code>with</code> block manages the cursor:</p>
+<pre><code class="lang-python">with psycopg.connect(connection_string) as conn:
+    with conn.cursor() as cur:
+        cur.execute(&quot;SELECT * FROM conversations WHERE id = %s&quot;, (conversation_id,))
+        row = cur.fetchone()
+</code></pre>
+<p>Always use parameterized queries to prevent SQL injection attacks. Parameterized queries separate the SQL structure from the data values, letting the database driver handle proper escaping. Use <code>%s</code> placeholders for positional parameters or <code>%(name)s</code> for named parameters. Never use string formatting or concatenation to build queries with user input.</p>
+<p>Retrieve query results using cursor methods that match your needs. Use <code>fetchone()</code> when you expect a single row, <code>fetchall()</code> for small result sets, and iterate directly over the cursor for large results to avoid loading everything into memory at once.</p>
+<h3>Connection management best practices</h3>
+<p>Effective connection management improves application reliability and performance regardless of the programming language you use.</p>
+<p>Set appropriate timeouts to prevent your application from hanging when the database is unreachable or queries run longer than expected. Connection timeouts control how long the client waits to establish a connection, while statement timeouts limit query execution time. Choose timeout values based on your application&#x27;s tolerance for latency—web applications typically use shorter timeouts (five to 30 seconds) than batch processing jobs.</p>
+<pre><code class="lang-python">conn = psycopg.connect(
+    connection_string,
+    connect_timeout=10,
+    options=&quot;-c statement_timeout=30000&quot;  # milliseconds
+)
+</code></pre>
+<p>Implement retry logic with exponential backoff to handle transient failures from network issues, server restarts, or resource contention. Catch <code>OperationalError</code> for connection and timeout failures. Don&#x27;t retry on constraint violations or syntax errors—those require code changes, not retries.</p>
+<p>Always close connections when you&#x27;re done with them. Leaked connections exhaust the connection pool and can prevent new connections. Context managers provide automatic cleanup that works even when exceptions occur.</p>
+<h3>Error handling strategies</h3>
+<p>Database operations can fail for various reasons. Handling errors appropriately improves user experience and simplifies debugging.</p>
+<p>Connection failures occur when the server is unreachable or rejects the connection—network problems, incorrect credentials, firewall rules, or server maintenance can all be causes. Handle connection failures by logging details for troubleshooting while presenting user-friendly messages to end users.</p>
+<p>Unique constraints, foreign keys, and check constraints raise specific errors when violated. Catch <code>UniqueViolation</code>, <code>ForeignKeyViolation</code>, and <code>CheckViolation</code> to provide meaningful feedback. Always roll back the transaction after a constraint violation.</p>
+<p>Deadlocks occur when two transactions wait for each other&#x27;s locks, creating a circular dependency. PostgreSQL automatically detects deadlocks and terminates one transaction. Your application should catch <code>DeadlockDetected</code>, roll back, and retry. To minimize deadlock risk, design transactions to acquire locks in a consistent order. Handle <code>LockNotAvailable</code> similarly when queries time out waiting for locks.</p>
+<h3>Performance considerations</h3>
+<p>Application-level patterns can significantly affect database performance.</p>
+<p>Insert multiple rows in a single statement instead of executing individual inserts in a loop. Batch operations reduce network round trips, significantly improving throughput for bulk data operations. Use <code>executemany</code> for inserting hundreds to a few thousand rows. For larger datasets (10,000+ rows), the <code>COPY</code> command provides the highest performance, often two to 10 times faster than individual inserts:</p>
+<pre><code class="lang-python">with cur.copy(&quot;COPY messages (conversation_id, role, content) FROM STDIN&quot;) as copy:
+    for record in records:
+        copy.write_row(record)
+</code></pre>
+<p>Prepared statements can improve performance for queries executed repeatedly with different parameters. The database parses and plans the query once, then reuses that plan. Most PostgreSQL drivers automatically use prepared statements for parameterized queries.</p>
+<p>Creating new database connections is expensive—each requires network handshakes, authentication, and server-side resource allocation. Use connection pools to maintain reusable connections that your application can borrow and return:</p>
+<pre><code class="lang-python">from psycopg_pool import ConnectionPool
+
+pool = ConnectionPool(connection_string, min_size=1, max_size=10)
+
+with pool.connection() as conn:
+    with conn.cursor() as cur:
+        cur.execute(&quot;SELECT * FROM messages WHERE conversation_id = %s&quot;, (id,))
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://www.psycopg.org/psycopg3/docs/">psycopg 3 documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme">Azure Identity client library for Python</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-exercise-build-agent-tool-backend"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/7-exercise-build-agent-tool-backend">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/7-exercise-build-agent-tool-backend.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Build an agent tool backend on Azure Database for PostgreSQL</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you create an Azure Database for PostgreSQL instance that serves as a tool backend for an AI agent. The database stores conversation context and task state that an agent can read and write during operation. You design a schema for agent memory, build Python functions that serve as agent tools, and test the complete workflow. This pattern provides a foundation for building AI agents that maintain persistent memory across sessions and can resume interrupted tasks.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment script</li>
+<li>Deploy an Azure Database for PostgreSQL Flexible Server with Microsoft Entra authentication</li>
+<li>Build Python tool functions for conversation and task state management</li>
+<li>Create a database schema for agent memory with tables for conversations, messages, and task checkpoints</li>
+<li>Test the agent memory workflow using a provided test script</li>
+<li>Query conversation context using SQL</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li><a href="https://www.postgresql.org/download/">PostgreSQL command-line tools</a> (<strong>psql</strong>)</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-build-query-azure-database-postgresql.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="8-knowledge-check"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/8-knowledge-check">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/8-knowledge-check.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>Choose the best answer for the following questions:</p>
+
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>Your AI application needs to store conversation metadata with varying structures. Some conversations include custom fields like model configuration, while others have user preferences. Which PostgreSQL data type best supports this requirement?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>TEXT</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>JSONB</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>VARCHAR(MAX)</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>You insert a new conversation record and need the auto-generated ID immediately to insert related messages. Which PostgreSQL clause retrieves the generated value without a separate query?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>RETURNING</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>OUTPUT</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>SELECT LAST_INSERT_ID()</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>You need to insert a user preference record. If the record already exists, you want to update the value without creating a duplicate. Which PostgreSQL clause handles this scenario?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>INSERT INTO table ON DUPLICATE KEY UPDATE</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>INSERT INTO table ON CONFLICT DO UPDATE</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>INSERT INTO table IF NOT EXISTS</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>Your Python application creates many short-lived database connections to store individual messages during AI inference. What approach should you use to improve performance?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Open a new connection for each message and close it immediately after</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use a ConnectionPool to maintain reusable connections that the application can borrow and return</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Keep a single global connection open for the entire application lifetime</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>You&#x27;re designing a table for AI agent task checkpoints. Tasks have a status that should only be &#x27;pending&#x27;, &#x27;in_progress&#x27;, &#x27;completed&#x27;, or &#x27;failed&#x27;. Which constraint enforces this rule at the database level?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>UNIQUE (status)</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>CHECK (status IN (&#x27;pending&#x27;, &#x27;in_progress&#x27;, &#x27;completed&#x27;, &#x27;failed&#x27;))</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>NOT NULL DEFAULT &#x27;pending&#x27;</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>Your AI application needs to store conversation metadata with varying structures. Some conversations include custom fields like model configuration, while others have user preferences. Which PostgreSQL data type best supports this requirement?</p><ol type="A"><li>TEXT</li><li>JSONB</li><li>VARCHAR(MAX)</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> TEXT stores plain character data and doesn&#x27;t support structured data operations like indexing nested fields or querying by key.</li><li><strong>Correct:</strong> JSONB stores JSON data in a binary format that supports indexing and efficient querying. It&#x27;s ideal when data structure varies between records and you need to query or filter based on nested values.</li><li><strong>Incorrect:</strong> PostgreSQL doesn&#x27;t have a `VARCHAR(MAX)` type. `VARCHAR` requires a specific length limit and stores plain character data without structured data support.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>You insert a new conversation record and need the auto-generated ID immediately to insert related messages. Which PostgreSQL clause retrieves the generated value without a separate query?</p><ol type="A"><li>RETURNING</li><li>OUTPUT</li><li>SELECT LAST_INSERT_ID()</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> The RETURNING clause retrieves values from inserted, updated, or deleted rows in a single round trip. This is essential for getting auto-generated IDs without a separate SELECT query.</li><li><strong>Incorrect:</strong> OUTPUT is SQL Server syntax. PostgreSQL uses RETURNING to retrieve values from data modification statements.</li><li><strong>Incorrect:</strong> LAST_INSERT_ID() is MySQL syntax. PostgreSQL uses the RETURNING clause directly in the INSERT statement.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>You need to insert a user preference record. If the record already exists, you want to update the value without creating a duplicate. Which PostgreSQL clause handles this scenario?</p><ol type="A"><li>`INSERT INTO table ON DUPLICATE KEY UPDATE`</li><li>`INSERT INTO table ON CONFLICT DO UPDATE`</li><li>`INSERT INTO table IF NOT EXISTS`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> `ON DUPLICATE KEY UPDATE` is MySQL syntax. PostgreSQL uses `ON CONFLICT` for upsert operations.</li><li><strong>Correct:</strong> `ON CONFLICT DO UPDATE` handles unique constraint violations by updating the existing row instead of inserting a duplicate. Use `EXCLUDED` to reference the attempted insert values.</li><li><strong>Incorrect:</strong> PostgreSQL doesn&#x27;t support `IF NOT EXISTS` for `INSERT` statements. Use `ON CONFLICT DO NOTHING` to skip duplicates, or `ON CONFLICT DO UPDATE` for upserts.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>Your Python application creates many short-lived database connections to store individual messages during AI inference. What approach should you use to improve performance?</p><ol type="A"><li>Open a new connection for each message and close it immediately after</li><li>Use a ConnectionPool to maintain reusable connections that the application can borrow and return</li><li>Keep a single global connection open for the entire application lifetime</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> Creating new connections for each operation is expensive. Each connection requires network handshakes, authentication, and server-side resource allocation.</li><li><strong>Correct:</strong> Connection pools maintain pre-established connections that your application can reuse. This eliminates the overhead of creating new connections for each operation, significantly improving throughput.</li><li><strong>Incorrect:</strong> A single connection limits concurrency and creates a single point of failure. If the connection drops, all operations fail until it&#x27;s recreated.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>You&#x27;re designing a table for AI agent task checkpoints. Tasks have a status that should only be &#x27;pending&#x27;, &#x27;in_progress&#x27;, &#x27;completed&#x27;, or &#x27;failed&#x27;. Which constraint enforces this rule at the database level?</p><ol type="A"><li>`UNIQUE (status)`</li><li>`CHECK (status IN (&#x27;pending&#x27;, &#x27;in_progress&#x27;, &#x27;completed&#x27;, &#x27;failed&#x27;))`</li><li>`NOT NULL DEFAULT &#x27;pending&#x27;`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Incorrect:</strong> `UNIQUE` ensures no duplicate values across rows. It doesn&#x27;t restrict what values can be stored, and you&#x27;d want multiple tasks to share the same status value.</li><li><strong>Correct:</strong> `CHECK` constraints validate values against a condition before allowing inserts or updates. This ensures only the specified status values can be stored in the column.</li><li><strong>Incorrect:</strong> `NOT NULL` prevents null values and `DEFAULT` provides a fallback, but neither restricts the column to specific allowed values. You could still insert invalid status values.</li></ol></details></section></section><section class="official-unit" id="9-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/build-query-azure-database-postgresql/9-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/9-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to use Azure Database for PostgreSQL as a data foundation for AI applications. You explored the service architecture, including compute tiers, high availability options, and managed capabilities such as automated backups, PgBouncer connection pooling, and server extensions. You established secure connections using Microsoft Entra authentication with DefaultAzureCredential and configured TLS encryption for data in transit. You designed database schemas with tables, constraints, and data types suited for AI workloads, including JSONB for flexible structured data and appropriate indexes for query performance.</p>
+<p>You also learned SQL techniques for querying and manipulating data, including filtering with WHERE clauses and JSONB operators, joining tables, using aggregation with GROUP BY, and building reusable queries with Common Table Expressions. You integrated PostgreSQL into Python applications using the psycopg library, implementing parameterized queries, connection management, and error handling. Finally, you built a practical AI agent tool backend that persists conversation history and task state, demonstrating how these concepts work together in a real scenario.</p>
+</div>
+<h3>Additional resources</h3>
+<p>Use the following resources to learn more about Azure Database for PostgreSQL and related topics:</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/">Azure Database for PostgreSQL documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/connect-python">Connect and query with Python (psycopg)</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-configure-sign-in-azure-ad-authentication">Microsoft Entra authentication with Azure Database for PostgreSQL</a></li>
+<li><a href="https://www.postgresql.org/docs/current/datatype.html">PostgreSQL data types documentation</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

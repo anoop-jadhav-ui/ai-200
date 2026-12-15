@@ -1,0 +1,438 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optimize vector search performance in Azure Database for PostgreSQL | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Optimize vector search performance in Azure Database for PostgreSQL</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/azure-database-postgresql/03-optimize-vector-search.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/azure-database-postgresql/03-optimize-vector-search.md">Pinned licensed source</a> · <a href="optimize-vector-search-azure-database-postgresql.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p><p>Offline starter downloads: <a href="lab-asset-83d5182cf693aae6.zip">postgresql-optimize-vector-search-python.zip</a>. Extract to a working folder before following the instructions.</p>
+                <h2>Optimize vector search performance in Azure Database for PostgreSQL</h2>
+<p>In this exercise, you deploy an Azure Database for PostgreSQL instance and optimize it for vector search workloads. You create test data with vector embeddings, analyze baseline performance, build and compare IVFFlat and HNSW indexes, and tune search parameters. These techniques are essential for production AI applications that require fast similarity search across large datasets.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment script</li>
+<li>Deploy an Azure Database for PostgreSQL Flexible Server with Microsoft Entra authentication</li>
+<li>Create a test dataset with vector embeddings</li>
+<li>Analyze baseline vector search performance without indexes</li>
+<li>Create and compare IVFFlat and HNSW vector indexes</li>
+<li>Tune index parameters to balance speed and recall</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with the permissions and quota to provision the necessary Azure services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li><a href="https://www.postgresql.org/download/">PostgreSQL command-line tools</a> (<strong>psql</strong>)</li>
+</ul>
+<h3>Download project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a script to deploy the necessary services to your Azure subscription. The PostgreSQL server deployment takes a few minutes to complete.</p>
+<ol>
+<li>
+<p>Open a browser and enter the following URL to download the starter file. The file will be saved in your default download location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/main/downloads/python/postgresql-optimize-vector-search-python.zip
+</code></pre></li>
+<li>
+<p>Copy, or move, the file to a location in your system where you want to work on the project. Then unzip the file into a folder.</p>
+</li>
+<li>
+<p>Launch Visual Studio Code (VS Code) and select <strong>File &gt; Open Folder...</strong> in the menu, then choose the folder containing the project files.</p>
+</li>
+<li>
+<p>Open the <em>azdeploy.py</em> deployment script and change the two values at the top of the script to meet your needs, then save your changes. <strong>Note:</strong> Do not change anything else in the script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources
+</code></pre></li>
+<li>
+<p>In the menu bar select <strong>Terminal &gt; New Terminal</strong> to open a terminal window in VS Code.</p>
+<blockquote>
+<p><strong>Tip:</strong> This entire exercise is performed in the terminal. Maximize the panel size to make it easier to view the results of the commands.</p>
+</blockquote>
+</li>
+<li>
+<p>Run the following command to check your Azure CLI version. The deployment script uses PostgreSQL firewall command arguments introduced in version <strong>2.87.0</strong>. Check the <strong>azure-cli</strong> value in the output.</p>
+<pre><code>az version
+</code></pre></li>
+<li>
+<p>Run the following command to upgrade Azure CLI <strong>only if your version is earlier than 2.87.0</strong>. When the upgrade finishes, repeat the version check and confirm you have <strong>2.87.0</strong> or later before signing in.</p>
+<pre><code>az upgrade
+</code></pre></li>
+<li>
+<p>Run the following command to log in to your Azure account. Answer the prompts to select your Azure account and subscription for the exercise.</p>
+<pre><code>az login
+</code></pre></li>
+<li>
+<p>Run the following command to ensure your subscription has the necessary resource provider for the exercise.</p>
+<pre><code class="language-azurecli">az provider register --namespace Microsoft.DBforPostgreSQL
+</code></pre></li>
+</ol>
+<h4>Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the PostgreSQL server and configure authentication.</p>
+<ol>
+<li>
+<p>Run the following command in the terminal to launch the deployment script.</p>
+<pre><code>python azdeploy.py
+</code></pre></li>
+<li>
+<p>When the script menu appears, enter <strong>1</strong> to launch the <strong>Create PostgreSQL server with Entra authentication</strong> option. This creates the server with Entra-only authentication enabled. <strong>Note:</strong> Deployment can take 5-10 minutes to complete.</p>
+<blockquote>
+<p><strong>IMPORTANT:</strong> Leave the terminal running the deployment open for the duration of the exercise. You can move on to the next section of the exercise while the deployment continues in the terminal.</p>
+</blockquote>
+</li>
+</ol>
+<h3>Review vector index concepts</h3>
+<p>In this section you review the key concepts for vector indexing that you apply later in the exercise. Understanding these trade-offs helps you make informed decisions when optimizing vector search.</p>
+<h4>IVFFlat indexes</h4>
+<p>IVFFlat (Inverted File with Flat compression) divides vectors into clusters called <strong>lists</strong>. When searching, it only scans vectors in nearby clusters rather than the entire dataset.</p>
+<p>Key parameters:</p>
+<ul>
+<li><strong>lists</strong>: Number of clusters to create. A good starting point is <code>rows / 1000</code> for up to 1 million rows. More lists means faster searches but slower index builds.</li>
+<li><strong>probes</strong>: Number of clusters to search at query time. Higher values improve recall (finding the true nearest neighbors) but increase latency.</li>
+</ul>
+<h4>HNSW indexes</h4>
+<p>HNSW (Hierarchical Navigable Small World) builds a multi-layer graph structure. Upper layers contain fewer nodes for fast navigation; lower layers contain more nodes for precise searching.</p>
+<p>Key parameters:</p>
+<ul>
+<li><strong>m</strong>: Maximum connections per node. Higher values improve recall but increase memory usage and build time. Default is 16.</li>
+<li><strong>ef_construction</strong>: Size of the dynamic candidate list during index building. Higher values create better quality graphs but take longer to build. Default is 64.</li>
+<li><strong>ef_search</strong>: Size of the dynamic candidate list during search. Higher values improve recall but increase latency. Default is 40.</li>
+</ul>
+<h4>When to use each</h4>
+<table>
+<thead>
+<tr>
+<th>Consideration</th>
+<th>IVFFlat</th>
+<th>HNSW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build time</td>
+<td>Faster</td>
+<td>Slower</td>
+</tr>
+<tr>
+<td>Query speed</td>
+<td>Fast</td>
+<td>Faster</td>
+</tr>
+<tr>
+<td>Memory usage</td>
+<td>Lower</td>
+<td>Higher</td>
+</tr>
+<tr>
+<td>Recall accuracy</td>
+<td>Good with tuning</td>
+<td>Better out of box</td>
+</tr>
+<tr>
+<td>Update performance</td>
+<td>Requires rebuilding</td>
+<td>Supports incremental</td>
+</tr>
+</tbody>
+</table>
+<p>For this exercise, you test both index types and measure the trade-offs firsthand.</p>
+<h3>Complete the Azure resource deployment</h3>
+<p>In this section you return to the deployment script to retrieve the connection information for the PostgreSQL server.</p>
+<ol>
+<li>
+<p>When the <strong>Create PostgreSQL server with Entra authentication</strong> operation has completed, enter <strong>2</strong> to launch the <strong>Configure vector extension allow-list</strong> option. This adds the <strong>vector</strong> extension to the server&#x27;s <strong>azure.extensions</strong> allow-list so you can enable pgvector in the next section. The server restarts to apply the change. <strong>Note:</strong> The restart can take 1-2 minutes to complete.</p>
+</li>
+<li>
+<p>Enter <strong>3</strong> to launch the <strong>Check deployment status</strong> option. This verifies the server is ready.</p>
+</li>
+<li>
+<p>Enter <strong>4</strong> to launch the <strong>Retrieve connection info and access token</strong> option. This creates a file with the necessary environment variables.</p>
+</li>
+<li>
+<p>Enter <strong>5</strong> to exit the deployment script.</p>
+</li>
+<li>
+<p>Run the following command to load the environment variables into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .env
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="w"> </span><span class="o">.</span><span class="n">\.env.ps1</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and create a new terminal, you might need to run the command to load the environment variables again.</p>
+</blockquote>
+<blockquote>
+<p><strong>Note:</strong> The access token expires after approximately one hour. If you need to reconnect later, run the script again and select option <strong>4</strong> to generate a new token, then export the variables again.</p>
+</blockquote>
+</li>
+</ol>
+<h3>Create the database schema and test data</h3>
+<p>In this section you connect to the PostgreSQL server and create a table with product data and vector embeddings for testing.</p>
+<ol>
+<li>
+<p>Run the following command to connect to the server using the environment variables. The <strong>PGPASSWORD</strong> environment variable is automatically used for authentication.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>psql <span class="s2">&quot;host=</span><span class="nv">$DB_HOST</span><span class="s2"> port=5432 dbname=</span><span class="nv">$DB_NAME</span><span class="s2"> user=</span><span class="nv">$DB_USER</span><span class="s2"> sslmode=require&quot;</span>
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">psql</span><span class="w"> </span><span class="s2">&quot;host=</span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">DB_HOST</span><span class="s2"> port=5432 dbname=</span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">DB_NAME</span><span class="s2"> user=</span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">DB_USER</span><span class="s2"> sslmode=require&quot;</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+<p><strong>Tip:</strong> When query results are displayed, psql uses a pager if it can&#x27;t fit the results in the current terminal window. If it does, press <strong>q</strong> to exit the pager and return to the psql prompt. Maximizing the terminal window will reduce this from happening, and make it easier to review the results from the commands.</p>
+</blockquote>
+</li>
+<li>
+<p>Run the following command to enable the pgvector extension. PostgreSQL extensions must be explicitly enabled before use. The pgvector extension adds the <strong>vector</strong> data type and operators like <strong>&lt;=&gt;</strong> (cosine distance) that you use throughout this exercise. Azure Database for PostgreSQL includes pgvector but doesn&#x27;t enable it by default.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">CREATE</span> <span class="n">EXTENSION</span> <span class="n">IF</span> <span class="k">NOT</span> <span class="k">EXISTS</span> <span class="n">vector</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to create the products table with a vector column. The <strong>vector(384)</strong> data type stores 384-dimensional embeddings, a common size for sentence embedding models.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">CREATE</span> <span class="k">TABLE</span> <span class="n">products</span> <span class="p">(</span>
+    <span class="n">id</span> <span class="n">BIGSERIAL</span> <span class="k">PRIMARY</span> <span class="k">KEY</span><span class="p">,</span>
+    <span class="n">name</span> <span class="nb">TEXT</span> <span class="k">NOT</span> <span class="k">NULL</span><span class="p">,</span>
+    <span class="n">category_id</span> <span class="nb">INTEGER</span> <span class="k">NOT</span> <span class="k">NULL</span><span class="p">,</span>
+    <span class="n">price</span> <span class="nb">NUMERIC</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">2</span><span class="p">)</span> <span class="k">NOT</span> <span class="k">NULL</span><span class="p">,</span>
+    <span class="n">in_stock</span> <span class="nb">BOOLEAN</span> <span class="k">DEFAULT</span> <span class="k">true</span><span class="p">,</span>
+    <span class="n">embedding</span> <span class="n">vector</span><span class="p">(</span><span class="mi">384</span><span class="p">)</span>
+<span class="p">);</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to generate test data with random embeddings. This creates 100,000 products with random 384-dimensional vectors.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">INSERT</span> <span class="k">INTO</span> <span class="n">products</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">category_id</span><span class="p">,</span> <span class="n">price</span><span class="p">,</span> <span class="n">in_stock</span><span class="p">,</span> <span class="n">embedding</span><span class="p">)</span>
+<span class="k">SELECT</span>
+    <span class="s1">&#x27;Product &#x27;</span> <span class="o">||</span> <span class="n">i</span><span class="p">,</span>
+    <span class="p">(</span><span class="n">random</span><span class="p">()</span> <span class="o">*</span> <span class="mi">20</span><span class="p">)::</span><span class="nb">int</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="p">(</span><span class="n">random</span><span class="p">()</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">)::</span><span class="nb">numeric</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">2</span><span class="p">),</span>
+    <span class="n">random</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">.</span><span class="mi">1</span><span class="p">,</span>
+    <span class="p">(</span><span class="s1">&#x27;[&#x27;</span> <span class="o">||</span> <span class="n">array_to_string</span><span class="p">(</span><span class="n">ARRAY</span><span class="p">(</span>
+        <span class="k">SELECT</span> <span class="p">(</span><span class="n">random</span><span class="p">()</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)::</span><span class="n">float4</span>
+        <span class="k">FROM</span> <span class="n">generate_series</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">384</span><span class="p">)</span>
+    <span class="p">),</span> <span class="s1">&#x27;,&#x27;</span><span class="p">)</span> <span class="o">||</span> <span class="s1">&#x27;]&#x27;</span><span class="p">)::</span><span class="n">vector</span>
+<span class="k">FROM</span> <span class="n">generate_series</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">100000</span><span class="p">)</span> <span class="k">AS</span> <span class="n">i</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to verify the data was created. You should see 100,000 rows.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">SELECT</span> <span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span> <span class="k">FROM</span> <span class="n">products</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to create a query vector for consistent testing. This temporary table stores a random embedding you use throughout the exercise.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">CREATE</span> <span class="k">TEMP</span> <span class="k">TABLE</span> <span class="n">query_vectors</span> <span class="k">AS</span>
+<span class="k">SELECT</span> <span class="p">(</span><span class="s1">&#x27;[&#x27;</span> <span class="o">||</span> <span class="n">array_to_string</span><span class="p">(</span><span class="n">ARRAY</span><span class="p">(</span>
+    <span class="k">SELECT</span> <span class="p">(</span><span class="n">random</span><span class="p">()</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)::</span><span class="n">float4</span>
+    <span class="k">FROM</span> <span class="n">generate_series</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">384</span><span class="p">)</span>
+<span class="p">),</span> <span class="s1">&#x27;,&#x27;</span><span class="p">)</span> <span class="o">||</span> <span class="s1">&#x27;]&#x27;</span><span class="p">)::</span><span class="n">vector</span> <span class="k">AS</span> <span class="n">embedding</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+</ol>
+<h3>Analyze baseline performance</h3>
+<p>In this section you measure vector search performance without any indexes to establish a baseline.</p>
+<ol>
+<li>
+<p>Run the following command to execute a vector similarity query and capture the execution plan.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Examine the output. You should see a <strong>Seq Scan</strong> in the plan, indicating PostgreSQL is scanning all 100,000 rows. Note the <strong>Execution Time</strong> value at the bottom.</p>
+</li>
+<li>
+<p>Run the query two more times to get consistent measurements. The first run might be slower due to cold caches. Record the last execution time as your baseline.</p>
+</li>
+</ol>
+<h3>Create and compare IVFFlat and HNSW indexes</h3>
+<p>In this section you create both index types and compare their performance.</p>
+<h4>Create an IVFFlat index</h4>
+<ol>
+<li>
+<p>Run the following command to create an IVFFlat index. For 100,000 rows, 100 lists is a reasonable starting point (using the <code>rows / 1000</code> guideline). Note the time taken to build the index.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">CREATE</span> <span class="k">INDEX</span> <span class="n">idx_products_embedding_ivfflat</span>
+<span class="k">ON</span> <span class="n">products</span> <span class="k">USING</span> <span class="n">ivfflat</span> <span class="p">(</span><span class="n">embedding</span> <span class="n">vector_cosine_ops</span><span class="p">)</span>
+<span class="k">WITH</span> <span class="p">(</span><span class="n">lists</span> <span class="o">=</span> <span class="mi">100</span><span class="p">);</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to execute the same query with the IVFFlat index. Verify the plan shows <strong>Index Scan using idx_products_embedding_ivfflat</strong>. Record the execution time.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to test with low probes. This is faster but might miss the true nearest neighbors than a full scan since it only searches one cluster. The recall impact isn&#x27;t visible in timing output - you&#x27;d need to compare actual results to measure it.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">SET</span> <span class="n">ivfflat</span><span class="p">.</span><span class="n">probes</span> <span class="o">=</span> <span class="mi">1</span><span class="p">;</span>
+<span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to test with high probes (slower, higher recall). Record the execution time.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">SET</span> <span class="n">ivfflat</span><span class="p">.</span><span class="n">probes</span> <span class="o">=</span> <span class="mi">50</span><span class="p">;</span>
+<span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+</ol>
+<h4>Create an HNSW index</h4>
+<ol>
+<li>
+<p>Run the following command to drop the IVFFlat index so you can test HNSW independently.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">DROP</span> <span class="k">INDEX</span> <span class="n">idx_products_embedding_ivfflat</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to increase the memory available for index building. HNSW indexes require more memory during construction than IVFFlat.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">SET</span> <span class="n">maintenance_work_mem</span> <span class="o">=</span> <span class="s1">&#x27;256MB&#x27;</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to create an HNSW index. Note the build time, which is typically longer than IVFFlat.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">CREATE</span> <span class="k">INDEX</span> <span class="n">idx_products_embedding_hnsw</span>
+<span class="k">ON</span> <span class="n">products</span> <span class="k">USING</span> <span class="n">hnsw</span> <span class="p">(</span><span class="n">embedding</span> <span class="n">vector_cosine_ops</span><span class="p">)</span>
+<span class="k">WITH</span> <span class="p">(</span><span class="n">m</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="n">ef_construction</span> <span class="o">=</span> <span class="mi">64</span><span class="p">);</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to execute the query with the HNSW index.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to test with low ef_search. This is faster but might miss some true nearest neighbors since the search explores fewer candidate paths. The recall impact isn&#x27;t visible in timing output.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">SET</span> <span class="n">hnsw</span><span class="p">.</span><span class="n">ef_search</span> <span class="o">=</span> <span class="mi">20</span><span class="p">;</span>
+<span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to test with high ef_search (higher recall). Record the execution time.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">SET</span> <span class="n">hnsw</span><span class="p">.</span><span class="n">ef_search</span> <span class="o">=</span> <span class="mi">100</span><span class="p">;</span>
+<span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+</ol>
+<h4>Compare your results</h4>
+<p>Compare your execution times across the different configurations. You should observe:</p>
+<ul>
+<li><strong>Sequential scan</strong> is the slowest since it examines all 100,000 rows</li>
+<li><strong>IVFFlat with probes=1</strong> is the fastest indexed option but might miss some true nearest neighbors</li>
+<li><strong>HNSW</strong> generally provides faster queries than IVFFlat at similar recall levels</li>
+<li>Increasing <strong>probes</strong> (IVFFlat) or <strong>ef_search</strong> (HNSW) improves accuracy but increases latency</li>
+</ul>
+<h3>Implement metadata filtering with indexes</h3>
+<p>In this section you test queries that combine vector similarity with metadata filters. In production applications, pure vector search is rare - you typically filter by category, date range, price, or other attributes before finding similar items. Optimizing these combined queries requires understanding how PostgreSQL uses multiple index types together.</p>
+<ol>
+<li>
+<p>Run the following command to create a B-tree index on the category column.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">CREATE</span> <span class="k">INDEX</span> <span class="n">idx_products_category</span> <span class="k">ON</span> <span class="n">products</span> <span class="p">(</span><span class="n">category_id</span><span class="p">);</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to execute a filtered vector search. Examine the execution plan - you should see PostgreSQL using the HNSW index for vector similarity and then applying the category filter. Note the execution time.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">WHERE</span> <span class="n">category_id</span> <span class="o">=</span> <span class="mi">5</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to test with a more selective filter. With multiple filter conditions, you might see a <strong>Bitmap Index Scan</strong> on the B-tree index combined with post-filtering, or the planner might choose a different strategy. Compare the execution time to the previous query.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">WHERE</span> <span class="n">category_id</span> <span class="o">=</span> <span class="mi">5</span> <span class="k">AND</span> <span class="n">price</span> <span class="k">BETWEEN</span> <span class="mi">100</span> <span class="k">AND</span> <span class="mi">200</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to create a composite index for the filter combination.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">CREATE</span> <span class="k">INDEX</span> <span class="n">idx_products_category_price</span> <span class="k">ON</span> <span class="n">products</span> <span class="p">(</span><span class="n">category_id</span><span class="p">,</span> <span class="n">price</span><span class="p">);</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Re-run the previous query and compare the execution plan. The composite index might allow PostgreSQL to filter more efficiently before or alongside the vector search, potentially reducing execution time.</p>
+<div class="language-sql highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">EXPLAIN</span> <span class="k">ANALYZE</span>
+<span class="k">SELECT</span> <span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span> <span class="k">AS</span> <span class="n">distance</span>
+<span class="k">FROM</span> <span class="n">products</span>
+<span class="k">WHERE</span> <span class="n">category_id</span> <span class="o">=</span> <span class="mi">5</span> <span class="k">AND</span> <span class="n">price</span> <span class="k">BETWEEN</span> <span class="mi">100</span> <span class="k">AND</span> <span class="mi">200</span>
+<span class="k">ORDER</span> <span class="k">BY</span> <span class="n">embedding</span> <span class="o">&lt;=&gt;</span> <span class="p">(</span><span class="k">SELECT</span> <span class="n">embedding</span> <span class="k">FROM</span> <span class="n">query_vectors</span><span class="p">)</span>
+<span class="k">LIMIT</span> <span class="mi">10</span><span class="p">;</span>
+</code></pre></div></div>
+</li>
+</ol>
+<h3>Summary</h3>
+<p>In this exercise, you:</p>
+<ul>
+<li>Deployed an Azure Database for PostgreSQL Flexible Server with Microsoft Entra authentication</li>
+<li>Created a test dataset with 100,000 vector embeddings</li>
+<li>Established baseline performance for vector queries without indexes</li>
+<li>Created and compared IVFFlat and HNSW indexes</li>
+<li>Tuned index parameters (<strong>probes</strong> and <strong>ef_search</strong>) to balance accuracy and speed</li>
+<li>Implemented metadata filtering with B-tree indexes</li>
+</ul>
+<p>These techniques enable you to optimize Azure Database for PostgreSQL for production vector search workloads.</p>
+<h2>Clean up resources</h2>
+<p>Now that you finished the exercise, you should delete the cloud resources you created to avoid unnecessary resource usage.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to delete the resource group, and all resources in the group. Replace <strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the exercise. The command will launch a background task in Azure to delete the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes
+</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all resources contained within it. If you chose an existing resource group for this exercise, any existing resources outside the scope of this exercise will also be deleted.</p>
+</blockquote>
+<h3>Troubleshooting</h3>
+<p>If you encounter issues during this exercise, try these steps:</p>
+<p><strong>Deployment fails</strong></p>
+<ul>
+<li>Run the deployment script again and select option <strong>1</strong>.</li>
+<li>If the script detects an existing PostgreSQL server, it warns that redeployment permanently deletes the server and all of its data. Enter <code>yes</code> to confirm that you want to delete and redeploy the server.</li>
+<li>After option <strong>1</strong> completes, select option <strong>2</strong> to add the <strong>vector</strong> extension to the server&#x27;s <strong>azure.extensions</strong> allow-list.</li>
+<li>If Azure does not release the PostgreSQL server name within five minutes, exit the deployment script, wait five minutes, then run the script and select option <strong>1</strong> again.</li>
+</ul>
+<p><strong>psql connection fails</strong></p>
+<ul>
+<li>Ensure both the <em>.env</em> and <em>.env.ps1</em> files were created by running the deployment script option <strong>4</strong></li>
+<li>Ensure you ran <strong>source .env</strong> (Bash) or <strong>. ..env.ps1</strong> (PowerShell) to load environment variables</li>
+<li>The access token expires after approximately one hour; run the deployment script option <strong>4</strong> again to generate a new token</li>
+<li>Verify the server is ready by running the deployment script option <strong>3</strong></li>
+</ul>
+<p><strong>Access denied or authentication errors</strong></p>
+<ul>
+<li>The Microsoft Entra administrator is configured automatically when option <strong>1</strong> creates the server. If access is still denied, verify the administrator by running option <strong>3</strong>. If it is missing, run option <strong>1</strong> and confirm that you want to delete and redeploy the server.</li>
+<li>Verify <strong>PGPASSWORD</strong> is set correctly in your terminal session</li>
+<li>Ensure you&#x27;re using the correct <strong>DB_USER</strong> value (your Azure account email)</li>
+</ul>
+<p><strong>Index build takes too long or fails</strong></p>
+<ul>
+<li>HNSW indexes take longer to build than IVFFlat; allow 1-2 minutes for 100,000 vectors</li>
+<li>If the build times out, check CPU and memory metrics in Azure Monitor</li>
+<li>Consider reducing the dataset size for testing</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

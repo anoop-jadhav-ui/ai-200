@@ -1,0 +1,691 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optimize query performance with vector indexes on Azure Cosmos DB for NoSQL | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Optimize query performance with vector indexes on Azure Cosmos DB for NoSQL</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/cosmosdb/03-optimize-query-performance.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/cosmosdb/03-optimize-query-performance.md">Pinned licensed source</a> · <a href="optimize-query-performance-azure-cosmos-db.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p><p>Offline starter downloads: <a href="lab-asset-6cfbf2a6242ce51a.zip">cosmosdb-optimize-query-python.zip</a>. Extract to a working folder before following the instructions.</p>
+                <h2>Optimize query performance with vector indexes on Azure Cosmos DB for NoSQL</h2>
+<p>In this exercise, you compare and tune vector indexing strategies to optimize query performance in Azure Cosmos DB for NoSQL. Vector indexes significantly impact both search quality and Request Unit (RU) consumption. You create containers with three different index types—flat, quantizedFlat, and diskANN—load identical sample data, and run comparative searches to measure performance differences. This hands-on practice helps you select the right indexing strategy for your AI application&#x27;s requirements.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download project starter files and configure the deployment script</li>
+<li>Deploy an Azure Cosmos DB for NoSQL account with vector search capability</li>
+<li>Build Python functions for comparing vector index performance</li>
+<li>Create containers with flat, quantizedFlat, and diskANN indexes</li>
+<li>Test and compare index performance using a Flask web application</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with the permissions and quota to provision the necessary Azure services.</li>
+<li>
+<a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li>
+<a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>
+<strong>Optional:</strong> The <a href="https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff">Ruff extension for Visual Studio Code</a> for formatting and linting Python code.</li>
+</ul>
+<h3>Download project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a script to deploy the necessary services to your Azure subscription. The Cosmos DB account deployment takes a few minutes to complete.</p>
+<ol>
+<li>
+<p>Open a browser and enter the following URL to download the starter file. The file will be saved in your default download location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/main/downloads/python/cosmosdb-optimize-query-python.zip
+</code></pre>
+</li>
+<li>
+<p>Copy, or move, the file to a location in your system where you want to work on the project. Then unzip the file into a folder.</p>
+</li>
+<li>
+<p>Launch Visual Studio Code (VS Code) and select <strong>File &gt; Open Folder...</strong> in the menu, then choose the folder containing the project files.</p>
+</li>
+<li>
+<p>Open the <em>azdeploy.py</em> deployment script and change the two values at the top of the script to meet your needs, then save your changes. <strong>Note:</strong> Do not change anything else in the script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources
+</code></pre>
+</li>
+<li>
+<p>In the menu bar select <strong>Terminal &gt; New Terminal</strong> to open a terminal window in VS Code.</p>
+</li>
+<li>
+<p>Run the following command to login to your Azure account. Answer the prompts to select your Azure account and subscription for the exercise.</p>
+<pre><code>az login
+</code></pre>
+</li>
+<li>
+<p>Run the following command to ensure your subscription has the necessary resource provider for the exercise.</p>
+<pre><code class="language-azurecli">az provider register --namespace Microsoft.DocumentDB
+</code></pre>
+</li>
+</ol>
+<h4>Create resources in Azure</h4>
+<p>In this section you run the deployment script to deploy the Cosmos DB account with vector search capability.</p>
+<ol>
+<li>
+<p>Make sure you are in the root directory of the project and run the following command in the terminal to launch the deployment script.</p>
+<pre><code>python azdeploy.py
+</code></pre>
+</li>
+<li>
+<p>When the script menu appears, enter <strong>1</strong> to launch the <strong>Create Cosmos DB account</strong> option. This creates the Cosmos DB for NoSQL account with the <strong>EnableNoSQLVectorSearch</strong> capability and a database. <strong>Note:</strong> Deployment can take 5-10 minutes to complete.</p>
+<blockquote>
+<p><strong>IMPORTANT:</strong> Leave the terminal running the deployment open for the duration of the exercise. You can move on to the next section of the exercise while the deployment continues in the terminal.</p>
+</blockquote>
+</li>
+</ol>
+<h3>Complete the index comparison functions</h3>
+<p>In this section you complete the Python code for comparing vector index performance and review the container setup script. You add functions that perform similarity searches and track RU consumption and execution time. You also examine the different vector indexing configurations to understand how each index type is created.</p>
+<h4>Complete the vector similarity search script</h4>
+<p>In this section you complete the <em>index_functions.py</em> file by adding the function that performs vector similarity search with performance tracking. This function is called for each container to compare how different index types handle the same query.</p>
+<ol>
+<li>Open the <em>client/index_functions.py</em> file in VS Code.</li>
+</ol>
+<blockquote>
+<p><strong>Tip:</strong> To maintain proper code indentation, paste the code flush with the left margin (column 1), select all of the pasted lines, and press <strong>Tab</strong> to align the block with the <strong>BEGIN / END</strong> markers. Press <strong>Shift+Tab</strong> to outdent if needed.</p>
+</blockquote>
+<ol>
+<li>
+<p>Search for the <strong>BEGIN VECTOR SIMILARITY SEARCH FUNCTION</strong> comment and add the following code directly after the comment. This function finds documents similar to the query and tracks performance metrics.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">vector_similarity_search</span><span class="p">(</span>
+    <span class="n">container_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">query_embedding</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+    <span class="n">top_n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;
+    Find documents most similar to the query using vector distance.
+
+    This function performs a vector similarity search using the VectorDistance
+    function and tracks the RU consumption and execution time. Results are
+    ordered by distance (lowest = most similar).
+
+    Args:
+        container_name: Name of the container to search
+        query_embedding: 256-dimensional query vector
+        top_n: Number of results to return
+
+    Returns:
+        Dictionary containing results, ru_charge, and execution_time_ms
+    &quot;&quot;&quot;</span>
+    <span class="n">container</span> <span class="o">=</span> <span class="n">get_container</span><span class="p">(</span><span class="n">container_name</span><span class="p">)</span>
+
+    <span class="c1"># Track execution time for performance comparison
+</span>    <span class="n">start_time</span> <span class="o">=</span> <span class="n">time</span><span class="p">.</span><span class="n">time</span><span class="p">()</span>
+
+    <span class="c1"># The VectorDistance function calculates distance between vectors
+</span>    <span class="c1"># Using cosine distance: 0 = identical, 2 = opposite
+</span>    <span class="c1"># Results ordered by distance ascending (most similar first)
+</span>    <span class="n">query</span> <span class="o">=</span> <span class="s">&quot;&quot;&quot;
+        SELECT TOP @topN
+            c.id,
+            c.documentId,
+            c.content,
+            c.metadata,
+            VectorDistance(c.embedding, @queryVector) AS similarityScore
+        FROM c
+        ORDER BY VectorDistance(c.embedding, @queryVector)
+    &quot;&quot;&quot;</span>
+
+    <span class="n">items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">container</span><span class="p">.</span><span class="n">query_items</span><span class="p">(</span>
+        <span class="n">query</span><span class="o">=</span><span class="n">query</span><span class="p">,</span>
+        <span class="n">parameters</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span><span class="s">&quot;name&quot;</span><span class="p">:</span> <span class="s">&quot;@topN&quot;</span><span class="p">,</span> <span class="s">&quot;value&quot;</span><span class="p">:</span> <span class="n">top_n</span><span class="p">},</span>
+            <span class="p">{</span><span class="s">&quot;name&quot;</span><span class="p">:</span> <span class="s">&quot;@queryVector&quot;</span><span class="p">,</span> <span class="s">&quot;value&quot;</span><span class="p">:</span> <span class="n">query_embedding</span><span class="p">}</span>
+        <span class="p">],</span>
+        <span class="n">enable_cross_partition_query</span><span class="o">=</span><span class="bp">True</span>
+    <span class="p">))</span>
+
+    <span class="n">end_time</span> <span class="o">=</span> <span class="n">time</span><span class="p">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">execution_time_ms</span> <span class="o">=</span> <span class="p">(</span><span class="n">end_time</span> <span class="o">-</span> <span class="n">start_time</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span>
+
+    <span class="c1"># Get RU charge from the query - note: this is approximate for multi-page results
+</span>    <span class="c1"># For accurate RU tracking in production, use Azure Monitor
+</span>    <span class="n">ru_charge</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># The last_response_headers contains the RU charge
+</span>        <span class="n">ru_charge</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">container</span><span class="p">.</span><span class="n">client_connection</span><span class="p">.</span><span class="n">last_response_headers</span><span class="p">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s">&#x27;x-ms-request-charge&#x27;</span><span class="p">,</span> <span class="mi">0</span>
+        <span class="p">))</span>
+    <span class="k">except</span> <span class="nb">Exception</span><span class="p">:</span>
+        <span class="k">pass</span>  <span class="c1"># RU tracking may not be available in all scenarios
+</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s">&quot;chunk_id&quot;</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s">&quot;id&quot;</span><span class="p">],</span>
+            <span class="s">&quot;document_id&quot;</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s">&quot;documentId&quot;</span><span class="p">],</span>
+            <span class="s">&quot;content&quot;</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s">&quot;content&quot;</span><span class="p">],</span>
+            <span class="s">&quot;metadata&quot;</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s">&quot;metadata&quot;</span><span class="p">],</span>
+            <span class="s">&quot;similarity_score&quot;</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s">&quot;similarityScore&quot;</span><span class="p">]</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span>
+    <span class="p">]</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s">&quot;results&quot;</span><span class="p">:</span> <span class="n">results</span><span class="p">,</span>
+        <span class="s">&quot;ru_charge&quot;</span><span class="p">:</span> <span class="n">ru_charge</span><span class="p">,</span>
+        <span class="s">&quot;execution_time_ms&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">execution_time_ms</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="p">}</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Search for the <strong>BEGIN COMPARE INDEX PERFORMANCE FUNCTION</strong> comment and add the following code directly after the comment. This function runs the same query against all three containers and returns comparative results.</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">compare_index_performance</span><span class="p">(</span>
+    <span class="n">query_embedding</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+    <span class="n">top_n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="s">&quot;&quot;&quot;
+    Run the same vector search query against all three containers and compare performance.
+
+    This function executes identical vector similarity searches against containers
+    with different indexing strategies (flat, quantizedFlat, diskANN) to demonstrate
+    the performance characteristics of each approach.
+
+    Args:
+        query_embedding: 256-dimensional query vector
+        top_n: Number of results to return from each container
+
+    Returns:
+        Dictionary with results from each container including RU costs and timing
+    &quot;&quot;&quot;</span>
+    <span class="n">comparison</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="c1"># Test each container with the same query
+</span>    <span class="k">for</span> <span class="n">index_type</span><span class="p">,</span> <span class="n">container_name</span> <span class="ow">in</span> <span class="p">[</span>
+        <span class="p">(</span><span class="s">&quot;flat&quot;</span><span class="p">,</span> <span class="n">CONTAINER_FLAT</span><span class="p">),</span>
+        <span class="p">(</span><span class="s">&quot;quantizedFlat&quot;</span><span class="p">,</span> <span class="n">CONTAINER_QUANTIZED</span><span class="p">),</span>
+        <span class="p">(</span><span class="s">&quot;diskANN&quot;</span><span class="p">,</span> <span class="n">CONTAINER_DISKANN</span><span class="p">)</span>
+    <span class="p">]:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">vector_similarity_search</span><span class="p">(</span><span class="n">container_name</span><span class="p">,</span> <span class="n">query_embedding</span><span class="p">,</span> <span class="n">top_n</span><span class="p">)</span>
+            <span class="n">comparison</span><span class="p">[</span><span class="n">index_type</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s">&quot;container&quot;</span><span class="p">:</span> <span class="n">container_name</span><span class="p">,</span>
+                <span class="s">&quot;results&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s">&quot;results&quot;</span><span class="p">],</span>
+                <span class="s">&quot;ru_charge&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s">&quot;ru_charge&quot;</span><span class="p">],</span>
+                <span class="s">&quot;execution_time_ms&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s">&quot;execution_time_ms&quot;</span><span class="p">],</span>
+                <span class="s">&quot;result_count&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s">&quot;results&quot;</span><span class="p">]),</span>
+                <span class="s">&quot;status&quot;</span><span class="p">:</span> <span class="s">&quot;success&quot;</span>
+            <span class="p">}</span>
+        <span class="k">except</span> <span class="nb">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">comparison</span><span class="p">[</span><span class="n">index_type</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s">&quot;container&quot;</span><span class="p">:</span> <span class="n">container_name</span><span class="p">,</span>
+                <span class="s">&quot;results&quot;</span><span class="p">:</span> <span class="p">[],</span>
+                <span class="s">&quot;ru_charge&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s">&quot;execution_time_ms&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s">&quot;result_count&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s">&quot;status&quot;</span><span class="p">:</span> <span class="s">&quot;error&quot;</span><span class="p">,</span>
+                <span class="s">&quot;error&quot;</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+            <span class="p">}</span>
+
+    <span class="k">return</span> <span class="n">comparison</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Save your changes to the <em>index_functions.py</em> file.</p>
+</li>
+<li>
+<p>Take a few minutes to review all of the code in the script.</p>
+</li>
+</ol>
+<h4>Review the container setup code</h4>
+<p>In this section you review the <em>setup_containers.py</em> script that creates containers with different vector indexing strategies. The vector embedding policy (path, dimensions, data type, and distance function) is set at container creation time and cannot be changed afterward. The vector index type, however, is part of the indexing policy and can be updated on an existing container. When you change the index type, Cosmos DB performs an index transformation in the background. Despite this flexibility, testing different index types upfront is still a best practice: a common approach is to create test containers with each index type, load representative sample data, and run benchmark queries to measure RU costs and latency before committing to a production configuration.</p>
+<ol>
+<li>
+<p>Open the <em>client/setup_containers.py</em> file in VS Code.</p>
+</li>
+<li>
+<p>Search for the <strong>BEGIN CREATE FLAT CONTAINER FUNCTION</strong> comment and review the code. Notice how the flat index is configured:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">create_flat_container</span><span class="p">():</span>
+    <span class="s">&quot;&quot;&quot;
+    Create a container with a flat vector index.
+    &quot;&quot;&quot;</span>
+    <span class="n">database</span> <span class="o">=</span> <span class="n">get_database</span><span class="p">()</span>
+    <span class="n">container_name</span> <span class="o">=</span> <span class="s">&quot;vectors-flat&quot;</span>
+
+    <span class="c1"># Vector embedding policy defines how Cosmos DB handles vector data
+</span>    <span class="n">vector_embedding_policy</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s">&quot;vectorEmbeddings&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/embedding&quot;</span><span class="p">,</span>
+                <span class="s">&quot;dataType&quot;</span><span class="p">:</span> <span class="s">&quot;float32&quot;</span><span class="p">,</span>
+                <span class="s">&quot;distanceFunction&quot;</span><span class="p">:</span> <span class="s">&quot;cosine&quot;</span><span class="p">,</span>
+                <span class="s">&quot;dimensions&quot;</span><span class="p">:</span> <span class="mi">256</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">}</span>
+
+    <span class="c1"># Flat index: exact search, compares query against all vectors
+</span>    <span class="c1"># Higher RU cost for large datasets but guaranteed best results
+</span>    <span class="n">indexing_policy</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s">&quot;indexingMode&quot;</span><span class="p">:</span> <span class="s">&quot;consistent&quot;</span><span class="p">,</span>
+        <span class="s">&quot;automatic&quot;</span><span class="p">:</span> <span class="bp">True</span><span class="p">,</span>
+        <span class="s">&quot;includedPaths&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/*&quot;</span><span class="p">}</span>
+        <span class="p">],</span>
+        <span class="s">&quot;excludedPaths&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/embedding/*&quot;</span><span class="p">}</span>
+        <span class="p">],</span>
+        <span class="s">&quot;vectorIndexes&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/embedding&quot;</span><span class="p">,</span>
+                <span class="s">&quot;type&quot;</span><span class="p">:</span> <span class="s">&quot;flat&quot;</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">}</span>
+
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Creating container &#x27;</span><span class="si">{</span><span class="n">container_name</span><span class="si">}</span><span class="s">&#x27; with flat vector index...&quot;</span><span class="p">)</span>
+
+    <span class="n">container</span> <span class="o">=</span> <span class="n">database</span><span class="p">.</span><span class="n">create_container_if_not_exists</span><span class="p">(</span>
+        <span class="nb">id</span><span class="o">=</span><span class="n">container_name</span><span class="p">,</span>
+        <span class="n">partition_key</span><span class="o">=</span><span class="n">PartitionKey</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="s">&quot;/documentId&quot;</span><span class="p">),</span>
+        <span class="n">indexing_policy</span><span class="o">=</span><span class="n">indexing_policy</span><span class="p">,</span>
+        <span class="n">vector_embedding_policy</span><span class="o">=</span><span class="n">vector_embedding_policy</span>
+    <span class="p">)</span>
+
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;✓ Container &#x27;</span><span class="si">{</span><span class="n">container_name</span><span class="si">}</span><span class="s">&#x27; created with flat index&quot;</span><span class="p">)</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">&quot;  - Index type: flat (exact nearest neighbor)&quot;</span><span class="p">)</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">&quot;  - Best for: small datasets, exact results required&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">container</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Search for the <strong>BEGIN CREATE QUANTIZED CONTAINER FUNCTION</strong> comment and review the quantizedFlat configuration:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">create_quantized_container</span><span class="p">():</span>
+    <span class="s">&quot;&quot;&quot;
+    Create a container with a quantized flat vector index.
+
+    The quantizedFlat index compresses vectors using scalar quantization,
+    reducing memory usage while maintaining good search quality. It still
+    performs exact search but on compressed representations. Suitable for:
+    - Medium datasets (10,000 - 100,000 vectors)
+    - Memory-constrained environments
+    - Balance between performance and accuracy
+    &quot;&quot;&quot;</span>
+    <span class="n">database</span> <span class="o">=</span> <span class="n">get_database</span><span class="p">()</span>
+    <span class="n">container_name</span> <span class="o">=</span> <span class="s">&quot;vectors-quantized&quot;</span>
+
+    <span class="n">vector_embedding_policy</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s">&quot;vectorEmbeddings&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/embedding&quot;</span><span class="p">,</span>
+                <span class="s">&quot;dataType&quot;</span><span class="p">:</span> <span class="s">&quot;float32&quot;</span><span class="p">,</span>
+                <span class="s">&quot;distanceFunction&quot;</span><span class="p">:</span> <span class="s">&quot;cosine&quot;</span><span class="p">,</span>
+                <span class="s">&quot;dimensions&quot;</span><span class="p">:</span> <span class="mi">256</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">}</span>
+
+    <span class="c1"># QuantizedFlat index: compressed vectors for memory efficiency
+</span>    <span class="c1"># Lower memory footprint with slight accuracy trade-off
+</span>    <span class="n">indexing_policy</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s">&quot;indexingMode&quot;</span><span class="p">:</span> <span class="s">&quot;consistent&quot;</span><span class="p">,</span>
+        <span class="s">&quot;automatic&quot;</span><span class="p">:</span> <span class="bp">True</span><span class="p">,</span>
+        <span class="s">&quot;includedPaths&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/*&quot;</span><span class="p">}</span>
+        <span class="p">],</span>
+        <span class="s">&quot;excludedPaths&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/embedding/*&quot;</span><span class="p">}</span>
+        <span class="p">],</span>
+        <span class="s">&quot;vectorIndexes&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/embedding&quot;</span><span class="p">,</span>
+                <span class="s">&quot;type&quot;</span><span class="p">:</span> <span class="s">&quot;quantizedFlat&quot;</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">}</span>
+
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Creating container &#x27;</span><span class="si">{</span><span class="n">container_name</span><span class="si">}</span><span class="s">&#x27; with quantizedFlat vector index...&quot;</span><span class="p">)</span>
+
+    <span class="n">container</span> <span class="o">=</span> <span class="n">database</span><span class="p">.</span><span class="n">create_container_if_not_exists</span><span class="p">(</span>
+        <span class="nb">id</span><span class="o">=</span><span class="n">container_name</span><span class="p">,</span>
+        <span class="n">partition_key</span><span class="o">=</span><span class="n">PartitionKey</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="s">&quot;/documentId&quot;</span><span class="p">),</span>
+        <span class="n">indexing_policy</span><span class="o">=</span><span class="n">indexing_policy</span><span class="p">,</span>
+        <span class="n">vector_embedding_policy</span><span class="o">=</span><span class="n">vector_embedding_policy</span>
+    <span class="p">)</span>
+
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;✓ Container &#x27;</span><span class="si">{</span><span class="n">container_name</span><span class="si">}</span><span class="s">&#x27; created with quantizedFlat index&quot;</span><span class="p">)</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">&quot;  - Index type: quantizedFlat (compressed exact search)&quot;</span><span class="p">)</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">&quot;  - Best for: medium datasets, memory efficiency&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">container</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Search for the <strong>BEGIN CREATE DISKANN CONTAINER FUNCTION</strong> comment and review the diskANN configuration:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">create_diskann_container</span><span class="p">():</span>
+    <span class="s">&quot;&quot;&quot;
+    Create a container with a DiskANN vector index.
+
+    DiskANN (Disk-based Approximate Nearest Neighbor) uses a graph-based
+    algorithm for efficient similarity search. It provides excellent
+    performance with high recall rates (typically 95%+). Recommended for:
+    - Large datasets (&gt; 100,000 vectors)
+    - Production workloads
+    - Low-latency requirements
+    &quot;&quot;&quot;</span>
+    <span class="n">database</span> <span class="o">=</span> <span class="n">get_database</span><span class="p">()</span>
+    <span class="n">container_name</span> <span class="o">=</span> <span class="s">&quot;vectors-diskann&quot;</span>
+
+    <span class="n">vector_embedding_policy</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s">&quot;vectorEmbeddings&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/embedding&quot;</span><span class="p">,</span>
+                <span class="s">&quot;dataType&quot;</span><span class="p">:</span> <span class="s">&quot;float32&quot;</span><span class="p">,</span>
+                <span class="s">&quot;distanceFunction&quot;</span><span class="p">:</span> <span class="s">&quot;cosine&quot;</span><span class="p">,</span>
+                <span class="s">&quot;dimensions&quot;</span><span class="p">:</span> <span class="mi">256</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">}</span>
+
+    <span class="c1"># DiskANN index: approximate nearest neighbor with graph-based search
+</span>    <span class="c1"># Best performance for large datasets, slight accuracy trade-off
+</span>    <span class="n">indexing_policy</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s">&quot;indexingMode&quot;</span><span class="p">:</span> <span class="s">&quot;consistent&quot;</span><span class="p">,</span>
+        <span class="s">&quot;automatic&quot;</span><span class="p">:</span> <span class="bp">True</span><span class="p">,</span>
+        <span class="s">&quot;includedPaths&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/*&quot;</span><span class="p">}</span>
+        <span class="p">],</span>
+        <span class="s">&quot;excludedPaths&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/embedding/*&quot;</span><span class="p">}</span>
+        <span class="p">],</span>
+        <span class="s">&quot;vectorIndexes&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s">&quot;path&quot;</span><span class="p">:</span> <span class="s">&quot;/embedding&quot;</span><span class="p">,</span>
+                <span class="s">&quot;type&quot;</span><span class="p">:</span> <span class="s">&quot;diskANN&quot;</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">}</span>
+
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;Creating container &#x27;</span><span class="si">{</span><span class="n">container_name</span><span class="si">}</span><span class="s">&#x27; with diskANN vector index...&quot;</span><span class="p">)</span>
+
+    <span class="n">container</span> <span class="o">=</span> <span class="n">database</span><span class="p">.</span><span class="n">create_container_if_not_exists</span><span class="p">(</span>
+        <span class="nb">id</span><span class="o">=</span><span class="n">container_name</span><span class="p">,</span>
+        <span class="n">partition_key</span><span class="o">=</span><span class="n">PartitionKey</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="s">&quot;/documentId&quot;</span><span class="p">),</span>
+        <span class="n">indexing_policy</span><span class="o">=</span><span class="n">indexing_policy</span><span class="p">,</span>
+        <span class="n">vector_embedding_policy</span><span class="o">=</span><span class="n">vector_embedding_policy</span>
+    <span class="p">)</span>
+
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">&quot;✓ Container &#x27;</span><span class="si">{</span><span class="n">container_name</span><span class="si">}</span><span class="s">&#x27; created with diskANN index&quot;</span><span class="p">)</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">&quot;  - Index type: diskANN (approximate nearest neighbor)&quot;</span><span class="p">)</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">&quot;  - Best for: large datasets, production workloads&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">container</span>
+</code></pre></div></div>
+</li>
+<li>
+<p>Take a moment to understand the key differences between index types:</p>
+<table>
+<thead>
+<tr>
+<th>Index Type</th>
+<th>Search Method</th>
+<th>Best For</th>
+<th>Trade-offs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>flat</strong></td>
+<td>Exact nearest neighbor</td>
+<td>Small datasets, highest accuracy</td>
+<td>Higher RU for large datasets</td>
+</tr>
+<tr>
+<td><strong>quantizedFlat</strong></td>
+<td>Compressed exact search</td>
+<td>Medium datasets, memory efficiency</td>
+<td>Slight accuracy loss</td>
+</tr>
+<tr>
+<td><strong>diskANN</strong></td>
+<td>Approximate graph search</td>
+<td>Large datasets, production</td>
+<td>~95% recall, best performance</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<p>Next, you finalize the Azure resource deployment.</p>
+<h3>Complete the Azure resource deployment</h3>
+<p>In this section you return to the deployment script to create the containers, configure Entra ID access, and retrieve the connection information.</p>
+<ol>
+<li>
+<p>When the <strong>Create Cosmos DB account</strong> operation has completed, enter <strong>2</strong> to launch the <strong>Create containers</strong> option. This creates three containers with different vector indexing strategies: flat, quantizedFlat, and diskANN.</p>
+</li>
+<li>
+<p>Enter <strong>3</strong> to launch the <strong>Configure Entra ID access</strong> option. This assigns your user account the necessary role to access the Cosmos DB data plane.</p>
+</li>
+<li>
+<p>Enter <strong>4</strong> to launch the <strong>Check deployment status</strong> option. Verify the Cosmos DB account shows as ready with the vector search capability enabled.</p>
+</li>
+<li>
+<p>Enter <strong>5</strong> to launch the <strong>Retrieve connection info</strong> option. This creates a file with the necessary environment variables.</p>
+</li>
+<li>
+<p>Enter <strong>6</strong> to exit the deployment script.</p>
+</li>
+<li>
+<p>Run the following command to load the environment variables into your terminal session from the file created in a previous step.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .env
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="w"> </span><span class="o">.</span><span class="n">\.env.ps1</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and create a new terminal, you might need to run the command to create the environment variable again.</p>
+</blockquote>
+</li>
+</ol>
+<p>Next, you set up the Python environment and run the application.</p>
+<h3>Set up the Python environment</h3>
+<p>In this section you create a Python virtual environment and install the dependencies needed for both the container setup script and the Flask application.</p>
+<ol>
+<li>
+<p>Run the following command to navigate to the <em>client</em> directory.</p>
+<pre><code>cd client
+</code></pre>
+</li>
+<li>
+<p>Run the following command to create a virtual environment for the Python scripts. Depending on your environment the command might be <strong>python</strong> or <strong>python3</strong>.</p>
+<pre><code>python -m venv .venv
+</code></pre>
+</li>
+<li>
+<p>Run the following command to activate the Python environment. <strong>Note:</strong> On Linux/macOS, use the Bash command. On Windows, use the PowerShell command. If using Git Bash on Windows, use <strong>source .venv/Scripts/activate</strong>.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .venv/bin/activate
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="n">\.venv\Scripts\Activate.ps1</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to install the Python dependencies. This installs the <strong>flask</strong>, <strong>azure-cosmos</strong>, and <strong>azure-identity</strong> libraries.</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>pip <span class="nb">install</span> <span class="nt">-r</span> requirements.txt
+</code></pre></div></div>
+</li>
+</ol>
+<p>Next, you test the vector index performance using the Flask application.</p>
+<h3>Test vector index performance with the Flask app</h3>
+<p>In this section you start the Flask web application and use its interface to compare vector search performance across the three indexing strategies. The app runs identical queries against all containers and displays the results side-by-side.</p>
+<ol>
+<li>
+<p>Ensure you are still in the <em>client</em> directory with the virtual environment activated. You should see <strong>(.venv)</strong> in your terminal prompt.</p>
+</li>
+<li>
+<p>Run the following command to start the Flask application.</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python app.py
+</code></pre></div></div>
+</li>
+<li>
+<p>Open a browser and navigate to <code>http://127.0.0.1:5000</code> to view the application.</p>
+</li>
+</ol>
+<h4>Load sample data</h4>
+<p>In this section you use the app to load sample support tickets with pre-computed embeddings into all three containers. Loading identical data enables fair comparison of index performance.</p>
+<ol>
+<li>
+<p>Review the <strong>Container Status</strong> section at the top of the page. All three containers should show 0 documents initially.</p>
+</li>
+<li>
+<p>In the <strong>Load Sample Data</strong> section, select <strong>Load Data to All Containers</strong>. This inserts 500 support tickets with their pre-computed embeddings from the <em>sample_vectors.json</em> file into each container. The upload uses parallel processing to load data efficiently and typically completes in 30-45 seconds.</p>
+</li>
+<li>
+<p>Verify the success message appears showing the number of documents loaded and the RU costs for each container. Notice how write RU costs may vary slightly between index types.</p>
+</li>
+</ol>
+<h4>Compare vector search performance</h4>
+<p>In this section you perform vector similarity searches and compare how each index type handles the same query. The app displays RU costs and execution times side-by-side.</p>
+<ol>
+<li>
+<p>In the <strong>Vector Search Comparison</strong> section, select <strong>I can&#x27;t login to my account</strong> from the <strong>Select Query</strong> dropdown.</p>
+</li>
+<li>
+<p>Keep the default <strong>Top 5</strong> results and select <strong>Compare Index Performance</strong>.</p>
+</li>
+<li>
+<p>Review the <strong>Index Performance Comparison</strong> table showing:</p>
+<ul>
+<li>
+<strong>Results</strong> count for each container</li>
+<li>
+<strong>RU Cost</strong> for each query</li>
+<li>
+<strong>Time (ms)</strong> execution duration</li>
+</ul>
+</li>
+<li>
+<p>Scroll down to see the side-by-side results of the data returned from each container. Notice:</p>
+<ul>
+<li>All three indexes should return similar results for this small dataset</li>
+<li>RU costs may vary based on index type</li>
+<li>The diskANN index typically shows lower RU consumption at scale</li>
+</ul>
+</li>
+<li>
+<p>Try different queries like <strong>My payment was charged twice</strong> or <strong>Package hasn&#x27;t arrived yet</strong> to see consistent patterns across searches.</p>
+</li>
+</ol>
+<h4>Compare filtered search performance</h4>
+<p>In this section you combine metadata filtering with vector similarity search. Filtering narrows the search space before applying vector ranking, which can affect performance differently for each index type.</p>
+<ol>
+<li>
+<p>In the <strong>Filtered Vector Search Comparison</strong> section, select <strong>Protect my account from hackers</strong> from the <strong>Select Query</strong> dropdown.</p>
+</li>
+<li>
+<p>Select <strong>account</strong> from the <strong>Filter by Category</strong> dropdown.</p>
+</li>
+<li>
+<p>Select <strong>Compare Filtered Search</strong> to execute the filtered search across all containers.</p>
+</li>
+<li>
+<p>Review the results. Notice:</p>
+<ul>
+<li>Only documents with the <strong>account</strong> category are returned</li>
+<li>The combination of filtering and vector search may show different RU patterns</li>
+<li>All index types apply the filter before vector ranking</li>
+</ul>
+</li>
+<li>
+<p>Try the same query with <strong>technical</strong> category to see different filtered results.</p>
+</li>
+</ol>
+<h4>Analyze the results</h4>
+<p>Based on your testing, consider these guidelines for selecting an index type:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Recommended Index</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small dataset (&lt; 10K vectors)</td>
+<td>flat</td>
+<td>Exact results, acceptable RU cost</td>
+</tr>
+<tr>
+<td>Medium dataset, memory constrained</td>
+<td>quantizedFlat</td>
+<td>Reduced memory with good accuracy</td>
+</tr>
+<tr>
+<td>Large dataset, production workload</td>
+<td>diskANN</td>
+<td>Best RU efficiency, ~95% recall</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>Return to the terminal and press <strong>Ctrl+C</strong> to stop the Flask application.</li>
+</ol>
+<h3>Summary</h3>
+<p>In this exercise, you compared vector indexing strategies in Azure Cosmos DB for NoSQL. You deployed an Azure Cosmos DB account with the <strong>EnableNoSQLVectorSearch</strong> capability and configured Entra ID authentication. You created three containers using the Python SDK with different vector index types: flat for exact search, quantizedFlat for memory efficiency, and diskANN for production-scale approximate search. You built Python functions that perform vector similarity searches while tracking RU consumption and execution time. You used a Flask web application to run comparative searches and analyze performance differences. This pattern helps you select the optimal indexing strategy for your AI application based on dataset size, accuracy requirements, and cost constraints.</p>
+<h3>Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud resources you created to avoid unnecessary resource usage.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to delete the resource group, and all resources in the group. Replace <strong>&lt;rg-name&gt;</strong> with the name you chose earlier in the exercise. The command will launch a background task in Azure to delete the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes
+</code></pre>
+</li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all resources contained within it. If you chose an existing resource group for this exercise, any existing resources outside the scope of this exercise will also be deleted.</p>
+</blockquote>
+<h3>Troubleshooting</h3>
+<p>If you encounter issues during this exercise, try these steps:</p>
+<p><strong>Flask app fails to start</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated (you should see <strong>(.venv)</strong> in your terminal prompt)</li>
+<li>Ensure dependencies are installed: <strong>pip install -r requirements.txt</strong>
+</li>
+<li>Ensure environment variables are loaded by running <strong>source .env</strong> (Bash) or <strong>. ..env.ps1</strong> (PowerShell)</li>
+<li>Ensure you are in the <em>client</em> directory when running <strong>python app.py</strong>
+</li>
+</ul>
+<p><strong>Authentication or access denied errors</strong></p>
+<ul>
+<li>Ensure Entra ID access was configured by running the deployment script option <strong>3</strong>
+</li>
+<li>Verify your user has both the <strong>Contributor</strong> role and the <strong>Cosmos DB Built-in Data Contributor</strong> role</li>
+<li>Ensure <strong>COSMOS_ENDPOINT</strong> is set correctly in your terminal session</li>
+</ul>
+<p><strong>setup_containers.py fails</strong></p>
+<ul>
+<li>Ensure Python virtual environment is activated</li>
+<li>Ensure environment variables are set (<strong>COSMOS_ENDPOINT</strong>, <strong>COSMOS_DATABASE</strong>)</li>
+<li>If containers already exist, the script will use the existing containers</li>
+</ul>
+<p><strong>Vector search returns errors</strong></p>
+<ul>
+<li>Verify the containers were created by running the deployment script option <strong>2</strong>
+</li>
+<li>Ensure sample data was loaded before running searches</li>
+<li>Check that the containers have the vector embedding policy configured</li>
+</ul>
+<p><strong>Cosmos DB operations fail</strong></p>
+<ul>
+<li>Verify the Cosmos DB account is ready by running the deployment script option <strong>4</strong>
+</li>
+<li>Ensure the database was created during deployment</li>
+<li>Check that the account has the <strong>EnableNoSQLVectorSearch</strong> capability</li>
+</ul>
+<p><strong>Environment variable issues</strong></p>
+<ul>
+<li>Ensure the <em>.env</em> file was created by running the deployment script option <strong>5</strong>
+</li>
+<li>Run <strong>source .env</strong> (Bash) or <strong>. ..env.ps1</strong> (PowerShell) after creating a new terminal</li>
+<li>Verify variables are set by running <strong>echo $COSMOS_ENDPOINT</strong> (Bash) or <strong>$env:COSMOS_ENDPOINT</strong> (PowerShell)</li>
+</ul>
+<p><strong>Python venv activation issues</strong></p>
+<ul>
+<li>On Linux/macOS, use: <strong>source .venv/bin/activate</strong>
+</li>
+<li>On Windows PowerShell, use: <strong>..venv\Scripts\Activate.ps1</strong>
+</li>
+<li>If <strong>activate</strong> script is missing, reinstall <strong>python3-venv</strong> package and recreate the venv</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

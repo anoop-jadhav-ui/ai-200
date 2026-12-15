@@ -1,0 +1,278 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build and run a container image with ACR Tasks | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Build and run a container image with ACR Tasks</h1><p class="notice"><strong>Official lab instructions.</strong> Azure resources can incur charges. Read prerequisites and cleanup before starting. This copy is reading material, not an executed deployment.</p><p><a href="https://microsoftlearning.github.io/mslearn-azure-ai/instructions/container-hosting/01-acr-tasks.html">Live instructions</a> · <a href="https://github.com/MicrosoftLearning/mslearn-azure-ai/blob/863fa727a990956d7504c996c551f70c32c108f2/instructions/container-hosting/01-acr-tasks.md">Pinned licensed source</a> · <a href="store-manage-containers-azure-container-registry.html">Return to module</a></p><p>Copyright Microsoft. Lab text/code: <a href="LICENSE-LABS">MIT</a>. Presentation adapted, including escaped unclosed placeholders in the published HTML; code retained. The linked starter ZIPs and instructional images are included locally. Commands inside code blocks remain unchanged and can still download from the original URLs.</p><p>Offline starter downloads: <a href="lab-asset-87430d609c832435.zip">acr-tasks-python.zip</a>. Extract to a working folder before following the instructions.</p>
+                <h2>Build and run a container image with ACR Tasks</h2>
+<p>In this exercise, you use Azure Container Registry (ACR) Tasks to build and manage container images entirely in the cloud, without requiring a local Docker installation.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy Azure Container Registry</li>
+<li>Build and verify container images using ACR Tasks</li>
+<li>Manage image versions and protect production images</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<blockquote>
+<p><strong>Important:</strong> Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a Pay-As-You-Go, or another paid plan.</p>
+</blockquote>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An <a href="https://azure.microsoft.com/">Azure subscription</a> with the permissions and quota to provision the necessary Azure services.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/cli/azure/install-azure-cli">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+</ul>
+<h3>Download project starter files and deploy Azure services</h3>
+<p>In this section you download the project starter files and use a script to deploy the necessary services to your Azure subscription. The Azure Container Registry deployment takes a few minutes to complete.</p>
+<ol>
+<li>
+<p>Open a browser and enter the following URL to download the starter file. The file will be saved in your default download location.</p>
+<pre><code>https://github.com/MicrosoftLearning/mslearn-azure-ai/raw/main/downloads/python/acr-tasks-python.zip
+</code></pre></li>
+<li>
+<p>Copy, or move, the file to a location in your system where you want to work on the project. Then unzip the file into a folder.</p>
+</li>
+<li>
+<p>Launch Visual Studio Code (VS Code) and select <strong>File &gt; Open Folder...</strong> in the menu, then choose the folder containing the project files.</p>
+</li>
+<li>
+<p>Open the <em>azdeploy.py</em> deployment script and change the two values at the top of the script to meet your needs, then save your changes. <strong>Note:</strong> Do not change anything else in the script.</p>
+<pre><code>&quot;&lt;your-resource-group-name&gt;&quot; # Resource Group name
+&quot;&lt;your-azure-region&gt;&quot; # Azure region for the resources
+</code></pre></li>
+<li>
+<p>In the menu bar select <strong>Terminal &gt; New Terminal</strong> to open a terminal window in VS Code.</p>
+</li>
+<li>
+<p>Run the following command to login to your Azure account. Answer the prompts to select your Azure account and subscription for the exercise.</p>
+<pre><code>az login
+</code></pre></li>
+<li>
+<p>Run the following command to ensure your subscription has the necessary resource provider to install Azure Container Registry (ACR).</p>
+<pre><code>az provider register --namespace Microsoft.ContainerRegistry
+</code></pre></li>
+<li>
+<p>Make sure you are in the root directory of the project and run the following command in the terminal to launch the deployment script. The deployment script deploys ACR and creates the environment variable files needed for the exercise.</p>
+<pre><code>python azdeploy.py
+</code></pre></li>
+<li>
+<p>Run the appropriate command to load the environment variables into your terminal session.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> .env
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">.</span><span class="w"> </span><span class="o">.</span><span class="n">\.env.ps1</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+<p><strong>Note:</strong> Keep the terminal open. If you close it and create a new terminal, you might need to run the command to create the environment variable again.</p>
+</blockquote>
+</li>
+</ol>
+<h3>Build the image with ACR Tasks</h3>
+<p>In this section you Use a quick task to build the image in Azure without requiring Docker on your local machine. The <strong>az acr build</strong> command uploads your source files, builds the image in the cloud, and pushes it to your registry.</p>
+<ol>
+<li>
+<p>Run the following command to build, and push it to your registry. The build completes entirely in Azure. No local Docker installation is required.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr build <span class="se">\</span>
+    <span class="nt">--registry</span> <span class="nv">$ACR_NAME</span> <span class="se">\</span>
+    <span class="nt">--image</span> inference-api:v1.0.0 <span class="se">\</span>
+    ./api
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">build</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--registry</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--image</span><span class="w"> </span><span class="nx">inference-api:v1.0.0</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="o">.</span><span class="nx">/api</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Watch the output as ACR Tasks:</p>
+<ul>
+<li>Packs and uploads your source context to Azure</li>
+<li>Queues and starts the build task</li>
+<li>Streams the Docker build output showing each layer</li>
+<li>Pushes the completed image to your registry</li>
+<li>Reports the image digest and task status</li>
+</ul>
+</li>
+</ol>
+<h3>Verify the image in the registry</h3>
+<p>In this section you confirm the image exists in your registry by listing repositories and tags.</p>
+<ol>
+<li>
+<p>Run the following command to list all repositories in the registry.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr repository list <span class="nt">--name</span> <span class="nv">$ACR_NAME</span> <span class="nt">--output</span> table
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">repository</span><span class="w"> </span><span class="nx">list</span><span class="w"> </span><span class="nt">--name</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="nt">--output</span><span class="w"> </span><span class="nx">table</span><span class="w">
+</span></code></pre></div></div>
+<p>The output shows the <strong>inference-api</strong> repository you created.</p>
+</li>
+<li>
+<p>Run the following command to list tags for the <strong>inference-api</strong> repository.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr repository show-tags <span class="se">\</span>
+    <span class="nt">--name</span> <span class="nv">$ACR_NAME</span> <span class="se">\</span>
+    <span class="nt">--repository</span> inference-api <span class="se">\</span>
+    <span class="nt">--output</span> table
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">repository</span><span class="w"> </span><span class="nx">show-tags</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--name</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--repository</span><span class="w"> </span><span class="nx">inference-api</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--output</span><span class="w"> </span><span class="nx">table</span><span class="w">
+</span></code></pre></div></div>
+<p>The output shows the <strong>v1.0.0</strong> tag you assigned during the build.</p>
+</li>
+<li>
+<p>Run the following command to view detailed manifest information, including the digest.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr manifest list-metadata <span class="se">\</span>
+    <span class="nt">--registry</span> <span class="nv">$ACR_NAME</span> <span class="se">\</span>
+    <span class="nt">--name</span> inference-api <span class="se">\</span>
+    <span class="nt">--output</span> table
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">manifest</span><span class="w"> </span><span class="nx">list-metadata</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--registry</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--name</span><span class="w"> </span><span class="nx">inference-api</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--output</span><span class="w"> </span><span class="nx">table</span><span class="w">
+</span></code></pre></div></div>
+<p>Note the digest value. This SHA-256 hash uniquely identifies your image regardless of tags.</p>
+</li>
+</ol>
+<h3>Run the image with ACR Tasks</h3>
+<p>In this section you use the <strong>az acr run</strong> command to execute a command inside your built image and verify it works correctly.</p>
+<ol>
+<li>
+<p>Run the following command to verify the Flask application loads correctly in the container.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr run <span class="se">\</span>
+    <span class="nt">--registry</span> <span class="nv">$ACR_NAME</span> <span class="se">\</span>
+    <span class="nt">--cmd</span> <span class="s2">&quot;</span><span class="nv">$ACR_NAME</span><span class="s2">.azurecr.io/inference-api:v1.0.0 python -c &#x27;from app import app&#x27;&quot;</span> <span class="se">\</span>
+    /dev/null
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">run</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--registry</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--cmd</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="s2">.azurecr.io/inference-api:v1.0.0 python -c &#x27;from app import app&#x27;&quot;</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nx">/dev/null</span><span class="w">
+</span></code></pre></div></div>
+<p>The output includes Docker pull progress as it downloads the image. A successful run ends with <strong>Run ID: xxx was successful after xxx</strong>. This confirms the container runs correctly and the Flask application imports without errors.</p>
+</li>
+</ol>
+<h3>Build with a different tag</h3>
+<p>In this section you build a new version of the image with a different tag to see how the registry maintains multiple versions.</p>
+<ol>
+<li>
+<p>Run the following command to build the image again with a new version tag.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr build <span class="se">\</span>
+    <span class="nt">--registry</span> <span class="nv">$ACR_NAME</span> <span class="se">\</span>
+    <span class="nt">--image</span> inference-api:v1.1.0 <span class="se">\</span>
+    ./api
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">build</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--registry</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--image</span><span class="w"> </span><span class="nx">inference-api:v1.1.0</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="o">.</span><span class="nx">/api</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to list all tags and see both versions.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr repository show-tags <span class="se">\</span>
+    <span class="nt">--name</span> <span class="nv">$ACR_NAME</span> <span class="se">\</span>
+    <span class="nt">--repository</span> inference-api <span class="se">\</span>
+    <span class="nt">--output</span> table
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">repository</span><span class="w"> </span><span class="nx">show-tags</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--name</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--repository</span><span class="w"> </span><span class="nx">inference-api</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--output</span><span class="w"> </span><span class="nx">table</span><span class="w">
+</span></code></pre></div></div>
+<p>Both <strong>v1.0.0</strong> and <strong>v1.1.0</strong> appear in the output, demonstrating how the registry maintains multiple versions.</p>
+</li>
+</ol>
+<h3>View build history and lock a production image</h3>
+<p>In this section you review the ACR task run history and lock an image to protect it from accidental changes.</p>
+<ol>
+<li>
+<p>Run the following command to review the ACR task run history to see all builds you&#x27;ve performed.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr task list-runs <span class="se">\</span>
+    <span class="nt">--registry</span> <span class="nv">$ACR_NAME</span> <span class="se">\</span>
+    <span class="nt">--output</span> table
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">task</span><span class="w"> </span><span class="nx">list-runs</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--registry</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--output</span><span class="w"> </span><span class="nx">table</span><span class="w">
+</span></code></pre></div></div>
+<p>The output shows each build task with its run ID, status, trigger type, and duration. This history helps you track builds and diagnose issues.</p>
+</li>
+<li>
+<p>Run the following command to lock your v1.0.0 image to prevent accidental deletion or modification.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr repository update <span class="se">\</span>
+    <span class="nt">--name</span> <span class="nv">$ACR_NAME</span> <span class="se">\</span>
+    <span class="nt">--image</span> inference-api:v1.0.0 <span class="se">\</span>
+    <span class="nt">--write-enabled</span> <span class="nb">false</span>
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">repository</span><span class="w"> </span><span class="nx">update</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--name</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--image</span><span class="w"> </span><span class="nx">inference-api:v1.0.0</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--write-enabled</span><span class="w"> </span><span class="nx">false</span><span class="w">
+</span></code></pre></div></div>
+</li>
+<li>
+<p>Run the following command to verify the lock is in place.</p>
+<p><strong>Bash</strong></p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>az acr repository show <span class="se">\</span>
+    <span class="nt">--name</span> <span class="nv">$ACR_NAME</span> <span class="se">\</span>
+    <span class="nt">--image</span> inference-api:v1.0.0
+</code></pre></div></div>
+<p><strong>PowerShell</strong></p>
+<div class="language-powershell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">az</span><span class="w"> </span><span class="nx">acr</span><span class="w"> </span><span class="nx">repository</span><span class="w"> </span><span class="nx">show</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--name</span><span class="w"> </span><span class="nv">$</span><span class="nn">env</span><span class="p">:</span><span class="nv">ACR_NAME</span><span class="w"> </span><span class="se">`
+</span><span class="w">    </span><span class="nt">--image</span><span class="w"> </span><span class="nx">inference-api:v1.0.0</span><span class="w">
+</span></code></pre></div></div>
+<p>The <strong>writeEnabled</strong> field shows <strong>False</strong>, indicating the image is protected.</p>
+</li>
+</ol>
+<h3>Clean up resources</h3>
+<p>Now that you finished the exercise, you should delete the cloud resources you created to avoid unnecessary resource usage.</p>
+<ol>
+<li>
+<p>Run the following command in the VS Code terminal to delete the resource group, and all resources in the group. Replace <strong>&lt;rg-name&gt;</strong> with the name you choose earlier in the exercise. The command will launch a background task in Azure to delete the resource group.</p>
+<pre><code>az group delete --name &lt;rg-name&gt; --no-wait --yes
+</code></pre></li>
+</ol>
+<blockquote>
+<p><strong>CAUTION:</strong> Deleting a resource group deletes all resources contained within it. If you chose an existing resource group for this exercise, any existing resources outside the scope of this exercise will also be deleted.</p>
+</blockquote>
+<h3>Troubleshooting</h3>
+<p>If you encounter issues while completing this exercise, try the following troubleshooting steps:</p>
+<p><strong>Verify Azure authentication and environment variables</strong></p>
+<ul>
+<li>Run <strong>az account show</strong> to confirm you&#x27;re logged in to the correct Azure subscription.</li>
+<li>Verify your environment variables are set by running <strong>echo $ACR_NAME</strong> (Bash) or <strong>$env:ACR_NAME</strong> (PowerShell).</li>
+<li>If variables are empty, re-run <strong>source .env</strong> (Bash) or <strong>. ..env.ps1</strong> (PowerShell).</li>
+</ul>
+<p><strong>Verify ACR deployment</strong></p>
+<ul>
+<li>Navigate to the <a href="https://portal.azure.com">Azure portal</a> and locate your resource group.</li>
+<li>Confirm that the Azure Container Registry exists and shows a <strong>Provisioning State</strong> of <strong>Succeeded</strong>.</li>
+<li>Run <strong>az acr list --output table</strong> to verify your registry is accessible.</li>
+</ul>
+<p><strong>Troubleshoot build failures</strong></p>
+<ul>
+<li>Check the build output for error messages - common issues include missing Dockerfile or incorrect file paths.</li>
+<li>Verify you&#x27;re running commands from the project root directory (where the <em>api</em> folder is located).</li>
+<li>Run <strong>az acr task list-runs --registry $ACR_NAME --output table</strong> to see the status of recent builds.</li>
+</ul>
+
+            </main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

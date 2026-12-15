@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Validate input and handle exceptions</title></head><body><h1>Validate input and handle exceptions</h1><article id="unit">
+<h2 id="validate-input-and-handle-exceptions">Validate input and handle exceptions</h2>
+<p>Every program eventually crashes. A file doesn't exist, a user types letters instead of a number, or a calculation divides by zero.</p>
+<p><strong>Error handling</strong> means expecting these problems and responding to them instead of crashing. This unit covers two related habits: validating input before you use it, and handling exceptions when something still goes wrong.</p>
+<h3 id="understand-exceptions">Understand exceptions</h3>
+<p>When Python encounters a problem, it raises an <strong>exception</strong>. If nothing handles the exception, the program stops:</p>
+<pre><code class="lang-python"># This crashes
+total_price = 100
+item_count = 0
+average_price = total_price / item_count  # Raises ZeroDivisionError
+print(average_price)
+</code></pre>
+<pre><code class="lang-output">Traceback (most recent call last):
+  File "main.py", line 4, in &lt;module&gt;
+    average_price = total_price / item_count
+ZeroDivisionError: division by zero
+</code></pre>
+<p>The last line names the exception type (<code>ZeroDivisionError</code>) and describes the problem.</p>
+<h3 id="handle-exceptions-with-try-except">Handle exceptions with try-except</h3>
+<p>A <strong>try-except</strong> block runs code that might fail and handles the exception if it does:</p>
+<pre><code class="lang-python">total_price = 100
+item_count = 0
+
+try:
+    average_price = total_price / item_count
+    print(average_price)
+except ZeroDivisionError:
+    print("Error: Can't divide by zero. The cart has no items.")
+
+print("Program continues running")
+</code></pre>
+<pre><code class="lang-output">Error: Can't divide by zero. The cart has no items.
+Program continues running
+</code></pre>
+<p>Instead of crashing, the program prints a clear message and keeps running.</p>
+<h3 id="catch-specific-exceptions">Catch specific exceptions</h3>
+<p>Different problems need different responses. Use a separate <code>except</code> clause for each exception type. In this example, the first <code>except</code> runs if the text isn't a whole number. The second runs if the count is zero:</p>
+<pre><code class="lang-python">count_text = "abc"
+
+try:
+    item_count = int(count_text)      # Raises ValueError if the text isn't a whole number
+    average_price = 100 / item_count  # Raises ZeroDivisionError if the count is 0
+    print(average_price)
+except ValueError:
+    print("The item count must be a whole number.")
+except ZeroDivisionError:
+    print("The item count can't be zero.")
+</code></pre>
+<pre><code class="lang-output">The item count must be a whole number.
+</code></pre>
+<p>Change <code>count_text</code> to <code>"0"</code> and run the code again. <code>int("0")</code> succeeds, the division fails, and the second <code>except</code> runs:</p>
+<pre><code class="lang-output">The item count can't be zero.
+</code></pre>
+<p>Catching specific exceptions lets you tell the user what went wrong. Don't use a bare <code>except:</code>. It catches every exception, including ones you didn't expect, and hides bugs.</p>
+<h3 id="learn-common-exceptions">Learn common exceptions</h3>
+<table>
+<thead>
+<tr>
+<th>Exception</th>
+<th>Raised when</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ValueError</code></td>
+<td>The value has the right type but isn't acceptable.</td>
+<td><code>int("hello")</code></td>
+</tr>
+<tr>
+<td><code>TypeError</code></td>
+<td>The value has the wrong type for the operation.</td>
+<td><code>int(None)</code></td>
+</tr>
+<tr>
+<td><code>ZeroDivisionError</code></td>
+<td>You divide by zero.</td>
+<td><code>100 / 0</code></td>
+</tr>
+<tr>
+<td><code>FileNotFoundError</code></td>
+<td>The file doesn't exist.</td>
+<td><code>open("missing.txt")</code></td>
+</tr>
+<tr>
+<td><code>IndexError</code></td>
+<td>The list index doesn't exist.</td>
+<td><code>[1, 2, 3][10]</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="validate-input">Validate input</h3>
+<p>The best error handling prevents errors. <strong>Validate input</strong> before you use it. The <code>check_age</code> function converts the text to a number inside a <code>try</code> block, then checks that the value makes sense:</p>
+<pre><code class="lang-python">def check_age(age_text):
+    """Return the age as an int from 0 to 150, or None if the input is invalid."""
+    try:
+        age = int(age_text)
+    except (ValueError, TypeError):
+        return None
+
+    if age &lt; 0 or age &gt; 150:
+        return None
+
+    return age
+</code></pre>
+<p>Call the function with valid and invalid values:</p>
+<pre><code class="lang-python">print(check_age("25"))
+print(check_age("abc"))
+print(check_age("-5"))
+print(check_age("200"))
+</code></pre>
+<pre><code class="lang-output">25
+None
+None
+None
+</code></pre>
+<p>The function catches <code>ValueError</code> for text like <code>"abc"</code> and <code>TypeError</code> for values like <code>None</code>. The range check rejects numbers that make no sense for an age, such as <code>-5</code> or <code>200</code>.</p>
+<h3 id="raise-exceptions-for-invalid-input">Raise exceptions for invalid input</h3>
+<p>Returning <code>None</code> tells the caller that something went wrong, but not what. When a function can't continue with a bad value, <strong>raise</strong> an exception with a clear message:</p>
+<pre><code class="lang-python">def calculate_average(total_price: float, item_count: int) -&gt; float:
+    """Return the average price per item."""
+    if item_count &lt;= 0:
+        raise ValueError("item_count must be greater than zero")
+    return total_price / item_count
+
+try:
+    print(calculate_average(100, 0))
+except ValueError as error:
+    print(f"Invalid input: {error}")
+</code></pre>
+<pre><code class="lang-output">Invalid input: item_count must be greater than zero
+</code></pre>
+<p>The function rejects the bad value immediately and explains why. The caller decides how to respond.</p>
+<h3 id="decide-when-to-handle-errors">Decide when to handle errors</h3>
+<p>Not every error needs a try-except block. Handle errors that:</p>
+<ul>
+<li>Users can cause, such as invalid input.</li>
+<li>Can happen in real use, such as missing files.</li>
+<li>Your program can recover from.</li>
+</ul>
+<p>Start with the places where your program accepts outside data, such as user input and files.</p>
+</article><footer><p>Source: <a href="https://learn.microsoft.com/en-us/training/modules/code-defensively-with-best-practices/4-implement-error-handling">Microsoft Learn: Validate input and handle exceptions</a>. Copyright Microsoft Corporation and contributors. Documentation: <a href="core-LICENSE">CC BY 4.0</a>; code examples: <a href="core-LICENSE-CODE">MIT</a>. Adapted for offline study: Complete instructional text retained; portal navigation, account/completion UI, video players and scripts removed; links made absolute and licensed instructional images stored locally. No endorsement implied.</p></footer></body></html>

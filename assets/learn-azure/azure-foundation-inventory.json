@@ -1,0 +1,148 @@
+{
+  "repository": "https://github.com/MicrosoftDocs/learn",
+  "revision": "b0d63b70a101fa7041e53df6de381af0e20499a3",
+  "license": "Documentation and images: CC BY 4.0; code: MIT. Microsoft trademarks excluded.",
+  "legal": [
+    {
+      "path": "assets/learn-azure/azure-LICENSE",
+      "url": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/LICENSE",
+      "sha256": "7183ef9749eb9b75e710a81a4c812a9405cc184f087500581a973e5929ac3f5e"
+    },
+    {
+      "path": "assets/learn-azure/azure-LICENSE-CODE",
+      "url": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "path": "assets/learn-azure/azure-ThirdPartyNotices",
+      "url": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/ThirdPartyNotices",
+      "sha256": "9a04bd7340ae1cffff45b60b5fbde1b92322228466670fcba41ea672aaca35ed"
+    }
+  ],
+  "units": [
+    {
+      "local": "assets/learn-azure/azure-explore-relational-data-offerings-2-understand-relational-data.html",
+      "fragment": "unit",
+      "title": "Understand relational data",
+      "url": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/2-understand-relational-data",
+      "published_revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/2-understand-relational-data.yml",
+      "licensed_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/2-understand-relational-data.yml",
+      "source_sha256": "12583e26b667f32c4ed791bd1d96e678b5f691d93ef86199cc20e933d97a0504",
+      "markdown_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/includes/2-understand-relational-data.md",
+      "markdown_sha256": "04ad48a13ac50d9fa793fc66b338aba36e06b0d67f871220ff456421ace83fb6",
+      "sha256": "5fc37e607ea076a808143d7ca8fd7a4e8f31008e06e55581a7771f0d8837709c",
+      "code_blocks": 0,
+      "images": [
+        {
+          "path": "assets/learn-azure/azure-explore-relational-data-offerings-relational-tables.png",
+          "url": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/media/relational-tables.png",
+          "sha256": "95ac7a35b33d69b92c18a386a16a7857f10424ce2cefb2240749c255b2f5e352"
+        }
+      ],
+      "changes": "Removed site UI and video-only alternatives, localized licensed images, rebased links; complete text-and-images teaching retained."
+    },
+    {
+      "local": "assets/learn-azure/azure-explore-relational-data-offerings-3-normalization.html",
+      "fragment": "unit",
+      "title": "Understand normalization",
+      "url": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/3-normalization",
+      "published_revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/3-normalization.yml",
+      "licensed_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/3-normalization.yml",
+      "source_sha256": "3909e6d3d1b086b78daf2af27b5e1ecf2c57f473f779bd52bf36beaa437533e9",
+      "markdown_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/includes/3-normalization.md",
+      "markdown_sha256": "dcbc4fe277dfefb21b56e381b38f33ca59cf2b85f5bec9f1370bffbb5a19e3aa",
+      "sha256": "fa1c02bf9f6c3ee4f78538da48c18d8107b7e0395d7806937e6a6a5fa176610f",
+      "code_blocks": 0,
+      "images": [
+        {
+          "path": "assets/learn-azure/azure-explore-relational-data-offerings-normalized-data.png",
+          "url": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/media/normalized-data.png",
+          "sha256": "fa72e9b8fafed39c3cb777a4abc4171edc19e644c6dbc797bcf5ba2ae010bb04"
+        }
+      ],
+      "changes": "Removed site UI and video-only alternatives, localized licensed images, rebased links; complete text-and-images teaching retained."
+    },
+    {
+      "local": "assets/learn-azure/azure-explore-relational-data-offerings-4-query-with-sql.html",
+      "fragment": "unit",
+      "title": "Explore SQL",
+      "url": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/4-query-with-sql",
+      "published_revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/4-query-with-sql.yml",
+      "licensed_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/4-query-with-sql.yml",
+      "source_sha256": "f9b5cce681b3581f669d2e0e4539e807416175e6b32f73cc1d1c46ef7106fde4",
+      "markdown_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/includes/4-query-with-sql.md",
+      "markdown_sha256": "aaad5d5a6cb51d12a26f5fa80a948272dc3df46a88ee0a6d494acee9548fc1f0",
+      "sha256": "3606a1b5096755c2a45635b95ca63c8040e96d0df32e3b064d7edc6f31c40e56",
+      "code_blocks": 9,
+      "images": [],
+      "changes": "Removed site UI and video-only alternatives, localized licensed images, rebased links; complete text-and-images teaching retained."
+    },
+    {
+      "local": "assets/learn-azure/azure-explore-relational-data-offerings-5-database-objects.html",
+      "fragment": "unit",
+      "title": "Describe database objects",
+      "url": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/5-database-objects",
+      "published_revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9d27c97c28416dedf99671d8675c9d0d028111e9/learn-pr/wwl-data-ai/explore-relational-data-offerings/5-database-objects.yml",
+      "licensed_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/5-database-objects.yml",
+      "source_sha256": "2ffa1fd9f1dbcd649f9f603ec6e78efd0e359ef648695ccdbc7bbee1895b181d",
+      "markdown_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/includes/5-database-objects.md",
+      "markdown_sha256": "45d6334603e613a42dcf74a12eced0be41a843943c47e0926213e3fbea72004e",
+      "sha256": "6b30e440d9dc9d7366703f5cf25ba51c488f2de11f52aaa408aeb6ffd65feb41",
+      "code_blocks": 5,
+      "images": [
+        {
+          "path": "assets/learn-azure/azure-explore-relational-data-offerings-view.png",
+          "url": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/media/view.png",
+          "sha256": "36ca35a384bcbcfab8da8d929a323827822be97d3bee743d33123107b17ea08c"
+        },
+        {
+          "path": "assets/learn-azure/azure-explore-relational-data-offerings-index.png",
+          "url": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/explore-relational-data-offerings/media/index.png",
+          "sha256": "0645ed016fc81e10d68a154210fb926e9461ea70d024bd23b2039ea9b2b9bbb0"
+        }
+      ],
+      "changes": "Removed site UI and video-only alternatives, localized licensed images, rebased links; complete text-and-images teaching retained."
+    },
+    {
+      "local": "assets/learn-azure/azure-intro-to-containers-2-deploy-docker-image-locally.html",
+      "fragment": "unit",
+      "title": "Retrieve an existing Docker image and deploy it locally",
+      "url": "https://learn.microsoft.com/en-us/training/modules/intro-to-containers/2-deploy-docker-image-locally",
+      "published_revision": "https://github.com/MicrosoftDocs/learn-pr/blob/e3bebda925072b28bcf3a7d6d1a32fb62c6c409e/learn-pr/azure/intro-to-containers/2-deploy-docker-image-locally.yml",
+      "licensed_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/azure/intro-to-containers/2-deploy-docker-image-locally.yml",
+      "source_sha256": "817fb32ca16268af3ff3ae7e41f500107f9ddd9cce0ac6d75be3f7a53476184d",
+      "markdown_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/azure/intro-to-containers/includes/2-deploy-docker-image-locally.md",
+      "markdown_sha256": "a6c73f6a1936b85e7c2072211e36eb21051d5cbd1ebad5ca39a7669dc03ad715",
+      "sha256": "8f685607e58e2637ca4ed3a4f018f8a6e7bdbb265fe968f197612b747c7dcfcc",
+      "code_blocks": 15,
+      "images": [
+        {
+          "path": "assets/learn-azure/azure-intro-to-containers-2-docker-hub-search.png",
+          "url": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/azure/intro-to-containers/media/2-docker-hub-search.png",
+          "sha256": "3f7b16cf3b32153ec1cccb99de6fed2df49ad13b80c3581301e725af99284876"
+        },
+        {
+          "path": "assets/learn-azure/azure-intro-to-containers-2-sample-web-app.png",
+          "url": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/azure/intro-to-containers/media/2-sample-web-app.png",
+          "sha256": "961449f0d47e9799b6427c777f58d27daed0f87b7cceb1aa55e15ff0a4b13b79"
+        }
+      ],
+      "changes": "Removed site UI and video-only alternatives, localized licensed images, rebased links; complete text-and-images teaching retained."
+    },
+    {
+      "local": "assets/learn-azure/azure-intro-to-containers-4-create-custom-docker-image.html",
+      "fragment": "unit",
+      "title": "Customize a Docker image to run your own web app",
+      "url": "https://learn.microsoft.com/en-us/training/modules/intro-to-containers/4-create-custom-docker-image",
+      "published_revision": "https://github.com/MicrosoftDocs/learn-pr/blob/e3bebda925072b28bcf3a7d6d1a32fb62c6c409e/learn-pr/azure/intro-to-containers/4-create-custom-docker-image.yml",
+      "licensed_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/azure/intro-to-containers/4-create-custom-docker-image.yml",
+      "source_sha256": "62d74a3d4b8468a1c7cf9c509d6f40c9bd2cfd238d7a5bcea5891036880aef79",
+      "markdown_source": "https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/azure/intro-to-containers/includes/4-create-custom-docker-image.md",
+      "markdown_sha256": "e76a25bc7dc0aa3214569ec87fc5c76ce4114a1e43cd55f68c70c085ca4aacfd",
+      "sha256": "0ea515baa17407046b7f118f6c23c01e09e1117db63bd04adde616d3e24e9e01",
+      "code_blocks": 2,
+      "images": [],
+      "changes": "Removed site UI and video-only alternatives, localized licensed images, rebased links; complete text-and-images teaching retained."
+    }
+  ]
+}

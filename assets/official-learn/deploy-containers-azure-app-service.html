@@ -1,0 +1,1110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deploy Containers to Azure App Service | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Deploy Containers to Azure App Service</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-12-containerized-azure-app-service-c3.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-deploy-containers">Deploy Containers to Azure App Service</a></li><li><a href="#3-configure-runtime">Configure Container Runtime Behavior</a></li><li><a href="#4-configure-settings">Configure Application Settings</a></li><li><a href="#5-observe-troubleshoot">Observe and Troubleshoot Containerized Apps</a></li><li><a href="#6-exercise">Exercise - Deploy a container to Azure App Service</a></li><li><a href="#7-module-assessment">Module Assessment</a></li><li><a href="#8-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>Containerized applications provide consistent deployment across environments, but running containers in production requires infrastructure management, scaling configuration, and operational tooling. Azure App Service offers a fully managed platform for running custom containers without managing the underlying infrastructure. Developers bring their own container images and benefit from built-in scaling, deployment slots, and integrated diagnostics.</p>
+<h3>Scenario: Deploy a document processing service</h3>
+<p>Imagine you&#x27;re a developer on a team building a document processing service. The service accepts uploaded documents, extracts text and metadata, and returns structured results to calling applications. Your team packages the service as a Docker container to ensure consistent behavior across development, testing, and production environments.</p>
+<p>The service needs different configuration values for each environment. Development uses local storage endpoints and verbose logging. Production connects to Azure Storage accounts and requires API keys for downstream services. Your team wants to avoid rebuilding the container image for each environment.</p>
+<p>Operations requires visibility into the service&#x27;s behavior. When documents fail to process, the team needs to identify whether the issue is a container startup failure, a misconfigured environment variable, or an application error. The current local Docker setup provides limited diagnostic information compared to what production monitoring requires.</p>
+<p>Your client expects the service to handle variable load throughout the day. Document uploads spike during business hours and drop overnight. The team needs the platform to scale without manual intervention. Cold start times matter because users notice delays when the app becomes idle and needs to start again, or when new instances start during scale-out.</p>
+<p>Azure App Service addresses these requirements by providing a managed container hosting platform with environment-specific configuration, integrated logging, and automatic scaling. This module guides you through deploying and configuring containerized applications on App Service.</p>
+<h3>Learning objectives</h3>
+<p>After completing this module, you&#x27;ll be able to:</p>
+<ul>
+<li>Deploy custom containers to Azure App Service from container registries.</li>
+<li>Configure container runtime behavior including startup commands, port settings, and persistent storage.</li>
+<li>Configure application settings and connection strings in App Service.</li>
+<li>Observe and troubleshoot containerized applications using App Service diagnostic tools.</li>
+</ul>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-deploy-containers"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/2-deploy-containers">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/2-deploy-containers.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Deploy containers to Azure App Service</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Azure App Service runs custom Linux containers as web applications. You provide a container image from a registry, and App Service handles provisioning, load balancing, and scaling. This unit covers how to select image sources, configure registry authentication, and deploy containers using the Azure portal and CLI.</p>
+<h3>Container image sources</h3>
+<p>When you create a Web App for Containers, you select an image source that tells App Service where to pull your container image. The Azure portal presents two options:</p>
+<ul>
+<li><strong>Azure Container Registry (ACR)</strong> is the recommended source for production workloads. ACR integrates with Microsoft Entra ID for authentication and supports managed identity, geo-replication, image scanning, and private network access. When you select ACR, you choose the specific registry, authentication method, image name, and tag.</li>
+<li><strong>Other container registries</strong> includes any registry accessible via HTTPS that supports the Docker Registry HTTP API V2 specification. This option covers Docker Hub, GitHub Container Registry, and self-hosted registries. For private images, you provide the server URL, username, and password. Public images require only the image name.</li>
+</ul>
+<h3>Deploy using the Azure portal</h3>
+<p>The Azure portal provides a guided experience for creating a Web App for Containers. This approach works well when you want to configure all settings visually and verify your choices before deployment.</p>
+<h4>Create the web app</h4>
+<ol>
+<li>In the Azure portal, select <strong>Create a resource</strong> and search for <strong>Web App</strong></li>
+<li>Select <strong>Create</strong> and choose <strong>Web App</strong></li>
+<li>On the <strong>Basics</strong> tab, configure subscription, resource group, app name, and region</li>
+<li>For <strong>Publish</strong>, select <strong>Container</strong></li>
+<li>For <strong>Operating System</strong>, select <strong>Linux</strong></li>
+<li>Select an App Service plan or create a new one</li>
+<li>Select the <strong>Container</strong> tab to configure the image source</li>
+</ol>
+<h4>Configure the container image</h4>
+<p>On the <strong>Container</strong> tab, you specify where App Service pulls your container image.</p>
+<p><strong>For Azure Container Registry:</strong></p>
+<ol>
+<li>In <strong>Image Source</strong>, select <strong>Azure Container Registry</strong></li>
+<li>Select your <strong>Registry</strong> from the dropdown (registries in the same subscription appear automatically)</li>
+<li>Choose an <strong>Authentication</strong> method:
+<ul>
+<li><strong>Managed Identity</strong>: Select an existing user-assigned managed identity, or use the system-assigned identity. The identity must have the AcrPull role on the registry.</li>
+<li><strong>Admin credentials</strong>: Use the registry&#x27;s admin username and password. You must enable the admin user on the ACR.</li>
+</ul>
+</li>
+<li>Select the <strong>Image</strong> and <strong>Tag</strong> to deploy</li>
+</ol>
+<p><strong>For other registries:</strong></p>
+<ol>
+<li>In <strong>Image Source</strong>, select <strong>Other container registries</strong></li>
+<li>For private images, provide the <strong>Server URL</strong> (for example, <code>https://index.docker.io/v1/</code> for Docker Hub)</li>
+<li>Enter <strong>Username</strong> and <strong>Password</strong> for private registries</li>
+<li>Enter the <strong>Full Image Name and Tag</strong> (for example, <code>nginx:latest</code> or <code>myuser/myapp:v1</code>)</li>
+</ol>
+<h3>ACR authentication options</h3>
+<p>Azure Container Registry supports two authentication methods when deploying to App Service: managed identity, or admin credentials. Your choice depends on security requirements and whether you manage your own infrastructure permissions.</p>
+<h4>Managed identity authentication</h4>
+<p>Managed identity is the recommended approach for production. App Service authenticates to ACR using an Azure identity rather than stored credentials. This approach eliminates credential rotation concerns and provides better security auditing.</p>
+<p>There are two kinds of managed identity:</p>
+<ul>
+<li><strong>System-assigned managed identity</strong> is tied to the web app lifecycle. Azure creates the identity when you enable it on the web app and deletes it when you delete the app. This option is simpler when the web app is the only resource that needs the identity.</li>
+<li><strong>User-assigned managed identity</strong> exists independently of the web app. You create the identity as a separate Azure resource and assign it to one or more web apps. This option works well when multiple apps need the same registry access or when you want to configure permissions before creating the web app.</li>
+</ul>
+<h4>Admin credentials authentication</h4>
+<p>Admin credentials use a username and password stored in the ACR. This approach is simpler for development scenarios because it doesn&#x27;t require role assignments. However, it stores credentials in your App Service configuration and requires manual rotation if compromised.</p>
+<p>To use admin credentials, enable the admin user on your container registry:</p>
+<pre><code class="lang-azurecli">az acr update --name myregistry --admin-enabled true
+</code></pre>
+<h3>Deploy to App Service using CLI</h3>
+<p>You can deploy a container to App Service from the command line when you want a repeatable workflow that you can paste into a script or CI pipeline. This section assumes your container image already exists in Azure Container Registry and that App Service already has permission to pull it. In practice, that permission is often provided through managed identity and an AcrPull role assignment applied by a platform team.</p>
+<h4>Create the web app</h4>
+<p>The <code>az webapp create</code> command creates the web app and sets the container image in one step. This example assumes the resource group and App Service plan already exist. Use your ACR login server and image name, including a tag, so the deployment is deterministic.</p>
+<pre><code class="lang-azurecli">az webapp create \
+    --resource-group myResourceGroup \
+    --plan myAppServicePlan \
+    --name myDocumentProcessor \
+    --container-image-name myregistry.azurecr.io/docprocessor:v1
+</code></pre>
+<h3>Deploy from other container registries</h3>
+<p>For registries other than ACR, provide the server URL and credentials when creating the web app. This approach works for Docker Hub, GitHub Container Registry, and self-hosted registries.</p>
+<p><strong>Public images from Docker Hub:</strong></p>
+<pre><code class="lang-azurecli">az webapp create \
+    --resource-group myResourceGroup \
+    --plan myAppServicePlan \
+    --name myWebApp \
+    --container-image-name nginx \
+    --docker-registry-server-url https://index.docker.io/v1/
+</code></pre>
+<p><strong>Private images:</strong></p>
+<pre><code class="lang-azurecli">az webapp create \
+    --resource-group myResourceGroup \
+    --plan myAppServicePlan \
+    --name myWebApp \
+    --container-image-name myusername/myapp:latest \
+    --docker-registry-server-url https://index.docker.io/v1/ \
+    --docker-registry-server-user myusername \
+    --docker-registry-server-password &lt;password&gt;
+</code></pre>
+<p>For GitHub Container Registry, use <code>https://ghcr.io</code> as the server URL.</p>
+<h3>Deploy using VS Code</h3>
+<p>VS Code with the Docker and Azure App Service extensions provides an interactive deployment experience. This approach works well during development when you want visual feedback and quick iteration.</p>
+<ol>
+<li>Build your image locally using the Docker extension</li>
+<li>Push the image to your container registry</li>
+<li>In the Docker extension&#x27;s REGISTRIES view, right-click the image tag and select <strong>Deploy Image to Azure App Service</strong></li>
+<li>Follow the prompts to select subscription, app name, resource group, and App Service plan</li>
+</ol>
+<p>The extension can help you create the web app and deploy the selected image. For production deployments, validate registry authentication and role assignments separately so the app can reliably pull the image.</p>
+<h3>Update the container image</h3>
+<p>To release a new version with a different tag, update the configured image tag using the CLI. App Service restarts the web app automatically, pulling the new image on each instance.</p>
+<pre><code class="lang-azurecli">az webapp config container set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --container-image-name myregistry.azurecr.io/docprocessor:v2
+</code></pre>
+<p>If you push a new image to the same tag (for example, <code>latest</code>), App Service doesn&#x27;t detect the change automatically. App Service runs <code>docker pull</code> on every restart and pulls only changed layers. To pick up the updated image, restart the web app manually or enable continuous deployment so a webhook triggers the restart for you.</p>
+<h3>Enable continuous deployment</h3>
+<p>For automated deployments, configure App Service to pull new images automatically when you push to the registry. This approach works well with CI/CD pipelines.</p>
+<p>Enable continuous deployment:</p>
+<pre><code class="lang-azurecli">az webapp deployment container config \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --enable-cd true
+</code></pre>
+<p>This command returns a webhook URL. Configure your container registry to call this webhook when new images are pushed. For ACR, create a webhook in the registry settings that triggers on push events.</p>
+<h3>Image pull behavior</h3>
+<p>Understanding when App Service pulls images helps you plan for deployment scenarios and troubleshoot issues.</p>
+<ul>
+<li><p><strong>Initial deployment:</strong> App Service pulls all image layers when you first deploy the container or change the image reference.</p>
+</li>
+<li><p><strong>App restart:</strong> On restart, App Service checks for changes and pulls only modified layers. If the image is unchanged, the cached layers are used.</p>
+</li>
+<li><p><strong>Scale out:</strong> When App Service adds new instances, each instance pulls the image. New instances might need to pull the full image if layers aren&#x27;t cached on the underlying infrastructure.</p>
+</li>
+<li><p><strong>Pricing tier changes:</strong> Moving to a different pricing tier might allocate new infrastructure, which pulls the image fresh and can affect startup time.</p>
+</li>
+</ul>
+<h3>Verify the deployment</h3>
+<p>After deploying a container, verify that the application starts successfully:</p>
+<pre><code class="lang-azurecli">az webapp show \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --query defaultHostName \
+    --output tsv
+</code></pre>
+<p>Open the URL in a browser or use curl to verify the application responds. If the container fails to start, the diagnostic tools covered in Unit 5 help identify the issue.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/quickstart-custom-container">Deploy and run a containerized web app with Azure App Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/tutorial-custom-container">Use a custom container in Azure App Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container">Configure a custom container for Azure App Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/container-registry/">Azure Container Registry documentation</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-configure-runtime"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/3-configure-runtime">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/3-configure-runtime.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure container runtime behavior</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Container runtime settings control how App Service executes your container. These settings affect container startup, network configuration, file system behavior, and health monitoring. Configuring these settings correctly ensures your application starts reliably and performs well under load.</p>
+<h3>Startup commands</h3>
+<p>App Service runs containers using the entrypoint and command defined in the Dockerfile. You can override these defaults with a custom startup command when you need to pass runtime arguments, run initialization scripts, or modify the container&#x27;s default behavior.</p>
+<p>Common scenarios for custom startup commands include:</p>
+<ul>
+<li>Passing environment-specific arguments to the application</li>
+<li>Running database migrations before starting the application</li>
+<li>Starting multiple processes within the container</li>
+<li>Overriding default framework configurations</li>
+</ul>
+<p>Configure a startup command using the Azure CLI:</p>
+<pre><code class="lang-azurecli">az webapp config set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --startup-file &quot;gunicorn --bind=0.0.0.0:8000 --workers=4 app:application&quot;
+</code></pre>
+<p>The startup command replaces the CMD instruction from your Dockerfile. The ENTRYPOINT remains unchanged unless you modify the container configuration directly.</p>
+<p>For containers that require shell processing, prefix the command with the shell:</p>
+<pre><code class="lang-azurecli">az webapp config set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --startup-file &quot;/bin/bash -c &#x27;python migrate.py &amp;&amp; gunicorn app:application&#x27;&quot;
+</code></pre>
+<h3>Port configuration</h3>
+<p>App Service needs to know which port inside your container receives HTTP requests. For custom containers, App Service can automatically route traffic when your container listens on port 80 or 8080. If your container listens on a different port, configure the <code>WEBSITES_PORT</code> app setting so App Service forwards requests to the correct port.</p>
+<pre><code class="lang-azurecli">az webapp config appsettings set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --settings WEBSITES_PORT=8000
+</code></pre>
+<p>App Service routes all incoming HTTP and HTTPS traffic to the specified port. The platform handles TLS termination before traffic reaches your container, so your container receives HTTP traffic even when clients connect over HTTPS.</p>
+<p>App Service supports exposing only one port for HTTP requests to a custom container.</p>
+<p>Common port configurations:</p>
+<table>
+<thead>
+<tr>
+<th>Framework</th>
+<th>Default Port</th>
+<th>Setting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Node.js (Express)</td>
+<td>3000</td>
+<td><code>WEBSITES_PORT=3000</code></td>
+</tr>
+<tr>
+<td>Python (Gunicorn)</td>
+<td>8000</td>
+<td><code>WEBSITES_PORT=8000</code></td>
+</tr>
+<tr>
+<td>Java (Spring Boot)</td>
+<td>8080</td>
+<td><code>WEBSITES_PORT=8080</code></td>
+</tr>
+<tr>
+<td>ASP.NET Core</td>
+<td>80</td>
+<td>No change needed</td>
+</tr>
+</tbody>
+</table>
+<h3>Persistent storage</h3>
+<p>By default, writes to the container file system are ephemeral. Data written to the file system is lost when the app restarts or moves to different infrastructure. This behavior matches standard container expectations but requires explicit planning when your application needs persistent files.</p>
+<p>App Service can mount persistent storage at <code>/home</code> for Linux custom containers. Persistent storage is disabled by default for Linux custom containers. When this storage is enabled, files written to <code>/home</code> survive app restarts and are shared across all instances of a scaled-out app.</p>
+<p>Enable persistent storage by setting the <code>WEBSITES_ENABLE_APP_SERVICE_STORAGE</code> app setting to <code>true</code>:</p>
+<pre><code class="lang-azurecli">az webapp config appsettings set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --settings WEBSITES_ENABLE_APP_SERVICE_STORAGE=true
+</code></pre>
+<p>With this setting enabled:</p>
+<ul>
+<li>The <code>/home</code> directory persists across container restarts</li>
+<li>All instances in a scaled-out app share the same <code>/home</code> content</li>
+<li>The <code>/home/LogFiles</code> directory stores container and application logs</li>
+</ul>
+<p>Configure your application to write persistent data to <code>/home</code> or a subdirectory. For example, a document processing service might write processed output to <code>/home/output/</code>.</p>
+<p>Storage capacity depends on your App Service plan. The storage quota is shared across all apps in the plan. For applications requiring large storage volumes or high I/O performance, consider mounting Azure Storage as an extra volume.</p>
+<h3>Always-on</h3>
+<p>App Service apps can become idle after about 20 minutes of inactivity. The next request triggers a cold start, which means App Service has to start the app again and wait for it to become ready. Cold starts can take several seconds to minutes depending on image size, dependency initialization, and application startup time.</p>
+<p>Enable always-on to keep your application loaded continuously:</p>
+<pre><code class="lang-azurecli">az webapp config set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --always-on true
+</code></pre>
+<p>With always-on enabled, App Service sends periodic requests to keep the application warm. This configuration eliminates cold start latency but requires the Basic pricing tier or higher.</p>
+<p>Always-on is recommended for:</p>
+<ul>
+<li>Production applications where response time matters</li>
+<li>Applications with long startup times</li>
+<li>Containers with large images that take time to pull</li>
+<li>Services that maintain background processes or connections</li>
+</ul>
+<h3>Health checks</h3>
+<p>Health checks monitor container responsiveness and automatically restart unhealthy instances. App Service sends HTTP requests to a specified path and evaluates the response to determine container health.</p>
+<p>Configure a health check path:</p>
+<pre><code class="lang-azurecli">az webapp config set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --generic-configurations &#x27;{&quot;healthCheckPath&quot;: &quot;/health&quot;}&#x27;
+</code></pre>
+<p>Your application should implement a health endpoint that returns an HTTP 200 status code when healthy. The endpoint can perform checks such as:</p>
+<ul>
+<li>Verifying database connectivity</li>
+<li>Confirming required services are reachable</li>
+<li>Checking available memory or disk space</li>
+</ul>
+<p>App Service pings the health check path every minute. If an instance repeatedly fails (by default, after 10 failed pings), App Service removes that instance from the load balancer rotation. If the instance remains unhealthy for an extended period, App Service can replace it.</p>
+<p>Health check configuration changes restart your app, so apply changes carefully in production.</p>
+<p>A simple health endpoint implementation returns a 200 status when the application can handle requests:</p>
+<pre><code class="lang-python">@app.route(&#x27;/health&#x27;)
+def health_check():
+    return {&#x27;status&#x27;: &#x27;healthy&#x27;}, 200
+</code></pre>
+<p>For more sophisticated checks, verify dependencies and return appropriate status codes:</p>
+<pre><code class="lang-python">@app.route(&#x27;/health&#x27;)
+def health_check():
+    try:
+        # Check database connection
+        db.execute(&#x27;SELECT 1&#x27;)
+        # Check storage access
+        storage.list_containers()
+        return {&#x27;status&#x27;: &#x27;healthy&#x27;}, 200
+    except Exception as e:
+        return {&#x27;status&#x27;: &#x27;unhealthy&#x27;, &#x27;error&#x27;: str(e)}, 503
+</code></pre>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container">Configure a custom container for Azure App Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check">Health check monitoring in App Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-connect-to-azure-storage">Mount Azure Storage as a local share</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-configure-settings"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/4-configure-settings">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/4-configure-settings.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Configure application settings</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>Application settings provide configuration values to your containerized application at runtime. App Service injects these values as environment variables when the container starts. Using app settings instead of hardcoded values allows you to deploy the same container image across different environments with environment-specific configuration.</p>
+<h3>App settings</h3>
+<p>App settings are name-value pairs that App Service injects as environment variables. Your application reads these values using standard environment variable access methods for your programming language.</p>
+<p>Create or update app settings using the Azure CLI:</p>
+<pre><code class="lang-azurecli">az webapp config appsettings set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --settings \
+        STORAGE_ACCOUNT_NAME=mystorageaccount \
+        LOG_LEVEL=INFO \
+        MAX_DOCUMENT_SIZE_MB=50
+</code></pre>
+<p>Your application accesses these values as environment variables:</p>
+<pre><code class="lang-python">import os
+
+storage_account = os.environ.get(&#x27;STORAGE_ACCOUNT_NAME&#x27;)
+log_level = os.environ.get(&#x27;LOG_LEVEL&#x27;, &#x27;WARNING&#x27;)
+max_size = int(os.environ.get(&#x27;MAX_DOCUMENT_SIZE_MB&#x27;, 10))
+</code></pre>
+<p>All app settings are encrypted at rest. App Service stores settings in encrypted form and decrypts them only when injecting them into the container environment. This encryption applies to all settings regardless of whether they contain sensitive data.</p>
+<p>App setting names can contain only letters, numbers, and underscores. For Linux containers, nested configuration keys that use colons in .NET applications should use double underscores instead. For example, <code>ConnectionStrings:DefaultConnection</code> becomes <code>ConnectionStrings__DefaultConnection</code>.</p>
+<h3>Connection strings</h3>
+<p>Connection strings are a specialized form of app settings designed for database connectivity. App Service prefixes connection string environment variables with a type identifier that indicates the database type.</p>
+<p>Configure a connection string:</p>
+<pre><code class="lang-azurecli">az webapp config connection-string set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --connection-string-type SQLAzure \
+    --settings DefaultConnection=&quot;Server=myserver.database.windows.net;Database=mydb;...&quot;
+</code></pre>
+<p>The connection string is available as an environment variable with a type prefix:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Environment Variable Prefix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQL Server</td>
+<td><code>SQLCONNSTR_</code></td>
+</tr>
+<tr>
+<td>SQL Azure</td>
+<td><code>SQLAZURECONNSTR_</code></td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td><code>MYSQLCONNSTR_</code></td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>POSTGRESQLCONNSTR_</code></td>
+</tr>
+<tr>
+<td>Custom</td>
+<td><code>CUSTOMCONNSTR_</code></td>
+</tr>
+</tbody>
+</table>
+<p>For the previous example, the environment variable name is <code>SQLAZURECONNSTR_DefaultConnection</code>.</p>
+<p>For non-.NET applications, app settings are typically simpler than connection strings. The type prefix adds complexity without providing benefits for frameworks that don&#x27;t expect the prefixed format. Use app settings for database connections in Python, Node.js, and similar runtimes.</p>
+<h3>Bulk editing</h3>
+<p>When configuring many settings, bulk editing is more efficient than individual commands. You can export settings as JSON, modify them, and import the updated configuration.</p>
+<p>Export current settings:</p>
+<pre><code class="lang-azurecli">az webapp config appsettings list \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --output json &gt; settings.json
+</code></pre>
+<p>The exported JSON contains an array of setting objects:</p>
+<pre><code class="lang-json">[
+  {
+    &quot;name&quot;: &quot;STORAGE_ACCOUNT_NAME&quot;,
+    &quot;value&quot;: &quot;mystorageaccount&quot;,
+    &quot;slotSetting&quot;: false
+  },
+  {
+    &quot;name&quot;: &quot;LOG_LEVEL&quot;,
+    &quot;value&quot;: &quot;INFO&quot;,
+    &quot;slotSetting&quot;: false
+  }
+]
+</code></pre>
+<p>Edit the file and import the updated settings. You can also pass JSON directly to the CLI using the <code>@</code> prefix to read from a file:</p>
+<pre><code class="lang-azurecli">az webapp config appsettings set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --settings @settings.json
+</code></pre>
+<p>In the Azure portal, the Environment variables option provides an Advanced edit option that displays settings in JSON format for bulk modifications.</p>
+<h3>Slot settings</h3>
+<p>Deployment slots allow you to run different versions of your application side-by-side within the same App Service plan. Each slot has its own hostname and configuration, but it shares the underlying compute resources of the plan with the production slot. You can swap slots to promote changes from staging to production.</p>
+<p>Some settings should stay with the slot rather than swapping with the application code. Mark these settings as slot settings:</p>
+<pre><code class="lang-azurecli">az webapp config appsettings set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --slot staging \
+    --slot-settings \
+        ENVIRONMENT=staging \
+        API_ENDPOINT=https://api-staging.example.com
+</code></pre>
+<p>Settings marked as slot settings remain with the slot during swap operations. This behavior is important for:</p>
+<ul>
+<li><strong>Environment identifiers:</strong> Settings like <code>ENVIRONMENT=production</code> shouldn&#x27;t swap to staging</li>
+<li><strong>Environment-specific endpoints:</strong> API URLs or database connections that differ between environments</li>
+<li><strong>Feature flags:</strong> Settings that enable features only in specific environments</li>
+<li><strong>Diagnostic settings:</strong> Verbose logging in staging that shouldn&#x27;t affect production</li>
+</ul>
+<p>View which settings are configured as slot settings:</p>
+<pre><code class="lang-azurecli">az webapp config appsettings list \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --query &quot;[?slotSetting==\`true\`].name&quot;
+</code></pre>
+<h3>Key Vault references</h3>
+<p>For secrets that require centralized management, audit trails, or automatic rotation, App Service supports referencing values stored in Azure Key Vault. The application reads resolved values as standard environment variables without code changes.</p>
+<p>A Key Vault reference uses special syntax in the app setting value:</p>
+<pre><code class="lang-azurecli">az webapp config appsettings set \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --settings \
+        API_KEY=&quot;@Microsoft.KeyVault(SecretUri=https://myvault.vault.azure.net/secrets/api-key)&quot;
+</code></pre>
+<p>App Service resolves the reference and injects the secret value as the <code>API_KEY</code> environment variable. Your application code reads <code>API_KEY</code> without knowing the value came from Key Vault.</p>
+<p>Key Vault references require:</p>
+<ul>
+<li>A managed identity enabled on the web app</li>
+<li>The managed identity granted access to read secrets from the Key Vault</li>
+<li>The Key Vault reference syntax in the app setting value</li>
+</ul>
+<p>References without a version specifier automatically resolve to the latest secret version. When a secret rotates, App Service refreshes resolved values within 24 hours. Any configuration change that triggers an app restart also forces an immediate refetch of referenced secrets.</p>
+<p>Key Vault integration is outside the scope of this module but provides important capabilities for production secrets management. See the additional resources for detailed configuration guidance.</p>
+<h3>Verify configuration</h3>
+<p>After configuring settings, verify that the app is resolving and applying the expected values. For App Service, the SCM (Kudu) site provides a convenient view of configuration and diagnostics.</p>
+<p>Access the SCM site at <code>https://&lt;app-name&gt;.scm.azurewebsites.net</code> and navigate to <strong>Environment</strong> (or browse to <code>https://&lt;app-name&gt;.scm.azurewebsites.net/Env</code>) to view environment variables that App Service applies to the app. This view shows both your app settings and system-provided variables.</p>
+<p>You can also verify settings programmatically by adding a diagnostic endpoint to your application that returns nonsensitive configuration values, or by checking application logs for configuration-related messages at startup.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-common">Configure app settings in Azure App Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references">Use Key Vault references as app settings</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/deploy-staging-slots">Set up staging environments in Azure App Service</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-observe-troubleshoot"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/5-observe-troubleshoot">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/5-observe-troubleshoot.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Observe and troubleshoot containerized apps</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>10 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>App Service provides diagnostic tools for monitoring container health, viewing logs, and troubleshooting issues. Understanding these tools helps you identify problems quickly and maintain reliable production deployments.</p>
+<h3>Container logs</h3>
+<p>App Service captures output from your container&#x27;s stdout and stderr streams. This output includes application logs, framework messages, and error output. Enable container logging to persist these logs and make them available through the portal and CLI.</p>
+<p>Enable container logging:</p>
+<pre><code class="lang-azurecli">az webapp log config \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor \
+    --docker-container-logging filesystem
+</code></pre>
+<p>The <code>filesystem</code> option stores logs in the App Service file system. Logs are available at <code>/home/LogFiles/</code> and through the diagnostic tools described in this unit.</p>
+<p>Container logs capture several types of output:</p>
+<ul>
+<li><strong>Application output:</strong> Messages your application writes to stdout</li>
+<li><strong>Error output:</strong> Exception traces and error messages written to stderr</li>
+<li><strong>Framework logs:</strong> Web server startup messages, request logs, and framework diagnostics</li>
+<li><strong>Platform messages:</strong> App Service messages about container lifecycle events</li>
+</ul>
+<p>Configure your application to write meaningful log output to stdout. Most logging frameworks support console output that App Service captures automatically.</p>
+<h3>Log stream</h3>
+<p>The log stream provides real-time access to container output. This tool is useful for debugging startup issues, monitoring live traffic, and observing application behavior during testing.</p>
+<p>Stream logs using the Azure CLI:</p>
+<pre><code class="lang-azurecli">az webapp log tail \
+    --resource-group myResourceGroup \
+    --name myDocumentProcessor
+</code></pre>
+<p>The log stream displays new log entries as they appear. Press Ctrl+C to stop streaming.</p>
+<p>In the Azure portal, navigate to your web app and select <strong>Log stream</strong> under <strong>Monitoring</strong>. The portal displays the same real-time log output in a browser-based viewer.</p>
+<p>The log stream shows output from all instances in a scaled-out app. Each line includes an instance identifier to help you correlate logs across instances.</p>
+<h3>Diagnostic console (Kudu)</h3>
+<p>Kudu (the SCM site) is the advanced diagnostic console for App Service. It provides access to app configuration views, log files in mounted storage, and diagnostic endpoints. Access the SCM site at:</p>
+<pre><code>https://&lt;app-name&gt;.scm.azurewebsites.net
+</code></pre>
+<p>The SCM site runs as a separate site for your app and requires authentication with credentials that can manage your web app.</p>
+<p>Key Kudu features for container troubleshooting:</p>
+<ul>
+<li><p><strong>Environment variables:</strong> The Environment page displays all environment variables available to your container. This view helps verify that app settings are configured correctly and shows system-provided variables.</p>
+</li>
+<li><p><strong>File system browser:</strong> The Debug console provides access to files in the mounted storage paths (such as <code>/home</code>). Browse log files at <code>/home/LogFiles/</code> and inspect any content you write to <code>/home</code>.</p>
+</li>
+<li><p><strong>Limitations:</strong> The SCM site isn&#x27;t the same environment as your app container, so it doesn&#x27;t let you browse the full container file system or inspect running processes inside the app container. Use SSH (when enabled in your image) for in-container inspection.</p>
+</li>
+<li><p><strong>Diagnostic dump:</strong> Download a ZIP file containing log files, configuration, and diagnostic information. This dump is useful for offline analysis or sharing with support.</p>
+</li>
+</ul>
+<h3>Platform diagnostics</h3>
+<p>For long-term log retention and advanced analysis, configure diagnostic settings to send logs to Azure Monitor, Event Hubs, or storage accounts.</p>
+<p>Configure diagnostic settings to send logs to a Log Analytics workspace:</p>
+<pre><code class="lang-azurecli">resourceId=$(az webapp show -g myResourceGroup -n myDocumentProcessor --query id -o tsv)
+workspaceId=$(az monitor log-analytics workspace show -g myResourceGroup -n myLogAnalyticsWorkspace --query id -o tsv)
+
+az monitor diagnostic-settings create \
+    --resource &quot;$resourceId&quot; \
+    --name myDiagnosticSettings \
+    --workspace &quot;$workspaceId&quot; \
+    --logs &#x27;[{&quot;category&quot;:&quot;AppServiceConsoleLogs&quot;,&quot;enabled&quot;:true},{&quot;category&quot;:&quot;AppServiceHTTPLogs&quot;,&quot;enabled&quot;:true}]&#x27;
+</code></pre>
+<p>Available log categories for containerized apps include:</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AppServiceConsoleLogs</td>
+<td>Container stdout and stderr output</td>
+</tr>
+<tr>
+<td>AppServiceHTTPLogs</td>
+<td>HTTP request and response information</td>
+</tr>
+<tr>
+<td>AppServicePlatformLogs</td>
+<td>Container lifecycle events and platform messages</td>
+</tr>
+<tr>
+<td>AppServiceAppLogs</td>
+<td>Application-level logs (when configured)</td>
+</tr>
+</tbody>
+</table>
+<p>With logs flowing to Log Analytics, you can write queries to analyze patterns, create alerts, and build dashboards. For example, query recent errors:</p>
+<pre><code class="lang-kusto">AppServiceConsoleLogs
+| where Level == &quot;Error&quot;
+| where TimeGenerated &gt; ago(1h)
+| project TimeGenerated, ResultDescription
+| order by TimeGenerated desc
+</code></pre>
+<h3>SSH access</h3>
+<p>For interactive troubleshooting, you can connect to a running container using SSH. This capability requires SSH to be enabled in your container image.</p>
+<p>Configure your container to support SSH by including the OpenSSH server and configuring it to listen on port 2222. The container must:</p>
+<ol>
+<li>Install the <code>openssh-server</code> package</li>
+<li>Configure SSH to listen on port 2222</li>
+<li>Set the root password to <code>Docker!</code> (required by App Service)</li>
+<li>Start the SSH daemon alongside your application</li>
+</ol>
+<p>Example Dockerfile additions for SSH support:</p>
+<pre><code class="lang-dockerfile">RUN apt-get update &amp;&amp; apt-get install -y openssh-server \
+    &amp;&amp; echo &quot;root:Docker!&quot; | chpasswd
+
+COPY sshd_config /etc/ssh/
+
+EXPOSE 8000 2222
+
+CMD [&quot;/bin/bash&quot;, &quot;-c&quot;, &quot;service ssh start &amp;&amp; gunicorn app:application&quot;]
+</code></pre>
+<p>After configuring SSH in your container, access the SSH console through the Azure portal by navigating to your web app and selecting <strong>SSH</strong> under <strong>Development Tools</strong>.</p>
+<h3>Common issues and solutions</h3>
+<p>Understanding common container deployment issues helps you troubleshoot problems efficiently.</p>
+<h4>Container fails to start</h4>
+<p><strong>Symptoms:</strong> The application URL returns an error, and container logs show startup failures.</p>
+<p><strong>Diagnosis:</strong></p>
+<ol>
+<li>Check container logs for application errors using the log stream</li>
+<li>Verify the image exists in the registry and credentials are correct</li>
+<li>Confirm the container runs locally with the same configuration</li>
+</ol>
+<p><strong>Common causes:</strong></p>
+<ul>
+<li>Missing environment variables that the application requires at startup</li>
+<li>Port mismatch between <code>WEBSITES_PORT</code> and the port the container listens on</li>
+<li>Application crashes during initialization due to missing dependencies</li>
+</ul>
+<h4>404 responses after deployment</h4>
+<p><strong>Symptoms:</strong> The container appears to start, but requests return 404 Not Found errors.</p>
+<p><strong>Diagnosis:</strong></p>
+<ol>
+<li>Verify <code>WEBSITES_PORT</code> matches the port your application listens on</li>
+<li>Check that the application binds to <code>0.0.0.0</code> rather than <code>localhost</code></li>
+<li>Confirm the application serves requests at the root path or expected routes</li>
+</ol>
+<p><strong>Common causes:</strong></p>
+<ul>
+<li>Application listening on localhost instead of all interfaces</li>
+<li>Incorrect port configuration</li>
+<li>Application routing not configured for the expected paths</li>
+</ul>
+<h4>Missing environment variables</h4>
+<p><strong>Symptoms:</strong> The application logs errors about missing configuration or undefined values.</p>
+<p><strong>Diagnosis:</strong></p>
+<ol>
+<li>Verify app settings are saved in the portal or CLI</li>
+<li>Check environment variables in Kudu to confirm injection</li>
+<li>If you use SSH for troubleshooting, verify variables using the SCM <code>/Env</code> view when shell output seems incomplete</li>
+</ol>
+<p><strong>Common causes:</strong></p>
+<ul>
+<li>Settings not saved after editing</li>
+<li>Typos in setting names</li>
+<li>Application checking for variables before App Service injects them</li>
+</ul>
+<h4>Slow cold starts</h4>
+<p><strong>Symptoms:</strong> First requests after idle periods take longer than subsequent requests.</p>
+<p><strong>Diagnosis:</strong></p>
+<ol>
+<li>Check container image size using <code>docker images</code></li>
+<li>Review application startup time in logs</li>
+<li>Verify always-on setting</li>
+</ol>
+<p><strong>Solutions:</strong></p>
+<ul>
+<li>Enable always-on to keep the application warm</li>
+<li>Reduce container image size by using smaller base images and multi-stage builds</li>
+<li>Optimize application startup by deferring heavy initialization</li>
+</ul>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/troubleshoot-diagnostic-logs">Enable diagnostic logging for apps in Azure App Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/troubleshoot-dotnet-visual-studio">Troubleshoot an app in Azure App Service using Visual Studio</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/app-service/overview-diagnostics">Azure App Service diagnostics overview</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-exercise"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/6-exercise">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/6-exercise.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Deploy a container to Azure App Service</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you learn to deploy a Linux container image from Azure Container Registry (ACR) to Azure App Service. You configure the web app to use a system-assigned managed identity and the <strong>AcrPull</strong> role so App Service can pull images from your private registry without storing registry credentials in app settings.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy Azure Container Registry and build a container image using ACR Tasks</li>
+<li>Deploy an App Service plan for Linux containers</li>
+<li>Create and configure a Web App for Containers to pull from ACR using managed identity</li>
+<li>Configure runtime settings and enable container logging</li>
+<li>Verify the deployment and test the document processing endpoint</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a pay-as-you-go, or another paid plan.</p>
+</div>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli?view=azure-cli-latest&amp;preserve-view=true">Azure CLI</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-deploy-containers-azure-app-service.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="7-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/7-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/7-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>A container image is configured to listen on port 8000. After deploying to App Service, requests to the application return connection errors. What configuration change resolves this issue?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set the <code>WEBSITES_PORT</code> app setting to 8000.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Modify the Dockerfile to use EXPOSE 80.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Enable the HTTP/2 protocol in the platform settings.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>A document processing application writes output files during processing. After a container restart, the output files are missing. How do you configure App Service to persist these files?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Set <code>WEBSITES_ENABLE_APP_SERVICE_STORAGE</code> to true and write files to the <code>/home</code> directory.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Configure a larger container image with more disk space.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Enable always-on to prevent container restarts.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>A production application requires different API endpoint URLs for staging and production deployment slots. Which configuration approach ensures the staging URL doesn&#x27;t swap to production during a slot swap?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Configure the API_ENDPOINT setting as a slot setting.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Store the API endpoint in the container image for each environment.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use connection strings instead of app settings for the API endpoint.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>A container starts successfully but health checks are failing, and App Service removes instances from the load balancer. The application has a <code>/healthz</code> endpoint that returns HTTP 200. What is the most likely cause?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The health check path in App Service is configured differently than the application&#x27;s health endpoint path.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Health checks require HTTPS, but the container only serves HTTP.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The container needs more memory to handle health check requests.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>A developer needs to verify that app settings are correctly injected into a running container. Which diagnostic tool provides this information?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The Kudu diagnostic console Environment page.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The log stream in the Azure portal.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>The App Service metrics dashboard.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>A container image is configured to listen on port 8000. After deploying to App Service, requests to the application return connection errors. What configuration change resolves this issue?</p><ol type="A"><li>Set the `WEBSITES_PORT` app setting to 8000.</li><li>Modify the Dockerfile to use EXPOSE 80.</li><li>Enable the HTTP/2 protocol in the platform settings.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. For custom containers, App Service can automatically route traffic when the container listens on port 80 or 8080. If the container listens on a different port, WEBSITES_PORT tells App Service which port to forward HTTP requests to inside the container.</li><li><strong>Incorrect:</strong> Incorrect. EXPOSE doesn&#x27;t change which port the application listens on. Your application still listens on the port it binds to at runtime, and App Service still needs to know which port to forward traffic to.</li><li><strong>Incorrect:</strong> Incorrect. HTTP/2 affects the protocol used for client connections, not the port routing between App Service and the container.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>A document processing application writes output files during processing. After a container restart, the output files are missing. How do you configure App Service to persist these files?</p><ol type="A"><li>Set `WEBSITES_ENABLE_APP_SERVICE_STORAGE` to true and write files to the `/home` directory.</li><li>Configure a larger container image with more disk space.</li><li>Enable always-on to prevent container restarts.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. This setting enables persistent storage for the /home directory. Files written to /home persist across container restarts and are shared across scaled instances.</li><li><strong>Incorrect:</strong> Incorrect. Container image size doesn&#x27;t affect persistence. The container file system is ephemeral by default regardless of available space.</li><li><strong>Incorrect:</strong> Incorrect. Always-on prevents the app from unloading due to inactivity, but containers still restart for deployments, scaling, and platform maintenance. Persistent storage is the correct solution.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>A production application requires different API endpoint URLs for staging and production deployment slots. Which configuration approach ensures the staging URL doesn&#x27;t swap to production during a slot swap?</p><ol type="A"><li>Configure the API_ENDPOINT setting as a slot setting.</li><li>Store the API endpoint in the container image for each environment.</li><li>Use connection strings instead of app settings for the API endpoint.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. Slot settings remain with their slot during swap operations. Marking API_ENDPOINT as a slot setting ensures each slot maintains its own endpoint configuration.</li><li><strong>Incorrect:</strong> Incorrect. Hardcoding values in container images requires rebuilding for each environment and loses the benefits of environment-independent deployments.</li><li><strong>Incorrect:</strong> Incorrect. Connection strings swap between slots unless also marked as slot settings. Connection strings are intended for database connections, not API endpoints.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>A container starts successfully but health checks are failing, and App Service removes instances from the load balancer. The application has a `/healthz` endpoint that returns HTTP 200. What is the most likely cause?</p><ol type="A"><li>The health check path in App Service is configured differently than the application&#x27;s health endpoint path.</li><li>Health checks require HTTPS, but the container only serves HTTP.</li><li>The container needs more memory to handle health check requests.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. The health check path configured in App Service must match the exact path where your application responds to health requests. A mismatch like /health versus /healthz causes check failures.</li><li><strong>Incorrect:</strong> Incorrect. App Service sends health check requests over HTTP to the container. TLS termination happens at the load balancer, so the container receives HTTP requests.</li><li><strong>Incorrect:</strong> Incorrect. Health check endpoints are typically lightweight. If the endpoint returns 200 successfully when tested directly, the issue is configuration rather than resources.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>A developer needs to verify that app settings are correctly injected into a running container. Which diagnostic tool provides this information?</p><ol type="A"><li>The Kudu diagnostic console Environment page.</li><li>The log stream in the Azure portal.</li><li>The App Service metrics dashboard.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Correct. The SCM (Kudu) Environment view (or the /Env endpoint) shows the environment variables that App Service applies to the app, including app settings and system-provided variables.</li><li><strong>Incorrect:</strong> Incorrect. The log stream shows application output, not environment configuration. Environment variables don&#x27;t appear in logs unless the application explicitly logs them.</li><li><strong>Incorrect:</strong> Incorrect. Metrics show performance data like CPU, memory, and request counts. Metrics don&#x27;t include configuration or environment variable information.</li></ol></details></section></section><section class="official-unit" id="8-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/8-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/8-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>2 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to deploy and manage containerized applications on Azure App Service. You deployed a custom container from Azure Container Registry using managed identity authentication, which eliminates the need to store registry credentials. You configured container runtime behavior including startup commands, port settings to route traffic correctly, and persistent storage to preserve files across restarts. You also configured application settings to provide environment-specific values without rebuilding the image. Finally, you enabled container logging and used diagnostic tools including the log stream and the SCM (Kudu) site to verify configuration and troubleshoot issues.</p>
+</div>
+<h3>Additional resources</h3>
+<p>Use the following resources to learn more about deploying containers to Azure App Service:</p>
+<ul>
+<li><p><a href="https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container">Configure a custom container for Azure App Service</a> provides comprehensive documentation for all container configuration options including advanced scenarios.</p>
+</li>
+<li><p><a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references">Use Key Vault references as app settings</a> explains how to integrate Azure Key Vault for centralized secrets management with automatic rotation.</p>
+</li>
+<li><p><a href="https://learn.microsoft.com/en-us/azure/app-service/troubleshoot-diagnostic-logs">Enable diagnostic logging for apps in Azure App Service</a> covers all logging options including Azure Monitor integration for long-term retention and analysis.</p>
+</li>
+<li><p><a href="https://learn.microsoft.com/en-us/azure/app-service/tutorial-custom-container">Tutorial: Migrate custom software to Azure App Service using a custom container</a> walks through containerizing an existing application and deploying it to App Service.</p>
+</li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>

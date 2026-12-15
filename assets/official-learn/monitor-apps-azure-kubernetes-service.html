@@ -1,0 +1,755 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monitor and Troubleshoot Applications on Azure Kubernetes Service | Official AI-200 reading</title><link rel="stylesheet" href="official-learn.css"></head><body><a class="skip" href="#main">Skip to content</a><header><a href="../../index.html">AI-200 study app</a> <span aria-hidden="true">/</span> <a href="index.html">Official reading</a></header><main id="main"><h1>Monitor and Troubleshoot Applications on Azure Kubernetes Service</h1><p class="notice"><strong>Official source layer.</strong> Microsoft Learn text and code, kept separate from our explanations and original practice papers. All language/tab variants are visible. Check dates, prerequisites, costs, and current documentation before running code.</p><p><a href="../../guide-14-aks-manifests-and-application-management-c6.html">Return to our annotated guide</a> · <a href="https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/">View the live module</a></p><p>Snapshot: 11 December 2026. Formatting, navigation, and heading levels adapted for offline reading. Embedded video players and account/completion controls are not reproduced. Module assessments below come from the public licensed source, not a live certification exam.</p><nav aria-label="Module units"><ol><li><a href="#1-introduction">Introduction</a></li><li><a href="#2-monitor-logs-metrics">Monitor Application Logs and Metrics</a></li><li><a href="#3-troubleshoot-pods-services">Troubleshoot Pods and Services</a></li><li><a href="#4-verify-connectivity">Verify Service Connectivity and Endpoints</a></li><li><a href="#5-exercise-troubleshoot-apps">Exercise - Troubleshoot Apps on Azure Kubernetes Service</a></li><li><a href="#6-module-assessment">Module Assessment</a></li><li><a href="#7-summary">Summary</a></li></ol></nav><section class="official-unit" id="1-introduction"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/1-introduction">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/1-introduction.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Introduction</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+</div>
+<div class="zone has-pivot">
+<p>AI applications on Azure need reliable monitoring and fast troubleshooting to meet user expectations. These workloads often run as services and background workers on Azure Kubernetes Service (AKS). Monitoring and debugging applications on AKS help you spot issues such as latency spikes, failed inference calls, and resource saturation before they affect users.</p>
+<p>AKS provides multiple ways to monitor and troubleshoot applications. The Azure portal offers visual tools like the Workloads blade, Live Logs, and the Diagnose and solve problems feature for quick inspection and guided troubleshooting. For detailed investigation, <code>kubectl</code> commands give you direct access to cluster resources, logs, and events. Many developers use both approaches together—the portal for visual assessment and <code>kubectl</code> for in-depth analysis.</p>
+<p>Imagine you deploy a model inference API and a background worker that enriches data for a recommendation system. Both components run on AKS and must stay responsive as traffic changes. When errors or slowdowns occur, you need to understand whether the problem comes from the application code, Kubernetes configuration, or the underlying cluster. By learning how to monitor logs and metrics, inspect pods and Services, and verify connectivity using both the Azure portal and command-line tools, you can keep AI workloads healthy on AKS.</p>
+<h3>After completing this module, you&#x27;ll be able to:</h3>
+<ul>
+<li>Explain which monitoring signals matter for AI applications on AKS</li>
+<li>Use the Azure portal and <code>kubectl</code> commands to inspect application logs and metrics</li>
+<li>Troubleshoot pod and Service issues using visual tools and command-line investigation</li>
+<li>Verify Service and ingress connectivity so clients can reach AI endpoints</li>
+<li>Apply a structured workflow to deploy, monitor, and debug applications on AKS</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>All commands and patterns in this module use current AKS and Kubernetes concepts. You should validate resource definitions and flags against official Kubernetes and Azure Kubernetes Service documentation when you adapt examples to your environment.</p>
+</div>
+</div>
+<div class="NOTE">
+<p>Note</p>
+<p>We recognize that different people like to learn in different ways. You can choose to complete this module in video-based format or you can read the content as text and images. The text contains greater detail than the videos, so in some cases you might want to refer to it as supplemental material to the video presentation.</p>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="2-monitor-logs-metrics"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/2-monitor-logs-metrics">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/2-monitor-logs-metrics.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Monitor application logs and metrics</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this unit, you learn how to observe application behavior inside an Azure Kubernetes Service (AKS) cluster. You focus on logs and metrics that reveal how AI workloads behave in production. You see how to use both the Azure portal and <code>kubectl</code> for inspections, and how these signals relate to Azure monitoring tools.</p>
+<p>AI applications such as model inference APIs and background processors depend on predictable performance. Latency spikes, increased error rates, or CPU saturation can indicate model issues or configuration problems. Monitoring logs and metrics helps you distinguish between normal variation and emerging incidents. You can then decide when to scale, investigate, or roll back changes.</p>
+<p>AKS provides multiple ways to access logs and metrics. The Azure portal offers visual dashboards, Live Logs streaming, and the Monitoring tab on your cluster resource. For command-line access, <code>kubectl</code> provides direct queries against pods and nodes. Many developers start with the portal for a quick overview and then use <code>kubectl</code> for targeted investigation.</p>
+<h3>Identify key monitoring signals for AI workloads</h3>
+<p>You start by identifying which signals matter most for AI services that run on AKS. For example, an inference API might expose HTTP status codes and latency. Background workers might track queue depth or batch processing times.</p>
+<p>Important signals include:</p>
+<ul>
+<li>Response latency and throughput for AI endpoints</li>
+<li>Error rates such as HTTP 5xx responses or timeouts</li>
+<li>Pod restart counts and container exit codes</li>
+<li>CPU and memory utilization compared to configured requests and limits</li>
+</ul>
+<p>Together, these signals help you determine whether your AI workload stays within its performance and reliability targets.</p>
+<h3>View logs using the Azure portal</h3>
+<p>The Azure portal provides visual tools to view container logs without command-line access. You can stream logs in real time or view recent output directly from the AKS resource.</p>
+<p>To view logs in the Azure portal:</p>
+<ol>
+<li>Navigate to your AKS cluster in the Azure portal.</li>
+<li>Under <strong>Kubernetes resources</strong>, select <strong>Workloads</strong>.</li>
+<li>Select a deployment, pod, or other workload type.</li>
+<li>Select <strong>Live Logs</strong> to stream container output in real time.</li>
+</ol>
+<p>The Live Logs feature shows container stdout and stderr as the application produces output. You can pause the stream, search for specific text, and switch between containers in multi-container pods. This approach is useful when you need quick access to logs without configuring kubectl or when you want to share a browser session with a colleague.</p>
+<p>You can also view logs from the <strong>Insights</strong> section under <strong>Monitoring</strong>. Container insights provides a unified view of logs across your cluster, with filtering by namespace, pod, and container. This view is helpful when you need to correlate logs across multiple pods or search for patterns across your AI workloads.</p>
+<h3>Use <code>kubectl logs</code> to inspect application behavior</h3>
+<p>You can use <code>kubectl logs</code> to read container logs directly from pods. This method is useful when you need to inspect an application quickly or reproduce an issue.</p>
+<p>A typical flow is:</p>
+<ol>
+<li>List pods for your AI application in the target namespace.</li>
+<li>Stream logs from a specific pod while you send test traffic.</li>
+<li>Filter for errors, timeouts, or unexpected responses.</li>
+</ol>
+<p>You might run the following commands:</p>
+<pre><code class="lang-bash">kubectl get pods -n ai-workloads
+kubectl logs &lt;pod-name&gt; -n ai-workloads
+kubectl logs -f &lt;pod-name&gt; -n ai-workloads
+</code></pre>
+<p>These log commands target a specific Kubernetes namespace instead of the default namespace. A namespace is a logical boundary inside the cluster that groups related workloads, such as all AI services for a particular environment.</p>
+<p>You can use the <code>-n ai-workloads</code> flag to tell <code>kubectl</code> to look in the <code>ai-workloads</code> namespace when you list pods or fetch logs. If your AI workloads run in the <code>default</code> namespace, or your current context already sets a namespace, you can omit the flag or replace <code>ai-workloads</code> with the namespace that matches your deployment.</p>
+<p>Namespaces complement Kubernetes labels. Namespaces help you separate environments and control access and quotas, while labels help you select specific pods inside a namespace when you scale, roll out updates, or filter logs for a single AI service.</p>
+<p>If a pod has multiple containers, such as a sidecar for logging or metrics, you specify the container name:</p>
+<pre><code class="lang-bash">kubectl logs &lt;pod-name&gt; -c inference-api -n ai-workloads
+</code></pre>
+<p>You can use these logs to find patterns such as repeated timeouts when calling an upstream model endpoint or failures when retrieving features from a cache.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Code fragments and commands in this unit are patterns you can adapt. Replace namespace, pod, and container names with values from your own AKS environment.</p>
+</div>
+<h3>View resource metrics using the Azure portal</h3>
+<p>The Azure portal provides visual dashboards for CPU, memory, and other resource metrics without requiring command-line access.</p>
+<p>To view metrics in the Azure portal:</p>
+<ol>
+<li>Navigate to your AKS cluster in the Azure portal.</li>
+<li>Select the <strong>Monitoring</strong> tab on the Overview page to see metric graphs for your cluster.</li>
+<li>Under <strong>Monitoring</strong>, select <strong>Insights</strong> to access Container insights dashboards.</li>
+<li>Use the <strong>Nodes</strong>, <strong>Controllers</strong>, or <strong>Containers</strong> tabs to view resource utilization at different levels.</li>
+</ol>
+<p>The Monitoring tab shows CPU and memory usage graphs separated by node pool. You can select any graph to open it in metrics explorer for deeper analysis. Container insights provides heat maps and performance charts that highlight resource-constrained pods and nodes.</p>
+<p>You can also view live metrics for individual pods:</p>
+<ol>
+<li>Under <strong>Monitoring</strong>, select <strong>Insights</strong>.</li>
+<li>Select the <strong>Nodes</strong> or <strong>Controllers</strong> tab, then select a pod.</li>
+<li>Select <strong>Live Metrics</strong> to see real-time CPU, memory, and network data.</li>
+</ol>
+<p>These visual tools help you quickly identify which AI workloads are under resource pressure without running commands.</p>
+<h3>View resource metrics using kubectl</h3>
+<p>Resource metrics help you understand whether your AI workload uses CPU and memory as expected. High CPU utilization can indicate a model that needs more resources or a need to scale out replicas. High memory usage can cause container restarts or degraded performance.</p>
+<p>If your cluster has the metrics server installed, you can run:</p>
+<pre><code class="lang-bash">kubectl top nodes
+kubectl top pods -n ai-workloads
+</code></pre>
+<p>This output shows per-node and per-pod CPU and memory usage. You can compare these values to the requests and limits defined in your pod specifications. If a pod constantly reaches its CPU limit, node-level CPU limits can throttle it, which can increase inference latency.</p>
+<h3>Combine Azure portal and kubectl for effective monitoring</h3>
+<p>AKS integrates with Azure Monitor so you can collect and visualize telemetry over time. The monitoring tools covered in this unit work together to provide comprehensive visibility into your AI workloads.</p>
+<p>A typical monitoring workflow combines both approaches:</p>
+<ul>
+<li>Use the Azure portal Monitoring tab for a quick health overview of your cluster</li>
+<li>Use Live Logs in the portal to stream container output when investigating an issue</li>
+<li>Use <code>kubectl logs</code> when you need to filter logs or pipe output to other tools</li>
+<li>Use <code>kubectl top</code> for a quick snapshot of current resource usage</li>
+<li>Use Container insights dashboards for historical trends and cross-pod analysis</li>
+</ul>
+<p>For example, you might notice high CPU usage on the portal&#x27;s Monitoring tab, drill into Container insights to identify the affected pods, then use <code>kubectl logs</code> to inspect application behavior during the spike. This combination helps you respond quickly to incidents and learn from historical data.</p>
+<h3>Best practices for monitoring AI workloads on AKS</h3>
+<ul>
+<li><strong>Start with the portal for visual overview:</strong> Use the Monitoring tab and Container insights for a quick assessment of cluster and workload health before diving into command-line investigation.</li>
+<li><strong>Use Live Logs for real-time observation:</strong> Stream container output in the Azure portal when you need to watch application behavior during testing or incident response.</li>
+<li><strong>Combine portal and kubectl:</strong> Use the portal for visual dashboards and historical trends, and use kubectl for targeted queries and scripted automation.</li>
+<li><strong>Include correlation data in logs:</strong> Add request identifiers, model names, and version information to log entries so you can trace problematic inference calls.</li>
+<li><strong>Prefer structured logging:</strong> Emit logs in structured formats that are easier to query and filter in both the portal and command-line tools.</li>
+<li><strong>Measure against service objectives:</strong> Define latency and error budget targets for your AI services and select metrics that indicate when you approach those thresholds.</li>
+</ul>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="3-troubleshoot-pods-services"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Troubleshoot pods and services</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>This unit shows how you can troubleshoot pods and Services when AI applications on Azure Kubernetes Service (AKS) misbehave. You can use the Azure portal for visual inspection and guided diagnostics, or use <code>kubectl</code> for detailed command-line investigation. These techniques help you move from a high-level symptom to a concrete root cause.</p>
+<p>AI workloads often rely on configuration, Secrets, and external services such as model endpoints or caches. Mistakes in these dependencies can cause containers to fail, probes to fail, or Services to route no traffic. A structured troubleshooting workflow reduces time-to-recovery and helps you fix the right problem.</p>
+<p>AKS provides multiple ways to investigate issues. The Azure portal offers visual tools like Container insights and the Diagnose and solve problems option, while <code>kubectl</code> provides direct access to cluster resources. Many developers use both approaches together—the portal for quick visual assessment and <code>kubectl</code> for detailed investigation.</p>
+<h3>Recognize pod-level issues for AI workloads</h3>
+<p>You begin by identifying common pod states that indicate problems:</p>
+<ul>
+<li><code>ImagePullBackOff</code> when the container image reference or registry credentials are incorrect</li>
+<li><code>CrashLoopBackOff</code> when the container repeatedly starts and exits with an error</li>
+<li>Pending pods that can&#x27;t be scheduled because of resource constraints</li>
+<li>Pods that restart frequently, which might indicate memory leaks or unhandled exceptions</li>
+</ul>
+<p>These conditions can make model-serving APIs or background workers intermittent or unavailable.</p>
+<h3>Inspect pods using the Azure portal</h3>
+<p>The Azure portal provides visual tools to inspect pod status and events without command-line access. You can view pod health, logs, and events directly from the AKS resource.</p>
+<p>To inspect pods in the Azure portal:</p>
+<ol>
+<li>Navigate to your AKS cluster in the Azure portal.</li>
+<li>Under <strong>Kubernetes resources</strong>, select <strong>Workloads</strong>.</li>
+<li>Select a deployment, pod, or other workload type to view its details.</li>
+<li>Select <strong>Live Logs</strong> to stream container logs in real time.</li>
+</ol>
+<p>The Workloads section shows pod status, restart counts, and age at a glance. You can filter by namespace and quickly identify pods in error states. The Live Logs feature streams container output directly in the browser, which is useful when you need to observe behavior without setting up kubectl access.</p>
+<p>You can also use the <strong>Diagnose and solve problems</strong> option from the AKS resource menu. This tool provides guided troubleshooting for common issues like connectivity problems, node health, and cluster configuration. It runs diagnostics automatically and suggests remediation steps based on detected issues.</p>
+<h3>Use <code>kubectl describe</code> to inspect pods and events</h3>
+<p>The <code>kubectl describe</code> command gives you detailed information about a pod, including events. You can use this view to understand why a pod is unhealthy.</p>
+<p>A typical flow is:</p>
+<ol>
+<li>Find the pod that runs your AI service.</li>
+<li>Describe the pod and scan the events section.</li>
+<li>Look for failed probes, resource issues, or image pull errors.</li>
+<li>Optionally, use <code>kubectl get events -n ai-workloads</code> to review recent cluster events across pods and controllers.</li>
+</ol>
+<p>Commands might look like this:</p>
+<pre><code class="lang-bash">kubectl get pods -n ai-workloads
+kubectl describe pod &lt;pod-name&gt; -n ai-workloads
+</code></pre>
+<p>In the describe output, you pay attention to:</p>
+<ul>
+<li>Readiness and liveness probes for the AI endpoint</li>
+<li>Environment variables and mounted Secrets for model configuration</li>
+<li>Volume mounts that might contain model files or configuration</li>
+<li>Events that record failed pulls, scheduling issues, or probe failures</li>
+</ul>
+<p>These details tell you whether the pod is configured as you expect.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>When you adapt these examples, confirm that you use the correct namespace and resource names. You also need sufficient permissions in your AKS cluster to describe pods and Services.</p>
+</div>
+<h3>Debug from inside the container</h3>
+<p>Sometimes you need to observe the environment inside the container. You can open a shell to run diagnostic commands without modifying images.</p>
+<h4>Debug using the Azure portal</h4>
+<p>The Azure portal Console feature lets you open a terminal session to a running container directly in the browser:</p>
+<ol>
+<li>Navigate to your AKS cluster and select <strong>Workloads</strong> under <strong>Kubernetes resources</strong>.</li>
+<li>Select a pod, then select the <strong>Console</strong> tab.</li>
+<li>Choose the container and shell type to open an interactive session.</li>
+</ol>
+<p>This approach is useful when you don&#x27;t have kubectl configured locally or when you need quick access from any device with browser access.</p>
+<h4>Debug using kubectl exec</h4>
+<p>You can also open a shell using kubectl:</p>
+<pre><code class="lang-bash">kubectl exec -it &lt;pod-name&gt; -n ai-workloads -- /bin/sh
+</code></pre>
+<p>From inside the container, whether you access it through the portal or kubectl, you can:</p>
+<ul>
+<li>List model files or configuration directories</li>
+<li>Inspect environment variables that control which model or endpoint the service uses</li>
+<li>Run simple HTTP commands against local endpoints, such as <code>curl http://localhost:8080/health</code></li>
+</ul>
+<p>These checks help you confirm that the runtime environment matches your expectations. When you find a problem, you update manifests or configuration rather than making manual changes inside the container.</p>
+<h3>Inspect Services that front AI endpoints</h3>
+<p>Even when pods are healthy, applications might be unreachable if Services are misconfigured. You examine Services to confirm that they route traffic to the right pods.</p>
+<h4>Inspect Services using the Azure portal</h4>
+<p>To view Service configuration in the Azure portal:</p>
+<ol>
+<li>Navigate to your AKS cluster and select <strong>Services and ingresses</strong> under <strong>Kubernetes resources</strong>.</li>
+<li>Select a Service to view its details, including type, cluster IP, external IP, and port mappings.</li>
+<li>Review the selector labels to verify they match your pod labels.</li>
+</ol>
+<p>The portal shows Service endpoints and can help you quickly identify when a Service has no backing pods. You can also view associated pods directly from the Service details.</p>
+<h4>Inspect Services using kubectl</h4>
+<p>You can use kubectl commands to examine Services in detail:</p>
+<pre><code class="lang-bash">kubectl get service -n ai-workloads
+kubectl describe service &lt;service-name&gt; -n ai-workloads
+kubectl get endpointslices -l kubernetes.io/service-name=&lt;service-name&gt; -n ai-workloads
+</code></pre>
+<p>In the Service definition, you check:</p>
+<ul>
+<li>Selector labels that should match pod labels</li>
+<li>Ports and targetPorts that should align with container ports</li>
+<li>EndpointSlices that list the actual pod IPs that receive traffic</li>
+</ul>
+<p>If a Service has no EndpointSlices, your AI API can&#x27;t receive traffic even if pods are healthy. Resolving label mismatches or port configuration restores connectivity.</p>
+<h3>Best practices for troubleshooting pods and Services</h3>
+<ul>
+<li><strong>Start with visual inspection:</strong> Use the Azure portal Workloads option for a quick overview of pod status and restart counts before diving into detailed investigation.</li>
+<li><strong>Use Diagnose and solve problems:</strong> The AKS diagnostic tool in the Azure portal can automatically detect common issues and suggest fixes.</li>
+<li><strong>Combine portal and kubectl:</strong> Use the portal for visual assessment and Live Logs, then switch to kubectl for detailed resource descriptions and events.</li>
+<li><strong>Check configuration that affects AI behavior:</strong> Verify environment variables, ConfigMaps, and Secrets that specify model endpoints, keys, or storage locations.</li>
+<li><strong>Avoid ad hoc fixes inside containers:</strong> Make permanent changes through source code and manifests so your AKS environment stays reproducible.</li>
+</ul>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="4-verify-connectivity"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/4-verify-connectivity">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/4-verify-connectivity.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Verify service connectivity and endpoints</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>8 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this unit, you verify that Kubernetes Services and ingress routes direct traffic correctly to your AI workloads on Azure Kubernetes Service (AKS). You can use the Azure portal for visual inspection of Services and endpoints, or use <code>kubectl</code> and HTTP clients for detailed connectivity testing.</p>
+<p>AI applications often expose HTTP endpoints for inference or data processing. Clients rely on stable URLs or hostnames. Misconfigured Services or ingress rules can create intermittent failures that are difficult to diagnose. By systematically checking connectivity paths using both the Azure portal and command-line tools, you can confirm that users and downstream services can reach your AI endpoints.</p>
+<h3>Review Service types and AI scenarios</h3>
+<p>You start by reviewing how Kubernetes Services expose applications on AKS:</p>
+<ul>
+<li>ClusterIP exposes a service inside the cluster only</li>
+<li>LoadBalancer exposes a service externally through an Azure Load Balancer</li>
+<li>NodePort maps a port on each node to a service port</li>
+</ul>
+<p>AI APIs that must be reachable from client applications usually use a LoadBalancer Service or are exposed through an ingress controller. Internal-only services might use ClusterIP.</p>
+<h3>Review Services and endpoints in the Azure portal</h3>
+<p>The Azure portal provides visual tools to inspect Service configuration and connectivity without command-line access.</p>
+<p>To review Services in the Azure portal:</p>
+<ol>
+<li>Navigate to your AKS cluster in the Azure portal.</li>
+<li>Under <strong>Kubernetes resources</strong>, select <strong>Services and ingresses</strong>.</li>
+<li>Select a Service to view its details, including type, cluster IP, external IP, and port mappings.</li>
+<li>Review the <strong>Endpoints</strong> section to see which pods receive traffic.</li>
+</ol>
+<p>The Services and ingresses section shows all Services across namespaces. You can filter by namespace and quickly identify Services with external IPs. The details view shows selector labels, port configurations, and the current endpoints. If the endpoints list is empty, the Service has no backing pods and can&#x27;t route traffic.</p>
+<p>For ingress resources, the same section shows host rules, paths, and backend Services. You can verify that ingress rules point to the correct Services and that external addresses are assigned.</p>
+<h3>Validate Service-to-pod connectivity using kubectl</h3>
+<p>You can use kubectl to confirm that Services route traffic to the correct pods. A Service selects pods based on labels. If labels don&#x27;t match, the Service has no endpoints.</p>
+<p>You might run:</p>
+<pre><code class="lang-bash">kubectl get service -n ai-workloads
+kubectl describe service inference-api -n ai-workloads
+kubectl get endpointslices -l kubernetes.io/service-name=inference-api -n ai-workloads
+</code></pre>
+<p>In the Service output, you verify that:</p>
+<ul>
+<li>The selector matches labels on your pods</li>
+<li>Ports and targetPorts align with container ports</li>
+<li>The EndpointSlices list contains pod IP addresses</li>
+</ul>
+<p>If EndpointSlices are empty, you update pod labels or Service selectors so they align. After you apply the change, you confirm that EndpointSlices appear and that requests reach the pods.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Replace service names, namespaces, and ports with values from your own AI workloads. The commands in this unit are patterns for verifying connectivity.</p>
+</div>
+<h3>Test AI endpoints with <code>kubectl port-forward</code></h3>
+<p>Port-forwarding lets you send traffic from your development machine to a Service or pod inside the cluster. This technique is useful when you debug a new model endpoint or when ingress isn&#x27;t yet configured. You can forward traffic either directly to a pod or, as shown here, to a Service that fronts multiple replicas.</p>
+<p>You might run a command like:</p>
+<pre><code class="lang-bash">kubectl port-forward service/inference-api 8080:80 -n ai-workloads
+</code></pre>
+<p>Then, in another terminal, you issue a request:</p>
+<pre><code class="lang-bash">curl http://localhost:8080/api/inference
+</code></pre>
+<p>If the application responds successfully, you know that the Service and pods work as expected. If you see errors, you can correlate them with logs and metrics from earlier units.</p>
+<h3>Verify external connectivity through load balancers and ingress</h3>
+<p>For externally accessible AI APIs, you validate the public path from clients to the cluster. You can find external addresses in the Azure portal or using kubectl.</p>
+<h4>Find external addresses in the Azure portal</h4>
+<ol>
+<li>Navigate to your AKS cluster and select <strong>Services and ingresses</strong> under <strong>Kubernetes resources</strong>.</li>
+<li>Look for Services of type <strong>LoadBalancer</strong> and note the <strong>External IP</strong> column.</li>
+<li>For ingress resources, check the <strong>Address</strong> column for the external hostname or IP.</li>
+</ol>
+<p>The portal provides a quick way to find external endpoints without running commands. You can copy the address directly and use it for testing.</p>
+<h4>Find external addresses using kubectl</h4>
+<p>You can also retrieve external addresses from the command line:</p>
+<pre><code class="lang-bash">kubectl get service inference-api -n ai-workloads
+kubectl get ingress -n ai-workloads
+</code></pre>
+<p>From the output, you locate the external address and send test requests from a client or test environment. You confirm that requests reach the expected AI endpoint and return successful responses.</p>
+<h3>Best practices for verifying connectivity</h3>
+<ul>
+<li><strong>Start with the portal for quick inspection:</strong> Use the Services and ingresses section to quickly identify external IPs, empty endpoints, and misconfigured selectors.</li>
+<li><strong>Standardize labels:</strong> Use consistent labels for AI workloads so Services and ingress resources select the correct pods.</li>
+<li><strong>Test before exposing:</strong> Use port-forwarding and internal testing to validate endpoints before publishing them to users.</li>
+<li><strong>Combine portal and kubectl:</strong> Use the portal for visual overview of Service configuration and kubectl for detailed endpoint inspection and port-forwarding.</li>
+<li><strong>Combine checks with monitoring:</strong> Pair connectivity tests with logs and metrics so you can see the impact of configuration changes on AI workloads.</li>
+</ul>
+</div>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="5-exercise-troubleshoot-apps"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/5-exercise-troubleshoot-apps">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/5-exercise-troubleshoot-apps.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Exercise - Troubleshoot apps on Azure Kubernetes Service</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>30 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<p>In this exercise, you deploy a containerized API to Azure Kubernetes Service (AKS) and then diagnose and resolve common Kubernetes issues. You use <strong>kubectl</strong> commands to identify problems, inspect pod status, check logs, and view events. You then use <strong>kubectl edit</strong> to fix misconfigurations including Service selector mismatches, missing environment variables, and invalid readiness probe paths.</p>
+<p>Tasks performed in this exercise:</p>
+<ul>
+<li>Download the project starter files</li>
+<li>Deploy resources to Azure (Azure Container Registry, AKS cluster)</li>
+<li>Diagnose and resolve some common issues</li>
+<li>Clean up Azure resources</li>
+</ul>
+<p>This exercise takes approximately <strong>30</strong> minutes to complete.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>Azure Container Registry task runs are temporarily paused from Azure free credits. This exercise requires a pay-as-you-go, or another paid plan.</p>
+</div>
+<h3>Before you start</h3>
+<p>To complete the exercise, you need:</p>
+<ul>
+<li>An Azure subscription with the permissions to deploy the necessary Azure services. If you don&#x27;t already have one, you can <a href="https://azure.microsoft.com/">sign up for one</a>.</li>
+<li><a href="https://code.visualstudio.com/">Visual Studio Code</a> on one of the <a href="https://code.visualstudio.com/docs/supporting/requirements#_platforms">supported platforms</a>.</li>
+<li><a href="https://www.python.org/downloads/">Python 3.12</a> or greater.</li>
+<li>The latest version of the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli?view=azure-cli-latest&amp;preserve-view=true">Azure CLI</a>.</li>
+<li>The Kubernetes command-line tool, <a href="https://kubernetes.io/docs/tasks/tools/">kubectl</a>.</li>
+</ul>
+<h3>Get started</h3>
+<p>Select the <strong>Launch Exercise</strong> button to open the exercise instructions in a new browser window. When you&#x27;re finished with the exercise, return here to:</p>
+<div class="checklist">
+<ul>
+<li>Complete the module</li>
+<li>Earn a badge for completing this module</li>
+</ul>
+</div>
+<br>
+<a href="lab-monitor-apps-azure-kubernetes-service.html">
+    <img alt="Button to launch exercise." src="image-70ba869fcdc63091.png">
+</a>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section><section class="official-unit" id="6-module-assessment"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/6-module-assessment">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/6-module-assessment.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Module assessment</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>5 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+		</div>
+
+	
+		<div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">1.</span>
+						<p>You receive reports that an AI inference API on Azure Kubernetes Service occasionally returns HTTP 500 errors and higher latency. You want to inspect recent error messages for a specific pod while reproducing the issue. Which approach is most appropriate?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Use <code>kubectl logs -f &lt;pod-name&gt; -n &lt;namespace&gt;</code> while you send test requests to the API.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Open Azure Monitor and review only node CPU metrics for the last week.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>kubectl describe node</code> on all nodes to look for scheduling events.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">2.</span>
+						<p>A pod that runs a model-serving container is stuck in CrashLoopBackOff. You want to understand why the container exits. What should you do first?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Run <code>kubectl describe pod &lt;pod-name&gt; -n &lt;namespace&gt;</code> and inspect events and container status.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Immediately delete the pod so Kubernetes recreates it.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Scale the Deployment to zero replicas and then scale it back up.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">3.</span>
+						<p>A Service that fronts your AI API shows no endpoints, even though the pods appear healthy and ready. Which command helps you confirm whether the Service selectors match pod labels?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>kubectl describe service &lt;service-name&gt; -n &lt;namespace&gt;</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>kubectl top nodes</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>kubectl logs &lt;pod-name&gt; -n &lt;namespace&gt;</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">4.</span>
+						<p>You need to debug a new AI endpoint inside the cluster before exposing it externally. You want to send HTTP requests from your development machine directly to the Service. Which command should you use?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>kubectl port-forward service/&lt;service-name&gt; 8080:80 -n &lt;namespace&gt;</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>kubectl get endpoints &lt;service-name&gt; -n &lt;namespace&gt;</code></p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p><code>kubectl describe node</code> on the node that hosts the pod</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="quiz-question">
+				<div class="quiz-question-title font-size-md margin-top-sm margin-bottom-xs">
+					<div class="margin-top-sm margin-bottom-xs field-label">
+						<span class="font-weight-semibold">5.</span>
+						<p>Metrics for a model-serving pod show sustained CPU usage at its configured limit, and users report increased latency. What is the most appropriate next step?</p>
+
+						<span class="required-indicator"></span>
+					</div>
+					<div class="field-body">
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Adjust CPU requests and limits or scale out replicas so the pod has enough capacity.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Ignore the metrics because the pod is still running.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+						
+							
+							
+							<div class="margin-inline-sm radio-label-text">
+								<p>Delete the Service and recreate it with the same configuration.</p>
+
+							</div>
+							<div class="font-weight-semibold position-absolute right-0 margin-right-md answer-result-indicator">
+								<span class="icon"></span>
+								<span class="answer-result-text"></span>
+							</div>
+						
+						<div class="quiz-choice-explanation margin-block-xxs font-weight-semibold margin-left-lg">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="has-loading-skeleton"></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+		<p class="visually-hidden"></p>
+	
+
+
+	
+		<div></div>
+		<div></div>
+		<div></div>
+		<p class="font-size-sm color-danger font-weight-semibold margin-top-xxs is-hidden">You must answer all questions before checking your work.</p>
+	
+
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div><section class="official-question"><h3>Knowledge check 1</h3><p>You receive reports that an AI inference API on Azure Kubernetes Service occasionally returns HTTP 500 errors and higher latency. You want to inspect recent error messages for a specific pod while reproducing the issue. Which approach is most appropriate?</p><ol type="A"><li>Use `kubectl logs -f &lt;pod-name&gt; -n &lt;namespace&gt;` while you send test requests to the API.</li><li>Open Azure Monitor and review only node CPU metrics for the last week.</li><li>Run `kubectl describe node` on all nodes to look for scheduling events.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> Streaming logs from the specific pod while you reproduce the issue lets you see real-time error messages and stack traces that explain the HTTP 500 errors and latency.</li><li><strong>Incorrect:</strong> Node CPU metrics alone don&#x27;t show application-level errors for a specific pod, and a week-long window is too broad for targeted debugging.</li><li><strong>Incorrect:</strong> Node describe output focuses on node health and scheduling, not on recent application log messages for a single pod.</li></ol></details></section><section class="official-question"><h3>Knowledge check 2</h3><p>A pod that runs a model-serving container is stuck in CrashLoopBackOff. You want to understand why the container exits. What should you do first?</p><ol type="A"><li>Run `kubectl describe pod &lt;pod-name&gt; -n &lt;namespace&gt;` and inspect events and container status.</li><li>Immediately delete the pod so Kubernetes recreates it.</li><li>Scale the Deployment to zero replicas and then scale it back up.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> `kubectl describe pod` shows recent events and container status, which usually reveal the exit reason, failed probes, or configuration problems causing CrashLoopBackOff.</li><li><strong>Incorrect:</strong> Deleting the pod without inspecting it first can hide the root cause and usually leads to another CrashLoopBackOff cycle.</li><li><strong>Incorrect:</strong> Scaling down and up restarts pods but doesn&#x27;t explain why the container fails, so it doesn&#x27;t help you diagnose the problem.</li></ol></details></section><section class="official-question"><h3>Knowledge check 3</h3><p>A Service that fronts your AI API shows no endpoints, even though the pods appear healthy and ready. Which command helps you confirm whether the Service selectors match pod labels?</p><ol type="A"><li>`kubectl describe service &lt;service-name&gt; -n &lt;namespace&gt;`</li><li>`kubectl top nodes`</li><li>`kubectl logs &lt;pod-name&gt; -n &lt;namespace&gt;`</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> `kubectl describe service` shows the selector labels and current endpoints, so you can verify whether the Service matches the pods.</li><li><strong>Incorrect:</strong> `kubectl top nodes` only shows node resource usage and doesn&#x27;t expose Service selector or endpoint details.</li><li><strong>Incorrect:</strong> Pod logs help debug application behavior but don&#x27;t show how the Service selects pods or why it has no endpoints.</li></ol></details></section><section class="official-question"><h3>Knowledge check 4</h3><p>You need to debug a new AI endpoint inside the cluster before exposing it externally. You want to send HTTP requests from your development machine directly to the Service. Which command should you use?</p><ol type="A"><li>`kubectl port-forward service/&lt;service-name&gt; 8080:80 -n &lt;namespace&gt;`</li><li>`kubectl get endpoints &lt;service-name&gt; -n &lt;namespace&gt;`</li><li>`kubectl describe node` on the node that hosts the pod</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> `kubectl port-forward` from your workstation to the Service lets you send HTTP requests directly to the endpoint inside the cluster.</li><li><strong>Incorrect:</strong> `kubectl get endpoints` shows which pods back the Service but doesn&#x27;t forward traffic from your development machine.</li><li><strong>Incorrect:</strong> `kubectl describe node` focuses on node state and scheduling, not on creating a local tunnel to the Service for HTTP requests.</li></ol></details></section><section class="official-question"><h3>Knowledge check 5</h3><p>Metrics for a model-serving pod show sustained CPU usage at its configured limit, and users report increased latency. What is the most appropriate next step?</p><ol type="A"><li>Adjust CPU requests and limits or scale out replicas so the pod has enough capacity.</li><li>Ignore the metrics because the pod is still running.</li><li>Delete the Service and recreate it with the same configuration.</li></ol><details><summary>Show official explanations</summary><ol type="A"><li><strong>Correct:</strong> When a pod consistently hits its CPU limit and latency increases, you typically need to raise CPU resources or add replicas so the workload has more capacity.</li><li><strong>Incorrect:</strong> Ignoring sustained high CPU and latency risks breaching performance objectives and causing user-facing issues.</li><li><strong>Incorrect:</strong> Recreating the Service doesn&#x27;t address CPU saturation inside the pod and won&#x27;t resolve the latency problem.</li></ol></details></section></section><section class="official-unit" id="7-summary"><p class="attribution">Source: Microsoft Learn · <a href="https://learn.microsoft.com/en-us/training/modules/monitor-apps-azure-kubernetes-service/7-summary">Live unit</a> · <a href="https://github.com/MicrosoftDocs/learn/blob/b0d63b70a101fa7041e53df6de381af0e20499a3/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/7-summary.yml">Licensed source revision</a>. Text/code retained; presentation adapted. <a href="index.html#reuse">Reuse details</a>.</p><div class="official-source-text"><div class="modular-content-container has-body-background box">
+	<div class="section is-uniform position-relative">
+		<h2 class="margin-right-xxl-desktop">Summary</h2>
+		
+		<ul class="metadata page-metadata">
+			<li>3 minutes</li>
+		</ul>
+		<div></div>
+        <div></div>
+		<div>
+				<div class="zone has-pivot">
+<div class="embeddedvideo"></div>
+
+</div>
+<div class="zone has-pivot">
+<p>In this module, you learned how to monitor and troubleshoot AI applications that run on Azure Kubernetes Service (AKS). You saw how logs, metrics, and events help you understand workload behavior and detect issues before they become incidents.</p>
+<p>You explored how to use both the Azure portal and <code>kubectl</code> to observe application health. The Azure portal provides visual tools like the Workloads section, Live Logs, and Container insights for quick inspection and real-time monitoring. You also learned how to use <code>kubectl logs</code> and <code>kubectl top</code> for targeted command-line investigation. You examined practical workflows for describing pods and Services, inspecting events, and debugging from inside containers using both the portal Console feature and <code>kubectl exec</code>.</p>
+<p>You learned how to troubleshoot pods and Services using the Diagnose and solve problems option for guided diagnostics and <code>kubectl describe</code> for detailed resource inspection. Additionally, you learned how to verify connectivity paths between clients and AI endpoints. You used the Services and ingresses section in the Azure portal to review Service configuration and EndpointSlices, and you used <code>kubectl</code> to check EndpointSlices and test connectivity with port-forwarding.</p>
+<p>In the exercise, you deployed a sample AI-style application to AKS. You practiced monitoring logs and metrics, troubleshooting a simulated configuration issue, and confirming end-to-end connectivity using both the Azure portal and command-line tools. These skills help you keep AI workloads reliable and observable in production.</p>
+</div>
+<h3>Additional resources</h3>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/">Azure Kubernetes Service (AKS) documentation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/monitor-aks">Monitor Azure Kubernetes Service (AKS) with Azure Monitor</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/aks-diagnostics">AKS Diagnose and Solve Problems</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/aks/troubleshooting">Troubleshoot applications on Azure Kubernetes Service (AKS)</a></li>
+</ul>
+
+		</div>
+		<div class="modular-content-container">
+		</div>
+	</div>
+</div>
+</div></section></main><footer>Microsoft and contributors. Training documentation: <a href="LICENSE">CC BY 4.0</a>. Training code: <a href="LICENSE-CODE">MIT</a>. Labs: <a href="LICENSE-LABS">MIT</a>. <a href="ThirdPartyNotices">Training notices</a>. Independent study companion; not Microsoft-endorsed.</footer></body></html>
