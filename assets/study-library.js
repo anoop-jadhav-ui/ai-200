@@ -133,8 +133,40 @@
   });
   wideHeader.addEventListener("change", closeMenu);
   document.documentElement.classList.add("navigation-ready");
-  const setHeaderHeight = () => document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
-  new ResizeObserver(setHeaderHeight).observe(header);
+  const headerInner = header.querySelector(".header-inner");
+  const headerControls = [...headerInner.children];
+  const compactHeader = matchMedia("(min-width: 700px)");
+  function setHeaderHeight() {
+    const navigationFocused = navigation.contains(document.activeElement);
+    delete header.dataset.headerStacked;
+    const layouts = wideHeader.matches ? ["wide", "compact", "minimal"]
+      : compactHeader.matches ? ["compact", "minimal"] : ["minimal"];
+    for (const layout of layouts) {
+      header.dataset.headerLayout = layout;
+      const style = getComputedStyle(headerInner);
+      const available = headerInner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const controls = headerControls.filter((control) => control.checkVisibility()
+        && (control !== navigation || layout === "wide"));
+      const required = controls.reduce((width, control) => width + control.getBoundingClientRect().width, 0)
+        + Math.max(0, controls.length - 1) * parseFloat(style.columnGap);
+      if (required <= available) break;
+      if (layout === "minimal") header.dataset.headerStacked = "";
+    }
+    if (header.hasAttribute("data-header-stacked") && headerInner.scrollWidth > headerInner.clientWidth) {
+      header.dataset.headerStacked = "wrap";
+    }
+    if (navigationFocused && header.dataset.headerLayout !== "wide" && !header.dataset.menuOpen) menu.focus();
+    document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
+  }
+  let headerUpdatePending = false;
+  new ResizeObserver(() => {
+    if (headerUpdatePending) return;
+    headerUpdatePending = true;
+    requestAnimationFrame(() => {
+      headerUpdatePending = false;
+      setHeaderHeight();
+    });
+  }).observe(header);
   setHeaderHeight();
   const contents = document.querySelector(".page-contents");
   const wideContents = matchMedia("(min-width: 1100px)");
@@ -305,6 +337,7 @@
     <section><h3>${icon}Bookmarked sections</h3><div data-reading-bookmarks></div></section>`;
   document.body.append(dialog);
   libraryButton.hidden = false;
+  setHeaderHeight();
   libraryButton.addEventListener("click", () => {
     closeMenu();
     refresh();

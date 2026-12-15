@@ -74,16 +74,20 @@ button:not(:disabled), summary { cursor: pointer; }
 }
 .skip-link:focus { top: .5rem; }
 .site-header {
+  --header-gutter: .75rem;
   position: sticky;
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
-.header-inner {
+.header-inner, .reading-settings, .theme-storage-issue {
   max-width: 1640px;
-  margin: auto;
-  padding: .25rem max(.75rem, env(safe-area-inset-right)) .25rem max(.75rem, env(safe-area-inset-left));
+  margin-inline: auto;
+  padding-inline: max(var(--header-gutter), env(safe-area-inset-left)) max(var(--header-gutter), env(safe-area-inset-right));
+}
+.header-inner {
+  padding-block: .25rem;
   display: grid;
   grid-template-areas: "brand guide exams theme saved menu";
   grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
@@ -97,6 +101,7 @@ button:not(:disabled), summary { cursor: pointer; }
   display: inline-flex;
   align-items: center;
   min-height: var(--control-size);
+  min-width: var(--control-size);
   color: var(--accent);
   font-size: 1.375rem;
   font-weight: 800;
@@ -222,9 +227,9 @@ button:not(:disabled), summary { cursor: pointer; }
 .theme-toggle { grid-area: theme; flex: 0 0 var(--control-size); width: var(--control-size); padding: .5rem; }
 .theme-toggle svg { width: 1.25rem; height: 1.25rem; }
 .theme-toggle[data-mode="light"] .theme-sun, .theme-toggle[data-mode="dark"] .theme-moon { display: none; }
-.theme-storage-issue { max-width: 100rem; margin: 0 auto; padding: .5rem .75rem; color: var(--danger); background: var(--danger-soft); font-size: .8125rem; }
+.theme-storage-issue { margin-block: 0; padding-block: .5rem; color: var(--danger); background: var(--danger-soft); font-size: .8125rem; }
 .site-header[data-menu-open="true"] { max-height: 100dvh; overflow-y: auto; }
-.reading-settings { max-width: 100rem; margin: 0 auto; padding: .5rem .75rem .75rem; border-top: 1px solid var(--border); }
+.reading-settings { padding-block: .5rem .75rem; border-top: 1px solid var(--border); }
 .text-size-controls, .text-size-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .text-size-controls > span { font-size: .875rem; font-weight: 650; margin-right: .25rem; }
 .text-size-actions .ui-button { padding: .375rem .625rem; min-width: 44px; }
@@ -1015,7 +1020,8 @@ mark.study-highlight {
 }
 
 @media screen and (max-width: 359px) {
-  .header-inner { column-gap: var(--space-1); padding-inline: max(.25rem, env(safe-area-inset-left)) max(.25rem, env(safe-area-inset-right)); }
+  .site-header { --header-gutter: .25rem; }
+  .header-inner { column-gap: var(--space-1); }
   .brand { font-size: 1rem; }
   .header-guide, .header-exams, .study-library-toggle, .site-menu-toggle { min-width: var(--control-size); padding-inline: var(--space-1); }
   .header-guide, .header-exams { font-size: .75rem; }
@@ -1046,13 +1052,53 @@ mark.study-highlight {
   .exam-map-panel { position: sticky; top: calc(var(--site-header-height) + 1rem); max-height: calc(100dvh - var(--site-header-height) - 2rem); }
 }
 @media (min-width: 1280px) {
+  .site-header { --header-gutter: 1rem; }
   .text-size-adjusted .site-nav { flex: 0 1 auto; order: 0; }
-  .header-inner { display: flex; gap: .8rem; padding-inline: 1rem; }
+  .header-inner { display: flex; gap: .8rem; }
   .navigation-ready .site-nav { display: block; }
   .site-nav ul { display: flex; gap: .1rem; width: max-content; padding-block: 0; }
   .site-nav { overflow: visible; max-height: none; }
   .label-mobile { display: none; }
   .label-desktop { display: inline; }
+}
+.site-header[data-header-layout] .header-inner { display: flex; flex-wrap: wrap; }
+.site-header[data-header-layout] .header-inner > * { flex-shrink: 0; }
+.site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav {
+  display: none; flex: 1 0 100%; order: 6; max-height: 65dvh; overflow-y: auto;
+}
+.site-header[data-header-layout]:not([data-header-layout="wide"])[data-menu-open="true"] .site-nav { display: block; }
+.site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav ul {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: auto; gap: .25rem; padding-block: .25rem;
+}
+.site-header[data-header-layout]:not([data-header-layout="wide"]) .label-mobile { display: inline; }
+.site-header[data-header-layout]:not([data-header-layout="wide"]) .label-desktop { display: none; }
+.site-header[data-header-layout="minimal"] .brand { order: 0; }
+.site-header[data-header-layout="minimal"] .header-guide { order: 1; padding-inline: var(--space-1); }
+.site-header[data-header-layout="minimal"] .header-exams { order: 2; padding-inline: var(--space-1); }
+.site-header[data-header-layout="minimal"] .theme-toggle { order: 3; }
+.site-header[data-header-layout="minimal"] .study-library-toggle { order: 4; }
+.site-header[data-header-layout="minimal"] .site-menu-toggle { order: 5; }
+.site-header[data-header-layout="minimal"] .header-guide-long,
+.site-header[data-header-layout="minimal"] .header-guide .action-icon,
+.site-header[data-header-layout="minimal"] .header-exams-icon,
+.site-header[data-header-layout="minimal"] .header-secondary-label { display: none; }
+.site-header[data-header-layout="minimal"] .header-guide-short { display: inline; }
+.site-header[data-header-layout="minimal"] :is(.study-library-toggle, .site-menu-toggle) {
+  flex: 0 0 var(--control-size); width: var(--control-size); padding: .5rem;
+}
+.site-header[data-header-layout="minimal"] .saved-count {
+  position: absolute; top: .05rem; right: .05rem; padding: 0 .15rem; font-size: .5625rem;
+}
+.site-header[data-header-stacked] .header-inner {
+  display: grid;
+  grid-template-areas: "brand brand guide exams" ". theme saved menu";
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+}
+.site-header[data-header-stacked] .site-nav { grid-area: 3 / 1 / 4 / -1; }
+.site-header[data-header-stacked="wrap"] .header-inner { display: flex; }
+@media (min-width: 700px) {
+  .site-header[data-header-layout="minimal"] .brand { font-size: 1.125rem; }
+  .site-header[data-header-layout="minimal"] :is(.header-guide, .header-exams) { font-size: .8125rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --feedback-duration: 0s; }

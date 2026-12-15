@@ -1,5 +1,6 @@
-window.runAI200ExperienceChecks = async function () {
+window.runAI200ExperienceChecks = async function (options) {
   "use strict";
+  const { headersOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -126,6 +127,11 @@ window.runAI200ExperienceChecks = async function () {
     document.body.append(frame);
     await ready;
     return frame;
+  }
+
+  if (headersOnly) {
+    await checkTextSize();
+    return { headerScaling: "desktop and mobile, all ten text sizes, aligned settings and coherent navigation rows" };
   }
 
   async function checkLegacyExamAttempts() {
@@ -382,6 +388,73 @@ window.runAI200ExperienceChecks = async function () {
   }
   await checkTheme();
   async function checkTextSize() {
+    const headerFrame = await mount(await load("02-study-guide.html"), { width: 2229, height: 640 });
+    try {
+      const doc = headerFrame.contentDocument, win = headerFrame.contentWindow;
+      const inner = doc.querySelector(".header-inner");
+      const settings = doc.querySelector("#reading-settings");
+      const menu = doc.querySelector(".site-menu-toggle");
+      const settle = () => new Promise((resolve) => win.requestAnimationFrame(() =>
+        win.requestAnimationFrame(() => win.requestAnimationFrame(resolve))));
+      for (const width of [2229, 1920, 1440, 1280, 1279, 1024, 768, 700, 699, 390, 375, 320]) {
+        headerFrame.style.width = `${width}px`;
+        for (const size of [100, 112.5, 125, 137.5, 150, 162.5, 175, 187.5, 200, 87.5]) {
+          win.__store.set(textSizeKey, String(size));
+          win.dispatchEvent(new win.StorageEvent("storage", { key: textSizeKey }));
+          await settle();
+          for (const open of [false, true]) {
+            if ((menu.getAttribute("aria-expanded") === "true") !== open) menu.click();
+            await settle();
+            const header = doc.querySelector(".site-header");
+            header.scrollTop = 0;
+            const controls = [...inner.querySelectorAll(":scope > a, :scope > button")]
+              .filter((element) => element.checkVisibility());
+            const rows = new Map();
+            for (const control of controls) {
+              const box = control.getBoundingClientRect();
+              const row = Math.round(box.top);
+              rows.set(row, (rows.get(row) || 0) + 1);
+              assert(box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= width,
+                `${width}px/${size}%: clipped or undersized header control`);
+            }
+            assert(rows.size <= 2 && [...rows.values()].every((count) => count >= 2),
+              `${width}px/${size}%: header wraps an isolated control onto another row`);
+            if (open) {
+              const bounds = inner.getBoundingClientRect();
+              const padding = win.getComputedStyle(inner);
+              const panel = settings.querySelector(".text-size-controls").getBoundingClientRect();
+              assert(Math.abs(panel.left - bounds.left - parseFloat(padding.paddingLeft)) <= 1
+                && Math.abs(panel.right - bounds.right + parseFloat(padding.paddingRight)) <= 1,
+              `${width}px/${size}%: text settings are not aligned with the header`);
+              assert(settings.checkVisibility() && !settings.querySelector("[data-text-reset]").hidden,
+                `${width}px/${size}%: reading settings are inaccessible`);
+              assert(doc.querySelector(".site-nav a").checkVisibility(),
+                `${width}px/${size}%: compact navigation loses the Labs destination`);
+            }
+            assert(doc.documentElement.scrollWidth <= width,
+              `${width}px/${size}%: header causes horizontal page scrolling`);
+          }
+        }
+      }
+      if (menu.getAttribute("aria-expanded") === "true") menu.click();
+      headerFrame.style.width = "320px";
+      win.__store.set(textSizeKey, "200");
+      win.dispatchEvent(new win.StorageEvent("storage", { key: textSizeKey }));
+      doc.documentElement.style.setProperty("--base-font-size", "109.375%");
+      const badge = doc.querySelector(".saved-count");
+      badge.hidden = false;
+      badge.textContent = "999";
+      await settle();
+      const bounds = [...inner.querySelectorAll(":scope > a, :scope > button")]
+        .map((element) => element.getBoundingClientRect());
+      assert(parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === 35
+        && doc.documentElement.scrollWidth <= 320 && inner.scrollWidth <= inner.clientWidth
+        && bounds.every((box) => box.width >= 44 && box.height >= 44
+          && bounds.every((other) => box === other || box.right <= other.left + 1
+            || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1)),
+      "A larger browser font default clips header controls or shrinks the chosen text size");
+      assert(win.__errors.length === 0, `Header resizing caused a browser error: ${win.__errors.join("; ")}`);
+    } finally { headerFrame.remove(); }
     const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
     const probed = html.replace(/(<script\b[^>]*src="assets\/text-size\.js[^"]*"[^>]*><\/script>)/,
       '$1<script>window.__textSizeBeforeStyles = document.documentElement.style.getPropertyValue("--text-size-scale");</script>');
@@ -480,7 +553,7 @@ window.runAI200ExperienceChecks = async function () {
           && bounds.every((other) => box === other || box.right <= other.left + 1
             || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1)),
         "Enlarged text collapses or overlaps header controls");
-        if (width >= 1280) checkLabsAppearance(doc);
+        if (doc.querySelector(".site-nav a").checkVisibility()) checkLabsAppearance(doc);
         const menu = doc.querySelector(".site-menu-toggle");
         assert(menu.checkVisibility(), "Text settings are inaccessible at this viewport");
         menu.click();
