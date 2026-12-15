@@ -542,6 +542,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
   <title>{document_title}</title>
   <script src="{asset_url("assets/theme.js")}"></script>
+  <script src="{asset_url("assets/text-size.js")}"></script>
   <link rel="stylesheet" href="{asset_url("assets/study-pack.css")}">
   <script type="application/json" id="study-library-data">{library_data}</script>
   {learning_script}<script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}{annotation_assets}
@@ -551,7 +552,6 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="index.html" aria-label="AI-200 home"{home_current}>AI-200</a>
-      <button class="site-menu-toggle" type="button" aria-label="Menu" title="Navigation menu" aria-controls="study-navigation" aria-expanded="false" hidden>{action_icon("menu", "menu-open-icon")}{action_icon("close", "menu-close-icon")}<span class="header-secondary-label">Menu</span></button>
       <a class="header-guide" href="02-study-guide.html" aria-label="Study guide"{guide_current}>{action_icon("guide")}<span class="header-guide-short">Guide</span><span class="header-guide-long">Study guide</span></a>
       <nav class="site-nav" id="study-navigation" aria-label="Study sections">
         <ul>{"".join(nav_items)}</ul>
@@ -562,7 +562,20 @@ def render_page(source_name, label, content, position, *, output_name=None,
         <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>
       </button>
+      <button class="site-menu-toggle" type="button" aria-label="More options" title="Navigation and reading settings" aria-controls="study-navigation reading-settings" aria-expanded="false" hidden>{action_icon("menu", "menu-open-icon")}{action_icon("close", "menu-close-icon")}<span class="header-secondary-label">More</span></button>
     </div>
+    <section class="reading-settings" id="reading-settings" aria-labelledby="text-size-label" hidden>
+      <div class="text-size-controls" data-text-size-controls>
+        <span id="text-size-label">Text size</span>
+        <div class="text-size-actions" role="group" aria-labelledby="text-size-label">
+          <button type="button" class="ui-button" data-text-smaller aria-label="Decrease text size">A-</button>
+          <output data-text-size-value aria-label="Current text size" aria-live="polite" aria-atomic="true">100%</output>
+          <button type="button" class="ui-button" data-text-larger aria-label="Increase text size">A+</button>
+          <button type="button" class="ui-button" data-text-reset aria-label="Reset text size to default">Reset</button>
+        </div>
+        <p data-text-size-issue role="alert" hidden></p>
+      </div>
+    </section>
     <p class="theme-storage-issue" id="theme-storage-issue" role="alert" hidden></p>
   </header>
   <div class="layout">

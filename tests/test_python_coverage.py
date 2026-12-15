@@ -91,17 +91,22 @@ class PythonTeachingRegressions(unittest.TestCase):
             manifest = json.loads((ROOT / "assets" / "source-lessons" / filename).read_text(encoding="utf-8"))
             for lesson in manifest["lessons"]:
                 count = 0
+                prose_chars = 0
+                highlighted_chars = 0
                 for source in lesson["sources"]:
                     parser = Prose()
                     parser.feed((ROOT / source["path"]).read_text(encoding="utf-8"))
                     prose = " ".join("".join(parser.parts).split())
+                    prose_chars += len(prose)
                     for excerpt in source.get("highlights", []):
                         with self.subTest(lesson=lesson["lesson"], excerpt=excerpt):
                             self.assertEqual(prose.count(excerpt), 1)
+                            self.assertLessEqual(len(excerpt.split()), 50)
+                        highlighted_chars += len(excerpt)
                         count += 1
                 with self.subTest(lesson=lesson["lesson"]):
                     self.assertGreaterEqual(count, 1)
-                    self.assertLessEqual(count, 3)
+                    self.assertLessEqual(highlighted_chars, prose_chars / 4)
 
 
 if __name__ == "__main__":

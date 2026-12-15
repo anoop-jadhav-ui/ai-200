@@ -366,12 +366,13 @@ def compose_sources(plan, root, code_renderer, html_transform):
                 '<p class="source-attribution"><strong>Microsoft Learn</strong> · '
                 f'<a href="{escape(source["url"], quote=True)}">{escape(source["title"])}</a></p>'
                 + teaching +
+                '<details class="source-details"><summary>Source and license details</summary>'
                 '<p class="source-license">© Microsoft and contributors. '
                 f'<a href="{escape(source["license"], quote=True)}">CC BY 4.0 text / MIT code; license and notices</a>. '
                 f'Source revision: <span>{escape(source["revision"])}</span>. '
                 'Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; '
                 'local links rebased; reading-time metadata hidden; guide-selected prose highlights added; code highlighted and copy controls added. '
-                'Instructional text and code retained.</p>'
+                'Instructional text and code retained.</p></details>'
                 '</section>'
                 + (study_aid(index, source["url"]) if lesson["id"] == PILOT_ID else "")
             )

@@ -44,9 +44,11 @@ window.runAI200ExperienceChecks = async function () {
   const readingKey = "ai200.reading.v1";
   const learningKey = "ai200.learning.v1";
   const themeKey = "ai200.theme.v1";
+  const textSizeKey = "ai200.text-size.v1";
   originals.push([readingKey, localStorage.getItem(readingKey)]);
   originals.push([learningKey, localStorage.getItem(learningKey)]);
   originals.push([themeKey, localStorage.getItem(themeKey)]);
+  originals.push([textSizeKey, localStorage.getItem(textSizeKey)]);
   const diagrams = new Set();
   const expectedDiagrams = new Set();
   const reports = [];
@@ -224,6 +226,239 @@ window.runAI200ExperienceChecks = async function () {
     finally { noScript.remove(); }
   }
   await checkTheme();
+  async function checkTextSize() {
+    const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
+    const probed = html.replace(/(<script\b[^>]*src="assets\/text-size\.js[^"]*"[^>]*><\/script>)/,
+      '$1<script>window.__textSizeBeforeStyles = document.documentElement.style.getPropertyValue("--text-size-scale");</script>');
+    assert(probed !== html, "Early text-size restoration script is missing");
+    const retained = [[themeKey, "dark"], [learningKey, '{"schema":1,"completed":[],"lastLesson":null,"highlights":true}'],
+      ["ai200.practice.v1:untouched", "existing attempt"]];
+    const frame = await mount(probed, { width: 320, seeds: retained });
+    try {
+      const doc = frame.contentDocument, win = frame.contentWindow;
+      const menu = doc.querySelector(".site-menu-toggle");
+      const settings = doc.querySelector("#reading-settings");
+      const smaller = settings.querySelector("[data-text-smaller]");
+      const larger = settings.querySelector("[data-text-larger]");
+      const reset = settings.querySelector("[data-text-reset]");
+      const current = settings.querySelector("[data-text-size-value]");
+      const baseline = parseFloat(win.getComputedStyle(doc.documentElement).fontSize);
+      assert(baseline === 14, "Default mobile root must be 14px");
+      const savedStudyData = retained.map(([key]) => [key, win.__store.get(key)]);
+      assert(settings.hidden && reset.disabled && current.value === "100%", "Default text-size controls are incorrect");
+      menu.click();
+      assert(settings.checkVisibility(), "More options does not expose text-size settings");
+      smaller.click();
+      assert(smaller.disabled && current.value === "87.5%"
+        && parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === baseline * .875,
+      "Smaller text does not respect the lower limit");
+      for (const element of doc.querySelectorAll(".header-guide, .header-exams, .theme-toggle, .site-menu-toggle, .text-size-actions button")) {
+        const bounds = element.getBoundingClientRect();
+        assert(bounds.height >= 44 && bounds.width >= 44, "Reduced text makes a control smaller than its touch target");
+      }
+      larger.focus();
+      larger.click();
+      assert(current.value === "100%" && doc.activeElement === larger, "Text-size adjustment loses keyboard focus");
+      for (let step = 0; step < 8; step++) {
+        larger.click();
+        assert(current.value === `${112.5 + step * 12.5}%`
+          && doc.documentElement.scrollWidth <= 320, "Text-size steps overflow or report the wrong size");
+      }
+      assert(larger.disabled && win.__store.get(textSizeKey) === "200", "Larger text does not stop at the upper limit");
+      reset.click();
+      assert(doc.documentElement.style.getPropertyValue("--text-size-scale") === "" && current.value === "100%" && reset.disabled
+        && parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === 14,
+      "Reset should restore the responsive mobile default");
+      assert(savedStudyData.every(([key, value]) => win.__store.get(key) === value), "Text size changed unrelated study data");
+      win.__store.set(textSizeKey, "125");
+      win.dispatchEvent(new win.StorageEvent("storage", { key: textSizeKey }));
+      assert(current.value === "125%" && parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === 17.5,
+        "Text size does not synchronize across tabs or scale the mobile default");
+      win.__store.set(textSizeKey, "150");
+      win.dispatchEvent(new win.PageTransitionEvent("pageshow", { persisted: true }));
+      assert(current.value === "150%", "Cached pages do not restore text size");
+      win.__store.delete(textSizeKey);
+      win.dispatchEvent(new win.StorageEvent("storage", { key: null }));
+      assert(current.value === "100%" && doc.documentElement.style.getPropertyValue("--text-size-scale") === ""
+        && parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === 14,
+      "Clearing preferences does not restore default text size");
+      win.__storageMode = "write-denied";
+      larger.click();
+      assert(current.value === "112.5%" && !win.__store.has(textSizeKey)
+        && settings.querySelector('[role="alert"]').checkVisibility(), "Failed text-size saving is silent or prevents a page-only change");
+      win.__storageMode = "ok";
+      reset.click();
+      assert(settings.querySelector('[role="alert"]').hidden, "Successful text-size saving leaves a stale warning");
+      doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      assert(settings.hidden && doc.activeElement === menu, "Escape does not close reading settings and restore focus");
+    } finally { frame.remove(); }
+    const responsive = await mount(probed, { width: 699 });
+    try {
+      const doc = responsive.contentDocument;
+      const current = doc.querySelector("[data-text-size-value]");
+      for (const [width, base] of [[699, 14], [700, 16], [1280, 16], [390, 14]]) {
+        responsive.style.width = `${width}px`;
+        assert(parseFloat(responsive.contentWindow.getComputedStyle(doc.documentElement).fontSize) === base
+          && current.value === "100%", "Responsive root defaults do not switch at the mobile breakpoint");
+        doc.querySelector("[data-text-larger]").click();
+        assert(parseFloat(responsive.contentWindow.getComputedStyle(doc.documentElement).fontSize) === base * 1.125,
+          "Text-size controls override rather than scale the responsive default");
+        doc.querySelector("[data-text-reset]").click();
+      }
+      doc.querySelector("[data-text-larger]").click();
+      responsive.style.width = "700px";
+      assert(parseFloat(responsive.contentWindow.getComputedStyle(doc.documentElement).fontSize) === 18
+        && current.value === "112.5%", "Resizing loses the chosen scale or retains the mobile base");
+    } finally { responsive.remove(); }
+    for (const width of [320, 390, 699, 700, 768, 900, 1024, 1280, 1440]) {
+      const restored = await mount(probed, { width, height: 640, seed: [textSizeKey, "200"] });
+      try {
+        const doc = restored.contentDocument;
+        assert(restored.contentWindow.__textSizeBeforeStyles === "2"
+          && doc.querySelector("[data-text-size-value]").value === "200%"
+          && parseFloat(restored.contentWindow.getComputedStyle(doc.documentElement).fontSize) === (width < 700 ? 28 : 32),
+        "Saved text size is not restored before layout or ignores the responsive base");
+        const bounds = [...doc.querySelectorAll(".header-inner > a, .header-inner > button, .site-nav a")]
+          .filter((element) => element.checkVisibility()).map((element) => element.getBoundingClientRect());
+        assert(bounds.every((box) => box.width >= 44 && box.height >= 44
+          && box.left >= 0 && box.right <= width
+          && bounds.every((other) => box === other || box.right <= other.left + 1
+            || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1)),
+        "Enlarged text collapses or overlaps header controls");
+        const menu = doc.querySelector(".site-menu-toggle");
+        assert(menu.checkVisibility(), "Text settings are inaccessible at this viewport");
+        menu.click();
+        assert(doc.querySelector("#reading-settings").checkVisibility() && doc.documentElement.scrollWidth <= width,
+          "Text settings overflow or cannot open on desktop/mobile");
+        const reset = doc.querySelector("[data-text-reset]");
+        reset.focus();
+        assert(reset.getBoundingClientRect().bottom <= 641 && reset.getBoundingClientRect().top >= 0,
+          "Enlarged settings cannot scroll the reset control into view");
+      } finally { restored.remove(); }
+    }
+    for (const saved of ["broken", "999"]) {
+      const invalid = await mount(probed, { width: 320, seed: [textSizeKey, saved] });
+      try {
+        const doc = invalid.contentDocument;
+        doc.querySelector(".site-menu-toggle").click();
+        assert(doc.querySelector("[data-text-size-issue]").checkVisibility()
+          && invalid.contentWindow.__store.get(textSizeKey) === saved, "Invalid text size is silently overwritten");
+        doc.querySelector("[data-text-reset]").click();
+        assert(invalid.contentWindow.__store.get(textSizeKey) === "100"
+          && doc.querySelector("[data-text-size-issue]").hidden, "Reset cannot recover an invalid text-size preference");
+      } finally { invalid.remove(); }
+    }
+  }
+  await checkTextSize();
+
+  async function checkSourceDetails() {
+    const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
+    for (const width of [320, 390, 1280]) {
+      const frame = await mount(html, { width, noScripts: true });
+      try {
+        const doc = frame.contentDocument;
+        assert(parseFloat(frame.contentWindow.getComputedStyle(doc.documentElement).fontSize) === (width < 700 ? 14 : 16),
+          "Responsive root defaults require JavaScript");
+        const sources = [...doc.querySelectorAll(".official-source")];
+        assert(sources.length > 0, "Source disclosure check has no official readings");
+        for (const source of sources) {
+          const details = source.querySelector(":scope > details.source-details");
+          const summary = details?.querySelector("summary");
+          const license = details?.querySelector(".source-license");
+          assert(details && !details.open && summary?.tabIndex === 0 && license && !license.checkVisibility()
+            && source.querySelector(".source-attribution a").checkVisibility(),
+          "Source details are not collapsed by default or hide the reading's main source link");
+          summary.click();
+          assert(details.open && license.checkVisibility() && license.querySelector("a[href]")
+            && license.textContent.includes("Source revision:") && license.textContent.includes("Display modifications:")
+            && summary.getBoundingClientRect().height >= 44 && doc.documentElement.scrollWidth <= width,
+          "Expanded source details lose attribution, overflow, or need JavaScript");
+          summary.click();
+          assert(!details.open && !license.checkVisibility(), "Source details cannot collapse again");
+        }
+      } finally { frame.remove(); }
+    }
+  }
+  await checkSourceDetails();
+
+  async function checkTypography(pageFiles) {
+    let textChecks = 0, diagramChecks = 0, views = 0;
+    for (const width of [320, 390, 900, 1280]) {
+      for (const file of pageFiles) {
+        const frame = await mount(await load(file), { width });
+        try {
+          const doc = frame.contentDocument, win = frame.contentWindow;
+          const article = doc.querySelector("article");
+          const setSize = (percent) => {
+            win.__store.set(textSizeKey, String(percent));
+            win.dispatchEvent(new win.StorageEvent("storage", { key: textSizeKey }));
+          };
+          const checkView = async (view) => {
+            setSize(100);
+            for (const details of article.querySelectorAll("details")) details.open = true;
+            const images = [...article.querySelectorAll(".study-diagram img")];
+            await Promise.all(images.map((image) => image.decode()));
+            const score = article.querySelector(".score-ring > span");
+            if (score) score.textContent = "100%";
+            const text = [...doc.body.querySelectorAll("*")]
+              .filter((element) => element instanceof win.HTMLElement && !element.matches("script, style, template")
+                && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()))
+              .map((element) => {
+                const style = win.getComputedStyle(element);
+                return { element, font: parseFloat(style.fontSize), leading: parseFloat(style.lineHeight), weight: style.fontWeight };
+              });
+            const base = width < 700 ? 14 : 16;
+            for (const percent of [87.5, 100, 112.5, 125, 137.5, 150, 162.5, 175, 187.5, 200]) {
+              setSize(percent);
+              const scale = percent / 100;
+              const context = `${file}: ${view}, ${width}px, ${percent}%`;
+              assert(Math.abs(parseFloat(win.getComputedStyle(doc.documentElement).fontSize) - base * scale) < .01,
+                `${context}: root ignores the responsive base`);
+              for (const item of text) {
+                const style = win.getComputedStyle(item.element);
+                assert(Math.abs(parseFloat(style.fontSize) - item.font * scale) < .08
+                  && style.fontWeight === item.weight
+                  && (!Number.isFinite(item.leading) || Math.abs(parseFloat(style.lineHeight) - item.leading * scale) < .12),
+                `${context}: inconsistent type hierarchy at ${item.element.tagName}.${item.element.className}`);
+                textChecks += 1;
+              }
+              for (const image of images) {
+                const viewport = image.closest(".diagram-scroll");
+                const expected = image.closest(".diagram-compact")
+                  ? Math.min(viewport.clientWidth, 640) * scale : Math.max(viewport.clientWidth, 680) * scale;
+                assert(Math.abs(image.getBoundingClientRect().width - expected) <= 1
+                  && viewport.getBoundingClientRect().width <= width
+                  && Math.abs(image.getBoundingClientRect().height / image.getBoundingClientRect().width
+                    - image.naturalHeight / image.naturalWidth) < .01,
+                `${context}: diagram text does not scale with its layout`);
+                diagramChecks += 1;
+              }
+              if (score) {
+                const range = doc.createRange();
+                range.selectNodeContents(score);
+                const label = range.getBoundingClientRect(), circle = score.getBoundingClientRect();
+                assert(label.left >= circle.left - 1 && label.right <= circle.right + 1
+                  && label.top >= circle.top - 1 && label.bottom <= circle.bottom + 1,
+                `${context}: enlarged score is clipped by its circle`);
+              }
+              assert(doc.documentElement.scrollWidth <= width, `${context}: enlarged content widens the page`);
+            }
+            assert(win.__errors.length === 0, `${file}: typography errors: ${win.__errors.join("; ")}`);
+            views += 1;
+          };
+          await checkView("reading or start");
+          if (article.dataset.examView === "start") {
+            article.querySelector('[data-action="new"]').click();
+            await checkView("question");
+            for (const action of ["review", "confirm", "submit"]) article.querySelector(`[data-action="${action}"]`).click();
+            assert(article.dataset.examView === "results", "Typography check did not reach exam results");
+            await checkView("results");
+          }
+        } finally { frame.remove(); }
+      }
+    }
+    return { pages: pageFiles.length, views, sizes: 10, textChecks, diagramChecks };
+  }
 
   async function checkImages(root) {
     for (const image of root.querySelectorAll(".official-unit img")) {
@@ -517,6 +752,13 @@ window.runAI200ExperienceChecks = async function () {
       selection.addRange(range);
       doc.dispatchEvent(new frame.contentWindow.Event("selectionchange"));
     };
+    const review = (doc) => {
+      doc.defaultView.getSelection().removeAllRanges();
+      const trigger = [...doc.querySelectorAll("mark.personal-highlight")].find((mark) => !mark.closest("a"))
+        || doc.querySelector("[data-personal-review-stale]");
+      assert(trigger?.checkVisibility(), "Saved quotes have no accessible review entry");
+      trigger.click();
+    };
     const frame = await mount(html, { width: 390 });
     let snapshot;
     let highlightsOff;
@@ -526,12 +768,15 @@ window.runAI200ExperienceChecks = async function () {
       assert(!doc.querySelector("[data-annotation-pilot] .bookmarkable-heading, dialog .bookmarkable-heading"),
         "Annotation controls are incorrectly offered as bookmarkable reading sections");
       const tools = doc.querySelector("[data-annotation-pilot]");
-      assert(tools.checkVisibility() && !tools.querySelector("details").open,
-        "Enabled highlights should show compact tools with help collapsed");
-      for (const width of [320, 390, 1280]) {
+      assert(tools.checkVisibility() && !tools.querySelector("details, button")
+        && doc.querySelector("[data-highlight-toggle] [data-personal-count]")?.hidden
+        && doc.querySelector("[data-highlight-toggle]").getAttribute("aria-label") === "Highlights",
+      "Empty highlights should not show a count chip or extra annotation controls");
+      for (const width of [320, 390, 594, 768, 1280]) {
         frame.style.width = `${width}px`;
-        assert(tools.getBoundingClientRect().height <= 160 && tools.scrollWidth <= tools.clientWidth + 1,
-          "Collapsed annotation tools are not compact or overflow their width");
+        assert(tools.getBoundingClientRect().height <= 220 && tools.scrollWidth <= tools.clientWidth + 1
+          && doc.documentElement.scrollWidth <= width,
+        "Annotation instructions are not compact or overflow their width");
       }
       frame.style.width = "390px";
       const originalText = [...doc.querySelectorAll(".official-unit")].map((unit) => unit.textContent);
@@ -539,12 +784,47 @@ window.runAI200ExperienceChecks = async function () {
       const paragraph = [...doc.querySelectorAll(".official-unit p")].find((item) => item.querySelector("code"));
       select(frame, paragraph);
       assert(!doc.querySelector("[data-personal-selection]").hidden, "Valid prose selection has no save action");
-      for (const width of [320, 390]) {
+      const selectionBar = doc.querySelector("[data-personal-selection]");
+      assert(selectionBar.querySelectorAll("button").length === 1
+        && selectionBar.querySelector("button").textContent === "Save highlight"
+        && [...selectionBar.children].filter((element) => element.checkVisibility()).length === 1
+        && !selectionBar.querySelector("[data-personal-preview], [data-cancel-personal]"),
+      "Valid selections should show only one Save highlight button");
+      const emoji = doc.createTextNode("\u{1F600}");
+      paragraph.append(emoji);
+      const singleCharacter = doc.createRange();
+      singleCharacter.selectNodeContents(emoji);
+      win.getSelection().removeAllRanges();
+      win.getSelection().addRange(singleCharacter);
+      doc.dispatchEvent(new win.Event("selectionchange"));
+      assert(!selectionBar.hidden && !doc.querySelector("[data-save-personal]").disabled,
+        "A single Unicode character cannot be highlighted");
+      emoji.remove();
+      select(frame, paragraph);
+      for (const width of [320, 390, 1280]) {
         frame.style.width = `${width}px`;
         const bar = doc.querySelector("[data-personal-selection]").getBoundingClientRect();
         assert(bar.left >= 0 && bar.right <= width && bar.height <= 850 * .45 + 1,
           "Selection actions do not fit a phone viewport");
+        const save = doc.querySelector("[data-save-personal]").getBoundingClientRect();
+        const barStyle = win.getComputedStyle(selectionBar);
+        const available = selectionBar.clientWidth - parseFloat(barStyle.paddingLeft) - parseFloat(barStyle.paddingRight);
+        assert(bar.height <= 68 && save.height >= 44 && Math.abs(save.width - available) <= 1,
+          "Save highlight should fill its compact bar with a touch-friendly button");
+        doc.documentElement.style.fontSize = "32px";
+        const enlarged = doc.querySelector("[data-personal-selection]");
+        assert(enlarged.scrollWidth <= enlarged.clientWidth + 1
+          && doc.documentElement.scrollWidth <= width,
+        "Selection actions overflow at 200% text size");
+        doc.documentElement.style.fontSize = "";
       }
+      doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      assert(selectionBar.hidden && win.getSelection().isCollapsed, "Escape does not dismiss the save bar");
+      select(frame, paragraph);
+      win.getSelection().removeAllRanges();
+      doc.dispatchEvent(new win.Event("selectionchange"));
+      assert(selectionBar.hidden, "Clearing a selection does not dismiss the save bar");
+      select(frame, paragraph);
       doc.querySelector("[data-save-personal]").click();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 1
         && [...paragraph.querySelectorAll("mark.personal-highlight")].map((mark) => mark.textContent).join("") === paragraph.textContent,
@@ -558,14 +838,23 @@ window.runAI200ExperienceChecks = async function () {
       select(frame, guide);
       doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "H", altKey: true, shiftKey: true, bubbles: true }));
       assert(JSON.parse(win.__store.get(key)).highlights.length === 2, "Keyboard saving a guide-overlapping mark failed");
+      assert(doc.querySelector("[data-personal-count]").textContent === "2"
+        && !doc.querySelector("[data-personal-count]").hidden, "Toolbar highlight count is stale or hidden after saving");
       doc.querySelector("[data-highlight-toggle]").click();
       assert(doc.documentElement.classList.contains("highlights-off")
         && !tools.checkVisibility()
         && doc.querySelectorAll("mark.personal-highlight").length >= 2
+        && win.getComputedStyle(doc.querySelector("mark.personal-highlight")).backgroundColor === "rgba(0, 0, 0, 0)"
         && [...doc.querySelectorAll("[data-guide-callout]")].every((box) => box.checkVisibility()),
-      "Guide toggle hides personal marks or warnings");
+      "Highlights off should hide the panel and personal styling, but retain warnings and saved marks");
       const savedHighlights = win.__store.get(key);
       highlightsOff = win.__store.get(learningKey);
+      select(frame, paragraph);
+      doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "H", altKey: true, shiftKey: true, bubbles: true }));
+      assert(doc.querySelector("[data-personal-selection]").hidden && win.__store.get(key) === savedHighlights
+        && !doc.querySelector("[data-personal-dialog]").open,
+      "Highlights off should disable selection actions without deleting saved data");
+      win.getSelection().removeAllRanges();
       doc.querySelector("[data-highlight-toggle]").click();
       assert(tools.checkVisibility() && win.__store.get(key) === savedHighlights,
         "Turning highlights back on fails to restore tools or changes saved highlights");
@@ -579,37 +868,58 @@ window.runAI200ExperienceChecks = async function () {
       assert(JSON.stringify([...doc.querySelectorAll(".official-unit")].map((unit) => unit.textContent)) === JSON.stringify(originalText)
         && JSON.stringify([...doc.querySelectorAll("pre code")].map((code) => code.textContent)) === JSON.stringify(originalCode),
       "Personal highlighting changes official teaching or code");
-      doc.querySelector("[data-open-personal]").click();
+      review(doc);
       const dialog = doc.querySelector("[data-personal-dialog]");
       assert(dialog.open && dialog.querySelectorAll("[data-personal-entry]").length === 2,
         "Saved highlights are missing from review");
+      assert(!dialog.querySelector("[data-personal-dialog-status]").checkVisibility(),
+        "Highlight review shows an outdated save status");
+      for (const [selector, label] of [
+        ["[data-close-personal]", "Close highlights"], ["[data-remove-personal]", "Remove highlight"],
+      ]) {
+        const control = dialog.querySelector(selector);
+        const icon = control.querySelector('svg[aria-hidden="true"]');
+        assert(icon && control.textContent.trim() === "" && control.getAttribute("aria-label") === label
+          && control.title === label, "Highlight icon controls need accessible labels and tooltips");
+      }
       for (const width of [320, 390, 1280]) {
         frame.style.width = `${width}px`;
         assert(dialog.getBoundingClientRect().width <= width && dialog.scrollWidth <= dialog.clientWidth + 1,
           "Personal-highlight review overflows its viewport");
+        const close = dialog.querySelector("[data-close-personal]").getBoundingClientRect();
+        const heading = dialog.querySelector("h2").getBoundingClientRect();
+        assert(close.width >= 44 && close.height >= 44 && close.left >= heading.right
+          && close.right <= dialog.getBoundingClientRect().right,
+        "Highlight close icon overlaps its title or loses its touch target");
+        for (const button of dialog.querySelectorAll(".annotation-actions button")) {
+          const bounds = button.getBoundingClientRect();
+          assert(bounds.width >= 44 && bounds.height >= 44, "Highlight actions lose their touch targets");
+        }
       }
       frame.style.width = "390px";
-      [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Remove").click();
+      dialog.querySelector("[data-remove-personal]").click();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 1, "Removing a personal mark was not saved");
+      assert(dialog.querySelector("[data-personal-undo]").textContent.trim() === "Undo"
+        && dialog.querySelector("[data-personal-undo]").getAttribute("aria-label") === "Undo highlight removal",
+      "Compact Undo action loses its meaning");
       dialog.querySelector("[data-personal-undo]").click();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 2, "Undo did not restore the personal mark");
-      [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Go to text").click();
+      dialog.querySelector("[data-go-personal]").click();
       assert(!dialog.open && doc.activeElement.matches("[data-personal-block]"), "Returning to a passage loses focus");
       const third = [...doc.querySelectorAll(".official-unit p")]
         .find((item) => item !== paragraph && item !== guide && item.textContent.length > 50);
-      doc.querySelector("[data-highlight-toggle]").click();
       win.__storageMode = "write-denied";
       select(frame, third);
       doc.querySelector("[data-save-personal]").click();
+      win.__storageMode = "ok";
+      doc.querySelector("[data-highlight-toggle]").click();
       assert(!tools.checkVisibility() && doc.querySelector("[data-personal-issue]").checkVisibility()
         && doc.querySelector("[data-personal-retry]").checkVisibility()
-        && !doc.querySelector("[data-personal-selection]").hidden
         && JSON.parse(win.__store.get(key)).highlights.length === 2,
       "Failed highlight write is hidden or claims to have saved");
       const recoveryLink = doc.querySelector("[data-personal-selection] a");
       assert(doc.querySelector(recoveryLink.getAttribute("href")) === doc.querySelector("[data-personal-issue]"),
         "Failed-save recovery link targets hidden annotation tools");
-      win.__storageMode = "ok";
       doc.querySelector("[data-personal-retry]").click();
       assert(!doc.querySelector("[data-personal-issue]").checkVisibility(), "Recovered storage leaves an error panel visible");
       doc.querySelector("[data-highlight-toggle]").click();
@@ -619,13 +929,17 @@ window.runAI200ExperienceChecks = async function () {
       snapshot = win.__store.get(key);
       win.__store.set(key, JSON.stringify({ schema: 1, highlights: [] }));
       win.dispatchEvent(new win.StorageEvent("storage", { key }));
-      assert(!doc.querySelector("mark.personal-highlight"), "Cross-tab removal leaves stale marks");
+      assert(!doc.querySelector("mark.personal-highlight") && doc.querySelector("[data-personal-count]").hidden,
+        "Cross-tab removal leaves stale marks or an empty count chip");
       win.__store.set(key, snapshot);
       win.dispatchEvent(new win.StorageEvent("storage", { key }));
       assert(doc.querySelector("mark.personal-highlight"), "Cross-tab refresh does not restore marks");
       select(frame, doc.querySelector("pre code"));
-      assert(doc.querySelector("[data-save-personal]").disabled && win.__store.get(key) === snapshot,
-        "Code-block selection must not alter code or save an unsupported anchor");
+      assert(selectionBar.hidden && doc.querySelector("[data-save-personal]").disabled && win.__store.get(key) === snapshot,
+        "Code-block selection must not show a save bar, alter code, or save an unsupported anchor");
+      select(frame, doc.querySelector(".official-heading"));
+      assert(selectionBar.hidden && doc.querySelector("[data-save-personal]").disabled,
+        "Heading selections must not show a save bar");
       assert(win.__errors.length === 0, `Annotation errors: ${win.__errors.join("; ")}`);
     } finally { frame.remove(); }
     const restored = await mount(html, { width: 320, seeds: [[key, snapshot], [learningKey, highlightsOff]] });
@@ -637,7 +951,7 @@ window.runAI200ExperienceChecks = async function () {
         "Annotation tools ignore the saved Highlights-off preference on reload");
       doc.querySelector("[data-highlight-toggle]").click();
       doc.documentElement.style.fontSize = "32px";
-      doc.querySelector("[data-open-personal]").click();
+      review(doc);
       const dialog = doc.querySelector("[data-personal-dialog]");
       assert(dialog.scrollWidth <= dialog.clientWidth + 1 && doc.documentElement.scrollWidth <= 320,
         "Annotation review clips at 200% text size");
@@ -645,7 +959,7 @@ window.runAI200ExperienceChecks = async function () {
     const updatedWhileOpen = await mount(html, { seed: [key, snapshot] });
     try {
       const doc = updatedWhileOpen.contentDocument;
-      doc.querySelector("[data-open-personal]").click();
+      review(doc);
       const record = JSON.parse(snapshot).highlights[0];
       [...doc.querySelectorAll("[data-personal-block]")]
         .find((element) => element.dataset.personalBlock === record.block).append(" Updated.");
@@ -661,7 +975,7 @@ window.runAI200ExperienceChecks = async function () {
     const changed = await mount(html, { seed: [key, JSON.stringify(stale)] });
     try {
       const doc = changed.contentDocument;
-      doc.querySelector("[data-open-personal]").click();
+      review(doc);
       assert(!doc.querySelector("mark.personal-highlight") && doc.querySelector("[data-missing-passage]")
         && doc.querySelector("[data-personal-list] button").disabled,
       "Outdated highlight was discarded or attached to guessed text");
@@ -670,6 +984,8 @@ window.runAI200ExperienceChecks = async function () {
     try {
       const doc = broken.contentDocument;
       assert(!doc.querySelector("[data-personal-issue]").hidden
+        && !doc.querySelector("[data-personal-count]").hidden
+        && doc.querySelector("[data-personal-count]").textContent === "?"
         && broken.contentWindow.__store.get(key) === "{broken", "Damaged highlights were silently replaced");
       doc.querySelector("[data-personal-reset]").click();
       doc.querySelector("[data-personal-cancel-reset]").click();
@@ -716,8 +1032,8 @@ window.runAI200ExperienceChecks = async function () {
   assert(destination === "02-study-guide.html?source=bookmark#azure", "Entry loses query or section navigation");
   {
     const fixtures = '<div class="table-wrap" role="region" tabindex="0" id="complex-table-fixture">'
-      + '<table><thead><tr><th colspan="2">Combined header</th><th>Result</th></tr></thead>'
-      + '<tbody><tr><td>First value</td><td>Second value</td><td>Third value</td></tr></tbody></table></div>';
+      + '<table><thead><tr><th colspan="2">Combined header</th><th>Result</th><th>Status</th></tr></thead>'
+      + '<tbody><tr><td>First value</td><td>Second value</td><td>Third value</td><td>Ready</td></tr></tbody></table></div>';
     const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
     const frame = await mount(html.replace("</article>", `${fixtures}</article>`), { width: 390 });
     try {
@@ -749,7 +1065,8 @@ window.runAI200ExperienceChecks = async function () {
         .find((element) => element.textContent.includes("disableWorkingDirectoryOverride"));
       const restore = revealAncestors(table);
       try {
-        assert([...table.rows[0].cells].every((cell) => cell.getBoundingClientRect().width >= 128)
+        const minimumColumn = 8 * parseFloat(fallback.contentWindow.getComputedStyle(doc.documentElement).fontSize);
+        assert([...table.rows[0].cells].every((cell) => cell.getBoundingClientRect().width >= minimumColumn)
           && doc.documentElement.scrollWidth <= 320,
         "Tables without JavaScript must retain readable, contained columns");
       } finally { restore(); }
@@ -761,6 +1078,7 @@ window.runAI200ExperienceChecks = async function () {
     "10-review-findings.html", "12-exam-center.html", "02-study-guide-full.html", ...files,
     ...learningConfig.lessons.map((lesson) => lesson.path),
   ];
+  const typography = await checkTypography(responsiveFiles);
   for (const width of viewports) {
     for (const file of responsiveFiles) {
       const frame = await mount(await load(file), { width });
@@ -770,6 +1088,26 @@ window.runAI200ExperienceChecks = async function () {
         const checkViewport = (state) => assert(doc.documentElement.scrollWidth <= width,
           `${file}: ${state} page overflow at ${width}px`);
         checkViewport("initial");
+        assert(parseFloat(frame.contentWindow.getComputedStyle(doc.documentElement).fontSize) === (width < 700 ? 14 : 16),
+          `${file}: incorrect responsive root font size at ${width}px`);
+        const examsLink = doc.querySelector(".header-exams");
+        const examsStyle = frame.contentWindow.getComputedStyle(examsLink);
+        const themeStyle = frame.contentWindow.getComputedStyle(doc.documentElement);
+        assert(examsStyle.borderTopStyle === "solid" && parseFloat(examsStyle.borderTopWidth) >= 1
+          && JSON.stringify(colorChannels(examsStyle.backgroundColor))
+            !== JSON.stringify(colorChannels(themeStyle.getPropertyValue("--primary-bg").trim()))
+          && contrastRatio(examsStyle.color, examsStyle.backgroundColor) >= 4.5,
+        `${file}: Exams header link should use a readable outlined variant`);
+        if (width < 700) {
+          for (const actions of root.querySelectorAll(".hero-actions, .exam-actions")) {
+            if (!actions.checkVisibility()) continue;
+            const buttons = [...actions.children].filter((item) => item.matches("button, .ui-button"));
+            if (buttons.length !== 2) continue;
+            const [first, second] = buttons.map((button) => button.getBoundingClientRect());
+            assert(Math.abs(first.top - second.top) <= 1 && first.height >= 44 && second.height >= 44,
+              `${file}: paired mobile actions stack unnecessarily or lose touch targets`);
+          }
+        }
         const primary = [...doc.querySelectorAll(".site-header a")];
         const destinations = [
           ["index.html", "AI-200 home"], ["02-study-guide.html", "Study guide"],
@@ -841,7 +1179,8 @@ window.runAI200ExperienceChecks = async function () {
                   });
                 }
               } else {
-                assert(cells.every((cell) => cell.getBoundingClientRect().width >= 128),
+                assert(cells.every((cell) => cell.getBoundingClientRect().width
+                  >= 8 * parseFloat(style(doc.documentElement).fontSize)),
                   `${file}: complex table columns collapse below a readable width at ${width}px`);
               }
               for (const cell of cells.filter((cell) => cell.tagName === "TD"
@@ -884,15 +1223,17 @@ window.runAI200ExperienceChecks = async function () {
             } finally { restore(); }
           }
           const bodyStyle = style(doc.body);
-          assert(parseFloat(bodyStyle.fontSize) >= 17, "Mobile reading text is too small");
+          const rootSize = parseFloat(style(doc.documentElement).fontSize);
+          assert(rootSize === 14 && parseFloat(bodyStyle.fontSize) >= rootSize * 1.0625,
+            "Mobile reading text does not follow the 14px root");
           const leading = parseFloat(bodyStyle.lineHeight) / parseFloat(bodyStyle.fontSize);
           assert(leading >= 1.6 && leading <= 1.75, "Mobile reading line spacing is too cramped or loose");
           for (const [selector, minimum] of [
-            [".code-block pre", 14], [".study-diagram figcaption", 14],
-            ["table", 15], [".exam-option", 16],
+            [".code-block pre", .875], [".study-diagram figcaption", .875],
+            ["table", .9375], [".exam-option", 1],
           ]) {
             for (const element of root.querySelectorAll(selector)) {
-              assert(parseFloat(style(element).fontSize) >= minimum, `${selector} is too small on mobile`);
+              assert(parseFloat(style(element).fontSize) >= rootSize * minimum, `${selector} ignores the mobile type scale`);
             }
           }
           if (root.dataset.examView === "question") {
@@ -915,7 +1256,7 @@ window.runAI200ExperienceChecks = async function () {
         }
         assert(doc.querySelector(".header-exams").getBoundingClientRect().right <= width, "Exam entry point is not visible");
         const brand = doc.querySelector(".brand");
-        assert(brand.checkVisibility() && parseFloat(frame.contentWindow.getComputedStyle(brand).fontSize) >= 16
+        assert(brand.checkVisibility() && parseFloat(frame.contentWindow.getComputedStyle(brand).fontSize) >= (width < 700 ? 14 : 16)
           && brand.getBoundingClientRect().height >= 44, "Wordmark is too small to read or tap");
         const guideEntry = doc.querySelector(".header-guide");
         const guideBounds = guideEntry.getBoundingClientRect();
@@ -979,7 +1320,7 @@ window.runAI200ExperienceChecks = async function () {
           const nav = doc.querySelector(".site-nav");
           assert(menu.checkVisibility() && !nav.checkVisibility(), "Mobile navigation is not collapsed initially");
           assert(menu.getBoundingClientRect().height >= 44, "Menu touch target is too small");
-          assert(menu.getAttribute("aria-label") === "Menu" && menu.querySelector(".menu-open-icon").checkVisibility(),
+          assert(menu.getAttribute("aria-label") === "More options" && menu.querySelector(".menu-open-icon").checkVisibility(),
             "Icon-only menu is missing its accessible name or hamburger");
           menu.querySelector(".menu-open-icon").dispatchEvent(new frame.contentWindow.MouseEvent("click", { bubbles: true }));
           assert(menu.getAttribute("aria-expanded") === "true" && nav.checkVisibility(), "Mobile menu did not expand");
@@ -1938,6 +2279,7 @@ window.runAI200ExperienceChecks = async function () {
   assert(originals.every(([key, value]) => localStorage.getItem(key) === value), "Real saved attempts were modified");
   assert(!document.querySelector("iframe[data-experience-test]"), "Test iframe left behind");
   return { reports, questionsExercised: 138, diagramsDecoded: diagrams.size, svgTextBoundsChecked, diagramThemeChecks,
+    typography,
     responsivePages: responsiveFiles.length, responsiveChecks: responsiveFiles.length * viewports.length, viewports,
     mobileTypography: "readable body, answers, code, captions, tables, reduced exam gutters, and 200% text size",
     responsiveExamStates: ["start", "question", "review", "confirm", "results"],
@@ -1954,6 +2296,7 @@ window.runAI200ExperienceChecks = async function () {
     paletteContrasts,
     printHighlights: "light paper and readable highlights with a dark system theme",
     themePreference: "early light/dark restoration, system default, reload/navigation, cached history restoration, cross-tab updates, isolated saved data and visible storage failures",
+    textSizePreference: "More-menu controls, bounded sizes, reset, early restoration, mobile/desktop access, cross-tab and cached-page updates, touch targets, and visible storage recovery",
     learningRecovery: "visible storage failures and confirmed isolated reset",
     legacyGuide: "mapped Saved links, selected/removable bookmarks, fractional resume and dashboard preservation",
     noScriptAnswerKeys: "inert and hidden", resumeWithStaleHash: "saved cursor retained",

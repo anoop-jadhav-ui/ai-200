@@ -69,7 +69,15 @@
   const list = dialog.querySelector("[data-personal-list]");
   const selectionBar = article.querySelector("[data-personal-selection]");
   const saveButton = selectionBar.querySelector("[data-save-personal]");
-  const openButton = tools.querySelector("[data-open-personal]");
+  const highlightButton = article.querySelector("[data-highlight-toggle]");
+  const count = document.createElement("span");
+  count.dataset.personalCount = "";
+  count.className = "personal-highlight-count";
+  count.setAttribute("aria-hidden", "true");
+  highlightButton.append(count);
+  highlightButton.title = "Show or hide annotations and highlights";
+  document.getElementById("highlight-help").textContent =
+    "Show or hide study annotations, guide key points, and personal highlights. The count is your saved highlights in this lesson.";
   const undoButton = dialog.querySelector("[data-personal-undo]");
   const issuePanel = article.querySelector("[data-personal-issue]");
   const status = tools.querySelector("[data-personal-status]");
@@ -124,7 +132,8 @@
   let damagedRaw;
   let corrupt = false;
   let removed = null;
-  let returnFocus = openButton;
+  let returnFocus = highlightButton;
+  const highlightsEnabled = () => !document.documentElement.classList.contains("highlights-off");
   function announce(message) {
     status.textContent = message;
     dialogStatus.textContent = message;
@@ -184,7 +193,11 @@
     const focusedId = document.activeElement?.closest("[data-personal-entry]")?.dataset.personalEntry;
     list.replaceChildren();
     dialog.querySelector("[data-personal-empty]").hidden = Boolean(state.highlights.length) || Boolean(issue);
-    tools.querySelector("[data-personal-count]").textContent = String(state.highlights.length);
+    count.textContent = issue ? "?" : String(state.highlights.length);
+    count.hidden = !issue && state.highlights.length === 0;
+    highlightButton.setAttribute("aria-label", issue ? "Highlights, saved count unavailable"
+      : state.highlights.length ? `Highlights, ${state.highlights.length} saved` : "Highlights");
+    let unmatched = false;
     for (const item of state.highlights) {
       const row = document.createElement("li");
       row.dataset.personalEntry = item.id;
@@ -195,6 +208,7 @@
       const go = document.createElement("button");
       go.type = "button";
       go.className = "ui-button";
+      go.dataset.goPersonal = "";
       go.textContent = "Go to text";
       const block = blocks.get(item.block);
       const found = block && matchesPassage(item, model(block).text);
@@ -202,8 +216,11 @@
       go.addEventListener("click", () => goToPassage(item));
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.className = "ui-button";
-      remove.textContent = "Remove";
+      remove.className = "icon-button";
+      remove.dataset.removePersonal = "";
+      remove.setAttribute("aria-label", "Remove highlight");
+      remove.title = "Remove highlight";
+      remove.innerHTML = '<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
       remove.disabled = Boolean(issue);
       remove.addEventListener("click", () => {
         let deleted;
@@ -220,6 +237,7 @@
       actions.append(go, remove);
       row.append(quote, actions);
       if (!found) {
+        unmatched = true;
         const missing = document.createElement("p");
         missing.dataset.missingPassage = "";
         missing.textContent = "This passage could not be matched safely in this version of the lesson. Your saved quote is preserved.";
@@ -227,6 +245,10 @@
       }
       list.append(row);
     }
+    issuePanel.hidden = !issue && !unmatched;
+    issuePanel.querySelector("[data-personal-error]").textContent = issue
+      || (unmatched ? "Some saved passages no longer match this lesson. Your quotes are preserved for review." : "");
+    issuePanel.querySelector("[data-personal-review-stale]").hidden = Boolean(issue) || !unmatched;
     if (focusedId && dialog.open) {
       const retained = [...list.children].find((row) => row.dataset.personalEntry === focusedId);
       (retained?.querySelector("button:not(:disabled)") || dialog.querySelector("h2")).focus();
@@ -234,11 +256,9 @@
   }
 
   function render(marks = true) {
-    issuePanel.hidden = !issue;
-    issuePanel.querySelector("[data-personal-error]").textContent = issue;
-    issuePanel.querySelector("[data-personal-retry]").hidden = corrupt;
+    issuePanel.querySelector("[data-personal-retry]").hidden = !issue || corrupt;
     issuePanel.querySelector("[data-personal-reset]").hidden = !corrupt;
-    saveButton.disabled = Boolean(issue) || (!candidate && !selectionBar.hidden);
+    saveButton.disabled = Boolean(issue) || !candidate;
     recoveryLink.hidden = !issue;
     undoButton.disabled = Boolean(issue);
     if (marks) renderMarks();
@@ -286,6 +306,11 @@
   }
 
   function captureSelection() {
+    if (!highlightsEnabled()) {
+      candidate = null;
+      selectionBar.hidden = true;
+      return;
+    }
     if (dialog.open) return;
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
@@ -299,15 +324,8 @@
     const element = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
     const unsupported = () => {
       candidate = null;
-      if (!article.contains(element) || element.closest(".annotation-tools, .selection-actions, dialog")) {
-        selectionBar.hidden = true;
-        return;
-      }
-      selectionBar.querySelector("[data-personal-preview]").textContent =
-        "Select text within one paragraph, list item, or table cell. Headings and code blocks stay unchanged.";
-      selectionFeedback.textContent = "";
       saveButton.disabled = true;
-      selectionBar.hidden = false;
+      selectionBar.hidden = true;
     };
     const block = elements.get(element.closest(blockSelector));
     if (!block || !block.element.contains(range.endContainer)) {
@@ -332,12 +350,12 @@
     }
     candidate = { block: block.key, context: content.text, start, end, quote };
     saveButton.disabled = Boolean(issue);
-    selectionBar.querySelector("[data-personal-preview]").textContent = `Selected: ${quote}`;
     selectionFeedback.textContent = issue;
     selectionBar.hidden = false;
   }
 
   function saveSelection() {
+    if (!highlightsEnabled()) { announce("Turn Highlights on before saving a selection."); return; }
     if (!candidate) { announce("Select text in one paragraph, list item, or table cell first."); return; }
     const block = blocks.get(candidate.block);
     if (!block || !matchesPassage(candidate, model(block).text)) {
@@ -353,32 +371,29 @@
     }
   }
 
-  function openReview(trigger = openButton, selectedId = null) {
+  function openReview(trigger, selectedId = null) {
     returnFocus = trigger;
     candidate = null;
     selectionBar.hidden = true;
+    dialogStatus.textContent = "";
     refresh();
     dialog.showModal();
     const selected = [...list.children].find((row) => row.dataset.personalEntry === selectedId);
     selected?.querySelector("button:not(:disabled)")?.focus();
   }
-  openButton.addEventListener("click", () => openReview());
+  issuePanel.querySelector("[data-personal-review-stale]").addEventListener("click", (event) => openReview(event.currentTarget));
   dialog.querySelector("[data-close-personal]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
-    returnFocus.focus({ preventScroll: true });
+    (returnFocus.checkVisibility() ? returnFocus : highlightButton).focus({ preventScroll: true });
   });
   saveButton.addEventListener("click", saveSelection);
   selectionBar.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button")) event.preventDefault();
   });
-  selectionBar.querySelector("[data-cancel-personal]").addEventListener("click", () => {
-    candidate = null;
-    selectionBar.hidden = true;
-    window.getSelection()?.removeAllRanges();
-  });
   document.addEventListener("selectionchange", captureSelection);
   document.addEventListener("keydown", (event) => {
-    if (event.altKey && event.shiftKey && event.key.toLowerCase() === "h" && !document.querySelector("dialog[open]")) {
+    if (event.altKey && event.shiftKey && event.key.toLowerCase() === "h" && highlightsEnabled()
+      && !document.querySelector("dialog[open]")) {
       event.preventDefault();
       saveSelection();
     }
@@ -390,7 +405,7 @@
   });
   article.addEventListener("click", (event) => {
     const mark = event.target.closest("mark[data-personal-id]");
-    if (mark && !mark.closest("a") && window.getSelection()?.isCollapsed) {
+    if (mark && highlightsEnabled() && !mark.closest("a") && window.getSelection()?.isCollapsed) {
       const block = mark.closest("[data-personal-block]");
       block.tabIndex = -1;
       openReview(block, mark.dataset.personalId);
@@ -420,7 +435,7 @@
       issuePanel.querySelector("[data-personal-confirm]").hidden = true;
       refresh();
       announce("Personal highlights for this ACR lesson were reset. Other saved study data was not changed.");
-      (openButton.checkVisibility() ? openButton : article.querySelector("[data-highlight-toggle]")).focus();
+      highlightButton.focus();
     } catch (error) { failure(error, damagedRaw); }
   });
   undoButton.addEventListener("click", () => {
@@ -435,6 +450,13 @@
     if (event.key === KEY || event.key === null) refresh();
   });
   window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
+  new MutationObserver(() => {
+    if (!highlightsEnabled()) {
+      candidate = null;
+      selectionBar.hidden = true;
+      if (dialog.open) dialog.close();
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   tools.querySelector("[data-personal-controls]").hidden = false;
   tools.querySelector("[data-personal-noscript]").hidden = true;
   refresh();

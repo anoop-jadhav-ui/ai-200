@@ -106,17 +106,21 @@
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
   const navigation = document.querySelector(".site-nav");
+  const settings = document.getElementById("reading-settings");
   const wideHeader = matchMedia("(min-width: 1280px)");
   function closeMenu() {
     delete header.dataset.menuOpen;
     menu.setAttribute("aria-expanded", "false");
+    settings.hidden = true;
   }
   menu.hidden = false;
   menu.addEventListener("click", () => {
     const open = menu.getAttribute("aria-expanded") !== "true";
     menu.setAttribute("aria-expanded", String(open));
-    if (open) header.dataset.menuOpen = "true";
-    else closeMenu();
+    if (open) {
+      header.dataset.menuOpen = "true";
+      settings.hidden = false;
+    } else closeMenu();
   });
   navigation.addEventListener("click", (event) => {
     if (event.target.closest("a")) closeMenu();

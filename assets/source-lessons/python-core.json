@@ -22,7 +22,12 @@
           "title": "Create importable modules",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/5-create-importable-modules.yml",
-          "sha256": "1ead76739eccfde4a796bb741501a2a0e208ea97922468b37670240f1915e48b"
+          "sha256": "1ead76739eccfde4a796bb741501a2a0e208ea97922468b37670240f1915e48b",
+          "highlights": [
+            "A module is just a .py file whose functions and variables can be reused from other files.",
+            "When you import a file, Python runs the code in it.",
+            "If you want to include code that should only run when the file is executed directly, put it in an if __name__ == \"__main__\": block:"
+          ]
         }
       ],
       "note": "Complete Microsoft Learn units introduce isolated environments, pip, imports, and importable modules. Installation and package troubleshooting beyond these units belong in optional annotations."
@@ -37,7 +42,10 @@
           "title": "Understand variables and dynamic typing",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/de937ac3c0ba7302378d0b9ec983856166d618d7/learn-pr/wwl-data-ai/work-with-data-python/2-understand-variables-dynamic-typing.yml",
-          "sha256": "f6235f2f5a53f9b7c10628afba5aa0793b5b678d8fa887c95fe27d786ec56b03"
+          "sha256": "f6235f2f5a53f9b7c10628afba5aa0793b5b678d8fa887c95fe27d786ec56b03",
+          "highlights": [
+            "In Python, the int 42 and str \"42\" are two completely different values."
+          ]
         },
         {
           "path": "assets/learn-python/core-lists.html",
@@ -46,7 +54,10 @@
           "title": "Store and manage data with lists",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/organize-data-with-collections-python/2-store-manage-data-with-lists.yml",
-          "sha256": "5ff5869ac70a6c2ad9c17d0f5ae2811f8f5d51a521e15943b8c3114c4d92a488"
+          "sha256": "5ff5869ac70a6c2ad9c17d0f5ae2811f8f5d51a521e15943b8c3114c4d92a488",
+          "highlights": [
+            "A list is an ordered collection of values, written inside square brackets [] with items separated by commas."
+          ]
         },
         {
           "path": "assets/learn-python/core-dictionaries.html",
@@ -57,7 +68,8 @@
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/organize-data-with-collections-python/3-store-organize-data-with-dictionaries.yml",
           "sha256": "8995e2ab1fa313715d7db17cb4fbd678e1547e61cececdf00ecd57f6d5b109c4",
           "highlights": [
-            "A dictionary stores data as key-value pairs."
+            "A dictionary stores data as key-value pairs.",
+            "If you try to access a key that doesn't exist, Python raises a KeyError."
           ]
         },
         {
@@ -67,7 +79,11 @@
           "title": "Choose between for and while loops",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/repeat-actions-loops-python/2-choose-between-for-while-loops.yml",
-          "sha256": "736561d0d4f515f0df516748e669af93312264eddd36937e64d08c2ebfc89cd9"
+          "sha256": "736561d0d4f515f0df516748e669af93312264eddd36937e64d08c2ebfc89cd9",
+          "highlights": [
+            "Use a for loop when you want to repeat an action a known number of times, or when you want to go through each item in a collection.",
+            "Use a while loop when you want to repeat something as long as a condition remains True."
+          ]
         },
         {
           "path": "assets/learn-python/core-loop-control.html",
@@ -76,7 +92,11 @@
           "title": "Controlling loop execution with break and continue",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/repeat-actions-loops-python/3-controlling-loop-execution-with-break-continue.yml",
-          "sha256": "a42e9009f6e12236c1bfd4c679a0995cec712c3397ddb9aac1d5207939ab8520"
+          "sha256": "a42e9009f6e12236c1bfd4c679a0995cec712c3397ddb9aac1d5207939ab8520",
+          "highlights": [
+            "The break statement immediately ends the loop regardless of conditions.",
+            "When using continue in a while loop, always ensure to update your condition before the continue statement to avoid creating an infinite loop."
+          ]
         }
       ],
       "note": "Complete beginner units cover values and types, lists, dictionaries, for/while loops, break, and continue. Additional application-specific validation examples are optional annotations."
@@ -93,7 +113,8 @@
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/2-create-functions-with-parameters.yml",
           "sha256": "3a13717df1700e1233851d7e98a05af5b14d97e904bd678939e15e2df4a37948",
           "highlights": [
-            "Parameters are named inputs listed inside the parentheses."
+            "Parameters are named inputs listed inside the parentheses.",
+            "If the caller doesn't provide that argument, the default is used."
           ]
         },
         {
@@ -103,7 +124,12 @@
           "title": "Return values from functions",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/3-return-values-from-functions.yml",
-          "sha256": "bc57038962245e837e987f7ee77c3b8e274d7273c2e309447840892e5b291c1f"
+          "sha256": "bc57038962245e837e987f7ee77c3b8e274d7273c2e309447840892e5b291c1f",
+          "highlights": [
+            "Use return to send a value out of a function. Once return runs, the function ends immediately.",
+            "If you want to use the result of a function, you must use return instead of print().",
+            "A function that doesn't include a return statement still returns something—the special value None."
+          ]
         },
         {
           "path": "assets/learn-python/core-scope.html",
@@ -112,7 +138,10 @@
           "title": "Manage variable scope",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/4-manage-variable-scope.yml",
-          "sha256": "5768b5a8cddeaefc644961d86fc677cff9054ec01745852b29f3f5957e6c294c"
+          "sha256": "5768b5a8cddeaefc644961d86fc677cff9054ec01745852b29f3f5957e6c294c",
+          "highlights": [
+            "Writing to globals from inside functions is a common source of hard-to-find bugs. Prefer parameters and return values."
+          ]
         },
         {
           "path": "assets/learn-python/core-modules.html",
@@ -121,7 +150,10 @@
           "title": "Create importable modules",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/5-create-importable-modules.yml",
-          "sha256": "1ead76739eccfde4a796bb741501a2a0e208ea97922468b37670240f1915e48b"
+          "sha256": "1ead76739eccfde4a796bb741501a2a0e208ea97922468b37670240f1915e48b",
+          "highlights": [
+            "When you import a file, Python runs the code in it."
+          ]
         }
       ],
       "note": "Complete beginner units teach parameters, positional/keyword/default arguments, return values, scope, and modules. Instance methods and advanced argument unpacking are not taught by these units and require optional annotations."
@@ -136,7 +168,10 @@
           "title": "Manipulate strings",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/de937ac3c0ba7302378d0b9ec983856166d618d7/learn-pr/wwl-data-ai/write-first-python-code/4-manipulate-strings.yml",
-          "sha256": "b64c9e026a855733d7c41e7154f520cc3a3cf7db62badd681b062a4e65ecc576"
+          "sha256": "b64c9e026a855733d7c41e7154f520cc3a3cf7db62badd681b062a4e65ecc576",
+          "highlights": [
+            "String methods don't modify your original variable. Instead, they create a brand-new copy of the altered text."
+          ]
         },
         {
           "path": "assets/learn-python/core-unicode.html",
@@ -159,7 +194,9 @@
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/aafee2c2e0c4c4c91f39effa92efd2fca8fa0e5d/learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
           "sha256": "cef5e2f403f80ba02f55f62726fb83e36bb669097d47f505492a42f0ee4d32bb",
           "highlights": [
-            "Catching specific exceptions lets you tell the user what went wrong."
+            "Catching specific exceptions lets you tell the user what went wrong.",
+            "Validate input before you use it.",
+            "When a function can't continue with a bad value, raise an exception with a clear message:"
           ]
         }
       ],
@@ -187,7 +224,10 @@
           "title": "Configure a Linux Python app for Azure App Service",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/a2bb9daf205d2a6acb013573d10d7f52b6381ee3/articles/app-service/configure-language-python.md",
-          "sha256": "185cf82dd54124553cbce36d4887b04980291ac737dc641c22f48a1f258705c4"
+          "sha256": "185cf82dd54124553cbce36d4887b04980291ac737dc641c22f48a1f258705c4",
+          "highlights": [
+            "These settings are available to your app code as environment variables and accessed via the standard os.environ pattern."
+          ]
         }
       ],
       "note": "Selected complete conceptual sections only, not full articles: Environment variables from the Azure Functions Python reference and Access app settings as environment variables from Configure a Linux Python app on Azure App Service. They teach os.getenv with a default and required os.environ indexing using genuine official prose/code. Azure App Configuration setup and cloud deployment steps are excluded; no Azure account or resource is needed to read the Python patterns. Whitespace validation, startup fail-fast errors, and local shell-setting examples require optional annotations."
@@ -204,7 +244,11 @@
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/aafee2c2e0c4c4c91f39effa92efd2fca8fa0e5d/learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
           "sha256": "cef5e2f403f80ba02f55f62726fb83e36bb669097d47f505492a42f0ee4d32bb",
           "highlights": [
-            "Catching specific exceptions lets you tell the user what went wrong."
+            "Catching specific exceptions lets you tell the user what went wrong.",
+            "The last line names the exception type (ZeroDivisionError) and describes the problem.",
+            "Don't use a bare except:. It catches every exception, including ones you didn't expect, and hides bugs.",
+            "When a function can't continue with a bad value, raise an exception with a clear message:",
+            "The caller decides how to respond."
           ]
         }
       ],
@@ -222,7 +266,8 @@
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/read-write-files-python/2-open-files-safely-with-context-managers.yml",
           "sha256": "3226e8b7f0ce7b105d3a49c28b8dc03dbeb15c6597b71035f11e27edac298cd3",
           "highlights": [
-            "It uses a feature called a context manager that automatically closes the file when the block finishes—even if an error occurs."
+            "It uses a feature called a context manager that automatically closes the file when the block finishes—even if an error occurs.",
+            "The problem is that if an error happens after open() but before .close(), the file stays open—which can lead to lost data, locked files, or resource leaks."
           ]
         },
         {
@@ -232,7 +277,11 @@
           "title": "Azure Identity client library for Python - version 1.27.1 — selected sections: Async credentials",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/7044250ea7d81b18094bf339e5808b424bb8107a/docs-ref-services/latest/identity-readme.md; updated_at=2026-12-02T12:09:00Z",
-          "sha256": "b5f40caaa6a6f816f184758c1f80691ca7a878bf253b8f5a127090329c203437"
+          "sha256": "b5f40caaa6a6f816f184758c1f80691ca7a878bf253b8f5a127090329c203437",
+          "highlights": [
+            "Async credentials should be closed when they're no longer needed.",
+            "Each async credential is an async context manager and defines an async close method."
+          ]
         }
       ],
       "note": "The complete beginner file unit teaches with, automatic cleanup, error paths, and file modes. The additional complete Azure Identity Async credentials section teaches await close() and async with using genuine Python credential examples. This shared offline snapshot and its repository licenses are maintained by api-import.py; refresh that importer first. SDK examples require their packages/runtime; the local standard-library exercise does not. Client reuse, ownership, shutdown ordering, and the difference between resource cleanup and transactions are explained separately in optional annotations."
@@ -259,7 +308,10 @@
           "title": "Implement pagination",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/sql-docs-pr/blob/96e9d3c167a61aaf57f4af783a9250e14db4e0a3/docs/connect/python/mssql-python/pagination.md",
-          "sha256": "516d6df71633b7c4c0aa8e13d1a7b26422c80c32a07f8fcde3a02411db87ef2f"
+          "sha256": "516d6df71633b7c4c0aa8e13d1a7b26422c80c32a07f8fcde3a02411db87ef2f",
+          "highlights": [
+            "Use a generator to efficiently process all records by yielding results one page at a time:"
+          ]
         }
       ],
       "note": "The complete beginner Read data from files unit introduces memory-friendly iteration. Only the complete Generator-based iteration section, including Iterate all results in pages, is selected from the Microsoft Learn pagination article; all other SQL pagination/driver sections are excluded. Its single example uses an existing database cursor as a concrete page source; read it to follow yield, empty-page termination, and page-size progression, not as a required SQL Server exercise. Running that optional database example would require SQL Server. General iterator protocol and Azure SDK continuation tokens are not taught by these sources and need optional annotations."

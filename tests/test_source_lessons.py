@@ -140,6 +140,17 @@ class SourceLessonsTests(unittest.TestCase):
                 self.assertIn("Source revision:", primary)
                 self.assertIn("CC BY 4.0 text / MIT code", primary)
                 self.assertIn("Display modifications:", primary)
+                source_details = re.search(
+                    r'<details class="source-details"><summary>Source and license details</summary>'
+                    r'(<p class="source-license">.*?)</details>', primary, re.S,
+                )
+                self.assertIsNotNone(source_details)
+                self.assertIn("© Microsoft and contributors.", source_details[1])
+                self.assertIn("CC BY 4.0 text / MIT code", source_details[1])
+                self.assertIn("Source revision:", source_details[1])
+                self.assertIn("Display modifications:", source_details[1])
+                self.assertNotIn("Learn this first.", source_details[1])
+                self.assertNotRegex(primary, r'<details class="source-details"[^>]*\bopen\b')
                 self.assertIn('<mark class="study-highlight">Learn this first.</mark>', primary)
 
     def test_full_reference_and_individual_lessons_share_the_same_composition(self):
