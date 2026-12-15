@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Python dynamic configuration: complete sentinel refresh and expected-output sequence</title><body><main><p>Microsoft and contributors. <a href="https://github.com/MicrosoftDocs/azure-docs/blob/9888a17f79966bb541c754ce9f1bb09d67676c9e/articles/azure-app-configuration/enable-dynamic-configuration-python.md">Pinned original</a> · <a href="licenses/azure-docs-9888a17f-LICENSE">CC BY 4.0 text license</a> · <a href="licenses/azure-docs-9888a17f-LICENSE-CODE">MIT code license</a>.</p><p>Modification notice: complete named sections selected; Markdown rendered as HTML; links made absolute and notice labels formatted. Teaching text and code retained.</p><p>Complete console-app refresh sequence including output, both authentication alternatives, and publishing settings before the sentinel. refresh_interval is a check threshold, not an autonomous push timer. The source&#x27;s connection-string comment in its Entra example is retained verbatim; the endpoint/credential arguments define the actual authentication.</p><section id="unit"><div class="official-source-text"><h2>Console applications</h2>
+<ol>
+<li>
+<p>Create a new Python file named <em>app.py</em> and add the following code:</p>
+<h3><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/enable-dynamic-configuration-python#tab/entra-id">Microsoft Entra ID (recommended)</a></h3>
+<p>You use the <code>DefaultAzureCredential</code> to authenticate to your App Configuration store. Follow the <a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-enable-rbac#authentication-with-token-credentials">instructions</a> to assign your credential the <strong>App Configuration Data Reader</strong> role. Be sure to allow sufficient time for the permission to propagate before running your application.</p>
+<pre><code class="language-python">from azure.appconfiguration.provider import load, WatchKey
+from azure.identity import DefaultAzureCredential
+import os
+import time
+
+endpoint = os.environ.get("APPCONFIGURATION_ENDPOINT")
+
+# Connecting to Azure App Configuration using connection string
+# Setting up to refresh when the Sentinel key is changed.
+config = load(
+    endpoint=endpoint,
+    credential=DefaultAzureCredential(),
+    refresh_on=[WatchKey("sentinel")],
+    refresh_interval=10, # Default value is 30 seconds, shorted for this sample
+)
+
+print("Update the `message` in your Azure App Configuration store using Azure portal or CLI.")
+print("First, update the `message` value, and then update the `sentinel` key value.")
+
+while (True):
+    # Refreshing the configuration setting
+    config.refresh()
+
+    # Current value of message
+    print(config["message"])
+
+    # Waiting before the next refresh
+    time.sleep(5)
+</code></pre>
+<h3><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/enable-dynamic-configuration-python#tab/connection-string">Connection string</a></h3>
+<pre><code class="language-python">from azure.appconfiguration.provider import load, WatchKey
+import os
+import time
+
+connection_string = os.environ.get("APPCONFIGURATION_CONNECTION_STRING")
+
+# Connecting to Azure App Configuration using connection string
+# Setting up to refresh when the Sentinel key is changed.
+config = load(
+    connection_string=connection_string,
+    refresh_on=[WatchKey("sentinel")],
+    refresh_interval=10, # Default value is 30 seconds, shorted for this sample
+)
+
+print("Update the `message` in your Azure App Configuration store using Azure portal or CLI.")
+print("First, update the `message` value, and then update the `sentinel` key value.")
+
+while (True):
+    # Refreshing the configuration setting
+    config.refresh()
+
+    # Current value of message
+    print(config["message"])
+
+    # Waiting before the next refresh
+    time.sleep(5)
+</code></pre>
+<hr/>
+</li>
+<li>
+<p>Run your script:</p>
+<pre><code class="language-console">python app.py
+</code></pre>
+</li>
+<li>
+<p>Verify the output.</p>
+<pre><code class="language-console">Update the `message` in your Azure App Configuration store using Azure portal or CLI.
+First, update the `message` value, and then update the `sentinel` key value.
+Hello World!
+</code></pre>
+</li>
+<li>
+<p>Update the following key-values to the Azure App Configuration store.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>Label</th>
+<th>Content type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>message</em></td>
+<td><em>Hello World Refreshed!</em></td>
+<td>Leave empty</td>
+<td>Leave empty</td>
+</tr>
+<tr>
+<td><em>sentinel</em></td>
+<td><em>2</em></td>
+<td>Leave empty</td>
+<td>Leave empty</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>After the values are updated and the refresh interval passes, the updated value appears.</p>
+<pre><code class="language-console">Hello World Refreshed!
+</code></pre>
+</li>
+</ol>
+</div></section></main></body></html>

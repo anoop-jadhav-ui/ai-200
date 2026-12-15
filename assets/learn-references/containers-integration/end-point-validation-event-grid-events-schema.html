@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Event Grid: Event Grid schema webhook validation exchange</title></head><body><h1>Event Grid: Event Grid schema webhook validation exchange</h1><p>Microsoft Learn selected sections. <a href="https://learn.microsoft.com/en-us/azure/event-grid/end-point-validation-event-grid-events-schema">Live article</a> · <a href="https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/end-point-validation-event-grid-events-schema.md">Public source revision</a> · <a href="azure-docs-LICENSE">Text: CC BY 4.0</a> · <a href="azure-docs-LICENSE-CODE">Code: MIT</a>. Original text and code retained; section selection, link resolution, local media paths, and standalone presentation adapted. See inventory.json for exact selection and hashes.</p><article id="unit"><p>Webhooks are one of the many ways to receive events from Azure Event Grid. When a new event is ready, the Event Grid service POSTs an HTTP request to the configured endpoint with the event information in the request body.</p>
+<p>Like many other services that support webhooks, Event Grid requires you to prove ownership of your webhook endpoint before it starts delivering events to that endpoint. This requirement prevents a malicious user from flooding your endpoint with events.</p>
+<h2 id="endpoint-validation-with-event-grid-events">Endpoint validation with Event Grid events</h2>
+<p>When you use any of the following three Azure services, the Azure infrastructure automatically handles this validation:</p>
+<ul>
+<li>Azure Logic Apps with <a data-linktype="absolute-path" href="https://learn.microsoft.com/en-us/connectors/azureeventgrid/">Event Grid Connector</a></li>
+<li>Azure Automation via <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/event-grid/ensure-tags-exists-on-new-virtual-machines">webhook</a></li>
+<li>Azure Functions with <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-event-grid">Event Grid Trigger</a></li>
+</ul>
+<p>If you're using any other type of endpoint, such as an HTTP trigger based Azure function, your endpoint code needs to participate in a validation handshake with Event Grid. Event Grid supports two ways of validating the subscription.</p>
+<ul>
+<li><p><strong>Synchronous handshake</strong>: At the time of event subscription creation, Event Grid sends a subscription validation event to your endpoint. The schema of this event is similar to any other Event Grid event. The data portion of this event includes a <code>validationCode</code> property. Your application verifies that the validation request is for an expected event subscription, and returns the validation code in the response synchronously. This handshake mechanism is supported in all Event Grid versions.</p>
+</li>
+<li><p><strong>Asynchronous handshake</strong>: In certain cases, you can't return the <code>validationCode</code> in response synchronously. For example, if you use a non-Microsoft service (like <a data-linktype="external" href="https://zapier.com"><code>Zapier</code></a> or <a data-linktype="external" href="https://ifttt.com/">IFTTT</a>), you can't programmatically respond with the validation code.</p>
+<p>Event Grid supports a manual validation handshake. If you're creating an event subscription with an SDK or tool that uses API version 2018-05-01-preview or later, Event Grid sends a <code>validationUrl</code> property in the data portion of the subscription validation event. To complete the handshake, find that URL in the event data and do a GET request to it. You can use either a REST client or your web browser.</p>
+<p>The provided URL is valid for <strong>10 minutes</strong>. During that time, the provisioning state of the event subscription is <code>AwaitingManualAction</code>. If you don't complete the manual validation within 10 minutes, the provisioning state is set to <code>Failed</code>. You have to create the event subscription again before starting the manual validation.</p>
+<p>This authentication mechanism also requires the webhook endpoint to return an HTTP status code of 200 so that it knows that the POST for the validation event was accepted before it can be put in the manual validation mode. In other words, if the endpoint returns 200 but doesn't return back a validation response synchronously, the mode is transitioned to the manual validation mode. If there's a GET on the validation URL within 10 minutes, the validation handshake is considered to be successful.</p>
+</li>
+</ul>
+<div class="NOTE">
+<p>Note</p>
+<p>Using self-signed certificates for validation isn't supported. Use a signed certificate from a commercial certificate authority (CA) instead.</p>
+</div>
+<h3 id="validation-details">Validation details</h3>
+<ul>
+<li>When you create or update an event subscription, Event Grid sends a subscription validation event to the target endpoint.</li>
+<li>The event includes a header with the value <code>aeg-event-type: SubscriptionValidation</code>.</li>
+<li>The event body follows the same schema as other Event Grid events.</li>
+<li>The <code>eventType</code> property of the event is <code>Microsoft.EventGrid.SubscriptionValidationEvent</code>.</li>
+<li>The <code>data</code> property of the event contains a <code>validationCode</code> property with a randomly generated string. For example, <code>validationCode: acb13…</code>.</li>
+<li>The event data also includes a <code>validationUrl</code> property with a URL for manually validating the subscription.</li>
+<li>The array contains only the validation event. Other events are sent in a separate request after you echo back the validation code.</li>
+<li>The Event Grid data plane SDKs include classes that correspond to the subscription validation event data and subscription validation response.</li>
+</ul>
+<p>The following example shows a <code>SubscriptionValidationEvent</code>:</p>
+<pre><code class="lang-json">[
+  {
+    "id": "2d1781af-3a4c-4d7c-bd0c-e34b19da4e66",
+    "topic": "/subscriptions/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "subject": "",
+    "data": {
+      "validationCode": "512d38b6-c7b8-40c8-89fe-f46f9e9622b6",
+      "validationUrl": "https://rp-eastus2.eventgrid.azure.net:553/eventsubscriptions/myeventsub/validate?id=0000000000-0000-0000-0000-00000000000000&amp;t=2022-10-28T04:23:35.1981776Z&amp;apiVersion=2018-05-01-preview&amp;token=1A1A1A1A"
+    },
+    "eventType": "Microsoft.EventGrid.SubscriptionValidationEvent",
+    "eventTime": "2022-10-28T04:23:35.1981776Z",
+    "metadataVersion": "1",
+    "dataVersion": "1"
+  }
+]
+</code></pre>
+<p>To prove endpoint ownership, echo back the validation code in the <code>validationResponse</code> property, as shown in the following example:</p>
+<pre><code class="lang-json">{
+  "validationResponse": "512d38b6-c7b8-40c8-89fe-f46f9e9622b6"
+}
+</code></pre>
+<p>Follow one of these steps:</p>
+<ul>
+<li><p>You must return an <strong>HTTP 200 OK</strong> response status code. <strong>HTTP 202 Accepted</strong> isn't recognized as a valid Event Grid subscription validation response. The HTTP request must complete within 30 seconds. If the operation doesn't finish within 30 seconds, the operation is canceled and reattempted after 5 seconds. If all the attempts fail, the operation is treated as a validation handshake error.</p>
+<p>The fact that your application is prepared to handle and return the validation code indicates that you created the event subscription and expected to receive the event. Imagine the scenario where there's no handshake validation supported and a bad actor gets to know your application URL. The bad actor can create a topic and an event subscription with your application's URL, and start conducting a DoS attack on your application by sending many events. The handshake validation prevents that to happen.</p>
+<p>Imagine that you already have the validation implemented in your app because you created your own event subscriptions. Even if a bad actor creates an event subscription with your app URL, your correct implementation of the validation request event checks for the <code>aeg-subscription-name</code> header in the request to ascertain that it's an event subscription that you recognize.</p>
+<p>Even after that correct handshake implementation, a bad actor can flood your app (it already validated the event subscription) by replicating a request that seems to be coming from Event Grid. To prevent that, you must secure your webhook with Microsoft Entra authentication. For more information, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/event-grid/secure-webhook-delivery">Deliver events to Microsoft Entra protected endpoints</a>.</p>
+</li>
+<li><p>Or, you can manually validate the subscription by sending a GET request to the validation URL. The event subscription stays in a pending state until validated. The validation URL uses <strong>port 553</strong>. If your firewall rules block port 553, you need to update rules for a successful manual handshake.</p>
+<p>In your validation of the subscription validation event, if you identify that it isn't an event subscription for which you're expecting events, don't return a 200 response or return no response at all. Hence, the validation fails.</p>
+</li>
+</ul>
+<p>For an example of handling the subscription validation handshake, see a <a data-linktype="external" href="https://github.com/Azure-Samples/event-grid-dotnet-publish-consume-events/blob/master/EventGridConsumer/EventGridConsumer/Function1.cs">C# sample</a>.</p>
+</article></body></html>

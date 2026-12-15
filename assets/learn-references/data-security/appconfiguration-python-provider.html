@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Python App Configuration provider: a complete console connection sequence</title><body><main><p>Microsoft and contributors. <a href="https://github.com/MicrosoftDocs/azure-docs/blob/d77902b47ba1c9b5a09c24a0bc73c829422f541e/articles/azure-app-configuration/quickstart-python-provider.md">Pinned original</a> · <a href="licenses/azure-docs-d77902b4-LICENSE">CC BY 4.0 text license</a> · <a href="licenses/azure-docs-d77902b4-LICENSE-CODE">MIT code license</a>.</p><p>Modification notice: complete named sections selected; Markdown rendered as HTML; links made absolute and notice labels formatted. Teaching text and code retained.</p><p>Complete console-app section, preserving both the recommended Entra and connection-string alternatives. Select one supported authentication path; do not infer Key Vault authorization from App Configuration Data Reader access.</p><section id="unit"><div class="official-source-text"><h2>Console applications</h2>
+<p>In this section, you will create a console application and load data from your App Configuration store.</p>
+<h3>Connect to App Configuration</h3>
+<ol>
+<li>
+<p>Create a new directory for the project named <em>app-configuration-quickstart</em>.</p>
+<pre><code class="language-console">mkdir app-configuration-quickstart
+</code></pre>
+</li>
+<li>
+<p>Switch to the newly created <em>app-configuration-quickstart</em> directory.</p>
+<pre><code class="language-console">cd app-configuration-quickstart
+</code></pre>
+</li>
+<li>
+<p>Install the Azure App Configuration provider by using the <code>pip install</code> command.</p>
+<pre><code class="language-console">pip install azure-appconfiguration-provider
+</code></pre>
+</li>
+<li>
+<p>Create a new file called <em>app-configuration-quickstart.py</em> in the <em>app-configuration-quickstart</em> directory and add the following code:</p>
+<h3><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider#tab/entra-id">Microsoft Entra ID (recommended)</a></h3>
+<p>You use the <code>DefaultAzureCredential</code> to authenticate to your App Configuration store. Follow the <a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-enable-rbac#authentication-with-token-credentials">instructions</a> to assign your credential the <strong>App Configuration Data Reader</strong> role. Be sure to allow sufficient time for the permission to propagate before running your application.</p>
+<pre><code class="language-python">from azure.appconfiguration.provider import (
+    load,
+    SettingSelector
+)
+from azure.identity import DefaultAzureCredential
+import os
+
+endpoint = os.environ.get("AZURE_APPCONFIG_ENDPOINT")
+
+# Connect to Azure App Configuration using Microsoft Entra ID.
+config = load(endpoint=endpoint, credential=credential)
+credential = DefaultAzureCredential()
+
+# Find the key "message" and print its value.
+print(config["message"])
+# Find the key "my_json" and print the value for "key" from the dictionary.
+print(config["my_json"]["key"])
+
+# Connect to Azure App Configuration using Entra ID and trimmed key prefixes.
+trimmed = {"test."}
+config = load(endpoint=endpoint, credential=credential, trim_prefixes=trimmed)
+# From the keys with trimmed prefixes, find a key with "message" and print its value.
+print(config["message"])
+
+# Connect to Azure App Configuration using SettingSelector.
+selects = {SettingSelector(key_filter="message*", label_filter="\0")}
+config = load(endpoint=endpoint, credential=credential, selects=selects)
+
+# Print True or False to indicate if "message" is found in Azure App Configuration.
+print("message found: " + str("message" in config))
+print("test.message found: " + str("test.message" in config))
+</code></pre>
+<h3><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider#tab/connection-string">Connection string</a></h3>
+<pre><code class="language-python">from azure.appconfiguration.provider import (
+    load,
+    SettingSelector
+)
+import os
+
+connection_string = os.environ.get("AZURE_APPCONFIG_CONNECTION_STRING")
+
+# Connect to Azure App Configuration using a connection string.
+config = load(connection_string=connection_string)
+
+# Find the key "message" and print its value.
+print(config["message"])
+# Find the key "my_json" and print the value for "key" from the dictionary.
+print(config["my_json"]["key"])
+
+# Connect to Azure App Configuration using a connection string and trimmed key prefixes.
+trimmed = {"test."}
+config = load(connection_string=connection_string, trim_prefixes=trimmed)
+# From the keys with trimmed prefixes, find a key with "message" and print its value.
+print(config["message"])
+
+# Connect to Azure App Configuration using SettingSelector.
+selects = {SettingSelector(key_filter="message*", label_filter="\0")}
+config = load(connection_string=connection_string, selects=selects)
+
+# Print True or False to indicate if "message" is found in Azure App Configuration.
+print("message found: " + str("message" in config))
+print("test.message found: " + str("test.message" in config))
+</code></pre>
+<hr/>
+</li>
+</ol>
+<h3>Run the application</h3>
+<ol>
+<li>
+<p>Set an environment variable.</p>
+<h3><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider#tab/entra-id">Microsoft Entra ID (recommended)</a></h3>
+<p>Set the environment variable named <strong>AZURE_APPCONFIG_ENDPOINT</strong> to the endpoint of your App Configuration store found under the <em>Overview</em> of your store in the Azure portal.</p>
+<p>If you use the Windows command prompt, run the following command and restart the command prompt to allow the change to take effect:</p>
+<pre><code class="language-cmd">setx AZURE_APPCONFIG_ENDPOINT "endpoint-of-your-app-configuration-store"
+</code></pre>
+<p>If you use PowerShell, run the following command:</p>
+<pre><code class="language-powershell">$Env:AZURE_APPCONFIG_ENDPOINT = "endpoint-of-your-app-configuration-store"
+</code></pre>
+<p>If you use macOS or Linux, run the following command:</p>
+<pre><code class="language-bash">export AZURE_APPCONFIG_ENDPOINT='&lt;AppConfigurationEndpoint&gt;'
+</code></pre>
+<h3><a href="https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider#tab/connection-string">Connection string</a></h3>
+<p>Set the environment variable named <strong>AZURE_APPCONFIG_CONNECTION_STRING</strong> to the read-only connection string of your App Configuration store found under <em>Access keys</em> of your store in the Azure portal.</p>
+<p>If you use the Windows command prompt, run the following command and restart the command prompt to allow the change to take effect:</p>
+<pre><code class="language-cmd">setx AZURE_APPCONFIG_CONNECTION_STRING "&lt;AppConfigurationConnectionString&gt;"
+</code></pre>
+<p>If you use PowerShell, run the following command:</p>
+<pre><code class="language-powershell">$Env:AZURE_APPCONFIG_CONNECTION_STRING = "connection-string-of-your-app-configuration-store"
+</code></pre>
+<p>If you use macOS or Linux, run the following command:</p>
+<pre><code class="language-bash">export AZURE_APPCONFIG_CONNECTION_STRING='&lt;AppConfigurationConnectionString&gt;'
+</code></pre>
+<hr/>
+</li>
+<li>
+<p>After the environment variable is properly set, run the following command to run the app locally:</p>
+<pre><code class="language-python">python app-configuration-quickstart.py
+</code></pre>
+<p>You should see the following output:</p>
+<pre><code class="language-Output">Hello
+value
+Hello test
+message found: True
+test.message found: False
+</code></pre>
+</li>
+</ol>
+</div></section></main></body></html>

@@ -1,0 +1,138 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Service Bus Python SDK: concurrency safety, sessions, and automatic lock renewal</title></head><body><h1>Service Bus Python SDK: concurrency safety, sessions, and automatic lock renewal</h1><p>Microsoft Learn selected sections. <a href="https://learn.microsoft.com/en-us/python/api/overview/azure/servicebus-readme?view=azure-python">Live article</a> · <a href="https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/0418955dbf1587ce95831672261da73e5d532403/docs-ref-services/latest/servicebus-readme.md">Public source revision</a> · <a href="azure-docs-sdk-python-LICENSE">Text: CC BY 4.0</a> · <a href="azure-docs-sdk-python-LICENSE-CODE">Code: MIT</a>. Original text and code retained; section selection, link resolution, local media paths, and standalone presentation adapted. See inventory.json for exact selection and hashes.</p><article id="unit"><h3 id="thread-safety">Thread safety</h3>
+<p>We do not guarantee that the <code>ServiceBusClient</code>, <code>ServiceBusSender</code>, and <code>ServiceBusReceiver</code> are thread-safe or coroutine-safe. We do not recommend reusing these instances across threads or sharing them between coroutines. It is up to the running application to use these classes in a concurrency-safe manner.</p>
+<p>The data model type, <code>ServiceBusMessageBatch</code> is not thread-safe or coroutine-safe. It should not be shared across threads nor used concurrently with client methods.</p>
+<p>For scenarios requiring concurrent sending from multiple threads, ensure proper thread-safety management using mechanisms like <code>threading.Lock()</code>. <strong>Note:</strong> Native async APIs should be used instead of running in a <code>ThreadPoolExecutor</code>, if possible.</p>
+<pre><code class="lang-python">import threading
+from concurrent.futures import ThreadPoolExecutor
+from azure.servicebus import ServiceBusClient, ServiceBusMessage
+from azure.identity import DefaultAzureCredential
+
+SERVICE_BUS_NAMESPACE = "&lt;your-namespace&gt;.servicebus.windows.net"
+QUEUE_NAME = "&lt;your-queue-name&gt;"
+
+lock = threading.Lock()
+
+def send_batch(sender_id, sender):
+    with lock:
+        messages = [ServiceBusMessage(f"Message {i} from sender {sender_id}") for i in range(10)]
+        sender.send_messages(messages)
+        print(f"Sender {sender_id} sent messages.")
+
+credential = DefaultAzureCredential()
+client = ServiceBusClient(fully_qualified_namespace=SERVICE_BUS_NAMESPACE, credential=credential)
+
+with client:
+    sender = client.get_queue_sender(queue_name=QUEUE_NAME)
+    with sender:
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            for i in range(5):
+                executor.submit(send_batch, i, sender)
+</code></pre>
+<p>For scenarios requiring concurrent sending in asyncio applications, ensure proper coroutine-safety management using mechanisms like <code>asyncio.Lock()</code>.</p>
+<pre><code class="lang-python">import asyncio
+from azure.servicebus.aio import ServiceBusClient
+from azure.servicebus import ServiceBusMessage
+from azure.identity.aio import DefaultAzureCredential
+
+SERVICE_BUS_NAMESPACE = "&lt;your-namespace&gt;.servicebus.windows.net"
+QUEUE_NAME = "&lt;your-queue-name&gt;"
+
+lock = asyncio.Lock()
+
+async def send_batch(sender_id, sender):
+    async with lock:
+        messages = [ServiceBusMessage(f"Message {i} from sender {sender_id}") for i in range(10)]
+        await sender.send_messages(messages)
+        print(f"Sender {sender_id} sent messages.")
+
+credential = DefaultAzureCredential()
+client = ServiceBusClient(fully_qualified_namespace=SERVICE_BUS_NAMESPACE, credential=credential)
+
+async with client:
+    sender = client.get_queue_sender(queue_name=QUEUE_NAME)
+    async with sender:
+        await asyncio.gather(*(send_batch(i, sender) for i in range(5)))
+</code></pre>
+<h3 id="send-and-receive-a-message-from-a-session-enabled-queue">Send and receive a message from a session enabled queue</h3>
+<blockquote>
+<p><strong>NOTE:</strong> see reference documentation for session <a data-linktype="external" href="https://azuresdkdocs.z19.web.core.windows.net/python/azure-servicebus/latest/azure.servicebus.html?highlight=session_id#azure.servicebus.ServiceBusMessage.session_id">send</a> and <a data-linktype="external" href="https://azuresdkdocs.z19.web.core.windows.net/python/azure-servicebus/latest/azure.servicebus.html?highlight=session_id#azure.servicebus.ServiceBusSessionReceiver.receive_messages">receive</a>.</p>
+</blockquote>
+<p>Sessions provide first-in-first-out and single-receiver semantics on top of a queue or subscription.  While the actual receive syntax is the same, initialization differs slightly.</p>
+<pre><code class="lang-python">from azure.servicebus import ServiceBusClient, ServiceBusMessage
+from azure.identity import DefaultAzureCredential
+
+import os
+fully_qualified_namespace = os.environ['SERVICEBUS_FULLY_QUALIFIED_NAMESPACE']
+queue_name = os.environ['SERVICE_BUS_SESSION_QUEUE_NAME']
+session_id = os.environ['SERVICE_BUS_SESSION_ID']
+
+credential = DefaultAzureCredential()
+with ServiceBusClient(fully_qualified_namespace, credential) as client:
+    with client.get_queue_sender(queue_name) as sender:
+        sender.send_messages(ServiceBusMessage("Session Enabled Message", session_id=session_id))
+
+    # If session_id is null here, will receive from the first available session.
+    with client.get_queue_receiver(queue_name, session_id=session_id) as receiver:
+        for msg in receiver:
+            print(str(msg))
+</code></pre>
+<blockquote>
+<p><strong>NOTE</strong>: Messages received from a session do not need their locks renewed like a non-session receiver; instead the lock management occurs at the
+session level with a session lock that may be renewed with <code>receiver.session.renew_lock()</code></p>
+</blockquote>
+<h3 id="automatically-renew-message-or-session-locks">Automatically renew Message or Session locks</h3>
+<blockquote>
+<p><strong>NOTE:</strong> see reference documentation for <a data-linktype="external" href="https://azuresdkdocs.z19.web.core.windows.net/python/azure-servicebus/latest/azure.servicebus.html#azure.servicebus.AutoLockRenewer">auto-lock-renewal</a>.</p>
+</blockquote>
+<p><code>AutoLockRenewer</code> is a simple method for ensuring your message or session remains locked even over long periods of time, if calling <code>receiver.renew_message_lock</code>/<code>receiver.session.renew_lock</code> is impractical or undesired.
+Internally, it is not much more than shorthand for creating a concurrent watchdog to do lock renewal if the object is nearing expiry.
+It should be used as follows:</p>
+<ul>
+<li>Message lock automatic renewing</li>
+</ul>
+<pre><code class="lang-python">from azure.servicebus import ServiceBusClient, AutoLockRenewer
+from azure.identity import DefaultAzureCredential
+
+
+import os
+fully_qualified_namespace = os.environ['SERVICEBUS_FULLY_QUALIFIED_NAMESPACE']
+queue_name = os.environ['SERVICE_BUS_QUEUE_NAME']
+
+# Can also be called via "with AutoLockRenewer() as renewer" to automate closing.
+renewer = AutoLockRenewer()
+credential = DefaultAzureCredential()
+with ServiceBusClient(fully_qualified_namespace, credential) as client:
+    with client.get_queue_receiver(queue_name) as receiver:
+        for msg in receiver.receive_messages():
+            renewer.register(receiver, msg, max_lock_renewal_duration=60)
+            # Do your application logic here
+            receiver.complete_message(msg)
+renewer.close()
+</code></pre>
+<ul>
+<li>Session lock automatic renewing</li>
+</ul>
+<pre><code class="lang-python">from azure.servicebus import ServiceBusClient, AutoLockRenewer
+from azure.identity import DefaultAzureCredential
+
+
+import os
+fully_qualified_namespace = os.environ['SERVICEBUS_FULLY_QUALIFIED_NAMESPACE']
+session_queue_name = os.environ['SERVICE_BUS_SESSION_QUEUE_NAME']
+session_id = os.environ['SERVICE_BUS_SESSION_ID']
+
+# Can also be called via "with AutoLockRenewer() as renewer" to automate closing.
+renewer = AutoLockRenewer()
+credential = DefaultAzureCredential()
+with ServiceBusClient(fully_qualified_namespace, credential) as client:
+    with client.get_queue_receiver(session_queue_name, session_id=session_id) as receiver:
+        renewer.register(receiver, receiver.session, max_lock_renewal_duration=300) # Duration for how long to maintain the lock for, in seconds.
+
+        for msg in receiver.receive_messages():
+            # Do your application logic here
+            receiver.complete_message(msg)
+renewer.close()
+</code></pre>
+<p>If for any reason auto-renewal has been interrupted or failed, this can be observed via the <code>auto_renew_error</code> property on the object being renewed, or by having passed a callback to the <code>on_lock_renew_failure</code> parameter on renewer initialization.
+It would also manifest when trying to take action (such as completing a message) on the specified object.</p>
+</article></body></html>

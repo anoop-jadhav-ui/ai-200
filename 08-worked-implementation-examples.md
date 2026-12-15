@@ -997,7 +997,7 @@ Retain explicit tombstones (`deleted=true`) in the source and projection. Latest
 
 A **tombstone** is a retained record saying the document is deleted, with its version. Keeping version 3's deletion lets the projection reject a late version 2 update. Simply removing the row would remove that evidence too.
 
-Use a source container whose items all follow this projection contract. The reconciliation command scans every item in `chunks`, not just those created for W12; W3's synthetic items do not include the required `version` field. Reusing an unchanged mixed exercise container can therefore fail validation. Keep the exercise data separate rather than silently inventing versions for unrelated items.
+Use a source container whose items all follow this projection contract. The reconciliation command scans every item in `chunks`, not just those created for W12; W3's synthetic items do not include the required `version` field. Reusing an unchanged mixed exercise container can therefore fail validation. Follow L8's explicit fixture-preparation step **before** activating the trigger, or point the whole W12 project at a separate disposable source account containing `ai200/chunks` and `ai200/leases`. `CosmosConnection__accountEndpoint` and `COSMOS_ENDPOINT` must identify the same chosen account. Do not invent versions for unrelated data or rerun W3's versionless upserts against an active W12 source.
 
 Setup, as the schema owner:
 
@@ -1200,6 +1200,20 @@ def changed(documents: func.DocumentList):
 | `AZURE_CLIENT_ID` | Selected user-assigned identity's client ID for SDK credentials |
 
 Set host storage separately using L7's recipe. The Cosmos identity needs source/change-feed read and **lease read/write coordination**, with precreated `leases` partitioned by `/id`; use a narrowly scoped custom Cosmos data role or deliberately reviewed lab grant. Azure management Contributor is not a substitute. SDK journal access and PostgreSQL grants are separate.
+
+For a first source item, use this **data document** in the chosen source container's Data Explorer, not as Python or a deployment file:
+
+```json
+{
+  "id": "w12-doc-1",
+  "tenantId": "tenant-a",
+  "version": 1,
+  "text": "Synthetic projection example",
+  "deleted": false
+}
+```
+
+W12 projects text/state only; this document does not supply a vector for W3's search. Edit the same item to version 2 with changed text, then version 3 with `deleted: true`. Inspect the matching PostgreSQL row after each edit. To test a **stale replay**, call the imported `handle_batch` helper with a saved earlier document in a local harness or recovery script; do not lower the authoritative source item's version. The phrase “replay version 1” below means replay the earlier payload downstream, not publish a regressing source version. Keep the tombstone in the source so later reconciliation can still observe the deletion.
 
 **Run the failure/recovery exercise:** insert version 1; update to version 2; replay version 1 with `handle_batch` and confirm version 2 survives. Write version 3 with `deleted=true`; replay version 2 and confirm it stays deleted. In a disposable environment, temporarily deny projection writes, send version 4, and observe bounded retries/failure diagnostics. Pending batch blobs remain when the journal succeeded but projection failed. Restore access and run `python .\projection.py recover` using an authorized recovery identity. Successful replay deletes the pending blob. Repeating recovery does not repeat the effect.
 

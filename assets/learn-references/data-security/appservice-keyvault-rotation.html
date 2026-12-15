@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>App Service reference rotation and evidence-led troubleshooting</title><body><main><p>Microsoft and contributors. <a href="https://github.com/MicrosoftDocs/azure-docs/blob/b256ce8fc5058564c0fa2b4a77791680de38cb12/articles/app-service/app-service-key-vault-references.md">Pinned original</a> · <a href="licenses/azure-docs-b256ce8f-LICENSE">CC BY 4.0 text license</a> · <a href="licenses/azure-docs-b256ce8f-LICENSE-CODE">MIT code license</a>.</p><p>Modification notice: complete named sections selected; Markdown rendered as HTML; links made absolute and notice labels formatted. Teaching text and code retained.</p><p>Complete rotation and troubleshooting sections. The 24-hour refetch cycle and management refresh endpoint belong specifically to App Service platform references, not direct SecretClient calls or every other configuration provider.</p><section id="unit"><div class="official-source-text"><h2><a name="rotation"></a> Understand rotation</h2>
+<p>If the secret version isn't specified in the reference, the app uses the latest version that exists in the key vault. When newer versions become available, such as with rotation, the app is automatically updated and begins using the latest version within 24 hours.</p>
+<p>The delay is because App Service caches the values of the Key Vault references and refetches them every 24 hours. Any configuration change to the app causes an app restart and an immediate refetch of all referenced secrets.</p>
+<p>To force resolution of your app's Key Vault references, make an authenticated POST request to the API endpoint <code>https://management.azure.com/[Resource ID]/config/configreferences/appsettings/refresh?api-version=2022-03-01</code>.</p>
+<h2>Troubleshoot Key Vault references</h2>
+<p>If a reference isn't resolved properly, the reference string is used instead. Here's an example, <code>@Microsoft.KeyVault(...)</code>. This situation might cause the application to throw errors, because it's expecting a secret of a different value.</p>
+<p>Failure to resolve is commonly due to a misconfiguration of the <a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references#grant-your-app-access-to-a-key-vault">Key Vault access policy</a>. However, the reason could also be that a secret no longer exists, or the reference contains a syntax error.</p>
+<p>If the syntax is correct, you can view other causes for an error by checking the current resolution status in the Azure portal. Go to <strong>Application Settings</strong> and select <strong>Edit</strong> for the reference in question. The edit dialog shows status information, including any errors. If you don't see the status message, it means that the syntax is invalid and not recognized as a Key Vault reference.</p>
+<p>You can also use one of the built-in detectors to get more information.</p>
+<p>To use the detector for App Service:</p>
+<ol>
+<li>In the Azure portal, go to your app.</li>
+<li>Select <strong>Diagnose and solve problems</strong>.</li>
+<li>Select <strong>Availability and Performance</strong> &gt; <strong>Web app down</strong>.</li>
+<li>In the search box, search for and select <strong>Key Vault Application Settings Diagnostics</strong>.</li>
+</ol>
+<p>To use the detector for Azure Functions:</p>
+<ol>
+<li>In the Azure portal, go to your app.</li>
+<li>Select <strong>Diagnose and solve problems</strong>.</li>
+<li>Select <strong>Availability and Performance</strong> &gt; <strong>Function app down or reporting errors</strong>.</li>
+<li>Select <strong>Key Vault Application Settings Diagnostics</strong>.</li>
+</ol>
+</div></section></main></body></html>

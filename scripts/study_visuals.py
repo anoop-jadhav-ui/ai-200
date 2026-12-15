@@ -24,12 +24,12 @@ def text_lines(value, x, y, css, width, line_height):
     )
 
 
-def node(label, detail, x, y, width, index):
+def node(label, detail, x, y, width, index, numbered=True):
     titles = wrap(label, width=22 if width >= 200 else 19)
     title_y = y + (38 if len(titles) == 1 else 28)
     return (
         f'<rect class="node{" primary" if index == 0 else ""}" x="{x}" y="{y}" width="{width}" height="96" rx="{CORNER_RADIUS}"/>'
-        f'<text class="step" x="{x + 15}" y="{y - 12}">{index + 1:02}</text>'
+        + (f'<text class="step" x="{x + 15}" y="{y - 12}">{index + 1:02}</text>' if numbered else "")
         + "".join(
             f'<text class="label" text-anchor="middle" x="{x + width / 2}" y="{title_y + row * 21}">{escape(line)}</text>'
             for row, line in enumerate(titles)
@@ -84,8 +84,8 @@ FLOWS = {
     ),
     "container-release": (
         "Build once. Deploy an identified artifact.",
-        [("Source code", "code + Dockerfile"), ("ACR Tasks", "build and test"), ("ACR image", "immutable digest"), ("Application host", "App Service / ACA / AKS")],
-        "A build trigger is not a deployment. The runtime needs its own image-pull access and a correctly listening application.",
+        [("Source code", "code + Dockerfile"), ("ACR Tasks", "build + explicit tests"), ("ACR image", "push + record digest"), ("Application host", "App Service / ACA / AKS")],
+        "Push stores the image in ACR; record its digest. Deployment is separate. The runtime needs image-pull access and a listening app.",
     ),
     "aks-routing": (
         "Follow the network path before restarting pods",
@@ -135,7 +135,7 @@ FLOWS = {
     ),
     "case-4": (
         "Case 4 / Notifications become independent work streams",
-        [("Event Grid", "CloudEvents publisher"), ("Function", "event handler"), ("Service Bus topic", "application properties"), ("Subscriptions", "audit / indexing")],
+        [("Event Grid", "route CloudEvents"), ("Function", "event handler"), ("Service Bus topic", "application properties"), ("Subscriptions", "audit / indexing")],
         "The Event Grid subscription selects relevant notifications. Audit and indexing require independent downstream streams.",
     ),
     "case-5": (
@@ -149,22 +149,32 @@ FLOWS = {
 
 def configuration_diagram():
     title = "Case 6 / Configuration and telemetry are different paths"
-    note = "App Configuration holds nonsecret settings and vault references. API and worker have telemetry export pipelines."
+    note = "The API reads settings and resolves vault references using its own access. API and worker export telemetry separately."
     positions = [(35, 112), (370, 112), (705, 112), (35, 320), (370, 320), (705, 320)]
     labels = [
         ("Container Apps API", "request producer"), ("Service Bus", "message properties"), ("Worker", "message consumer"),
         ("App Configuration", "settings + references"), ("Key Vault", "secret resolution"), ("Insights / Logs", "export destination"),
     ]
+    services = ("api", "bus", "worker", "configuration", "vault", "telemetry")
     paths = [
-        "M295 160H362", "M630 160H697", "M165 208V312", "M295 368H362",
-        "M835 208V312", "M295 184H330V267H835",
+        ("api", "bus", "M295 160H362"),
+        ("bus", "worker", "M630 160H697"),
+        ("api", "configuration", "M115 208V312"),
+        ("api", "vault", "M245 208V274H500V312"),
+        ("worker", "telemetry", "M835 208V312"),
+        ("api", "telemetry", "M35 160H15V434H835V424"),
     ]
-    body = "".join(f'<path class="edge" d="{path}"/>' for path in paths)
-    body += '<text class="detail" x="350" y="253">telemetry</text>'
-    body += '<text class="detail" text-anchor="middle" x="332" y="355">vault ref.</text>'
+    body = "".join(
+        f'<path class="edge" data-source="{source}" data-target="{target}" d="{path}"/>'
+        for source, target, path in paths
+    )
+    body += '<text class="detail" x="125" y="246">read settings</text>'
+    body += '<text class="detail" x="365" y="261">resolve secret</text>'
+    body += '<text class="detail" x="845" y="268">telemetry</text>'
+    body += '<text class="detail" x="350" y="451">API telemetry</text>'
     body += "".join(
-        node(label, detail, x, y, 260, index)
-        for index, ((label, detail), (x, y)) in enumerate(zip(labels, positions, strict=True))
+        f'<g id="service-{service}">{node(label, detail, x, y, 260, index, numbered=False)}</g>'
+        for index, (service, (label, detail), (x, y)) in enumerate(zip(services, labels, positions, strict=True))
     )
     body += text_lines(note, 35, 466, "note", 128, 20)
     return svg(title, note, body, 525)
@@ -435,7 +445,7 @@ CONCEPT_VISUALS = {
     ], "A filtered query is not automatically a point read. A good partition key distributes work and supports important access patterns."),
     "cosmos-consistency": ("panels", "Do not treat five read guarantees as synonyms", [
         ("Strong", ["Read the latest committed version under the service guarantee."]),
-        ("Bounded staleness", ["Staleness stays within the configured version or time bound."]),
+        ("Bounded staleness", ["Configured version and time limits bound the lag."]),
         ("Session", ["Preserve the session context or token for session guarantees."]),
         ("Consistent prefix", ["Observe a prefix that preserves write order."]),
         ("Eventual", ["Replicas converge when no new updates occur."]),
@@ -490,7 +500,7 @@ CONCEPT_VISUALS = {
     ], "All three can participate in vector solutions. Do not select solely because a service can store an array of numbers.", 1),
     "servicebus-settlement": ("panels", "PeekLock delivery is a temporary processing claim", [
         ("Complete", ["Remove after durable success", "An ambiguous settlement can still lead to replay"]),
-        ("Abandon", ["Release for another delivery", "Repair transient failure"]),
+        ("Abandon", ["Release for another delivery", "Does not repair the failure"]),
         ("Defer", ["Postpone explicitly", "Retrieve later by sequence number"]),
         ("Dead-letter", ["Quarantine a bad message", "Inspect, repair, controlled replay"]),
     ], "Renew a lock when appropriate. Message TTL and lock duration differ. None of these settlement choices replaces durable idempotency."),
@@ -500,12 +510,12 @@ CONCEPT_VISUALS = {
         ("Independent streams", ["One subscription per consumer stream", "Remove an unwanted default true rule"]),
         ("Replay control", ["Inspect the DLQ and failure cause", "Repair before resubmitting"]),
     ], "Duplicate detection is bounded broker-side send protection. It is not a guarantee of exactly-once business effects."),
-    "eventgrid-delivery": ("flow", "Event Grid delivers notifications at least once", [
+    "eventgrid-delivery": ("flow", "Event Grid push: at-least-once delivery", [
         ("Publish an event", ["Choose the supported event envelope and endpoint"]),
         ("Match a subscription", ["Event type, subject and advanced filters"]),
         ("Invoke the handler", ["Validate the contract; tolerate duplicates"]),
         ("Apply delivery policy", ["Retry eligible failures within TTL and attempt bounds"]),
-    ], "No ordering guarantee. Nonretryable errors need repair; configure dead-lettering deliberately. Subscription validation is not general event authorization."),
+    ], "Push delivery shown; namespace pull consumers initiate receives. No ordering guarantee. Configure dead-lettering; endpoint validation is not event authorization."),
     "functions-ownership": ("lanes", "Know who owns the send and its failure", [
         ("OUTPUT BINDING", [
             ("One trigger", ["Optional inputs provide extra data"]),
@@ -606,7 +616,7 @@ def index_structures():
     for first, second in [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (1, 3), (2, 4), (0, 3)]:
         a, b = points[first], points[second]
         body += f'<path class="learning-line" d="M{a[0]} {a[1]}L{b[0]} {b[1]}"/>'
-    body += '<path class="edge" d="M80 420L180 385L360 390L470 440"/>'
+    body += '<path class="edge" d="M80 420L180 385L360 390L454 433"/>'
     for x, y in points:
         body += f'<circle class="learning-dot" cx="{x}" cy="{y}" r="12"/>'
     for center in (115, 320, 525):
@@ -627,6 +637,7 @@ def capacity_budget():
     body += '<text class="learning-heading" text-anchor="middle" x="557" y="267">24</text>'
     body += '<text class="learning-body" x="24" y="337">App budget: 8 replicas x 12 = 96</text>'
     body += '<text class="learning-body" x="24" y="375">Other users and reserve: 24</text>'
+    body += '<text class="learning-small" x="24" y="407">Assumes one 12-connection pool per replica.</text>'
     panel, height = learning_card(
         "Raw vector payload only",
         ["1,000,000 vectors x 1,536 dimensions x 4 bytes = 6,144,000,000 bytes"],

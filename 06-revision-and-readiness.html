@@ -40,6 +40,7 @@
 <ul>
 <li><a href="#high-value-distinctions">High-value distinctions</a></li>
 <li><a href="#blank-page-implementation-prompts">Blank-page implementation prompts</a></li>
+<li><a href="#integrated-case-portal-to-runtime-checkpoints">Integrated case portal-to-runtime checkpoints</a></li>
 <li><a href="#mistake-classification-and-repair">Mistake classification and repair</a></li>
 <li><a href="#readiness-gates">Readiness gates</a></li>
 <li><a href="#exam-reasoning-habits">Exam reasoning habits</a></li>
@@ -217,6 +218,49 @@
 <li>Explain when output-binding errors occur and how that timing affects error handling. Describe the retry plan and what happens after retries are exhausted for a Cosmos-triggered Function.</li>
 </ol>
 <p>Use <a href="08-worked-implementation-examples.html">W1-W14</a> to check implementation details, not as scripts to memorize. The W labels identify worked implementation examples. Demonstrate W11's transaction for handling duplicate operations; W12's recovery after retries are exhausted and replay of tombstones (records that mark deletions); W13's secret rotation that resumes after a crash; and W14's comparison of recall (how many expected matches are found), latency (response time), and query plans (how the database executes a query). Cloud syntax review and local simulations do not replace evidence from your actual deployed identity/network/runtime configuration.</p>
+<h2 id="integrated-case-portal-to-runtime-checkpoints">Integrated case portal-to-runtime checkpoints</h2>
+<p>These are authored follow-up exercises for the <a href="11-service-and-integration-scenarios.html">six integrated cases</a>, <strong>not additional scored questions</strong>. Use only a disposable environment you already chose to deploy; otherwise record the inspection as “not run.” The <a href="03-lab-workbook.html#portal-walkthrough-create-connect-and-inspect">lab portal walkthrough</a> explains the navigation and links official setup sources. After attempting a case, name both the portal evidence and the application result needed to support its conclusion.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Inspect in the portal</th>
+<th>Explain the missing proof</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Compare ACR's authorization mode and the pull identity's repository role with the app's identity, vault data role, and reference-resolution status.</td>
+<td>A deployed resource or a resolved platform reference does not prove a separate SDK identity can read a secret; test the actual configured path.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Compare queue active/DLQ counts, Container Apps system/console logs, actual replicas, and PostgreSQL connection metrics for the same interval.</td>
+<td>Scaler activation does not prove receiving or a committed effect. Query the shared ledger/effect tables; do not receive/delete messages merely to inspect them.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Inspect source item versions/tombstones, the Function's invocation errors, lease state, and the chosen recovery store.</td>
+<td>W12 uses a Blob journal and PostgreSQL projection, <strong>not</strong> this case's Redis implementation. Show an atomic Redis version check if implementing this case; a lease or an empty journal is not proof every source change reached Redis.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Inspect Event Grid schema/filters/retry/dead-letter configuration and each Service Bus subscription's rules, including a remaining default true rule.</td>
+<td>Publisher acceptance, matched-event delivery, broker send, and committed consumer work are four separate checkpoints; preserve logical IDs across retries.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Inspect AKS pod readiness/events and Redis/PostgreSQL health while testing one authorized uncached request.</td>
+<td>A Redis outage should not remove all serving pods when the cache is optional. Verify bounded fallback load and no cross-tenant cache hit, not merely a green pod icon.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Inspect App Configuration labels/sentinel, resolver identity/vault grants, and an Application Insights transaction with the correct Logs scope/time range.</td>
+<td>Saving a setting does not refresh its consumers, and equal operation IDs in logs do not establish parent spans. Confirm the changed runtime value and actual propagated trace context.</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="mistake-classification-and-repair">Mistake classification and repair</h2>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Remediation loop: use the original evidence to choose a failure layer, test one hypothesis, fix it, and verify the outcome." tabindex="0"><img alt="Remediation loop: use the original evidence to choose a failure layer, test one hypothesis, fix it, and verify the outcome." src="assets/diagrams/diagnosis-loop.svg?v=77bf0928694a"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Remediation loop: use the original evidence to choose a failure layer, test one hypothesis, fix it, and verify the outcome.</span><a href="assets/diagrams/diagnosis-loop.svg?v=77bf0928694a" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <p>Do not label every error "needs more reading." Identify what went wrong, then choose a repair you can verify. For example, if the document-search API receives a 403, first check which identity made the request, what permission it needs, and whether a network rule blocked it. Do not start by granting a broader role.</p>
@@ -292,12 +336,13 @@
 <li>[ ] I have reviewed and can explain every one of the 27 blueprint rows (the objective rows in the tracker).</li>
 <li>[ ] I can do the blank-page prompts for each domain rather than recognize copied code.</li>
 <li>[ ] I have hands-on evidence for identity/configuration, container deployment/diagnosis, vector retrieval, messaging settlement (acknowledging or releasing messages), Functions, and trace/KQL analysis.</li>
+<li>[ ] Using the <a href="03-lab-workbook.html#portal-walkthrough-create-connect-and-inspect">lab portal walkthrough</a>, I can find a resource in the correct subscription, explain its paid tier and network exposure, distinguish the host's identity from the target's data grants, and locate the logs/settings that verify one SDK or CLI result. I can clean up my dedicated resources without deleting shared data. Looking at a portal screen alone is not evidence that the application works.</li>
 <li>[ ] Any local-only substitution is recorded; I understand which Azure-specific behavior it did not validate.</li>
 <li>[ ] I have used papers A/B to check understanding and guide repairs. Their easier distractors (incorrect answer options) and topic grouping do not establish readiness.</li>
 <li>[ ] I have attempted <a href="09-practice-exam-c.html">mixed challenge C</a> without seeing its questions or answers beforehand, and can justify choices and reject the alternatives. Its suggested 34/40 and domain floors 7/9, 9/12, 8/10, 7/9 are remediation heuristics: study rules of thumb for choosing what to repair, not validated pass predictors.</li>
 <li>[ ] I have worked through the <a href="11-service-and-integration-scenarios.html">six integrated cases</a>. I can explain how identity, message acknowledgement and replay, cache/source correctness, configuration, and telemetry (logs, metrics, and traces) work across services, rather than only naming the services.</li>
 <li>[ ] Every wrong or guessed answer has a written explanation and a corresponding implementation/diagnostic check where applicable.</li>
-<li>[ ] I have completed the official practice assessment and investigated remaining weak areas instead of treating its questions as the live exam.</li>
+<li>[ ] I have opened the <a href="https://aka.ms/AI200-PA">official AI-200 Practice Assessment in AI Skills Navigator</a>, signed in, and investigated remaining weak areas instead of treating its questions as the live exam. This is the route linked by Microsoft's <a href="https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200">AI-200 study guide</a>, not this site's 138 original questions or the separate public Microsoft Learn module assessments.</li>
 <li>[ ] I have rechecked the current AI-200 blueprint, appointment information, and exam policies.</li>
 <li>[ ] I have used the exam sandbox to learn the interface.</li>
 </ul>

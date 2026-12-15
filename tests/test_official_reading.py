@@ -28,6 +28,8 @@ class ReadingPage(HTMLParser):
         self.source_text = {}
         self.question_depth = 0
         self.question_text = {}
+        self.question_code = []
+        self.question_code_depth = 0
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -50,6 +52,9 @@ class ReadingPage(HTMLParser):
             self.question_text[self.unit].append([])
         elif tag == "section" and self.question_depth:
             self.question_depth += 1
+        if tag == "code" and self.question_depth:
+            self.question_code_depth += 1
+            self.question_code.append("")
         if tag == "pre":
             self.pre = True
             self.blocks.append("")
@@ -67,6 +72,8 @@ class ReadingPage(HTMLParser):
             self.source_depth -= 1
         if tag == "section" and self.question_depth:
             self.question_depth -= 1
+        if tag == "code" and self.question_code_depth:
+            self.question_code_depth -= 1
         if tag == "pre":
             if self.unit:
                 self.unit_blocks[self.unit].append(self.blocks[-1])
@@ -77,6 +84,8 @@ class ReadingPage(HTMLParser):
             self.source_text[self.unit].append(value)
         if self.question_depth:
             self.question_text[self.unit][-1].append(value)
+        if self.question_code_depth:
+            self.question_code[-1] += value
         if self.pre:
             self.blocks[-1] += value
 
@@ -138,6 +147,60 @@ class OfficialReadingTests(unittest.TestCase):
             )
             self.assertEqual(len(blocks), lab["code_blocks"])
         self.assertEqual(sum(lab["code_blocks"] for lab in labs), 665)
+
+    def test_audited_structure_and_page_bytes_match_the_inventory(self):
+        modules = {module["local"]: module for module in self.inventory["modules"]}
+        self.assertEqual(
+            [filename for path in self.inventory["paths"] for filename in path["modules"]],
+            list(modules),
+        )
+        for module in modules.values():
+            units = [unit for unit in self.inventory["units"] if unit["module"] == module["url"]]
+            self.assertEqual(module["unit_uids"], [unit["uid"] for unit in units], module["url"])
+        for item in [*modules.values(), *self.inventory["labs"]]:
+            self.assertEqual(
+                sha256((READING / item["local"]).read_bytes()).hexdigest(),
+                item["sha256"], item["local"],
+            )
+        counts = self.inventory["verification"]["counts"]
+        self.assertEqual(counts["paths"], len(self.inventory["paths"]))
+        self.assertEqual(counts["modules"], len(modules))
+        self.assertEqual(counts["units"], len(self.inventory["units"]))
+        self.assertEqual(counts["course_code_blocks"], sum(unit["code_blocks"] for unit in self.inventory["units"]))
+        self.assertEqual(counts["assessment_questions"], sum(page.questions for page in self.pages.values()))
+        self.assertEqual(counts["labs"], len(self.inventory["labs"]))
+        self.assertEqual(counts["lab_code_blocks"], sum(lab["code_blocks"] for lab in self.inventory["labs"]))
+
+    def test_assessment_markdown_renders_inline_code_without_losing_placeholders(self):
+        codes = [code for page in self.pages.values() for code in page.question_code]
+        self.assertIn("WEBSITES_PORT", codes)
+        self.assertIn("<=>", codes)
+        for filename, page in self.pages.items():
+            for questions in page.question_text.values():
+                for parts in questions:
+                    self.assertNotIn("`", "".join(parts), filename)
+
+    def test_audited_images_downloads_and_licenses_preserve_full_source_hashes(self):
+        course_assets = self.inventory["course_assets"]
+        self.assertCountEqual(
+            [asset["local"] for asset in course_assets],
+            [
+                image for page in self.pages.values()
+                for images in page.unit_images.values() for image in images
+            ],
+        )
+        for asset in [*course_assets, *self.inventory["lab_assets"], *self.inventory["license_assets"]]:
+            payload = (READING / asset["local"]).read_bytes()
+            self.assertEqual(sha256(payload).hexdigest(), asset["sha256"], asset["local"])
+            if "size_bytes" in asset:
+                self.assertEqual(len(payload), asset["size_bytes"], asset["local"])
+        counts = self.inventory["verification"]["counts"]
+        self.assertEqual(counts["course_image_references"], len(course_assets))
+        self.assertEqual(counts["course_image_files"], len({asset["local"] for asset in course_assets}))
+        self.assertEqual(
+            counts["starter_archives"],
+            len([asset for asset in self.inventory["lab_assets"] if asset["local"].endswith(".zip")]),
+        )
 
     def test_local_links_and_fragments_resolve_without_active_portal_content(self):
         for filename, page in self.pages.items():

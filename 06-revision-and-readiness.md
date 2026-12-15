@@ -74,6 +74,19 @@ Try each without copying. Then compare with the guide and official references. F
 
 Use [W1-W14](08-worked-implementation-examples.md) to check implementation details, not as scripts to memorize. The W labels identify worked implementation examples. Demonstrate W11's transaction for handling duplicate operations; W12's recovery after retries are exhausted and replay of tombstones (records that mark deletions); W13's secret rotation that resumes after a crash; and W14's comparison of recall (how many expected matches are found), latency (response time), and query plans (how the database executes a query). Cloud syntax review and local simulations do not replace evidence from your actual deployed identity/network/runtime configuration.
 
+## Integrated case portal-to-runtime checkpoints
+
+These are authored follow-up exercises for the [six integrated cases](11-service-and-integration-scenarios.md), **not additional scored questions**. Use only a disposable environment you already chose to deploy; otherwise record the inspection as “not run.” The [lab portal walkthrough](03-lab-workbook.md#portal-walkthrough-create-connect-and-inspect) explains the navigation and links official setup sources. After attempting a case, name both the portal evidence and the application result needed to support its conclusion.
+
+| Case | Inspect in the portal | Explain the missing proof |
+|---|---|---|
+| 1 | Compare ACR's authorization mode and the pull identity's repository role with the app's identity, vault data role, and reference-resolution status. | A deployed resource or a resolved platform reference does not prove a separate SDK identity can read a secret; test the actual configured path. |
+| 2 | Compare queue active/DLQ counts, Container Apps system/console logs, actual replicas, and PostgreSQL connection metrics for the same interval. | Scaler activation does not prove receiving or a committed effect. Query the shared ledger/effect tables; do not receive/delete messages merely to inspect them. |
+| 3 | Inspect source item versions/tombstones, the Function's invocation errors, lease state, and the chosen recovery store. | W12 uses a Blob journal and PostgreSQL projection, **not** this case's Redis implementation. Show an atomic Redis version check if implementing this case; a lease or an empty journal is not proof every source change reached Redis. |
+| 4 | Inspect Event Grid schema/filters/retry/dead-letter configuration and each Service Bus subscription's rules, including a remaining default true rule. | Publisher acceptance, matched-event delivery, broker send, and committed consumer work are four separate checkpoints; preserve logical IDs across retries. |
+| 5 | Inspect AKS pod readiness/events and Redis/PostgreSQL health while testing one authorized uncached request. | A Redis outage should not remove all serving pods when the cache is optional. Verify bounded fallback load and no cross-tenant cache hit, not merely a green pod icon. |
+| 6 | Inspect App Configuration labels/sentinel, resolver identity/vault grants, and an Application Insights transaction with the correct Logs scope/time range. | Saving a setting does not refresh its consumers, and equal operation IDs in logs do not establish parent spans. Confirm the changed runtime value and actual propagated trace context. |
+
 ## Mistake classification and repair
 
 ![Remediation loop: use the original evidence to choose a failure layer, test one hypothesis, fix it, and verify the outcome.](assets/diagrams/diagnosis-loop.svg)
@@ -106,12 +119,13 @@ These are recommendations, not official eligibility rules or a guaranteed pass p
 - [ ] I have reviewed and can explain every one of the 27 blueprint rows (the objective rows in the tracker).
 - [ ] I can do the blank-page prompts for each domain rather than recognize copied code.
 - [ ] I have hands-on evidence for identity/configuration, container deployment/diagnosis, vector retrieval, messaging settlement (acknowledging or releasing messages), Functions, and trace/KQL analysis.
+- [ ] Using the [lab portal walkthrough](03-lab-workbook.md#portal-walkthrough-create-connect-and-inspect), I can find a resource in the correct subscription, explain its paid tier and network exposure, distinguish the host's identity from the target's data grants, and locate the logs/settings that verify one SDK or CLI result. I can clean up my dedicated resources without deleting shared data. Looking at a portal screen alone is not evidence that the application works.
 - [ ] Any local-only substitution is recorded; I understand which Azure-specific behavior it did not validate.
 - [ ] I have used papers A/B to check understanding and guide repairs. Their easier distractors (incorrect answer options) and topic grouping do not establish readiness.
 - [ ] I have attempted [mixed challenge C](09-practice-exam-c.md) without seeing its questions or answers beforehand, and can justify choices and reject the alternatives. Its suggested 34/40 and domain floors 7/9, 9/12, 8/10, 7/9 are remediation heuristics: study rules of thumb for choosing what to repair, not validated pass predictors.
 - [ ] I have worked through the [six integrated cases](11-service-and-integration-scenarios.md). I can explain how identity, message acknowledgement and replay, cache/source correctness, configuration, and telemetry (logs, metrics, and traces) work across services, rather than only naming the services.
 - [ ] Every wrong or guessed answer has a written explanation and a corresponding implementation/diagnostic check where applicable.
-- [ ] I have completed the official practice assessment and investigated remaining weak areas instead of treating its questions as the live exam.
+- [ ] I have opened the [official AI-200 Practice Assessment in AI Skills Navigator](https://aka.ms/AI200-PA), signed in, and investigated remaining weak areas instead of treating its questions as the live exam. This is the route linked by Microsoft's [AI-200 study guide](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200), not this site's 138 original questions or the separate public Microsoft Learn module assessments.
 - [ ] I have rechecked the current AI-200 blueprint, appointment information, and exam policies.
 - [ ] I have used the exam sandbox to learn the interface.
 

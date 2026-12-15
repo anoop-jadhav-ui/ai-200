@@ -129,6 +129,11 @@ def validate_source(root, source):
         if not isinstance(source.get(field), str) or not source[field].strip():
             raise ValueError(f"Official source is missing {field}")
     source_url(source["url"])
+    if "highlights" in source and (
+        not isinstance(source["highlights"], list)
+        or any(not isinstance(text, str) or not text.strip() for text in source["highlights"])
+    ):
+        raise ValueError(f"Official source has invalid prose highlights: {source['path']}")
     path = asset_path(root, source["path"])
     asset_path(root, source["license"])
     if not re.fullmatch(r"[a-f0-9]{64}", source["sha256"]) or sha256(path.read_bytes()).hexdigest() != source["sha256"]:
@@ -238,6 +243,89 @@ def imported_html(root, source, prefix):
     )
 
 
+def highlight_prose(content, selections):
+    """Mark selected existing prose without changing its text or touching code."""
+    if not selections:
+        return content
+    parser = SourceHTML()
+    parser.feed(content)
+    entries, chunks = [], []
+    length = 0
+
+    def collect(node, prose=False, code=False):
+        nonlocal length
+        if node.tag == "pre":
+            chunks.append("\0")
+            length += 1
+            return
+        block = node.tag in {"p", "li", "dt", "dd", "th", "td", "blockquote"}
+        if block:
+            chunks.append("\0")
+            length += 1
+        for index, child in enumerate(node.children):
+            if isinstance(child, Node):
+                collect(child, prose or block, code or node.tag == "code")
+            elif prose or block:
+                decoded = unescape(child)
+                entries.append((node, index, length, length + len(decoded), not (code or node.tag == "code")))
+                chunks.append(decoded)
+                length += len(decoded)
+        if block:
+            chunks.append("\0")
+            length += 1
+
+    collect(parser.root)
+    text = "".join(chunks)
+    # Keep offsets into the original whitespace while matching readable excerpts.
+    tokens = list(re.finditer(r"\s+|\S", text))
+    normalized = "".join(" " if token[0].isspace() else token[0] for token in tokens)
+    ranges = {}
+    for selection in selections:
+        needle = " ".join(selection.split())
+        matches = list(re.finditer(re.escape(needle), normalized)) if needle else []
+        if len(matches) != 1:
+            raise ValueError(f"Expected one prose highlight match, found {len(matches)}: {selection!r}")
+        start = tokens[matches[0].start()].start()
+        end = tokens[matches[0].end() - 1].end()
+        marked = False
+        for node, index, left, right, eligible in entries:
+            if eligible and left < end and start < right:
+                ranges.setdefault((id(node), index), []).append((max(start, left) - left, min(end, right) - left))
+                marked = True
+        if not marked:
+            raise ValueError(f"Highlight must include prose, not only code: {selection!r}")
+
+    def render(node):
+        children = []
+        for index, child in enumerate(node.children):
+            if isinstance(child, Node):
+                children.append(render(child))
+                continue
+            spans = sorted(ranges.get((id(node), index), []))
+            if not spans:
+                children.append(child)
+                continue
+            merged = []
+            for start, end in spans:
+                if merged and start <= merged[-1][1]:
+                    merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+                else:
+                    merged.append((start, end))
+            decoded, cursor = unescape(child), 0
+            for start, end in merged:
+                children.append(escape(decoded[cursor:start], quote=False))
+                children.append('<mark class="study-highlight">' + escape(decoded[start:end], quote=False) + "</mark>")
+                cursor = end
+            children.append(escape(decoded[cursor:], quote=False))
+        if not node.tag:
+            return "".join(children)
+        attrs = "".join(f' {key}="{escape(value, quote=True)}"' if value is not None else f" {key}"
+                        for key, value in node.attrs.items())
+        return f"<{node.tag}{attrs}>" + ("" if node.tag in VOID else "".join(children) + f"</{node.tag}>")
+
+    return render(parser.root)
+
+
 def compose_sources(plan, root, code_renderer, html_transform):
     mappings = load_sources(root, [lesson["path"] for lesson in plan["lessons"]])
     for lesson in plan["lessons"]:
@@ -245,10 +333,16 @@ def compose_sources(plan, root, code_renderer, html_transform):
         heading = re.match(r"<h([34])\b[^>]*>.*?</h\1>", lesson["body"], re.S)
         if heading is None:
             raise ValueError(f"Missing original lesson heading: {lesson['path']}")
+        if not any(source.get("highlights") for source in mapping["sources"]):
+            raise ValueError(f"Lesson needs a selected primary prose highlight: {lesson['path']}")
         primary = []
         for index, source in enumerate(mapping["sources"], 1):
             prefix = f"official-{lesson['id']}-{index}-"
             teaching = imported_html(root, source, prefix)
+            try:
+                teaching = highlight_prose(teaching, source.get("highlights", []))
+            except ValueError as error:
+                raise ValueError(f"{lesson['path']} / {source['path']}#{source['fragment']}: {error}") from error
             # Each unit has its own namespace, including the renderer's shell tab IDs.
             teaching = code_renderer(teaching)
             teaching = re.sub(r'(?<=[="#])code-shell-(\d+)', prefix + r"code-shell-\1", teaching)
@@ -263,7 +357,8 @@ def compose_sources(plan, root, code_renderer, html_transform):
                 f'<a href="{escape(source["license"], quote=True)}">CC BY 4.0 text / MIT code; license and notices</a>. '
                 f'Source revision: <span>{escape(source["revision"])}</span>. '
                 'Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; '
-                'local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p>'
+                'local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. '
+                'Instructional text and code retained.</p>'
                 '</section>'
             )
         lesson["body"] = (

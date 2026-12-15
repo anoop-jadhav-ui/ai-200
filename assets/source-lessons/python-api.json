@@ -10,7 +10,10 @@
           "title": "Azure Storage Blobs client library for Python - version 12.32.0 — selected sections: Clients; Async Clients; Create a container",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/9daae6a57ea797000023caae4f339d1476d6c2cd/docs-ref-services/latest/storage-blob-readme.md; updated_at=2026-11-12T12:13:00Z",
-          "sha256": "977e8679a457ebe07597f8756cc149a04b36d29f29eee34eb14a3dfe130c4436"
+          "sha256": "ac5c6d17cb1c9acde2f069ff13296c2dcb9fa7f91e9bbb9fe74c4e50396f7dc5",
+          "highlights": [
+            "Async clients and credentials should be closed when they're no longer needed."
+          ]
         },
         {
           "path": "assets/learn-python/api-async-lifetime.html",
@@ -19,10 +22,10 @@
           "title": "Azure Identity client library for Python - version 1.27.1 — selected sections: Async credentials",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/7044250ea7d81b18094bf339e5808b424bb8107a/docs-ref-services/latest/identity-readme.md; updated_at=2026-12-02T12:09:00Z",
-          "sha256": "3cb5a6ae6f122a36a33a2d4f17d1856978bfe8f42472d6ca6c7d1c9428ca543e"
+          "sha256": "b5f40caaa6a6f816f184758c1f80691ca7a878bf253b8f5a127090329c203437"
         }
       ],
-      "note": "Selected complete Microsoft Learn sections compare synchronous and asynchronous container creation, explain async clients, and demonstrate await close()/async with credential lifetime. Storage setup, blob types, encryption, uploading, downloads, and unrelated product configuration are omitted. These are Python SDK examples, not beginner semaphore training. The optional local explanation adds event-loop and bounded-concurrency practice without Azure."
+      "note": "Selected complete Microsoft Learn sections compare synchronous and asynchronous container creation, explain async clients, and demonstrate await close()/async with credential lifetime. Storage setup, blob types, encryption, uploading, downloads, and unrelated product configuration are omitted. These are Python SDK examples, not beginner semaphore training. The upstream Python 3.5+ async wording is historical, not the current package's supported-version requirement; consult the installed release's Requires-Python metadata. The optional local explanation uses Python 3.12+ and adds event-loop and bounded-concurrency practice without Azure."
     },
     {
       "lesson": "guide-p10-http-request-and-response-contracts.html",
@@ -34,7 +37,10 @@
           "title": "REST in ASP.NET Core — selected sections: Introductory conceptual prose; REST: A common pattern for building APIs with HTTP",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/e5532728270b13ac0f2e548e4ac1b7e0bd2d450c/learn-pr/aspnetcore/build-web-api-aspnet-core/2-what-is-rest-in-aspnet.yml; updated_at=2024-09-25T17:07:00Z",
-          "sha256": "203fe513a9706532abccc47f38970f4bb011197c3f4ccac146c545b37f148c59"
+          "sha256": "9713215295bb5db20c9c51ed230ce785472896a27bfedb63fbd4d77d5514b31f",
+          "highlights": [
+            "API clients communicate with the server over HTTP, and the two exchange information by using a data format such as JSON or XML."
+          ]
         }
       ],
       "note": "Only the introductory HTTP/JSON prose and complete REST conceptual section from the Microsoft Learn introductory API unit are selected. ASP.NET benefits, .NET implementation/testing instructions, and quizzes are excluded. The conceptual source retains its pizza/controller routing illustration, not Python code. A current, equally focused beginner Python Learn HTTP-methods unit was not found; the optional Python notes provide the concrete request/response, validation, and status-code examples."
@@ -49,7 +55,10 @@
           "title": "Azure Identity client library for Python - version 1.27.1 — selected sections: Authenticate the client; Key concepts; Error handling",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/7044250ea7d81b18094bf339e5808b424bb8107a/docs-ref-services/latest/identity-readme.md; updated_at=2026-12-02T12:09:00Z",
-          "sha256": "c2dcb5e4ddabe1b8cf5f37b74625852ac6a89df10d44c924739c008f924b9977"
+          "sha256": "d7fa26ea4a50c20d9c3db3f4cbf620f90e05934049ebf13cf3aa883251cc64ee",
+          "highlights": [
+            "A credential is a class that contains or can obtain the data needed for a service client to authenticate requests."
+          ]
         },
         {
           "path": "assets/learn-python/api-network-boundaries.html",
@@ -58,7 +67,7 @@
           "title": "Firewall rules and network access control for Azure Blob, Data Lake, Queue, and Table Storage — selected sections: Introductory conceptual prose; Virtual network rules; IP network rules",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/3a1a37dc9ca1350794e81d14432bb8fb14f827c5/articles/storage/common/storage-network-security.md; updated_at=2026-11-30T06:11:00Z",
-          "sha256": "b318167257a5cb3fc32583c957ef44e2d164f151affef8ae00bb32afdfa3960f"
+          "sha256": "d3c19d385aa0efef371491c3ea4508fa8e948540412f3ffdff1fab256da86256"
         }
       ],
       "note": "Selected complete Azure Identity sections explain client authentication, credentials, DefaultAzureCredential, and authentication errors. Selected Azure Storage introductory/firewall sections distinguish authorization from virtual-network/IP access. AKS identity, credential catalogs, certificate configuration, and unrelated network exceptions are omitted. These remain Azure-specific concepts, not instructions for securing the local teaching API. Reading is public; cloud execution requires resources and permissions. Optional local notes connect authentication, authorization, and reachability."
@@ -73,10 +82,22 @@
           "title": "Azure Functions HTTP trigger — selected sections: Python v1 HTTP trigger example: query parameters, JSON body, and HTTP response",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/615929844fa7af25e038b2c93bd23eaa9d9837da/articles/azure-functions/functions-bindings-http-webhook-trigger.md; updated_at=2026-10-23T22:10:00Z",
-          "sha256": "fc73781c966e1c279ee680ba182487fcb4c5fdc290dcad0d6efb029e3335dff1"
+          "sha256": "848476f1c217a591357585d74434c53cfee2419013d7144d7459be0d832019fd"
+        },
+        {
+          "path": "assets/learn-python/api-python-v2-handler.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python",
+          "title": "Azure Functions developer reference guide for Python apps — selected sections: Reading route parameters",
+          "license": "assets/learn-python/api-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/d5edbde84fb3eed427fe7845265301ea5a5f0884/articles/azure-functions/functions-reference-python.md; updated_at=2026-09-23T22:40:00Z",
+          "sha256": "2560d7203d07b180b636aece54451f4787786b7a5a4dfc046f18a27fa1128c37",
+          "highlights": [
+            "You can define route parameters directly in the HTTP route template and read them from the request object."
+          ]
         }
       ],
-      "note": "This selected complete official Python HTTP-handler example reads a query parameter, parses a JSON body with ValueError handling, and returns success or HTTP 400. It includes its binding declaration for context but no cloud deployment, Copilot, C#, or ASP.NET instructions. The source explicitly uses Azure Functions' Python v1 model; this is a request/handler/response comparison, not a recommendation to adopt that legacy model or a replacement for the guide's runnable local API/client, preserved in the optional worked explanation. No account is needed to read the example."
+      "note": "The original complete Python v1 HTTP-handler example reads a query parameter, parses JSON with ValueError handling, and returns success or HTTP 400; its binding declaration is retained for context. It assumes an object-shaped parsed body and does not handle every valid JSON type. It remains explicitly legacy, not the recommended model for a new app. The additional complete Reading route parameters section shows the recommended Python v2 decorator model, HttpRequest.route_params, a typed HttpResponse, and an explicit GET route. These are bounded request/handler/response comparisons, not the same implementation as the runnable standard-library local API/client in the optional notes. No cloud deployment, Copilot, C#, or ASP.NET setup is imported. Reading needs no account; running Functions examples needs its packages/runtime, unlike the local exercise."
     },
     {
       "lesson": "guide-p13-timeouts-retries-and-idempotency.html",
@@ -88,7 +109,10 @@
           "title": "Azure Core shared client library for Python - version 1.40.0 — selected sections: Configurations",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/b72700cf738feb2df608cbe3190342549940a1af/docs-ref-services/latest/core-readme.md; updated_at=2026-05-01T11:08:00Z",
-          "sha256": "d98a9cbfd82833e2a14c3a1ba8363d12f1b74702ed35f10e5f7b160caa800a21"
+          "sha256": "ea4eb7f35adbd3f493183dcc4ac8fc248e3c1ff972330cff1c87e188783825d7",
+          "highlights": [
+            "These errors are raised after the request was sent to the server, so the request may have side-effects."
+          ]
         }
       ],
       "note": "The complete selected Azure Core Configurations section preserves its table of retry counts, backoff, timeout budgets, transport options, and the warning that read failures can follow server-side effects. Unrelated shared-module internals and logging are omitted. Defaults belong to this published Azure Core version, not every service/HTTP library. The optional local explanation adds operation budgets and application-level idempotency, explicitly as additional teaching."
@@ -100,13 +124,16 @@
           "path": "assets/learn-python/api-sql-values.html",
           "fragment": "unit",
           "url": "https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart",
-          "title": "Quickstart: Connect with the mssql-python driver for Python",
+          "title": "Quickstart: Connect with the mssql-python driver for Python — selected sections: Execute a query; Insert a row as a transaction",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/sql-docs-pr/blob/de77f092469a37d7cd68e5f53297ed7218f166a9/docs/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart.md; updated_at=2026-10-19T17:38:00Z",
-          "sha256": "83455a0d52a1c0052b853729288e8121b5f4e8be824aa16bae28e655ecf01324"
+          "sha256": "992c4cb76b70c260976ef766248425dada13eff4d8855566b8f8086d6816d2b9",
+          "highlights": [
+            "Passing parameters as values protects your application from SQL injection attacks."
+          ]
         }
       ],
-      "note": "The complete Microsoft Learn Python SQL quickstart teaches connection setup, queries, returned rows, bound parameter values, transactions, and cleanup. This current source uses mssql-python and named %(name)s placeholders; the guide's optional local SQLite/other-driver examples use their own driver-specific parameter syntax. Do not interchange placeholder styles or use parameters for SQL identifiers. Reading is public; executing the official example requires a prepared SQL database and authentication."
+      "note": "Only the complete Execute a query and Insert a row as a transaction sections are imported from this Microsoft Learn Python SQL quickstart. They teach query execution, returned rows, bound values, commit/rollback, and success-path cursor/connection cleanup; the optional notes explain why error-path cleanup also needs a context or finally. SQL/database provisioning, operating-system prerequisites, connection-string setup, and package installation are excluded. These are fragments using an already configured conn, cursor, and database, not standalone local files. The current source uses mssql-python and named %(name)s placeholders; the optional local SQLite/other-driver examples use their own driver-specific syntax. Do not interchange placeholders or use value parameters for SQL identifiers. Reading is public; executing the official fragments requires a prepared SQL database, packages, and authentication."
     },
     {
       "lesson": "guide-p15-diagnose-the-failure-layer.html",
@@ -118,7 +145,10 @@
           "title": "Azure Core shared client library for Python - version 1.40.0 — selected sections: Azure Core Library Exceptions; Logging",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/b72700cf738feb2df608cbe3190342549940a1af/docs-ref-services/latest/core-readme.md; updated_at=2026-05-01T11:08:00Z",
-          "sha256": "032a731ff8ddda9f278efea97cb3717d9119217059da762557be26b0feeeab52"
+          "sha256": "f92d8ee33beafd34d6682877483525764b6364a820b7c8a1a19ca14fd3de55c1",
+          "highlights": [
+            "The request was sent, but the client failed to understand the response."
+          ]
         }
       ],
       "note": "Only the complete Azure Core Library Exceptions and Logging conceptual sections are selected: request creation/transport, response interpretation, HTTP status, decoding, resource, and authentication errors. Functions packaging/deployment troubleshooting, SDK configuration tables, and shared-module internals are excluded. These exception names are Azure SDK-specific; the optional local checklist maps the failure-layer method to ordinary Python APIs. The original logging example is preserved; do not enable unredacted debug logs in production or log credentials."
@@ -133,7 +163,10 @@
           "title": "Pytest basics",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/704da5c8eef284782114cf42f0b41a326d35e1f1/learn-pr/language/test-python-with-pytest/2-pytest-basics.yml; updated_at=2025-12-16T00:09:00Z",
-          "sha256": "72ce51b3a322d67a3bb46db89d7cd923951f33ec176ae07131d12cf894a09609"
+          "sha256": "8d3d17c1fd2403791dc0f49e0ae5e32eda24673dcbb8d61ead2c0bc48f3a2503",
+          "highlights": [
+            "The test_ prefix ensures that Pytest collects the test and executes it."
+          ]
         },
         {
           "path": "assets/learn-python/api-pytest-exercise.html",
@@ -142,7 +175,7 @@
           "title": "Exercise",
           "license": "assets/learn-python/api-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/704da5c8eef284782114cf42f0b41a326d35e1f1/learn-pr/language/test-python-with-pytest/5-exercise.yml; updated_at=2025-12-16T00:09:00Z",
-          "sha256": "8fed14c9f9818b5432beb5375f169c49495f6bd33e044c3815fa074120b82140"
+          "sha256": "7c3c6481720762c0a1b2999a59a7667c0e00fce01fdd5576d9a0e171b7f6e7d4"
         }
       ],
       "note": "These complete Microsoft Learn Python teaching units explain assertions, test discovery, classes, failure output, exception testing, and an exercise that fixes a real function bug. They are non-quiz practice, not an official P1-P15 assessment. The optional guide checks retain the local API, concurrency, retry, and SQL worked solutions. In the upstream exercise's TestAdminCommand snippet, indent the methods inside the class before running; the original source is preserved rather than silently corrected."

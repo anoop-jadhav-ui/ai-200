@@ -6,6 +6,8 @@ import html
 import json
 import posixpath
 import re
+import subprocess
+import threading
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 
@@ -18,6 +20,8 @@ OUT = ROOT / "assets" / "learn-python"
 MANIFEST = ROOT / "assets" / "source-lessons" / "python-core.json"
 LEARN = "https://learn.microsoft.com/en-us/"
 REPOS = ("learn", "azure-docs", "sql-docs")
+PUBLIC_REVISIONS = {}
+REVISION_LOCK = threading.Lock()
 
 
 def training(module, unit):
@@ -52,6 +56,17 @@ SECTIONS = {
     "pagination": ["generator-based-iteration"],
 }
 
+HIGHLIGHTS = {
+    "environments": ["Before installing packages, it's good practice to set up a virtual environment so that your project's dependencies stay organized and don't interfere with other projects."],
+    "dictionaries": ["A dictionary stores data as key-value pairs."],
+    "functions": ["Parameters are named inputs listed inside the parentheses."],
+    "unicode": ["Distinguish between text strings (Python str, SQL nvarchar) and binary data (Python bytes, SQL varbinary) to avoid encoding problems."],
+    "configuration": ["Access the variables directly in your code by using os.environ or os.getenv."],
+    "exceptions": ["Catching specific exceptions lets you tell the user what went wrong."],
+    "context-managers": ["It uses a feature called a context manager that automatically closes the file when the block finishes—even if an error occurs."],
+    "file-iteration": ["This pattern is recommended for large files because only one line is held in memory at a time."],
+}
+
 LESSONS = [
     ("guide-p1-environment-packages-and-imports.html", ["environments", "modules"],
      "Complete Microsoft Learn units introduce isolated environments, pip, imports, and importable modules. Installation and package troubleshooting beyond these units belong in optional annotations."),
@@ -83,7 +98,16 @@ def git_blob(data):
 
 
 def public_file(repo, path):
-    url = f"https://raw.githubusercontent.com/MicrosoftDocs/{repo}/main/{path}"
+    with REVISION_LOCK:
+        if repo not in PUBLIC_REVISIONS:
+            result = subprocess.run(
+                ["git", "ls-remote", f"https://github.com/MicrosoftDocs/{repo}.git", "refs/heads/main"],
+                check=True, capture_output=True, text=True, timeout=60,
+            )
+            revision = result.stdout.split()[0]
+            assert re.fullmatch(r"[a-f0-9]{40}", revision)
+            PUBLIC_REVISIONS[repo] = revision
+    url = f"https://raw.githubusercontent.com/MicrosoftDocs/{repo}/{PUBLIC_REVISIONS[repo]}/{path}"
     data = fetch(url).content
     return {
         "url": url,
@@ -252,6 +276,11 @@ def import_unit(item):
         "revision": revision,
         "sha256": hashlib.sha256(document).hexdigest(),
     }
+    if key in HIGHLIGHTS:
+        prose = " ".join(body.get_text().split())
+        for excerpt in HIGHLIGHTS[key]:
+            assert prose.count(excerpt) == 1, (key, excerpt)
+        result["highlights"] = HIGHLIGHTS[key]
     provenance = {
         **result,
         "uid": meta.get("uid"),
@@ -264,6 +293,7 @@ def import_unit(item):
         "teaching_characters": len(body.get_text()),
         "code_blocks": len(body.select("pre")),
         "selected_sections": selected_titles,
+        "selection": {"section_ids": SECTIONS[key]} if key in SECTIONS else {"whole_unit": True},
         "adaptation": completeness + "; noninstructional portal UI and video pivot removed; semantic HTML, text, code, tables, and licensed instructional images retained.",
     }
     print(f"{key}: {len(body.get_text())} characters; {len(body.select('pre'))} code blocks", flush=True)
@@ -281,6 +311,21 @@ def main():
         {"lesson": lesson, "sources": [sources[key] for key in keys], "note": note}
         for lesson, keys, note in LESSONS
     ]}
+    api_manifest = json.loads((ROOT / "assets" / "source-lessons" / "python-api.json").read_text(encoding="utf-8"))
+    credential_source = next(
+        source for lesson in api_manifest["lessons"] for source in lesson["sources"]
+        if source["path"] == "assets/learn-python/api-async-lifetime.html"
+    )
+    lifetime_lesson = manifest["lessons"][6]
+    lifetime_lesson["sources"].append(credential_source)
+    lifetime_lesson["note"] = (
+        "The complete beginner file unit teaches with, automatic cleanup, error paths, and file modes. "
+        "The additional complete Azure Identity Async credentials section teaches await close() and async with "
+        "using genuine Python credential examples. This shared offline snapshot and its repository licenses "
+        "are maintained by api-import.py; refresh that importer first. SDK examples require their packages/runtime; "
+        "the local standard-library exercise does not. Client reuse, ownership, shutdown ordering, and the "
+        "difference between resource cleanup and transactions are explained separately in optional annotations."
+    )
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     notices = {
         "publisher": "Microsoft Corporation and contributors",

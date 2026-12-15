@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Service Bus: subscription-rule combination and correlation filters</title></head><body><h1>Service Bus: subscription-rule combination and correlation filters</h1><p>Microsoft Learn selected sections. <a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/topic-filters">Live article</a> · <a href="https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/service-bus-messaging/topic-filters.md">Public source revision</a> · <a href="azure-docs-LICENSE">Text: CC BY 4.0</a> · <a href="azure-docs-LICENSE-CODE">Code: MIT</a>. Original text and code retained; section selection, link resolution, local media paths, and standalone presentation adapted. See inventory.json for exact selection and hashes.</p><article id="unit"><p>Subscribers can define which messages they want to receive from a topic. Specify these messages in the form of one or more named subscription rules. Each rule consists of a <strong>filter condition</strong> that selects particular messages, and <strong>optionally</strong> contains an <strong>action</strong> that annotates the selected message.</p>
+<p>All rules <strong>without actions</strong> are combined using an <code>OR</code> condition and result in a <strong>single message</strong> on the subscription even if you have multiple matching rules.</p>
+<p>Each rule <strong>with an action</strong> produces a copy of the message. This message has a property called <code>RuleName</code> where the value is the name of the matching rule. The action can add or update properties, or delete properties from the original message to produce a message on the subscription.</p>
+<p>Consider the following scenario where a subscription has five rules: two rules with actions and the other three without actions. In this example, if you send one message that matches all five rules, you get three messages on the subscription. That's two messages for two rules with actions and one message for three rules without actions.</p>
+<p>Each newly created topic subscription has an initial default subscription rule. If you don't explicitly specify a filter condition for the rule, the applied filter is the <strong>true</strong> filter that enables all messages to be selected into the subscription. The default rule has no associated annotation action.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>This article applies to non-Java Message Service (JMS) scenarios. For JMS scenarios, use <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/java-message-service-20-entities#message-selectors">message selectors</a>.</p>
+</div>
+<h3 id="correlation-filters">Correlation filters</h3>
+<p>A <strong>CorrelationFilter</strong> holds a set of conditions that it matches against one or more of an arriving message's user and system properties. A common use is to match against the <strong>CorrelationId</strong> property, but the application can also choose to match against the following properties:</p>
+<ul>
+<li><code>ContentType</code></li>
+<li><code>Label</code></li>
+<li><code>MessageId</code></li>
+<li><code>ReplyTo</code></li>
+<li><code>ReplyToSessionId</code></li>
+<li><code>SessionId</code></li>
+<li><code>To</code></li>
+<li>any user-defined properties.</li>
+</ul>
+<p>A match exists when an arriving message's value for a property is equal to the value specified in the correlation filter. For string expressions, the comparison is case-sensitive. If you specify multiple match properties, the filter combines them as a logical AND condition, meaning for the filter to match, all conditions must match.</p>
+<p>Here's a .NET example for defining a correlation filter:</p>
+<pre><code class="lang-csharp">// Create a correlation filter with color set to Red and priority set to High
+await adminClient.CreateSubscriptionAsync(
+		new CreateSubscriptionOptions(topicName, "HighPriorityRedOrders"), 
+		new CreateRuleOptions("HighPriorityRedOrdersRule", new CorrelationRuleFilter() {Subject = "red", CorrelationId = "high"} ));	
+</code></pre>
+<p>Use the <a data-linktype="absolute-path" href="https://learn.microsoft.com/en-us/dotnet/api/azure.messaging.servicebus.administration.correlationrulefilter.-ctor#azure-messaging-servicebus-administration-correlationrulefilter-ctor(system-string)"><code>CorrelationRuleFilter</code> constructor that takes a <code>String</code> argument</a> to create a correlation filter with a correlation ID.</p>
+<p>When you use the <a data-linktype="absolute-path" href="https://learn.microsoft.com/en-us/dotnet/api/azure.messaging.servicebus.administration.correlationrulefilter.-ctor#azure-messaging-servicebus-administration-correlationrulefilter-ctor"><code>CorrelationRuleFilter</code> default constructor</a>, you can assign system properties (<code>ContentType</code>, <code>Label</code>, <code>MessageId</code>, <code>ReplyTo</code>, <code>ReplyToSessionId</code>, <code>SessionId</code>, <code>To</code>), and user-defined properties for filtering. To specify user-defined properties for correlation filter, use the property <code>Properties</code> of type <code>IDictionary &lt;string, object&gt;</code>. Keys for this dictionary are the user-defined properties to look up on messages. Values associated with keys are the values to correlate on. Here’s an example.</p>
+<pre><code class="lang-csharp">var filter = new CorrelationFilter();
+filter.Label = "abc";
+filter.ReplyTo = "xdeu@hotmail.com";
+filter.Properties["prop1"] = "abc";
+filter.Properties["prop2"] = "xyz";
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<ul>
+<li>All filters evaluate message properties. Filters can't evaluate the message body.</li>
+<li>Complex filter rules require processing capacity. In particular, the use of SQL filter rules cause lower overall message throughput at the subscription, topic, and namespace level. Whenever possible, applications should choose correlation filters over SQL-like filters because they're much more efficient in processing and have less impact on throughput.</li>
+</ul>
+</div>
+</article></body></html>

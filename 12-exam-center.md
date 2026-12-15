@@ -10,6 +10,10 @@
 
 ## Choose your practice
 
+### Microsoft's official Practice Assessment
+
+Open the [official AI-200 Practice Assessment in AI Skills Navigator](https://aka.ms/AI200-PA); **sign-in is required**. Microsoft's [AI-200 study guide](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200) directs learners there. This is separate from the **138 original, locally authored questions** below and from the public Microsoft Learn **module assessments** accompanying individual learning modules. Those module checks reinforce a particular lesson; they are not the certification Practice Assessment. None of these resources contains a promise of live-exam questions or a guaranteed pass.
+
 If you have introductory Azure and AI knowledge, such as AI-900 or AZ-900, start with Paper A to find which topics need more study. Use the explanations after submission to choose what to read or practise next. You do not need to start with the hardest set.
 
 <div class="exam-center-grid">

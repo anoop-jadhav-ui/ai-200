@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_study_html import render_code_samples, source_anchor_script, transform_html, write_page
 from guide_lessons import lesson_body, split_guide
-from source_lessons import SourceHTML, compose_sources, imported_html, load_sources, rebuild_guide, validate_source
+from source_lessons import SourceHTML, compose_sources, highlight_prose, imported_html, load_sources, rebuild_guide, validate_source
 
 
 class Teaching(HTMLParser):
@@ -79,6 +79,7 @@ class SourceLessonsTests(unittest.TestCase):
             "url": "https://learn.microsoft.com/en-us/training/modules/example/2-unit",
             "title": "Official unit", "license": "assets/official-learn/LICENSE",
             "revision": "0123456789abcdef", "sha256": sha256(self.path.read_bytes()).hexdigest(),
+            "highlights": ["Learn this first."],
         }
         body = '<h1 id="guide">Guide</h1>'
         number = 0
@@ -139,6 +140,7 @@ class SourceLessonsTests(unittest.TestCase):
                 self.assertIn("Source revision:", primary)
                 self.assertIn("CC BY 4.0 text / MIT code", primary)
                 self.assertIn("Display modifications:", primary)
+                self.assertIn('<mark class="study-highlight">Learn this first.</mark>', primary)
 
     def test_full_reference_and_individual_lessons_share_the_same_composition(self):
         full = self.compose()
@@ -166,6 +168,35 @@ class SourceLessonsTests(unittest.TestCase):
         parsed = SourceHTML()
         parsed.feed(rendered)
         self.assertEqual(text(parsed.root), source_text)
+
+    def test_primary_highlights_preserve_entities_whitespace_and_inline_formatting_without_marking_code(self):
+        source = '<p>Keep  this <strong>exact &amp; useful</strong>\n rule with <code>client.close()</code>.</p><pre><code>Keep this exact</code></pre>'
+        result = highlight_prose(source, ["this exact & useful rule with client.close()."])
+        original, marked = Teaching(), Teaching()
+        original.feed(source)
+        marked.feed(result)
+        self.assertEqual("".join(original.text), "".join(marked.text))
+        self.assertEqual(original.code, marked.code)
+        self.assertIn('<strong><mark class="study-highlight">exact </mark>', result)
+        self.assertIn('<code>client.close()</code>', result)
+        self.assertNotRegex(result, r'<code>[^<]*<mark')
+        self.assertIn("\n", result)
+
+    def test_highlight_selection_errors_are_explicit_and_never_fall_back_to_hidden_notes(self):
+        for source, selected, error in [
+            ("<p>One definition.</p>", ["Missing definition."], "found 0"),
+            ("<p>Same definition.</p><p>Same definition.</p>", ["Same definition."], "found 2"),
+            ("<p><code>client.close()</code></p>", ["client.close()"], "not only code"),
+            ("<h2>Heading only</h2>", ["Heading only"], "found 0"),
+        ]:
+            with self.subTest(selected=selected):
+                with self.assertRaisesRegex(ValueError, error):
+                    highlight_prose(source, selected)
+        for lesson in self.manifest["lessons"]:
+            del lesson["sources"][0]["highlights"]
+        self.save_manifest()
+        with self.assertRaisesRegex(ValueError, "primary prose highlight"):
+            self.compose()
 
     def test_ids_and_local_links_are_namespaced_and_rebased(self):
         html = imported_html(self.root, self.source, "unit-one-")
@@ -254,6 +285,8 @@ class SourceLessonsTests(unittest.TestCase):
             ("path", "assets/%2e%2e/outside.html", "Unsafe source asset"),
             ("url", "javascript:alert(1)", r"HTTP\(S\)"),
             ("url", "file:///local", r"HTTP\(S\)"),
+            ("highlights", "not-a-list", "invalid prose highlights"),
+            ("highlights", [""], "invalid prose highlights"),
         ]
         for field, value, error in variants:
             with self.subTest(field=field, value=value):

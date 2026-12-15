@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Azure Functions: Python v2 Cosmos DB trigger settings and lease behavior</title></head><body><h1>Azure Functions: Python v2 Cosmos DB trigger settings and lease behavior</h1><p>Microsoft Learn selected sections. <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger">Live article</a> · <a href="https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/azure-functions/functions-bindings-cosmosdb-v2-trigger.md">Public source revision</a> · <a href="azure-docs-LICENSE">Text: CC BY 4.0</a> · <a href="azure-docs-LICENSE-CODE">Code: MIT</a>. Original text and code retained; section selection, link resolution, local media paths, and standalone presentation adapted. See inventory.json for exact selection and hashes.</p><article id="unit"><h2 id="decorators">Decorators</h2>
+<p><em>Applies only to the Python v2 programming model.</em></p>
+<p>For Python v2 functions defined by using a decorator, the <code>cosmos_db_trigger</code> (Extension 4.x) supports the following properties:</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arg_name</code></td>
+<td>The variable name used in function code that represents the list of documents with changes.</td>
+</tr>
+<tr>
+<td><code>database_name</code></td>
+<td>The name of the Azure Cosmos DB database. Supports <code>%VAR_NAME%</code> syntax to reference app settings.</td>
+</tr>
+<tr>
+<td><code>container_name</code></td>
+<td>The name of the Azure Cosmos DB container being monitored. Supports <code>%VAR_NAME%</code> syntax.</td>
+</tr>
+<tr>
+<td><code>connection</code></td>
+<td>The name of an app setting or setting prefix for identity-based connections (for example, <code>COSMOS_CONNECTION</code> resolves to <code>COSMOS_CONNECTION__accountEndpoint</code>, and so on).</td>
+</tr>
+<tr>
+<td><code>lease_container_name</code></td>
+<td>The name of the container used to store leases.</td>
+</tr>
+<tr>
+<td><code>create_lease_container_if_not_exists</code></td>
+<td>When <code>true</code>, automatically creates the lease container if it doesn't exist.</td>
+</tr>
+</tbody>
+</table>
+<p>For Python functions defined by using <em>function.json</em>, see the <a data-linktype="self-bookmark" href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger#configuration">Configuration</a> section.</p>
+<h2 id="usage">Usage</h2>
+<p>The trigger requires a second collection that it uses to store <em>leases</em> over the partitions. The trigger works only if both the collection you're monitoring and the collection that contains the leases are available.</p>
+
+
+
+<p>The trigger doesn't indicate whether a document was updated or inserted. It just provides the document itself. If you need to handle updates and inserts differently, implement timestamp fields for insertion or update.</p>
+
+</article></body></html>

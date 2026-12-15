@@ -1,0 +1,298 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ACR Tasks YAML: step properties and dependency examples</title></head><body><h1>ACR Tasks YAML: step properties and dependency examples</h1><p>Microsoft documentation. <a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml">Live reference</a> · <a href="https://github.com/MicrosoftDocs/azure-docs/blob/35d041da01bcd2bf1210adb0046f411ec20abeb3/articles/container-registry/container-registry-tasks-reference-yaml.md">Archived public source revision</a>. <a href="acr-history-LICENSE">Text: CC BY 4.0</a>; <a href="acr-history-LICENSE-CODE">Documentation code: MIT</a>; <a href="acr-tasks-LICENSE">Included Azure-Samples/acr-tasks code: MIT</a>. Complete Task step properties section and its examples retained; linked sample includes resolved at their own pinned public revision. This is an archival source selection, not a claim that the current private source repository is licensed by this notice.</p><article id="unit"><h2 id="task-step-properties">Task step properties</h2>
+<p>Each step type supports several properties appropriate for its type. The following table defines all of the available step properties. Not all step types support all properties. To see which of these properties are available for each step type, see the <a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml#cmd">cmd</a>, <a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml#build">build</a>, and <a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml#push">push</a> step type reference sections.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Optional</th>
+<th>Description</th>
+<th>Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>detach</code></td>
+<td>bool</td>
+<td>Yes</td>
+<td>Whether the container should be detached when running.</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>disableWorkingDirectoryOverride</code></td>
+<td>bool</td>
+<td>Yes</td>
+<td>Whether to disable <code>workingDirectory</code> override functionality. Use this in combination with <code>workingDirectory</code> to have complete control over the container's working directory.</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>entryPoint</code></td>
+<td>string</td>
+<td>Yes</td>
+<td>Overrides the <code>[ENTRYPOINT]</code> of a step's container.</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td>[string, string, ...]</td>
+<td>Yes</td>
+<td>Array of strings in <code>key=value</code> format that define the environment variables for the step.</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>expose</code></td>
+<td>[string, string, ...]</td>
+<td>Yes</td>
+<td>Array of ports that are exposed from the container.</td>
+<td>None</td>
+</tr>
+<tr>
+<td><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml#example-id"><code>id</code></a></td>
+<td>string</td>
+<td>Yes</td>
+<td>Uniquely identifies the step within the task. Other steps in the task can reference a step's <code>id</code>, such as for dependency checking with <code>when</code>.<br/><br/>The <code>id</code> is also the running container's name. Processes running in other containers in the task can refer to the <code>id</code> as its DNS host name, or for accessing it with docker logs [id], for example.</td>
+<td><code>acb_step_%d</code>, where <code>%d</code> is the 0-based index of the step top-down in the YAML file</td>
+</tr>
+<tr>
+<td><code>ignoreErrors</code></td>
+<td>bool</td>
+<td>Yes</td>
+<td>Whether to mark the step as successful regardless of whether an error occurred during container execution.</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>isolation</code></td>
+<td>string</td>
+<td>Yes</td>
+<td>The isolation level of the container.</td>
+<td><code>default</code></td>
+</tr>
+<tr>
+<td><code>keep</code></td>
+<td>bool</td>
+<td>Yes</td>
+<td>Whether the step's container should be kept after execution.</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>object</td>
+<td>Yes</td>
+<td>Identifies a network in which the container runs.</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>ports</code></td>
+<td>[string, string, ...]</td>
+<td>Yes</td>
+<td>Array of ports that are published from the container to the host.</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>pull</code></td>
+<td>bool</td>
+<td>Yes</td>
+<td>Whether to force a pull of the container before executing it to prevent any caching behavior.</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>privileged</code></td>
+<td>bool</td>
+<td>Yes</td>
+<td>Whether to run the container in privileged mode.</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>repeat</code></td>
+<td>int</td>
+<td>Yes</td>
+<td>The number of retries to repeat the execution of a container.</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>retries</code></td>
+<td>int</td>
+<td>Yes</td>
+<td>The number of retries to attempt if a container fails its execution. A retry is only attempted if a container's exit code is non-zero.</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>retryDelay</code></td>
+<td>int (seconds)</td>
+<td>Yes</td>
+<td>The delay in seconds between retries of a container's execution.</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>secret</code></td>
+<td>object</td>
+<td>Yes</td>
+<td>Identifies an Azure Key Vault secret or <a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-authentication-managed-identity">managed identity for Azure resources</a>.</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>startDelay</code></td>
+<td>int (seconds)</td>
+<td>Yes</td>
+<td>Number of seconds to delay a container's execution.</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>int (seconds)</td>
+<td>Yes</td>
+<td>Maximum number of seconds a step may execute before being terminated.</td>
+<td>600</td>
+</tr>
+<tr>
+<td><a href="https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml#example-when"><code>when</code></a></td>
+<td>[string, string, ...]</td>
+<td>Yes</td>
+<td>Configures a step's dependency on one or more other steps within the task.</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>string</td>
+<td>Yes</td>
+<td>The user name or UID of a container</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>workingDirectory</code></td>
+<td>string</td>
+<td>Yes</td>
+<td>Sets the working directory for a step. By default, ACR Tasks creates a root directory as the working directory. However, if your build has several steps, earlier steps can share artifacts with later steps by specifying the same working directory.</td>
+<td><code>c:\workspace</code> in Windows or <code>/workspace</code> in Linux</td>
+</tr>
+</tbody>
+</table>
+<h3 id="volumemount">volumeMount</h3>
+<p>The volumeMount object has the following properties.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Optional</th>
+<th>Description</th>
+<th>Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>No</td>
+<td>The name of the volume to mount. Must exactly match the name from a <code>volumes</code> property.</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>mountPath</code></td>
+<td>string</td>
+<td>no</td>
+<td>The absolute path to mount files in the container.</td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<h3 id="examples-task-step-properties">Examples: Task step properties</h3>
+<h4 id="example-id">Example: id</h4>
+<p>Build two images, instancing a functional test image. Each step is identified by a unique <code>id</code> which other steps in the task reference in their <code>when</code> property.</p>
+<pre><code class="language-azurecli">az acr run -f when-parallel-dependent.yaml https://github.com/Azure-Samples/acr-tasks.git
+</code></pre>
+<!-- SOURCE: https://github.com/Azure-Samples/acr-tasks/blob/master/when-parallel-dependent.yaml -->
+<pre><code class="language-yaml">version: v1.1.0
+steps:
+  # build website and func-test images, concurrently
+  - id: build-hello-world
+    build: -t $Registry/hello-world:$ID -f hello-world.dockerfile .
+    when: ["-"]
+  - id: build-hello-world-test
+    build: -t hello-world-test -f hello-world.dockerfile .
+    when: ["-"]
+  # run built images to be tested
+  - id: hello-world
+    cmd: $Registry/hello-world:$ID
+    when: ["build-hello-world"]
+  - id: func-tests
+    cmd: hello-world-test
+    env:
+      - TEST_TARGET_URL=hello-world
+    when: ["hello-world"]
+  # push hello-world if func-tests are successful  
+  - push: ["$Registry/hello-world:$ID"]
+    when: ["func-tests"]
+</code></pre>
+<h4 id="example-when">Example: when</h4>
+<p>The <code>when</code> property specifies a step's dependency on other steps within the task. It supports two parameter values:</p>
+<ul>
+<li><code>when: ["-"]</code> - Indicates no dependency on other steps. A step specifying <code>when: ["-"]</code> will begin execution immediately, and enables concurrent step execution.</li>
+<li><code>when: ["id1", "id2"]</code> - Indicates the step is dependent upon steps with <code>id</code> "id1" and <code>id</code> "id2". This step won't be executed until both "id1" and "id2" steps complete.</li>
+</ul>
+<p>If <code>when</code> isn't specified in a step, that step is dependent on completion of the previous step in the <code>acr-task.yaml</code> file.</p>
+<p>Sequential step execution without <code>when</code>:</p>
+<pre><code class="language-azurecli">az acr run -f when-sequential-default.yaml https://github.com/Azure-Samples/acr-tasks.git
+</code></pre>
+<!-- SOURCE: https://github.com/Azure-Samples/acr-tasks/blob/master/when-sequential-default.yaml -->
+<pre><code class="language-yaml">version: v1.1.0
+steps:
+    - cmd: bash echo one
+    - cmd: bash echo two
+    - cmd: bash echo three
+</code></pre>
+<p>Sequential step execution with <code>when</code>:</p>
+<pre><code class="language-azurecli">az acr run -f when-sequential-id.yaml https://github.com/Azure-Samples/acr-tasks.git
+</code></pre>
+<!-- SOURCE: https://github.com/Azure-Samples/acr-tasks/blob/master/when-sequential-id.yaml -->
+<pre><code class="language-yaml">version: v1.1.0
+steps:
+    - id: step1
+      cmd: bash echo one
+    - id: step2
+      cmd: bash echo two
+      when: ["step1"]
+    - id: step3
+      cmd: bash echo three
+      when: ["step2"]
+</code></pre>
+<p>Parallel images build:</p>
+<pre><code class="language-azurecli">az acr run -f when-parallel.yaml https://github.com/Azure-Samples/acr-tasks.git
+</code></pre>
+<!-- SOURCE: https://github.com/Azure-Samples/acr-tasks/blob/master/when-parallel.yaml -->
+<pre><code class="language-yaml">version: v1.1.0
+steps:
+  # build website and func-test images, concurrently
+  - id: build-hello-world
+    build: -t $Registry/hello-world:$ID -f hello-world.dockerfile .
+    when: ["-"]
+  - id: build-hello-world-test
+    build: -t hello-world-test -f hello-world.dockerfile .
+    when: ["-"]
+</code></pre>
+<p>Parallel image build and dependent testing:</p>
+<pre><code class="language-azurecli">az acr run -f when-parallel-dependent.yaml https://github.com/Azure-Samples/acr-tasks.git
+</code></pre>
+<!-- SOURCE: https://github.com/Azure-Samples/acr-tasks/blob/master/when-parallel-dependent.yaml -->
+<pre><code class="language-yaml">version: v1.1.0
+steps:
+  # build website and func-test images, concurrently
+  - id: build-hello-world
+    build: -t $Registry/hello-world:$ID -f hello-world.dockerfile .
+    when: ["-"]
+  - id: build-hello-world-test
+    build: -t hello-world-test -f hello-world.dockerfile .
+    when: ["-"]
+  # run built images to be tested
+  - id: hello-world
+    cmd: $Registry/hello-world:$ID
+    when: ["build-hello-world"]
+  - id: func-tests
+    cmd: hello-world-test
+    env:
+      - TEST_TARGET_URL=hello-world
+    when: ["hello-world"]
+  # push hello-world if func-tests are successful  
+  - push: ["$Registry/hello-world:$ID"]
+    when: ["func-tests"]
+</code></pre></article></body></html>

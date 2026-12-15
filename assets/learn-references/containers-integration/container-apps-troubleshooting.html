@@ -1,0 +1,185 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Container Apps: ingress, internal-environment 404, TCP capacity, and startup probes</title></head><body><h1>Container Apps: ingress, internal-environment 404, TCP capacity, and startup probes</h1><p>Microsoft Learn selected sections. <a href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting">Live article</a> · <a href="https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/container-apps/troubleshooting.md">Public source revision</a> · <a href="azure-docs-LICENSE">Text: CC BY 4.0</a> · <a href="azure-docs-LICENSE-CODE">Code: MIT</a>. Original text and code retained; section selection, link resolution, local media paths, and standalone presentation adapted. See inventory.json for exact selection and hashes.</p><article id="unit"><h2 id="review-ingress-configuration">Review ingress configuration</h2>
+<p>Your container app's ingress settings are enforced through a set of rules that control the routing of external and internal traffic to your container app. If you're unable to connect to your container app, review these ingress settings to make sure your ingress settings aren't blocking requests.</p>
+<ol>
+<li>Sign in to the <a data-linktype="external" href="https://portal.azure.com">Azure portal</a>.</li>
+<li>In the <em>Search</em> bar, enter your container app's name.</li>
+<li>Under <em>Resources</em>, select your container app's name.</li>
+<li>In the navigation bar, expand <em>Settings</em> and select <strong>Ingress</strong>.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is ingress enabled?</td>
+<td>Verify the <strong>Enabled</strong> checkbox is checked.</td>
+</tr>
+<tr>
+<td>Do you want to allow external ingress?</td>
+<td>Verify that <strong>Ingress Traffic</strong> is set to <strong>Accepting traffic from anywhere</strong>. If your container app doesn't listen for HTTP traffic, set <strong>Ingress Traffic</strong> to <strong>Limited to Container Apps Environment</strong>.</td>
+</tr>
+<tr>
+<td>Do clients in your virtual network receive HTTP 404 responses?</td>
+<td>If your app runs in an internal environment, verify that <strong>Ingress Traffic</strong> is set to <strong>Accepting traffic from anywhere</strong>. See <a data-linktype="self-bookmark" href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting#requests-from-the-virtual-network-return-http-404">Requests from the virtual network return HTTP 404</a>.</td>
+</tr>
+<tr>
+<td>Does your client use HTTP or TCP to access your container app?</td>
+<td>Verify <strong>Ingress type</strong> is set to the correct protocol (<strong>HTTP</strong> or <strong>TCP</strong>).</td>
+</tr>
+<tr>
+<td>Does your client support mTLS?</td>
+<td>Verify <strong>Client certificate mode</strong> is set to <strong>Require</strong> only if your client supports mTLS. For more information, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/container-apps/client-certificate-authorization">configure client certificate authentication.</a></td>
+</tr>
+<tr>
+<td>Does your client use HTTP/1 or HTTP/2?</td>
+<td>Verify <strong>Transport</strong> is set to the correct HTTP version (<strong>HTTP/1</strong> or <strong>HTTP/2</strong>).</td>
+</tr>
+<tr>
+<td>Is the target port set correctly?</td>
+<td>Verify <strong>Target port</strong> is set to the same port your container app is listening on, or the same port exposed by your container app's Dockerfile.</td>
+</tr>
+<tr>
+<td>Is your client IP address denied?</td>
+<td>If <strong>IP Security Restrictions Mode</strong> isn't set to <strong>Allow all traffic</strong>, verify your client doesn't have an IP address that is denied.</td>
+</tr>
+</tbody>
+</table>
+<p>For more information, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview">Ingress in Azure Container Apps</a>.</p>
+<h3 id="requests-from-the-virtual-network-return-http-404">Requests from the virtual network return HTTP 404</h3>
+<p>If your container app runs in an internal environment, you might see the following combination of symptoms:</p>
+<ul>
+<li>The app's revision is healthy, and its replicas are running.</li>
+<li>A client in the virtual network resolves the app's fully qualified domain name (FQDN) successfully, and the TLS handshake succeeds.</li>
+<li>Every request returns an HTTP 404 response with the message <code>Container App is stopped or does not exist</code>, regardless of the request path.</li>
+<li>The same behavior applies to every app in the environment, including a newly created app that uses a known-good container image.</li>
+</ul>
+<p>These symptoms typically indicate that the app's ingress is set to <strong>Limited to Container Apps Environment</strong> rather than a networking, DNS, or application problem. On an internal environment, that setting limits the app to other container apps in the same environment, so requests from elsewhere in the virtual network are rejected.</p>
+<p>To make the app reachable from your virtual network, set its ingress to <strong>Accepting traffic from anywhere</strong>. On an internal environment, this setting doesn't expose the app to the public internet, because the environment has no public endpoint.</p>
+<pre><code class="lang-azurecli">az containerapp ingress update \
+    --name &lt;APP_NAME&gt; \
+    --resource-group &lt;RESOURCE_GROUP&gt; \
+    --type external
+</code></pre>
+<p>For more information, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#how-ingress-visibility-interacts-with-the-environment-type">How ingress visibility interacts with the environment type</a>.</p>
+<h3 id="tcp-endpoints-time-out-despite-healthy-replicas">TCP endpoints time out despite healthy replicas</h3>
+<p>TCP connections can time out despite healthy replicas when the environment's managed load balancer can't add the required TCP port rules. Plan for a theoretical maximum of 290 externally exposed custom TCP ports per environment, counting main and additional ports across all apps. Reduce exposed ports or distribute apps across environments. See <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#additional-tcp-ports">Additional TCP ports</a>.</p>
+<h2 id="verify-networking-configuration">Verify networking configuration</h2>
+<p><a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-name-resolution-for-vms-and-role-instances#name-resolution-that-uses-your-own-dns-server">Azure recursive resolvers</a> uses the IP address <code>168.63.129.16</code> to resolve requests.</p>
+<ol>
+<li>If your VNet uses a custom DNS server instead of the default Azure-provided DNS server, configure your DNS server to forward unresolved DNS queries to <code>168.63.129.16</code>.</li>
+<li>When configuring your NSG or firewall, don't block the <code>168.63.129.16</code> address.</li>
+</ol>
+<p>For more information, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/container-apps/networking">Networking in Azure Container Apps environment</a>.</p>
+<h2 id="verify-health-probes-configuration">Verify health probes configuration</h2>
+<p>For all health probe types (liveness, readiness, and startup) that use TCP as their transport, verify their port numbers match the ingress target port you configured for your container app.</p>
+<ol>
+<li>Sign in to the <a data-linktype="external" href="https://portal.azure.com">Azure portal</a>.</li>
+<li>In the <strong>Search</strong> bar, enter your container app's name.</li>
+<li>Under <em>Resources</em>, select your container app's name.</li>
+<li>In the navigation bar, expand <em>Application</em> and select <strong>Containers</strong>.</li>
+<li>In the <em>Containers</em> page, select <strong>Health probes</strong>.</li>
+<li>Expand <strong>Liveness probes</strong>, <strong>Readiness probes</strong>, and <strong>Startup probes</strong>.</li>
+<li>For each probe, verify the <strong>Port</strong> value is correct.</li>
+</ol>
+<p>Update <em>Port</em> values as follows:</p>
+<ol>
+<li>Select <strong>Edit and deploy</strong> to create a new revision.</li>
+<li>In the <em>Create and deploy new revision</em> page, select the checkbox next to your container image and select <strong>Edit</strong>.</li>
+<li>In the <em>Edit a container</em> window, select <strong>Health probes</strong>.</li>
+<li>Expand <strong>Liveness probes</strong>, <strong>Readiness probes</strong>, and <strong>Startup probes</strong>.</li>
+<li>For each probe, edit the <strong>Port</strong> value.</li>
+<li>Select the <strong>Save</strong> button.</li>
+<li>In the <em>Create and deploy new revision</em> page, select the <strong>Create</strong> button.</li>
+</ol>
+<h3 id="configure-health-probes-for-extended-startup-time">Configure health probes for extended startup time</h3>
+<p>If ingress is enabled, the following default probes are automatically added to the main app container if none is defined for each type.</p>
+<p>Here are the default values for each probe type.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Startup</th>
+<th>Readiness</th>
+<th>Liveness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Protocol</td>
+<td>TCP</td>
+<td>TCP</td>
+<td>TCP</td>
+</tr>
+<tr>
+<td>Port</td>
+<td>Ingress target port</td>
+<td>Ingress target port</td>
+<td>Ingress target port</td>
+</tr>
+<tr>
+<td>Timeout</td>
+<td>3 seconds</td>
+<td>5 seconds</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Period</td>
+<td>1 second</td>
+<td>5 seconds</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Initial delay</td>
+<td>1 second</td>
+<td>3 seconds</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Success threshold</td>
+<td>1</td>
+<td>1</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Failure threshold</td>
+<td>240</td>
+<td>48</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<p>If your container app takes an extended amount of time to start (which is common in Java) you might need to customize your liveness and readiness probe <em>Initial delay seconds</em> property accordingly. You can <a data-linktype="self-bookmark" href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting#view-logs">view the logs</a> to see the typical startup time for your container app.</p>
+<ol>
+<li>Sign in to the <a data-linktype="external" href="https://portal.azure.com">Azure portal</a>.</li>
+<li>In the <strong>Search</strong> bar, enter your container app's name.</li>
+<li>Under <em>Resources</em>, select your container app's name.</li>
+<li>In the navigation bar, expand <em>Application</em> and select <strong>Containers</strong>.</li>
+<li>In the <em>Containers</em> page, select <strong>Health probes</strong>.</li>
+<li>Select <strong>Edit and deploy</strong> to create a new revision.</li>
+<li>In the <em>Create and deploy new revision</em> page, select the checkbox next to your container image and select <strong>Edit</strong>.</li>
+<li>In the <em>Edit a container</em> window, select <strong>Health probes</strong>.</li>
+<li>Expand <strong>Liveness probes</strong>.</li>
+<li>If <strong>Enable liveness probes</strong> is selected, increase the value for <strong>Initial delay seconds</strong>.</li>
+<li>Expand <strong>Readiness probes</strong>.</li>
+<li>If <strong>Enable readiness probes</strong> is selected, increase the value for <strong>Initial delay seconds</strong>.</li>
+<li>Select <strong>Save</strong>.</li>
+<li>In the <em>Create and deploy new revision</em> page, select the <strong>Create</strong> button.</li>
+</ol>
+<p>You can then <a data-linktype="self-bookmark" href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting#view-logs">view the logs</a> to see if your container app starts successfully.</p>
+<p>For more information, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/container-apps/health-probes">Use Health Probes</a>.</p>
+<h2 id="verify-traffic-is-routed-to-the-correct-revision">Verify traffic is routed to the correct revision</h2>
+<p>If your container app doesn't behave as expected, the issue might be that requests are being routed to an outdated revision.</p>
+<ol>
+<li>Sign in to the <a data-linktype="external" href="https://portal.azure.com">Azure portal</a>.</li>
+<li>In the <strong>Search</strong> bar, enter your container app's name.</li>
+<li>Under <em>Resources</em>, select your container app's name.</li>
+<li>In the navigation bar, expand <em>Application</em> and select <strong>Revisions</strong>.</li>
+</ol>
+<p>If <em>Revision Mode</em> is set to <code>Single</code>, all traffic is routed to your latest revision by default. The <em>Active revisions</em> tab should list only one revision, with a <em>Traffic</em> value of <code>100%</code>.</p>
+<p>If <strong>Revision Mode</strong> is set to <code>Multiple</code>, verify you're not routing traffic to outdated revisions.</p>
+<p>For more information about configuring traffic splitting, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/container-apps/traffic-splitting">Traffic splitting in Azure Container Apps</a>.</p>
+</article></body></html>

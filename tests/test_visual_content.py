@@ -3,6 +3,8 @@ import unittest
 from pathlib import Path
 from xml.etree import ElementTree
 
+from scripts import study_visuals
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SVG_NS = {"svg": "http://www.w3.org/2000/svg"}
@@ -84,6 +86,51 @@ class VisualTeachingTests(unittest.TestCase):
         self.assertIn(f"{1_000_000 * 1536 * 4:,}", text)
         self.assertIn("not a throughput guarantee", text)
 
+    def test_authored_assets_match_their_generator(self):
+        rendered = {
+            name: study_visuals.flow(*arguments)
+            for name, arguments in study_visuals.FLOWS.items()
+        }
+        rendered["case-6"] = study_visuals.configuration_diagram()
+        for name, (kind, *arguments) in study_visuals.CONCEPT_VISUALS.items():
+            rendered[name] = getattr(study_visuals, f"learning_{kind}")(*arguments)
+        rendered.update(
+            (name, render()) for name, render in study_visuals.SPECIAL_VISUALS.items()
+        )
+        self.assertEqual(
+            {f"{name}.svg" for name in rendered},
+            {path.name for path in (ROOT / "assets" / "diagrams").glob("*.svg")},
+        )
+        for name, content in rendered.items():
+            with self.subTest(diagram=name):
+                self.assertEqual(
+                    (ROOT / "assets" / "diagrams" / f"{name}.svg").read_text(encoding="utf-8"),
+                    content,
+                    "Regenerate authored diagrams after changing study_visuals.py",
+                )
+
+    def test_configuration_references_are_resolved_by_the_consumer(self):
+        root = ElementTree.parse(ROOT / "assets" / "diagrams" / "case-6.svg").getroot()
+        edges = root.findall("svg:path[@data-source]", SVG_NS)
+        connections = {(edge.get("data-source"), edge.get("data-target")) for edge in edges}
+        self.assertIn(("api", "configuration"), connections)
+        self.assertIn(("api", "vault"), connections)
+        self.assertNotIn(("configuration", "vault"), connections)
+        for source in ("api", "worker"):
+            self.assertIn((source, "telemetry"), connections)
+        for edge in edges:
+            target = root.find(f"svg:g[@id='service-{edge.get('data-target')}']/svg:rect", SVG_NS)
+            self.assertIsNotNone(target)
+            x, y = float(target.get("x")), float(target.get("y"))
+            width, height = float(target.get("width")), float(target.get("height"))
+            end = re.search(r"([HV])(\d+(?:\.\d+)?)$", edge.get("d"))
+            self.assertIsNotNone(end)
+            # Routes stop just outside their destination, not at an unrelated floating point.
+            if end[1] == "H":
+                self.assertIn(float(end[2]), (x - 8, x + width + 8))
+            else:
+                self.assertIn(float(end[2]), (y - 8, y + height + 8))
+
     def test_diagram_rectangles_share_the_apps_sharp_corners(self):
         for path in (ROOT / "assets" / "diagrams").glob("*.svg"):
             svg = ElementTree.parse(path)
@@ -93,6 +140,16 @@ class VisualTeachingTests(unittest.TestCase):
                 with self.subTest(diagram=path.name, shape=rectangle.get("class")):
                     self.assertEqual(float(rectangle.get("rx", "0")), 4)
                     self.assertEqual(float(rectangle.get("ry", rectangle.get("rx", "0"))), 4)
+
+    def test_graph_walk_arrowhead_is_not_hidden_by_a_vertex(self):
+        root = ElementTree.parse(ROOT / "assets" / "diagrams" / "index-structures.svg").getroot()
+        walk = root.find("svg:path[@class='edge']", SVG_NS)
+        end = re.search(r"L([\d.]+) ([\d.]+)$", walk.get("d"))
+        self.assertIsNotNone(end)
+        x, y = float(end[1]), float(end[2])
+        for vertex in root.findall("svg:circle", SVG_NS):
+            distance_squared = (x - float(vertex.get("cx"))) ** 2 + (y - float(vertex.get("cy"))) ** 2
+            self.assertGreater(distance_squared, float(vertex.get("r")) ** 2)
 
     def test_metric_chart_uses_counts_not_an_average_of_row_means(self):
         svg = ElementTree.parse(ROOT / "assets" / "diagrams" / "weighted-mean.svg")

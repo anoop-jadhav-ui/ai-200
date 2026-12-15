@@ -14,7 +14,9 @@ Research date: **9 December 2026**. The official exam blueprint is the scope aut
 
 ## Exam and structured learning
 
-The [local official reading companion](assets/official-learn/index.html) contains the course's 28 modules and 228 units, plus the 28 linked lab instruction pages and 27 starter ZIPs. Text and code are attributed to Microsoft and kept separate from our own teaching. Its [source inventory](assets/official-learn/inventory.json) records unit URLs, source revisions, code hashes, asset sources, and the 65 existing Microsoft Learn references that are **linked, not locally reproduced or exhaustively compared**.
+The [local official reading companion](assets/official-learn/index.html) contains the course's 28 modules and 228 units, plus the 28 linked lab instruction pages and 27 starter ZIPs. Text and code are attributed to Microsoft and kept separate from our own teaching. Its [source inventory](assets/official-learn/inventory.json) records unit URLs, source revisions, code hashes, asset sources, and the original list of 65 Microsoft Learn references. That list is not an offline-mirror completeness claim: the lesson manifests identify which relevant reference sections are also included inline. Course units, selected documentation sections, and our additional teaching remain separately identified.
+
+The [latest content review](10-review-findings.md#content-diagrams-and-highlights-review-15-december-2026) records the 65-reference comparison, repaired gaps, and remaining limits. Relevant gaps from 23 references now have additional licensed primary readings; broad indexes, command catalogs, a plan-specific deployment walkthrough, and an optional tutorial remain lookup links rather than full local copies.
 
 | Official path | Local course chapters |
 |---|---|

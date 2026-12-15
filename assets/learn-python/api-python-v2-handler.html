@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Azure Functions developer reference guide for Python apps — selected sections: Reading route parameters</title>
+<meta name="source-url" content="https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python">
+<meta name="source-revision" content="https://github.com/MicrosoftDocs/azure-docs-pr/blob/d5edbde84fb3eed427fe7845265301ea5a5f0884/articles/azure-functions/functions-reference-python.md">
+<meta name="source-updated-at" content="2026-09-23T22:40:00Z">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/azure-functions/functions-reference-python.md">
+<meta name="public-source-sha256" content="54bfbfa5216a34d7152e2039418aaff211b016dcff2244de1b1f02adcd8d65a8">
+<meta name="source-selection" content="{&quot;sections&quot;: [&quot;reading-route-parameters&quot;]}">
+</head><body><h1>Azure Functions developer reference guide for Python apps — selected sections: Reading route parameters</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python">Azure Functions developer reference guide for Python apps — selected sections: Reading route parameters</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit"><h3 id="reading-route-parameters">Reading route parameters</h3>
+<p>You can define route parameters directly in the HTTP route template and read them from the request object.</p>
+<p>For example, the route <code>products/{product_id}</code> captures the value from the URL path and makes it available through <code>HttpRequest.route_params</code>.</p>
+<pre><code class="lang-python">import azure.functions as func
+
+app = func.FunctionApp()
+
+@app.route(route="products/{product_id}", methods=["GET"])
+def get_product(req: func.HttpRequest) -&gt; func.HttpResponse:
+    product_id = req.route_params.get("product_id")
+    if not product_id:
+        return func.HttpResponse("Missing route parameter: product_id", status_code=400)
+    return func.HttpResponse(f"Product: {product_id}")
+</code></pre>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>In the Python v2 model, don't add route parameters as extra function arguments. Read them from <code>req.route_params</code> instead.</p>
+</div>
+</article>
+</body></html>

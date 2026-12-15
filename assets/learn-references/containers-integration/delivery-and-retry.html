@@ -1,0 +1,183 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Event Grid push: retry, dead-letter, batching, and delivery status</title></head><body><h1>Event Grid push: retry, dead-letter, batching, and delivery status</h1><p>Microsoft Learn selected sections. <a href="https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry">Live article</a> · <a href="https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/delivery-and-retry.md">Public source revision</a> · <a href="azure-docs-LICENSE">Text: CC BY 4.0</a> · <a href="azure-docs-LICENSE-CODE">Code: MIT</a>. Original text and code retained; section selection, link resolution, local media paths, and standalone presentation adapted. See inventory.json for exact selection and hashes.</p><article id="unit"><p>Event Grid provides durable delivery. It tries to deliver each message <strong>at least once</strong> for each matching subscription immediately. If a subscriber's endpoint doesn't acknowledge receipt of an event or if there's a failure, Event Grid retries delivery based on a fixed <a data-linktype="self-bookmark" href="https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry#retry-schedule">retry schedule</a> and <a data-linktype="self-bookmark" href="https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry#retry-policy">retry policy</a>. By default, Event Grid delivers one event at a time to the subscriber. However, the payload is an array with a single event.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>Event Grid doesn't guarantee order for event delivery, so subscribers might receive events out of order.</p>
+</div>
+<h2 id="retry-schedule">Retry schedule</h2>
+<p>When Event Grid receives an error for an event delivery attempt, it decides whether it should retry the delivery, dead-letter the event, or drop the event based on the type of error.</p>
+<p>If the subscribed endpoint returns a configuration-related error that can't be fixed with retries (for example, if the endpoint is deleted), Event Grid either dead-letters the event or drops the event if dead-lettering isn't configured.</p>
+<p>The following table describes the types of endpoints and errors for which Event Grid doesn't retry delivery:</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint Type</th>
+<th>Error codes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Azure Resources</td>
+<td>400 (Bad request), 413 (Request entity is too large), 403 (Forbidden)</td>
+</tr>
+<tr>
+<td>Webhook</td>
+<td>400 (Bad request), 413 (Request entity is too large), 401 (Unauthorized), 403 (Forbidden)</td>
+</tr>
+</tbody>
+</table>
+<div class="NOTE">
+<p>Note</p>
+<p>If you don't configure dead-lettering for an endpoint, Event Grid drops events when the preceding errors happen. Consider configuring dead-lettering if you don't want these kinds of events to be dropped. Dead-lettered events are dropped when the dead-letter destination isn't found.</p>
+</div>
+<p>If the subscribed endpoint returns an error that's not in the preceding list, Event Grid retries delivery by using the following policy:</p>
+<p>Event Grid waits 30 seconds for a response after delivering a message. After 30 seconds, if the endpoint doesn't respond, Event Grid queues the message for retry. Event Grid uses an exponential backoff retry policy for event delivery. Event Grid retries delivery on the following schedule on a best effort basis:</p>
+<ul>
+<li>10 seconds</li>
+<li>30 seconds</li>
+<li>1 minute</li>
+<li>5 minutes</li>
+<li>10 minutes</li>
+<li>30 minutes</li>
+<li>1 hour</li>
+<li>3 hours</li>
+<li>6 hours</li>
+<li>Every 12 hours up to 24 hours</li>
+</ul>
+<p>If the endpoint responds within 3 minutes, Event Grid attempts to remove the event from the retry queue on a best effort basis, but duplicates might still be received.</p>
+<p>Event Grid adds a small randomization to all retry steps and might opportunistically skip certain retries if an endpoint is consistently unhealthy, down for a long period, or appears to be overwhelmed.</p>
+<h2 id="retry-policy">Retry policy</h2>
+<p>You can customize the retry policy when creating an event subscription by using the following two configurations. Event Grid drops an event if either of the limits of the retry policy is reached.</p>
+<ul>
+<li><strong>Maximum number of attempts</strong> - The value must be an integer between 1 and 30. The default value is 30.</li>
+<li><strong>Event time-to-live (TTL)</strong> -  The value must be an integer between 1 and 1440. The default value is 1440 minutes.</li>
+</ul>
+<p>For sample CLI and PowerShell command to configure these settings, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/event-grid/manage-event-delivery#set-retry-policy">Set retry policy</a>.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>If you set both <code>Event time to live (TTL)</code> and <code>Maximum number of attempts</code>, Event Grid uses the first to expire to determine when to stop event delivery. For example, if you set 30 minutes as time-to-live (TTL) and 5 max delivery attempts. When an event isn't delivered after 30 minutes or after 5 attempts, whichever happens first, Event Grid dead-letters the event. If you set max delivery attempts to 10, with respect to the <a data-linktype="self-bookmark" href="https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry#retry-schedule">exponential retry schedule</a>, a maximum of 6 delivery attempts happen before 30 minutes TTL is reached. Therefore, setting max number of attempts to 10 has no impact in this case and Event Grid dead-letters events after 30 minutes.</p>
+</div>
+<h2 id="output-batching">Output batching</h2>
+<p>Event Grid defaults to sending each event individually to subscribers. The subscriber receives an array with a single event. You can configure Event Grid to batch events for delivery for improved HTTP performance in high-throughput scenarios. Batching is turned off by default and you can turn it on per subscription.</p>
+<h3 id="batching-policy">Batching policy</h3>
+<p>Batched delivery has two settings:</p>
+<ul>
+<li><strong>Max events per batch</strong> - Maximum number of events Event Grid delivers per batch. This number is never exceeded. However, fewer events might be delivered if no other events are available at the time of publish. Event Grid doesn't delay events to create a batch if fewer events are available. Must be between 1 and 5,000.</li>
+<li><strong>Preferred batch size in kilobytes</strong> - Target ceiling for batch size in kilobytes. Similar to max events, the batch size might be smaller if more events aren't available at the time of publish. It's possible that a batch is larger than the preferred batch size <em>if</em> a single event is larger than the preferred size. For example, if the preferred size is 4 KB and a 10-KB event is pushed to Event Grid, the 10-KB event is still delivered in its own batch rather than being dropped.</li>
+</ul>
+<p>You configure batched delivery on a per-event subscription basis via the portal, CLI, PowerShell, or Software Development Kits (SDKs).</p>
+<h3 id="batching-behavior">Batching behavior</h3>
+<ul>
+<li><p>All or none</p>
+<p>Event Grid operates with all-or-none semantics. It doesn't support partial success of a batch delivery. Subscribers should be careful to only ask for as many events per batch as they can reasonably handle in 30 seconds.</p>
+</li>
+<li><p>Optimistic batching</p>
+<p>The batching policy settings aren't strict bounds on the batching behavior, and Event Grid respects them on a best-effort basis. At low event rates, you often observe the batch size being less than the requested maximum events per batch.</p>
+</li>
+<li><p>Default is set to OFF</p>
+<p>By default, Event Grid adds only one event to each delivery request. To turn on batching, set either one of the earlier mentioned settings in the event subscription JSON.</p>
+</li>
+<li><p>Default values</p>
+<p>You don't need to specify both the settings (Maximum events per batch and Approximate batch size in kilobytes) when creating an event subscription. If you set only one setting, Event Grid uses configurable default values. For more information about the default values and how to override them, see the following sections.</p>
+</li>
+</ul>
+<h3 id="azure-portal">Azure portal</h3>
+<p>You see these settings on the <strong>Additional Features</strong> tab of the <strong>Event Subscription</strong> page.</p>
+<p><span class="mx-imgBorder">
+<a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/event-grid/media/delivery-and-retry/batch-settings.png#lightbox">
+<img alt="Screenshot of the Additional Features tab of Event Subscription page with Batching section highlighted." data-linktype="relative-path" src="media/delivery-and-retry-batch-settings.png"/>
+</a>
+</span>
+</p>
+<h3 id="azure-cli">Azure CLI</h3>
+<p>When you create an event subscription, use the following parameters:</p>
+<ul>
+<li><strong>max-events-per-batch</strong> - Maximum number of events in a batch. Enter a number between 1 and 5,000.</li>
+<li><strong>preferred-batch-size-in-kilobytes</strong> - Preferred batch size in kilobytes. Enter a number between 1 and 1,024.</li>
+</ul>
+<pre><code class="lang-azurecli">storageid=$(az storage account show --name &lt;storage_account_name&gt; --resource-group &lt;resource_group_name&gt; --query id --output tsv)
+endpoint=https://$sitename.azurewebsites.net/api/updates
+
+az eventgrid event-subscription create \
+  --resource-id $storageid \
+  --name &lt;event_subscription_name&gt; \
+  --endpoint $endpoint \
+  --max-events-per-batch 1000 \
+  --preferred-batch-size-in-kilobytes 512
+</code></pre>
+<p>For more information on using Azure CLI with Event Grid, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-event-quickstart">Route storage events to web endpoint with Azure CLI</a>.</p>
+<h2 id="delayed-delivery">Delayed delivery</h2>
+<p>As an endpoint experiences delivery failures, Event Grid begins to delay the delivery and retry of events to that endpoint. For example, if the first 10 events published to an endpoint fail, Event Grid assumes that the endpoint is experiencing problems and delays all subsequent retries <em>and new</em> deliveries for some time - in some cases, up to several hours.</p>
+<p>The functional purpose of delayed delivery is to protect unhealthy endpoints and the Event Grid system. Without back-off and delay of delivery to unhealthy endpoints, Event Grid's retry policy and volume capabilities can easily overwhelm a system.</p>
+<h2 id="dead-letter-events">Dead-letter events</h2>
+<p>When Event Grid can't deliver an event within a certain time period or after trying to deliver the event a certain number of times, it can send the undelivered event to a storage account. This process is known as <strong>dead-lettering</strong>. Event Grid dead-letters an event when <strong>one of the following</strong> conditions is met.</p>
+<ul>
+<li>Event isn't delivered within the <strong>time-to-live</strong> period.</li>
+<li>The <strong>number of tries</strong> to deliver the event exceeds the limit.</li>
+</ul>
+<p>If either condition is met, the event is dropped or dead-lettered. By default, Event Grid doesn't turn on dead-lettering. To enable it, specify a storage account to hold undelivered events when creating the event subscription. You pull events from this storage account to resolve deliveries.</p>
+<p>Event Grid sends an event to the dead-letter location when it tries all of its retry attempts. If Event Grid receives a 400 (Bad Request) or 413 (Request Entity Too Large) response code, it immediately schedules the event for dead-lettering. These response codes indicate delivery of the event never succeeds.</p>
+<p>The time-to-live expiration is checked <strong>only</strong> at the next scheduled delivery attempt. So, even if time-to-live expires before the next scheduled delivery attempt, event expiry is checked only at the time of the next delivery and then subsequently dead-lettered.</p>
+<p>There's a five-minute delay between the last attempt to deliver an event and when it's delivered to the dead-letter location. This delay reduces the number of Blob storage operations. If the dead-letter location is unavailable for four hours, the event is dropped.</p>
+<p>Before setting the dead-letter location, you must have a storage account with a container. You provide the endpoint for this container when creating the event subscription. The endpoint is in the format of:
+<code>/subscriptions/&lt;subscription-id&gt;/resourceGroups/&lt;resource-group-name&gt;/providers/Microsoft.Storage/storageAccounts/&lt;storage-name&gt;/blobServices/default/containers/&lt;container-name&gt;</code></p>
+<p>You might want to be notified when an event is sent to the dead-letter location. To use Event Grid to respond to undelivered events, <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-event-quickstart?toc=/azure/event-grid/toc.json">create an event subscription</a> for the dead-letter blob storage. Every time your dead-letter blob storage receives an undelivered event, Event Grid notifies your handler. The handler responds with actions you wish to take for reconciling undelivered events. For an example of setting up a dead-letter location and retry policies, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/event-grid/manage-event-delivery">Dead letter and retry policies</a>.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>If you enable managed identity for dead-lettering, add the managed identity to the appropriate role-based access control (RBAC) role on the Azure Storage account that holds the dead-lettered events. For more information, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/event-grid/add-identity-roles#supported-destinations-and-azure-roles">Supported destinations and Azure roles</a>.</p>
+</div>
+<h2 id="message-delivery-status">Message delivery status</h2>
+<p>Event Grid uses HTTP response codes to acknowledge receipt of events.</p>
+<h3 id="success-codes">Success codes</h3>
+<p>Event Grid considers <strong>only</strong> the following HTTP response codes as successful deliveries. All other status codes are failed deliveries. Event Grid retries or dead-letters these failed deliveries as appropriate. When Event Grid receives a successful status code, it considers delivery complete.</p>
+<ul>
+<li>200 OK</li>
+<li>201 Created</li>
+<li>202 Accepted</li>
+<li>203 Non-Authoritative Information</li>
+<li>204 No Content</li>
+</ul>
+<h3 id="failure-codes">Failure codes</h3>
+<p>Event Grid considers all status codes outside the range of 200-204 as failures. If an event delivery fails, Event Grid retries the delivery. Some failure codes have specific retry policies, which are outlined in the following table. All other failure codes follow the standard exponential back-off model. Because of the highly parallelized nature of Event Grid's architecture, the retry behavior is nondeterministic.</p>
+<table>
+<thead>
+<tr>
+<th>Status code</th>
+<th>Retry behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400 Bad Request</td>
+<td>Not retried</td>
+</tr>
+<tr>
+<td>401 Unauthorized</td>
+<td>Retry after 5 minutes or more for Azure Resources Endpoints</td>
+</tr>
+<tr>
+<td>403 Forbidden</td>
+<td>Not retried</td>
+</tr>
+<tr>
+<td>404 Not Found</td>
+<td>Retry after 5 minutes or more for Azure Resources Endpoints</td>
+</tr>
+<tr>
+<td>408 Request Timeout</td>
+<td>Retry after 2 minutes or more</td>
+</tr>
+<tr>
+<td>413 Request Entity Too Large</td>
+<td>Not retried</td>
+</tr>
+<tr>
+<td>503 Service Unavailable</td>
+<td>Retry after 30 seconds or more</td>
+</tr>
+<tr>
+<td>All others</td>
+<td>Retry after 10 seconds or more</td>
+</tr>
+</tbody>
+</table>
+</article></body></html>

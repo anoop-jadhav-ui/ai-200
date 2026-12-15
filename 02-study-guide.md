@@ -350,6 +350,10 @@ For an HTTP response, `with urlopen(...) as response:` releases the response res
 
 `async with` awaits asynchronous enter/exit operations; it is not a decorator that makes an arbitrary synchronous client nonblocking. Also, a transaction context and a resource context are not always the same: a SQLite connection's `with` manages commit/rollback but does not itself close the connection. P14 makes both boundaries explicit. Always ask **what exactly is acquired and what exactly does exit do?**
 
+**Read the official async credential example with ownership in mind.** `azure.identity.aio.DefaultAzureCredential` is the asynchronous variant; it owns resources that must be closed with `await credential.close()` or its supported `async with`. If you create both an async service client and a credential, manage both lifetimes: keep the credential alive while the client needs it, close the client first, then close the credential. Closing a service client does not generally close a separately supplied credential. Reuse them within their documented event-loop/application scope rather than creating a new pair for every document. Those official SDK fragments require their packages and a compatible async runtime; they are not extra dependencies for our standard-library local API.
+
+The final official `SecretClient` fragment demonstrates construction only; it does not show shutdown. Likewise, the Blob container-creation fragments in P9 omit their surrounding resource scope. Apply the documented cleanup to both successful and failing operations rather than copying these fragments as complete applications.
+
 **Check your understanding.** If `handle.write(...)` raises, will `handle` close, will the file necessarily disappear, and should the caller receive a success result? **Reasoned solution:** the successfully entered file context closes it; deletion after the block is skipped, so the file may remain. The error still propagates. Cleanup protects resources, not the fiction that the operation succeeded.
 
 **Official reading:** [Python predefined cleanup actions](https://docs.python.org/3.12/tutorial/errors.html#predefined-clean-up-actions) and [SQLite connection context-manager behavior](https://docs.python.org/3.12/library/sqlite3.html#how-to-use-the-connection-context-manager).
@@ -449,6 +453,8 @@ This is a **translation pattern** for a supplied synchronous client, not a stand
 **A useful boundary for CPU work.** Ordinary CPU-heavy Python code on the event-loop thread prevents other tasks on that loop from progressing until it yields. Moving suitable work to a process pool, or using a library with a documented execution model, can be a separate design choice; adding more async tasks is not that choice. `to_thread` is primarily a way to keep blocking I/O off the loop, not a general promise of faster CPU calculations.
 
 Do not mix sync and async package variants. For example, `azure.cosmos.CosmosClient` and `azure.cosmos.aio.CosmosClient` have different consumption/lifetime patterns. An async pageable result typically uses `async for`; an ordinary synchronous iterator uses `for`. Follow the specific SDK signature instead of adding or removing `await` at random.
+
+**Read historical version wording cautiously.** The imported Blob README's “Python 3.5+” description of async support is not the supported Python range for a current package release. Check that release's `Requires-Python` metadata and the target host's supported versions before installing or deploying. Our local examples deliberately use Python 3.12 or later; the original Learn wording is preserved rather than silently rewritten.
 
 **Check your reasoning.** If the semaphore changes to one, the output stays `['A', 'B', 'C']`, but only one task at a time can perform the simulated I/O. If it changes to three, all three can wait concurrently; nothing in the output proves faster CPU execution. If a UI-facing API becomes unresponsive after adding a synchronous HTTP call to an async handler, the likely cause is a blocked event-loop thread. Repair that boundary with a compatible async call or a carefully bounded offload, rather than increasing the number of tasks. For failure handling, remember that ordinary `gather` propagates a first exception without itself cancelling every other submitted task; do not assume one failed result has already stopped all outstanding work.
 
@@ -551,6 +557,8 @@ Do not put credentials in query strings: URLs commonly appear in access logs/his
 ![Local API sequence: the Python client checks health, follows document pages, and posts encoded JSON to the echo endpoint.](assets/diagrams/py-local-api.svg)
 
 Create these files in the exercise folder from P1. Both files below are complete. Leave the existing container lab's `app.py` separate.
+
+**Keep the official comparisons distinct.** The preserved Functions v1 example uses a separate `function.json` and demonstrates query input, JSON parsing, and a response; v2 is recommended for new Functions apps. The additional official v2 route-parameter section demonstrates decorators and `req.route_params`. Neither is our local server implementation. In particular, the v1 sample assumes that a successfully parsed body has a `.get` method: a valid JSON list or scalar violates that assumption and is not translated into its intended 400 response. Our local `/echo` checks the outer dictionary type before field access. Parsing JSON and validating its application shape are different responsibilities; do not treat the official fragment as a complete production-validation example.
 
 **What you are building:** the server receives HTTP requests; the client makes them. They run in separate terminals so the server can keep listening while the client works. `127.0.0.1` is the **loopback** address, meaning this machine only. You will first see a successful exchange, then deliberately break one part at a time to connect the earlier Python concepts to visible behavior.
 
@@ -705,6 +713,9 @@ def endpoint_from_environment():
             or parts.username is not None or parts.password is not None
             or parts.path not in {"", "/"} or parts.query or parts.fragment):
         raise ValueError("STUDY_API_ENDPOINT must be a root HTTP(S) URL without credentials")
+    port = parts.port
+    if port == 0 or parts.netloc.endswith(":"):
+        raise ValueError("STUDY_API_ENDPOINT requires a port between 1 and 65535 when supplied")
     if parts.scheme == "http" and parts.hostname not in {"localhost", "127.0.0.1", "::1"}:
         raise ValueError("Plain HTTP is allowed only for a loopback study endpoint")
     return endpoint.rstrip("/")
@@ -781,6 +792,8 @@ if __name__ == "__main__":
 **Read the implementation:** `Request` holds the method, URL, headers, and optional bytes. The library sends it when `urlopen` is called; an HTTP 4xx/5xx raises `HTTPError` rather than taking the successful response path. This helper supports **JSON-object responses**, not every HTTP representation: a 204, binary download, or streaming API needs its own contract-aware branch. It does not retry automatically.
 
 **Follow the client boundary by boundary.** First, `endpoint_from_environment` requires a root HTTP(S) URL, rather than quietly inventing a missing endpoint. Next, `request_json` combines that root with a caller-chosen route. With no payload it selects GET; with a supplied payload it selects POST and produces JSON bytes. `urlopen` performs the exchange. Inside the response context, the client checks the representation, reads a bounded number of bytes, decodes UTF-8, and parses JSON. Afterward it checks that the result is an object. Successful completion means those checks passed; it does not imply the helper verified every route-specific field. `iter_documents` supplies the extra checks for a page.
+
+Reading `parts.port` validates an explicitly supplied port's numeric syntax and upper bound; the following check rejects zero and an empty explicit port. An omitted port is allowed and uses the scheme's default. Rejecting these configuration mistakes before creating a request keeps them separate from a real network failure. This does not resolve DNS, verify reachability, or authorize an arbitrary host.
 
 The response-size limit prevents this study client from loading an unlimited response body. The pagination loop fetches every page, URL-encodes the literal slash in `second/page`, validates required fields, and ends only at `null`. An empty `items` page with a valid next token would **not** mean completion. A repeated token or the 20-page study safety bound fails explicitly rather than returning a success-shaped partial result. Production bulk jobs need their own deliberate paging/checkpoint limits.
 
@@ -988,6 +1001,8 @@ Expected output: `[('d1',)]`. The `?` is a **value placeholder**; `(tenant,)` is
 
 **Read the output from the inside out.** `executemany` supplies two pairs of values to one INSERT shape. The later SELECT binds `tenant-a`, so only the row whose tenant equals that complete value qualifies. It selects only `id`, so each result row has one column. SQLite returns each row as a tuple by default: `('d1',)`. `fetchall` returns a list of those rows, giving `[('d1',)]`. The comma creates a one-element tuple in `(tenant,)`; `(tenant)` alone is merely a parenthesized string, not the required one-value argument tuple.
 
+**Read the imported SQL fragments as fragments.** They assume an existing `conn`, a cursor, the sample schema, and the `mssql-python` driver; the named placeholders are not SQLite syntax. Their final `cursor.close()`/`conn.close()` calls demonstrate success-path cleanup, not guaranteed cleanup if an earlier statement raises. In a real driver-specific implementation, use supported resource contexts or `try/finally` and deliberate commit/rollback. Our local example keeps the SQLite transaction scope inside an outer closing scope, so a failed operation does not skip connection cleanup. Do not copy the omitted provisioning/connection setup merely to run this in-memory exercise.
+
 **Make a safe variation and predict it.** Change the bound tenant to `tenant-b`: the output should become `[('d2',)]` because the query shape stays the same and a different value matches. Change it to `tenant-a' OR 1=1 --`: the output should be `[]`, because neither stored tenant equals that whole string. The quote, `OR`, and comment marker remain characters in a value. If that variation returns every row, inspect how the statement was constructed: string interpolation has likely crossed the data/code boundary.
 
 Driver placeholder syntax differs: SQLite uses `?`, `psycopg` commonly uses `%s` with a separate argument tuple, and Cosmos SQL uses named parameters such as `@tenant`. Do not substitute Python's `%` operator or f-strings for the driver's binding API. Values and schema identifiers are different: binding a value does not let you safely substitute an arbitrary table name. Use fixed/allowlisted identifiers or the driver's identifier-composition facility when required.
@@ -1042,6 +1057,8 @@ Try these without opening the solution. They are a teaching checkpoint, **not ad
 
 Use the questions to explain a chain of cause and effect, not just name a term. For a retry question, say what the server may already have done, what the client knows, and what would make another attempt safe. If an answer is unclear, return to that lesson and run its small example before continuing to Azure services.
 
+**Upstream exercise formatting note.** The imported pytest exercise's `TestAdminCommand` snippet prints its methods without the class indentation. Indent those method definitions under the class and their bodies one level further before running that exercise. That formatting problem is separate from the intentional `admin_command` missing-return bug the exercise teaches you to detect. Later snippets are additions/replacements, not necessarily complete files. Original Microsoft source text/code remains unchanged; the local tests below avoid that formatting ambiguity.
+
 **A useful answer has three parts:** the observation you rely on, the mechanism that explains it, and the action or expected outcome. For example, "400 means bad request" names a category; "JSON parsed, but `text` is numeric, so our route rejects its type; send a permitted string and repeat the same request" explains a testable cause and repair. Use that depth for the questions below.
 
 1. A response is `{"items": "d1", "next_cursor": null}`. JSON parsing succeeds. Is the page valid for our client?
@@ -1072,6 +1089,42 @@ Use the questions to explain a chain of cause and effect, not just name a term. 
 </details>
 
 **Completion evidence:** <mark class="study-highlight">explain the code and expected outputs, write a small variation without copying, diagnose at least three intentional failures, and justify why your retry is safe.</mark> None of this requires an external article. F-PYTHON is optional for broader language study; F-IDENTITY is optional for deeper/current Azure credential-chain details. The rest of this guide applies these skills to the exam's services.
+
+**Turn the explanation into repeatable tests.** The imported Learn units teach pytest, an external test runner. For this standard-library-only project, save the following as `test_foundation_contract.py` beside the three complete files. `unittest` is included with Python; do not install pytest just to run these tests.
+
+```python
+import unittest
+from unittest.mock import patch
+from foundation_client import iter_documents
+from safe_get import get_json_with_retry
+
+class FoundationContractTests(unittest.TestCase):
+    def test_empty_page_with_cursor_still_fetches_next_page(self):
+        pages = [
+            {"items": [], "next_cursor": "second/page"},
+            {"items": [{"id": "d3"}], "next_cursor": None},
+        ]
+        with patch("foundation_client.request_json", side_effect=pages) as request:
+            self.assertEqual(list(iter_documents("http://127.0.0.1:8765")), [{"id": "d3"}])
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(request.call_args.kwargs["params"], {"cursor": "second/page"})
+
+    def test_missing_completion_field_is_not_success(self):
+        with patch("foundation_client.request_json", return_value={"items": []}):
+            with self.assertRaises(ValueError):
+                list(iter_documents("http://127.0.0.1:8765"))
+
+    def test_validation_failure_is_not_retried(self):
+        with patch("safe_get.request_json", side_effect=ValueError("Invalid response")) as request:
+            with self.assertRaises(ValueError):
+                get_json_with_retry("http://127.0.0.1:8765", "/documents")
+            request.assert_called_once()
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+Run `.venv/bin/python -m unittest -v test_foundation_contract` (Bash) or `.\.venv\Scripts\python.exe -m unittest -v test_foundation_contract` (PowerShell). Expect three passing tests without a running server or Azure account. Each `test_` method is a separate case. An **assertion** states an expected outcome; `assertRaises` fails if the expected exception does not occur. `patch` temporarily substitutes the named module's HTTP helper, restoring it afterward. The first test supplies two pages in order and verifies that the empty first page did not end iteration; the second refuses a missing completion signal; the third proves a validation failure is surfaced after one attempt, not retried. These isolated tests verify client decisions, not HTTP encoding, actual server behavior, or live Azure permissions. Keep the P12 end-to-end run as separate evidence.
 
 **One final transfer exercise.** Describe an upload button that sends data and then waits for indexing. Name the request target/method, the payload representation, the status that establishes acceptance, and the later evidence that establishes readiness. Identify which identity calls storage and which permission it needs. Explain what happens if the response is lost after storage succeeds, how the retry is bounded, and how duplicate work is prevented. A strong explanation does not need a new Azure deployment: it needs separate, accurate claims for transport, identity, authorization, data validation, processing state, and recovery. These are practical foundations, not a guarantee of an exam outcome.
 

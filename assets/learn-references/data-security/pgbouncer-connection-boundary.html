@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>PgBouncer benefits and the application connection boundary</title><body><main><p>Microsoft and contributors. <a href="https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/postgresql/flexible-server/concepts-pgbouncer.md">Pinned original</a> · <a href="licenses/azure-docs-05fe0634-LICENSE">CC BY 4.0 text license</a> · <a href="licenses/azure-docs-05fe0634-LICENSE-CODE">MIT code license</a>.</p><p>Modification notice: complete named sections selected; Markdown rendered as HTML; links made absolute and notice labels formatted. Teaching text and code retained.</p><p>Complete stable pooling-benefits and client-switch sections from the public 2024 source. Check current SKU, availability and transaction-pooling compatibility separately. Failover can break existing connections even when the endpoint stays the same; clients must reconnect. The literal myPassword is a published placeholder; use securely supplied credentials and certificate/hostname validation appropriate to production, not a copied password.</p><section id="unit"><div class="official-source-text"><h2>Benefits</h2>
+<p>By using the built-in PgBouncer feature with Azure Database for PostgreSQL flexible server, you can get these benefits:</p>
+<ul>
+<li>
+<p><strong>Convenience of simplified configuration</strong>: Because PgBouncer is integrated with Azure Database for PostgreSQL flexible server, there's no need for a separate installation or complex setup. You can configure it directly from the server parameters.</p>
+</li>
+<li>
+<p><strong>Reliability of a managed service</strong>: PgBouncer offers the advantages of Azure managed services. For example, Azure manages updates of PgBouncer. Automatic updates eliminate the need for manual maintenance and ensure that PgBouncer stays up to date with the latest features and security patches.</p>
+</li>
+<li>
+<p><strong>Support for various connection types</strong>: PgBouncer in Azure Database for PostgreSQL flexible server provides support for both public and private connections. You can use it to establish secure connections over private networks or connect externally, depending on your specific requirements.</p>
+</li>
+<li>
+<p><strong>High availability in failover scenarios</strong>: If a standby server is promoted to the primary role during a failover, PgBouncer seamlessly restarts on the newly promoted standby. You don't need to make any changes to the application connection string. This ability helps ensure continuous availability and minimizes disruption to the application's connection pool.</p>
+</li>
+</ul>
+<h2>Switching your application to use PgBouncer</h2>
+<p>To start using PgBouncer, follow these steps:</p>
+<ol>
+<li>
+<p>Connect to your database server, but use port 6432 instead of the regular port 5432. Verify that this connection works.</p>
+<pre><code class="language-azurecli-interactive">psql "host=myPgServer.postgres.database.azure.com port=6432 dbname=postgres user=myUser password=myPassword sslmode=require"
+</code></pre>
+</li>
+<li>
+<p>Test your application in a QA environment against PgBouncer, to make sure you don't have any compatibility problems. The PgBouncer project provides a compatibility matrix, and we recommend <a href="https://www.PgBouncer.org/features.html#sql-feature-map-for-pooling-modes">transaction pooling</a> for most users.</p>
+</li>
+<li>
+<p>Change your production application to connect to port 6432 instead of 5432. Monitor for any application-side errors that might point to compatibility issues.</p>
+</li>
+</ol>
+</div></section></main></body></html>

@@ -226,6 +226,10 @@ window.runAI200ExperienceChecks = async function () {
   await checkTheme();
 
   async function checkImages(root) {
+    for (const image of root.querySelectorAll(".official-unit img")) {
+      await image.decode();
+      assert(image.naturalWidth > 0, `Official reading image did not load: ${image.getAttribute("src")}`);
+    }
     for (const image of root.querySelectorAll(".study-diagram img")) {
       await image.decode();
       assert(image.naturalWidth > 0, `Diagram did not load: ${image.getAttribute("src")}`);
@@ -657,6 +661,10 @@ window.runAI200ExperienceChecks = async function () {
         if (file.startsWith("guide-")) {
           const sources = [...root.querySelectorAll("[data-official-source]")];
           const annotations = root.querySelector(".lesson-annotations");
+          const primaryHighlights = [...root.querySelectorAll(".official-unit mark.study-highlight")];
+          assert(primaryHighlights.some((mark) => mark.checkVisibility())
+            && !root.querySelector("pre mark.study-highlight, code mark.study-highlight"),
+          "Highlights must mark visible official prose, not only collapsed extras or code");
           assert(sources.length > 0 && sources.every((source) =>
             source.querySelector(".official-unit")?.textContent.trim().length > 100
             && source.querySelector(".official-unit").checkVisibility()
@@ -1147,7 +1155,10 @@ window.runAI200ExperienceChecks = async function () {
       const mark = doc.querySelector("mark.study-highlight");
       assert(highlight.textContent === "Highlights" && highlight.getAttribute("aria-pressed") === "true",
         "Highlight toggle must have a stable label and expose its enabled state");
-      assert(mark && win.getComputedStyle(mark).backgroundColor !== "rgba(0, 0, 0, 0)", "Curated key point is not highlighted");
+      assert(mark && mark.closest(".official-unit") && mark.checkVisibility()
+        && !doc.querySelector(".lesson-annotations").open
+        && win.getComputedStyle(mark).backgroundColor !== "rgba(0, 0, 0, 0)",
+      "A visible official key point must be highlighted while extra explanations remain closed");
       for (const sheet of doc.styleSheets) {
         for (const rule of sheet.cssRules) {
           if (!rule.media?.mediaText.includes("prefers-color-scheme: dark")) continue;

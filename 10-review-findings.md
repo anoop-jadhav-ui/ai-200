@@ -12,6 +12,32 @@ The review history below records additions including **14 worked sections**, dee
 
 Each section records the changes and checks reported at that stage. Words such as “now” refer to that stage, not a fresh verification today. Later stages may add pages or tests, or intentionally change earlier content. The counts are historical snapshots, not results from a new test run for this editorial review. A local check runs on the authoring machine; it does not show that an Azure service was deployed or tested.
 
+## Content, diagrams, and highlights review: 15 December 2026
+
+This follow-up checked the live course structure, all 36 lesson mappings, the relevant teaching in the 65 already-cited Learn references, our additional examples and practice, and all 65 authored diagrams. It is a bounded teaching review, not a mirror of every article reachable from Azure documentation.
+
+| Reference group | Reviewed | Already covered for the lesson's purpose | Gaps repaired | Intentionally linked-only |
+|---|---:|---:|---:|---:|
+| Container hosting and backend integration | 30 | 13 | 13 | 4 |
+| Data, identity, configuration, and monitoring | 30 | 18 | 10 | 2 |
+| Course, exam, relational-prerequisite, and Blob-journal references | 5 | 5 | 0 | 0 |
+
+“Covered” means the relevant concept or operation is already taught, not that every sentence, method, screenshot, or platform variant has been copied. The six linked-only references are broad documentation/CLI indexes, a plan-specific deployment walkthrough, and an optional agent-memory tutorial, not missing course units. The relational module's four substantive teaching units are selected; its landing-page overview is not another Azure exam objective. The Blob upload comparison concerns W12's Python upload, data-role, and overwrite contract, not every optional tier, tag, or manual block-staging example.
+
+The official course still contains **nine paths, 28 modules, and 228 units**, with **535 code blocks** and **138 public module-assessment questions**. Its 28 lab instruction pages, 665 lab code blocks, 27 starter ZIPs, and two distinct exercise-button image files were rechecked. No missing instruction was found within that course snapshot. Assessment Markdown rendering was repaired in 17 module pages, and revision, include, media, and license provenance was strengthened.
+
+**Primary-reading gaps repaired:** 24 licensed documentation selections now add the missing ACR task dependency examples, Service Bus lock/session/filter details, Event Grid retry/filter/validation contracts, Functions trigger/retry rules, Container Apps secret refresh and connectivity diagnosis, Cosmos diagnostics/read costs/vector concepts, PostgreSQL pooling, Redis vector concepts, Key Vault retrieval/platform references, App Configuration provider/refresh examples, and supported existing-distro telemetry options. Two reference images are included locally. Each reading identifies its source, revision, license, and any historical limitations; a current live page was not silently replaced by an unqualified older public copy.
+
+The rebuilt lessons contain **227 official unit/section placements** and **1,008 displayed official code blocks**. Their decoded instructional text and exact code whitespace were compared with the selected local sources. Repeated readings count as repeated placements, not distinct articles. This is preservation evidence, not proof that those examples run against Azure.
+
+**Python:** all P1-P16 were rechecked. P7 now includes the genuine async-credential lifetime section; P12 compares the current Functions v2 route handler with the explicitly legacy v1 example and our separate local standard-library exercise. P14 selects query/transaction teaching without unrelated SQL provisioning. Endpoint-port validation and the worked testing explanation were improved. Visible source notes identify upstream sample defects, historical runtime statements, and prerequisites before readers reach the collapsed annotations. JSON conversion, general iterator explanations, and bounded concurrency still rely partly on clearly identified authored teaching.
+
+**Additional material:** eight diagrams were corrected, including Key Vault reference resolution, Event Grid publication/delivery boundaries, Service Bus settlement, consistency, pooling, and arrow/label issues. Diagram filenames and the total of 65 remain unchanged. Labs and worked examples now make deployment identities, source-account preparation, and replay checkpoints clearer. Six unscored integration checkpoints live in readiness review, with working links from the case simulator; they are not silently discarded by the exam parser. All 138 original scored questions, including the 18 case questions, remain intact. The separate [official Practice Assessment](https://aka.ms/AI200-PA) requires sign-in.
+
+**Highlights:** the previous toggle only affected 38 marks inside closed extra explanations, so readers could see no change in the main reading. There are now 45 guide-selected prose excerpts across all 36 primary readings. The control shows or hides these preset marks; it does not save text selected by the reader. Source wording and code stay unchanged, code is not highlighted by this control, and the existing browser preference is preserved rather than forcibly turned on.
+
+The unchanged limits matter: no Azure deployment, live service call, benchmark, downloaded starter project, or telemetry export was executed in this review. Videos, account-specific portal behavior, and unrelated branches of reference documentation are not reproduced. Historical source qualifications remain visible, and neither coverage counts nor local checks guarantee an exam pass.
+
 ## Source-first page correction: 15 December 2026
 
 The reader correctly identified that the previous pass still showed our old material first. It expanded the annotations but did not make the portal's teaching the starting point. The source-first correction changes the actual lesson output rather than adding another introductory paragraph or another link to the companion.

@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Event Grid: advanced-filter keys, types, arrays, and logical combinations</title></head><body><h1>Event Grid: advanced-filter keys, types, arrays, and logical combinations</h1><p>Microsoft Learn selected sections. <a href="https://learn.microsoft.com/en-us/azure/event-grid/event-filtering">Live article</a> · <a href="https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/event-filtering.md">Public source revision</a> · <a href="azure-docs-LICENSE">Text: CC BY 4.0</a> · <a href="azure-docs-LICENSE-CODE">Code: MIT</a>. Original text and code retained; section selection, link resolution, local media paths, and standalone presentation adapted. See inventory.json for exact selection and hashes.</p><article id="unit"><h2 id="key">Key</h2>
+<p>Key is the field in the event data that you're using for filtering. It can be one of the following types:</p>
+<ul>
+<li><p>Number</p>
+</li>
+<li><p>Boolean</p>
+</li>
+<li><p>String</p>
+</li>
+<li><p>Array. You need to set the <code>enableAdvancedFilteringOnArrays</code> property to true to use this feature.</p>
+<pre><code class="lang-json">"filter":
+{
+    "subjectBeginsWith": "/blobServices/default/containers/mycontainer/blobs/log",
+    "subjectEndsWith": ".jpg",
+    "enableAdvancedFilteringOnArrays": true
+}
+</code></pre>
+</li>
+</ul>
+<p>For events in <strong>Cloud Events schema</strong>, use the following values for the key: <code>eventid</code>, <code>source</code>, <code>eventtype</code>, <code>eventtypeversion</code>, or event data (like <code>data.key1</code>).</p>
+<p>If you're using Event Grid basic tier, for events in the <strong>Event Grid schema</strong>, use the following values for the key: <code>ID</code>, <code>Topic</code>, <code>Subject</code>, <code>EventType</code>, <code>DataVersion</code>, or event data (like <code>data.key1</code>). For <strong>custom input schema</strong>, use the event data fields (like <code>data.key1</code>). To access fields in the data section, use the <code>.</code> (dot) notation. For example, <code>data.siteName</code>, <code>data.appEventTypeDetail.action</code> to access <code>siteName</code> or <code>action</code> for the following sample event.</p>
+<pre><code class="lang-json">	"data": {
+		"appEventTypeDetail": {
+			"action": "Started"
+		},
+		"siteName": "&lt;site-name&gt;",
+		"clientRequestId": "None",
+		"correlationRequestId": "None",
+		"requestId": "292f499d-04ee-4066-994d-c2df57b99198",
+		"address": "None",
+		"verb": "None"
+	},
+</code></pre>
+<div class="NOTE">
+<p>Note</p>
+<p>Event Grid doesn't support filtering on an array of objects. It only allows String, Boolean, Numbers, and Array of the same types (like integer array or string array).</p>
+</div>
+<h2 id="values">Values</h2>
+<p>The values can be: number, string, boolean, or array</p>
+<h2 id="stringin">StringIn</h2>
+<p>The <strong>StringIn</strong> operator checks whether the <strong>key</strong> value <strong>exactly matches</strong> one of the specified <strong>filter</strong> values. In the following example, it checks whether the value of the <code>key1</code> attribute in the <code>data</code> section is <code>contoso</code> or <code>fabrikam</code> or <code>factory</code>.</p>
+<pre><code class="lang-json">"advancedFilters": [{
+    "operatorType": "StringIn",
+    "key": "data.key1",
+    "values": [
+        "contoso", 
+        "fabrikam", 
+        "factory"
+    ]
+}]
+</code></pre>
+<p>If the key is an array, all the values in the array are checked against the array of filter values. Here's the pseudo code with the key: <code>[v1, v2, v3]</code> and the filter: <code>[a,b,c]</code>. Any key values with data types that don’t match the filter’s data type are ignored.</p>
+<pre><code>FOR_EACH filter IN (a, b, c)
+    FOR_EACH key IN (v1, v2, v3)
+        IF filter == key
+            MATCH
+</code></pre>
+<h2 id="or-and-and">OR and AND</h2>
+<p>If you specify a single filter with multiple values, an <strong>OR</strong> operation is performed, so the value of the key field must be one of these values. Here's an example:</p>
+<pre><code class="lang-json">"advancedFilters": [
+    {
+        "operatorType": "StringContains",
+        "key": "Subject",
+        "values": [
+            "/providers/microsoft.devtestlab/",
+            "/providers/Microsoft.Compute/virtualMachines/"
+        ]
+    }
+]
+</code></pre>
+<p>If you specify multiple different filters, an <strong>AND</strong> operation is done, so each filter condition must be met. Here's an example:</p>
+<pre><code class="lang-json">"advancedFilters": [
+    {
+        "operatorType": "StringContains",
+        "key": "Subject",
+        "values": [
+            "/providers/microsoft.devtestlab/"
+        ]
+    },
+    {
+        "operatorType": "StringContains",
+        "key": "Subject",
+        "values": [
+            "/providers/Microsoft.Compute/virtualMachines/"
+        ]
+    }
+]
+</code></pre>
+<h2 id="cloudevents">CloudEvents</h2>
+<p>For events in the <strong>CloudEvents schema</strong>, use the following values for the key: <code>id</code>, <code>source</code>, <code>type</code>, <code>dataschema</code>, or event data (like <code>data.key1</code>).</p>
+<p>You can also use <a data-linktype="external" href="https://github.com/cloudevents/spec/blob/v1.0.1/spec.md#extension-context-attributes">extension context attributes in CloudEvents 1.0</a>. In the following example, <code>comexampleextension1</code> and <code>comexampleothervalue</code> are extension context attributes.</p>
+<pre><code class="lang-json">{
+    "specversion" : "1.0",
+    "type" : "com.example.someevent",
+    "source" : "/mycontext",
+    "id" : "C234-1234-1234",
+    "time" : "2018-04-05T17:31:00Z",
+    "subject": null,
+    "comexampleextension1" : "value",
+    "comexampleothervalue" : 5,
+    "datacontenttype" : "application/json",
+    "data" : {
+        "appinfoA" : "abc",
+        "appinfoB" : 123,
+        "appinfoC" : true
+    }
+}
+</code></pre>
+<p>Here's an example of using an extension context attribute in a filter.</p>
+<pre><code class="lang-json">"advancedFilters": [{
+    "operatorType": "StringBeginsWith",
+    "key": "comexampleothervalue",
+    "values": [
+        "5", 
+        "1"
+    ]
+}]
+</code></pre>
+<h2 id="limitations">Limitations</h2>
+<p>Advanced filtering has the following limitations:</p>
+<ul>
+<li>25 advanced filters and 25 filter values across all the filters per Event Grid subscription</li>
+<li>512 characters per string value</li>
+<li>Keys with <strong><code>.</code> (dot)</strong> character in them. For example: <code>http://schemas.microsoft.com/claims/authnclassreference</code> or <code>john.doe@contoso.com</code>. Currently, there's no support for escape characters in keys.</li>
+</ul>
+<p>The same key can be used in more than one filter.</p>
+</article></body></html>

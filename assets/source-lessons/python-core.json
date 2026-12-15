@@ -10,7 +10,10 @@
           "title": "Understand environments and packages",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/de937ac3c0ba7302378d0b9ec983856166d618d7/learn-pr/wwl-data-ai/install-configure-visual-studio-code-python/3-understand-environments-packages.yml",
-          "sha256": "048a8c3c8c63167b36c996ef77aa25b2fa642bef5ef849827f5edacb97d6ec2f"
+          "sha256": "048a8c3c8c63167b36c996ef77aa25b2fa642bef5ef849827f5edacb97d6ec2f",
+          "highlights": [
+            "Before installing packages, it's good practice to set up a virtual environment so that your project's dependencies stay organized and don't interfere with other projects."
+          ]
         },
         {
           "path": "assets/learn-python/core-modules.html",
@@ -52,7 +55,10 @@
           "title": "Store and organize data with dictionaries",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/organize-data-with-collections-python/3-store-organize-data-with-dictionaries.yml",
-          "sha256": "8995e2ab1fa313715d7db17cb4fbd678e1547e61cececdf00ecd57f6d5b109c4"
+          "sha256": "8995e2ab1fa313715d7db17cb4fbd678e1547e61cececdf00ecd57f6d5b109c4",
+          "highlights": [
+            "A dictionary stores data as key-value pairs."
+          ]
         },
         {
           "path": "assets/learn-python/core-loops.html",
@@ -85,7 +91,10 @@
           "title": "Create functions with parameters",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/write-reusable-code-python/2-create-functions-with-parameters.yml",
-          "sha256": "3a13717df1700e1233851d7e98a05af5b14d97e904bd678939e15e2df4a37948"
+          "sha256": "3a13717df1700e1233851d7e98a05af5b14d97e904bd678939e15e2df4a37948",
+          "highlights": [
+            "Parameters are named inputs listed inside the parentheses."
+          ]
         },
         {
           "path": "assets/learn-python/core-returns.html",
@@ -136,7 +145,10 @@
           "title": "Handle strings and Unicode",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/sql-docs-pr/blob/f61ebb1b49145d7c6f06b3116a6de300d93c4e15/docs/connect/python/mssql-python/string-unicode.md",
-          "sha256": "a552512d9759b74fbbe50a15f5e06d092ff5026176ed952694e867b9dabfad38"
+          "sha256": "a552512d9759b74fbbe50a15f5e06d092ff5026176ed952694e867b9dabfad38",
+          "highlights": [
+            "Distinguish between text strings (Python str, SQL nvarchar) and binary data (Python bytes, SQL varbinary) to avoid encoding problems."
+          ]
         },
         {
           "path": "assets/learn-python/core-exceptions.html",
@@ -145,7 +157,10 @@
           "title": "Validate input and handle exceptions",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/aafee2c2e0c4c4c91f39effa92efd2fca8fa0e5d/learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
-          "sha256": "cef5e2f403f80ba02f55f62726fb83e36bb669097d47f505492a42f0ee4d32bb"
+          "sha256": "cef5e2f403f80ba02f55f62726fb83e36bb669097d47f505492a42f0ee4d32bb",
+          "highlights": [
+            "Catching specific exceptions lets you tell the user what went wrong."
+          ]
         }
       ],
       "note": "Primary material is the complete beginner Manipulate strings and Validate input and handle exceptions units, plus only the complete Handle binary strings separately subsection from the Microsoft Learn Unicode article. No SQL statements, driver setup, or database execution are included. Precise source gap: no suitable publicly licensed, beginner Microsoft Learn unit/independent conceptual section teaching general Python json.dumps/json.loads or encode/decode was verified; the available SQL JSON sections depend on database operations and are deliberately excluded. JSON serialization/parsing, explicit encoding/decoding, and schema validation therefore remain separately labeled optional annotations, not claimed as imported Learn instruction."
@@ -160,7 +175,10 @@
           "title": "Azure Functions developer reference guide for Python apps",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/d5edbde84fb3eed427fe7845265301ea5a5f0884/articles/azure-functions/functions-reference-python.md",
-          "sha256": "505e344cfe2d39b4f8e4df80ca7f21687e336afd80875096dd41f295086a7687"
+          "sha256": "505e344cfe2d39b4f8e4df80ca7f21687e336afd80875096dd41f295086a7687",
+          "highlights": [
+            "Access the variables directly in your code by using os.environ or os.getenv."
+          ]
         },
         {
           "path": "assets/learn-python/core-required-configuration.html",
@@ -184,7 +202,10 @@
           "title": "Validate input and handle exceptions",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/aafee2c2e0c4c4c91f39effa92efd2fca8fa0e5d/learn-pr/wwl-data-ai/code-defensively-with-best-practices/4-implement-error-handling.yml",
-          "sha256": "cef5e2f403f80ba02f55f62726fb83e36bb669097d47f505492a42f0ee4d32bb"
+          "sha256": "cef5e2f403f80ba02f55f62726fb83e36bb669097d47f505492a42f0ee4d32bb",
+          "highlights": [
+            "Catching specific exceptions lets you tell the user what went wrong."
+          ]
         }
       ],
       "note": "The complete beginner unit teaches traceback reading, specific try/except handlers, input validation, and raising useful exceptions. Redaction, safe production logging, and service-specific Azure exception handling require optional annotations."
@@ -199,10 +220,22 @@
           "title": "Open files safely with context managers",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/read-write-files-python/2-open-files-safely-with-context-managers.yml",
-          "sha256": "3226e8b7f0ce7b105d3a49c28b8dc03dbeb15c6597b71035f11e27edac298cd3"
+          "sha256": "3226e8b7f0ce7b105d3a49c28b8dc03dbeb15c6597b71035f11e27edac298cd3",
+          "highlights": [
+            "It uses a feature called a context manager that automatically closes the file when the block finishes—even if an error occurs."
+          ]
+        },
+        {
+          "path": "assets/learn-python/api-async-lifetime.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme?view=azure-python",
+          "title": "Azure Identity client library for Python - version 1.27.1 — selected sections: Async credentials",
+          "license": "assets/learn-python/api-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/7044250ea7d81b18094bf339e5808b424bb8107a/docs-ref-services/latest/identity-readme.md; updated_at=2026-12-02T12:09:00Z",
+          "sha256": "b5f40caaa6a6f816f184758c1f80691ca7a878bf253b8f5a127090329c203437"
         }
       ],
-      "note": "The complete beginner unit teaches with, automatic file cleanup, error paths, and file modes. It does not teach async with or Azure SDK client ownership/lifetimes; those are explicitly additional optional annotations."
+      "note": "The complete beginner file unit teaches with, automatic cleanup, error paths, and file modes. The additional complete Azure Identity Async credentials section teaches await close() and async with using genuine Python credential examples. This shared offline snapshot and its repository licenses are maintained by api-import.py; refresh that importer first. SDK examples require their packages/runtime; the local standard-library exercise does not. Client reuse, ownership, shutdown ordering, and the difference between resource cleanup and transactions are explained separately in optional annotations."
     },
     {
       "lesson": "guide-p8-iterators-generators-and-pagination.html",
@@ -214,7 +247,10 @@
           "title": "Read data from files",
           "license": "assets/learn-python/core-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f250aa213cd9fd6878d5d0fb6b62d55d5dbe8b3a/learn-pr/wwl-data-ai/read-write-files-python/3-read-data-from-files.yml",
-          "sha256": "18748eb00458713885c8a307cb6f15aff40f10ba7bd8130862ac076337119183"
+          "sha256": "18748eb00458713885c8a307cb6f15aff40f10ba7bd8130862ac076337119183",
+          "highlights": [
+            "This pattern is recommended for large files because only one line is held in memory at a time."
+          ]
         },
         {
           "path": "assets/learn-python/core-pagination.html",

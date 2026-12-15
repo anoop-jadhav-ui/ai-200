@@ -1,0 +1,380 @@
+{
+  "checked": "2026-12-15",
+  "selection_policy": "Complete relevant named conceptual sections only.",
+  "media": "No media was selected; no image/logo/trademark reuse is asserted. Existing course media is unchanged.",
+  "code_execution": "No source examples, cloud commands, credential requests or telemetry exporters executed.",
+  "requirements": [
+    "requests",
+    "beautifulsoup4",
+    "markdown-it-py"
+  ],
+  "sources": [
+    {
+      "slug": "vector-store-concepts",
+      "original": "vector-search",
+      "revision": "05fe0634c8df2a78d3380856e00c51082219d034",
+      "source_path": "articles/cosmos-db/nosql/vector-search.md",
+      "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search",
+      "title": "Vector stores and embedding search: complete conceptual sections",
+      "sections": [
+        "What is a vector store?",
+        "How does a vector store work?"
+      ],
+      "scope": "Historical public source: only stable vector-store concepts are selected. The 2024 preview setup, limits and policy instructions are deliberately not imported.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/vector-search.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-ThirdPartyNotices.md",
+      "original_sha256": "6a9d11fd973ef2bc77bd3a3db0537807749d070e37f0da83330a12a72e1c01fc",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/vector-search.md",
+      "original_file": "assets/learn-references/data-security/originals/vector-search.md",
+      "path": "assets/learn-references/data-security/vector-store-concepts.html",
+      "fragment": "unit",
+      "sha256": "dd7cfd0374af6b9a8a1397cdbbcfeb0721686b4cd033f5404087de1a4345550e"
+    },
+    {
+      "slug": "cosmos-query-metrics",
+      "original": "query-metrics-performance-python",
+      "revision": "05fe0634c8df2a78d3380856e00c51082219d034",
+      "source_path": "articles/cosmos-db/nosql/query-metrics-performance-python.md",
+      "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/query-metrics-performance-python",
+      "title": "Profile Cosmos DB Python queries: metrics, request charge, and index utilization",
+      "sections": [
+        "Enable query metrics",
+        "Get the query request charge",
+        "Get the index utilization"
+      ],
+      "scope": "Complete diagnostic sections from the public 2024 source, compared with the live article. Lazy iteration and last-response headers matter: a last-page request charge is not a multi-page total. The published prose repeats populate_query_metrics where its code correctly enables populate_index_metrics; its index-header prose also differs from the x-ms-cosmos-index-utilization name shown in code. These source defects are preserved, not recommended as interchangeable API names. Use the installed SDK contract. Do not execute this sample as a benchmark.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/query-metrics-performance-python.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-ThirdPartyNotices.md",
+      "original_sha256": "ff6c9805884ad17a6f6f38c6b4d80c61bbb94d9a3765a50981796e219915ff68",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/query-metrics-performance-python.md",
+      "original_file": "assets/learn-references/data-security/originals/query-metrics-performance-python.md",
+      "path": "assets/learn-references/data-security/cosmos-query-metrics.html",
+      "fragment": "unit",
+      "sha256": "0a4216486ba726ed3a8b03c2ba23cb96ff62996e94e7ff91d3100b12711de5f6"
+    },
+    {
+      "slug": "cosmos-point-read-cost",
+      "original": "optimize-cost-reads-writes",
+      "revision": "05fe0634c8df2a78d3380856e00c51082219d034",
+      "source_path": "articles/cosmos-db/optimize-cost-reads-writes.md",
+      "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes",
+      "title": "Cosmos DB point reads and the RU effect of consistency",
+      "sections": [
+        "Role of the consistency level",
+        "Point reads"
+      ],
+      "scope": "Complete point-read and consistency-cost subsections from a historical public source. RU examples are scoped to point reads and item size, not universal query pricing. Traditional consistency overrides relax only; preview stronger-read strategies are separate supported .NET/Java Direct-SDK features, not Python functionality.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/optimize-cost-reads-writes.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-ThirdPartyNotices.md",
+      "original_sha256": "fe5f0243c8bf4ee28be8c6e90c223790bfb0fcb9170afbd06b52848645a161fb",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/optimize-cost-reads-writes.md",
+      "original_file": "assets/learn-references/data-security/originals/optimize-cost-reads-writes.md",
+      "path": "assets/learn-references/data-security/cosmos-point-read-cost.html",
+      "fragment": "unit",
+      "sha256": "8d379a0e415cf52f0c177c9d54ce949fe8c36ee316ce7386b75183f26c14068d"
+    },
+    {
+      "slug": "pgbouncer-connection-boundary",
+      "original": "concepts-pgbouncer",
+      "revision": "05fe0634c8df2a78d3380856e00c51082219d034",
+      "source_path": "articles/postgresql/flexible-server/concepts-pgbouncer.md",
+      "url": "https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer",
+      "title": "PgBouncer benefits and the application connection boundary",
+      "sections": [
+        "Benefits",
+        "Switching your application to use PgBouncer"
+      ],
+      "scope": "Complete stable pooling-benefits and client-switch sections from the public 2024 source. Check current SKU, availability and transaction-pooling compatibility separately. Failover can break existing connections even when the endpoint stays the same; clients must reconnect. The literal myPassword is a published placeholder; use securely supplied credentials and certificate/hostname validation appropriate to production, not a copied password.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/postgresql/flexible-server/concepts-pgbouncer.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-ThirdPartyNotices.md",
+      "original_sha256": "fa582e16cba1fc15ac654b1ad89f8c8fff9ac743ecdb3fb7ff715067298e9e0d",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/05fe0634c8df2a78d3380856e00c51082219d034/articles/postgresql/flexible-server/concepts-pgbouncer.md",
+      "original_file": "assets/learn-references/data-security/originals/concepts-pgbouncer.md",
+      "path": "assets/learn-references/data-security/pgbouncer-connection-boundary.html",
+      "fragment": "unit",
+      "sha256": "dd2081a37ccf014f4b9f976a669d76801fade860ec438de9ae79384142b4896e"
+    },
+    {
+      "slug": "redis-vector-concepts",
+      "original": "overview-vector-similarity",
+      "revision": "083cf312090d9b805ebd9defb63b7422c0431bce",
+      "source_path": "articles/redis/overview-vector-similarity.md",
+      "url": "https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity",
+      "title": "Azure Managed Redis: vector prerequisites, retrieval, and service choice",
+      "sections": [
+        "Scope of availability",
+        "What are vector embeddings?",
+        "What is a vector database?",
+        "Vector search key scenarios",
+        "Why choose Azure Managed Redis for storing and searching vectors?",
+        "What are my other options for storing and searching vectors?"
+      ],
+      "scope": "Complete relevant conceptual sections; no provisioning commands or unrelated product book. The embedding model, vector store, and optional answer-generation host remain different components. Module/tier requirements belong to Azure Managed Redis, not every Redis service. The public snapshot's older planning section is excluded: the live article now supports EnterpriseCluster or NoCluster for RediSearch, not OSSCluster. Verify current provisioning settings.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/083cf312090d9b805ebd9defb63b7422c0431bce/articles/redis/overview-vector-similarity.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-083cf312-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-083cf312-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-083cf312-ThirdPartyNotices.md",
+      "original_sha256": "7b0622415a35602acfafc979ec27253625fc1e798e857c92bfe5cbfe2d018f4f",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/083cf312090d9b805ebd9defb63b7422c0431bce/articles/redis/overview-vector-similarity.md",
+      "original_file": "assets/learn-references/data-security/originals/overview-vector-similarity.md",
+      "path": "assets/learn-references/data-security/redis-vector-concepts.html",
+      "fragment": "unit",
+      "sha256": "57f018b7daecfea8b72d652addcb0bad85ccf14ba507b0ec64d5277be028ea19"
+    },
+    {
+      "slug": "keyvault-python-retrieval",
+      "original": "quick-create-python",
+      "revision": "22e0ade52c247e5d306a78dc9e392d901eb9c198",
+      "source_path": "articles/key-vault/secrets/quick-create-python.md",
+      "url": "https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-python",
+      "title": "Key Vault Python client authentication and secret retrieval",
+      "sections": [
+        "Authenticate and create a client",
+        "Retrieve a secret"
+      ],
+      "scope": "Complete code-detail subsections from the licensed public source. Client construction does not grant data-plane permission, a retrieved value must not be logged, and token renewal does not refresh an application's cached secret value.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/22e0ade52c247e5d306a78dc9e392d901eb9c198/articles/key-vault/secrets/quick-create-python.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-22e0ade5-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-22e0ade5-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-22e0ade5-ThirdPartyNotices.md",
+      "original_sha256": "7d0d0a14c8883164e08d74faae41d3edc8c274c2981bbd28ef1071a02490d019",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/22e0ade52c247e5d306a78dc9e392d901eb9c198/articles/key-vault/secrets/quick-create-python.md",
+      "original_file": "assets/learn-references/data-security/originals/quick-create-python.md",
+      "path": "assets/learn-references/data-security/keyvault-python-retrieval.html",
+      "fragment": "unit",
+      "sha256": "2ab1659d7882460109be8dfd46fdc217e12cc5e5735dc14098d7d609505469b0"
+    },
+    {
+      "slug": "appservice-keyvault-access",
+      "original": "app-service-key-vault-references",
+      "revision": "b256ce8fc5058564c0fa2b4a77791680de38cb12",
+      "source_path": "articles/app-service/app-service-key-vault-references.md",
+      "url": "https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references",
+      "title": "App Service Key Vault reference identity, data access, and network gates",
+      "sections": [
+        "Grant your app access to a key vault"
+      ],
+      "scope": "Complete access section including network-restricted vaults and user-assigned identities. These are platform reference lookups, not DefaultAzureCredential calls from Python. Published Bash/Azure CLI and PowerShell alternatives are retained, not executed.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/b256ce8fc5058564c0fa2b4a77791680de38cb12/articles/app-service/app-service-key-vault-references.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-ThirdPartyNotices.md",
+      "original_sha256": "49dde17a76ba4d7b9db5339307a643cc296db1d5fc1820e0f71cc43bb93d416e",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/b256ce8fc5058564c0fa2b4a77791680de38cb12/articles/app-service/app-service-key-vault-references.md",
+      "original_file": "assets/learn-references/data-security/originals/app-service-key-vault-references.md",
+      "path": "assets/learn-references/data-security/appservice-keyvault-access.html",
+      "fragment": "unit",
+      "sha256": "cbeb08112863cf219c134992c5d45b33302f31a5a084e7429a5d303dee57c4ce"
+    },
+    {
+      "slug": "appservice-keyvault-rotation",
+      "original": "app-service-key-vault-references",
+      "revision": "b256ce8fc5058564c0fa2b4a77791680de38cb12",
+      "source_path": "articles/app-service/app-service-key-vault-references.md",
+      "url": "https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references",
+      "title": "App Service reference rotation and evidence-led troubleshooting",
+      "sections": [
+        "Understand rotation",
+        "Troubleshoot Key Vault references"
+      ],
+      "scope": "Complete rotation and troubleshooting sections. The 24-hour refetch cycle and management refresh endpoint belong specifically to App Service platform references, not direct SecretClient calls or every other configuration provider.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/b256ce8fc5058564c0fa2b4a77791680de38cb12/articles/app-service/app-service-key-vault-references.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-ThirdPartyNotices.md",
+      "original_sha256": "49dde17a76ba4d7b9db5339307a643cc296db1d5fc1820e0f71cc43bb93d416e",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/b256ce8fc5058564c0fa2b4a77791680de38cb12/articles/app-service/app-service-key-vault-references.md",
+      "original_file": "assets/learn-references/data-security/originals/app-service-key-vault-references.md",
+      "path": "assets/learn-references/data-security/appservice-keyvault-rotation.html",
+      "fragment": "unit",
+      "sha256": "b9b5b21d5891cbe5d80c01c2270347cb62949b9576a745e7d6464c081e1087f0"
+    },
+    {
+      "slug": "appconfiguration-python-provider",
+      "original": "quickstart-python-provider",
+      "revision": "d77902b47ba1c9b5a09c24a0bc73c829422f541e",
+      "source_path": "articles/azure-app-configuration/quickstart-python-provider.md",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider",
+      "title": "Python App Configuration provider: a complete console connection sequence",
+      "sections": [
+        "Console applications"
+      ],
+      "scope": "Complete console-app section, preserving both the recommended Entra and connection-string alternatives. Select one supported authentication path; do not infer Key Vault authorization from App Configuration Data Reader access.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/d77902b47ba1c9b5a09c24a0bc73c829422f541e/articles/azure-app-configuration/quickstart-python-provider.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-d77902b4-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-d77902b4-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-d77902b4-ThirdPartyNotices.md",
+      "original_sha256": "8aade706e26a600d564a7094982bcf6b206c2ed22cd667bf238478d125f57e09",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/d77902b47ba1c9b5a09c24a0bc73c829422f541e/articles/azure-app-configuration/quickstart-python-provider.md",
+      "original_file": "assets/learn-references/data-security/originals/quickstart-python-provider.md",
+      "path": "assets/learn-references/data-security/appconfiguration-python-provider.html",
+      "fragment": "unit",
+      "sha256": "dcb77577f7a67b8f6ba0192c95527e2a38f799c28489e86181e034e387723392"
+    },
+    {
+      "slug": "appconfiguration-python-refresh",
+      "original": "enable-dynamic-configuration-python",
+      "revision": "9888a17f79966bb541c754ce9f1bb09d67676c9e",
+      "source_path": "articles/azure-app-configuration/enable-dynamic-configuration-python.md",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-app-configuration/enable-dynamic-configuration-python",
+      "title": "Python dynamic configuration: complete sentinel refresh and expected-output sequence",
+      "sections": [
+        "Console applications"
+      ],
+      "scope": "Complete console-app refresh sequence including output, both authentication alternatives, and publishing settings before the sentinel. refresh_interval is a check threshold, not an autonomous push timer. The source's connection-string comment in its Entra example is retained verbatim; the endpoint/credential arguments define the actual authentication.",
+      "repo": "MicrosoftDocs/azure-docs",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs/blob/9888a17f79966bb541c754ce9f1bb09d67676c9e/articles/azure-app-configuration/enable-dynamic-configuration-python.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-9888a17f-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-9888a17f-LICENSE-CODE",
+      "notices": "assets/learn-references/data-security/licenses/azure-docs-9888a17f-ThirdPartyNotices.md",
+      "original_sha256": "b84e09599e303a538375964e3836361a351be2be23a9e950252251daa10eeac1",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/9888a17f79966bb541c754ce9f1bb09d67676c9e/articles/azure-app-configuration/enable-dynamic-configuration-python.md",
+      "original_file": "assets/learn-references/data-security/originals/enable-dynamic-configuration-python.md",
+      "path": "assets/learn-references/data-security/appconfiguration-python-refresh.html",
+      "fragment": "unit",
+      "sha256": "dc80df096418519d2865ea50eb252dc1ce3119e42df62224f6370263992647e2"
+    },
+    {
+      "slug": "otel-existing-distro-options",
+      "original": "monitor-opentelemetry-readme",
+      "revision": "cc53c9f38fc9ca5f40db30e61cdd95fbf606e3aa",
+      "repo": "MicrosoftDocs/azure-docs-sdk-python",
+      "source_path": "docs-ref-services/latest/monitor-opentelemetry-readme.md",
+      "url": "https://learn.microsoft.com/en-us/python/api/overview/azure/monitor-opentelemetry-readme?view=azure-python",
+      "title": "Supported existing Azure Monitor Distro: instrumentations and configuration options",
+      "sections": [
+        "Officially supported instrumentations",
+        "Usage"
+      ],
+      "scope": "Complete instrumentation-support and configuration sections for the still-supported azure-monitor-opentelemetry/configure_azure_monitor path. Current new-adoption guidance recommends microsoft-opentelemetry/use_microsoft_opentelemetry instead. These are alternatives: never initialize both. Exporter examples with ellipses are fragments, not standalone programs. No host-specific Functions configuration is imported.",
+      "revision_url": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/cc53c9f38fc9ca5f40db30e61cdd95fbf606e3aa/docs-ref-services/latest/monitor-opentelemetry-readme.md",
+      "license": "assets/learn-references/data-security/licenses/azure-docs-sdk-python-cc53c9f3-LICENSE",
+      "code_license": "assets/learn-references/data-security/licenses/azure-docs-sdk-python-cc53c9f3-LICENSE-CODE",
+      "original_sha256": "403b0abd6d30b15a1ad2382eceb8b704045f47cccbbfe58e8fabbea1b9180010",
+      "raw_url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/cc53c9f38fc9ca5f40db30e61cdd95fbf606e3aa/docs-ref-services/latest/monitor-opentelemetry-readme.md",
+      "original_file": "assets/learn-references/data-security/originals/monitor-opentelemetry-readme.md",
+      "path": "assets/learn-references/data-security/otel-existing-distro-options.html",
+      "fragment": "unit",
+      "sha256": "95259ca2d651417313d78629affb75be8ff4e432f794d878dbb679759d3d4550"
+    }
+  ],
+  "licenses": [
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/05fe0634c8df2a78d3380856e00c51082219d034/LICENSE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+      "sha256": "15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/05fe0634c8df2a78d3380856e00c51082219d034/LICENSE-CODE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/05fe0634c8df2a78d3380856e00c51082219d034/ThirdPartyNotices.md",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-ThirdPartyNotices.md",
+      "sha256": "f698e444df0183146af8a6ecf1aca93d04f5b184eeed188828abdab78218a121"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/083cf312090d9b805ebd9defb63b7422c0431bce/LICENSE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-083cf312-LICENSE",
+      "sha256": "15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/083cf312090d9b805ebd9defb63b7422c0431bce/LICENSE-CODE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-083cf312-LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/083cf312090d9b805ebd9defb63b7422c0431bce/ThirdPartyNotices.md",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-083cf312-ThirdPartyNotices.md",
+      "sha256": "2ef59328f75d44d3dcf2526630cc6e5985b021bf116ee60c9f0de480d15ab174"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/22e0ade52c247e5d306a78dc9e392d901eb9c198/LICENSE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-22e0ade5-LICENSE",
+      "sha256": "15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/22e0ade52c247e5d306a78dc9e392d901eb9c198/LICENSE-CODE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-22e0ade5-LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/22e0ade52c247e5d306a78dc9e392d901eb9c198/ThirdPartyNotices.md",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-22e0ade5-ThirdPartyNotices.md",
+      "sha256": "f698e444df0183146af8a6ecf1aca93d04f5b184eeed188828abdab78218a121"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/b256ce8fc5058564c0fa2b4a77791680de38cb12/LICENSE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-LICENSE",
+      "sha256": "15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/b256ce8fc5058564c0fa2b4a77791680de38cb12/LICENSE-CODE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/b256ce8fc5058564c0fa2b4a77791680de38cb12/ThirdPartyNotices.md",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-ThirdPartyNotices.md",
+      "sha256": "2ef59328f75d44d3dcf2526630cc6e5985b021bf116ee60c9f0de480d15ab174"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/d77902b47ba1c9b5a09c24a0bc73c829422f541e/LICENSE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-d77902b4-LICENSE",
+      "sha256": "15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/d77902b47ba1c9b5a09c24a0bc73c829422f541e/LICENSE-CODE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-d77902b4-LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/d77902b47ba1c9b5a09c24a0bc73c829422f541e/ThirdPartyNotices.md",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-d77902b4-ThirdPartyNotices.md",
+      "sha256": "2ef59328f75d44d3dcf2526630cc6e5985b021bf116ee60c9f0de480d15ab174"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/9888a17f79966bb541c754ce9f1bb09d67676c9e/LICENSE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-9888a17f-LICENSE",
+      "sha256": "15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/9888a17f79966bb541c754ce9f1bb09d67676c9e/LICENSE-CODE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-9888a17f-LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/9888a17f79966bb541c754ce9f1bb09d67676c9e/ThirdPartyNotices.md",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-9888a17f-ThirdPartyNotices.md",
+      "sha256": "2ef59328f75d44d3dcf2526630cc6e5985b021bf116ee60c9f0de480d15ab174"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/cc53c9f38fc9ca5f40db30e61cdd95fbf606e3aa/LICENSE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-sdk-python-cc53c9f3-LICENSE",
+      "sha256": "7183ef9749eb9b75e710a81a4c812a9405cc184f087500581a973e5929ac3f5e"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/cc53c9f38fc9ca5f40db30e61cdd95fbf606e3aa/LICENSE-CODE",
+      "path": "assets/learn-references/data-security/licenses/azure-docs-sdk-python-cc53c9f3-LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    }
+  ]
+}

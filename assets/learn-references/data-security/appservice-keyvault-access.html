@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>App Service Key Vault reference identity, data access, and network gates</title><body><main><p>Microsoft and contributors. <a href="https://github.com/MicrosoftDocs/azure-docs/blob/b256ce8fc5058564c0fa2b4a77791680de38cb12/articles/app-service/app-service-key-vault-references.md">Pinned original</a> · <a href="licenses/azure-docs-b256ce8f-LICENSE">CC BY 4.0 text license</a> · <a href="licenses/azure-docs-b256ce8f-LICENSE-CODE">MIT code license</a>.</p><p>Modification notice: complete named sections selected; Markdown rendered as HTML; links made absolute and notice labels formatted. Teaching text and code retained.</p><p>Complete access section including network-restricted vaults and user-assigned identities. These are platform reference lookups, not DefaultAzureCredential calls from Python. Published Bash/Azure CLI and PowerShell alternatives are retained, not executed.</p><section id="unit"><div class="official-source-text"><h2>Grant your app access to a key vault</h2>
+<p>To read secrets from a key vault, you first need to create a vault and give your app permission to access it:</p>
+<ol>
+<li>
+<p>Create a key vault by following the <a href="https://learn.microsoft.com/azure/key-vault/secrets/quick-create-cli">Key Vault quickstart</a>.</p>
+</li>
+<li>
+<p>Create a <a href="https://learn.microsoft.com/en-us/azure/app-service/overview-managed-identity">managed identity</a> for your application.</p>
+<p>Key vault references use the app's system-assigned identity by default, but you can <a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references#access-vaults-with-a-user-assigned-identity">specify a user-assigned identity</a>.</p>
+</li>
+<li>
+<p>Authorize <a href="https://learn.microsoft.com/azure/key-vault/general/secure-key-vault#privileged-access">read access to secrets in your key vault</a> for the managed identity that you created. How you do it depends on the permissions model of your key vault:</p>
+<ul>
+<li><strong>Azure role-based access control</strong>: Assign the <strong>Key Vault Secrets User</strong> role to the managed identity. See <a href="https://learn.microsoft.com/azure/key-vault/general/rbac-guide">Provide access to Key Vault keys, certificates, and secrets with Azure role-based access control</a>.</li>
+<li><strong>Vault access policy</strong>: Assign the <strong>Get</strong> secrets permission to the managed identity. See <a href="https://learn.microsoft.com/azure/key-vault/general/assign-access-policy">Assign a Key Vault access policy</a>.</li>
+</ul>
+</li>
+</ol>
+<h3>Access network-restricted vaults</h3>
+<p>If your vault is configured with <a href="https://learn.microsoft.com/azure/key-vault/general/overview-vnet-service-endpoints">network restrictions</a>, ensure that the application has network access. Vaults shouldn't depend on the app's public outbound IP addresses because the origin IP address of the secret request could be different. Instead, the vault should be configured to accept traffic from a virtual network that the app uses.</p>
+<ol>
+<li>
+<p>Make sure that the application has outbound networking capabilities configured, as described in <a href="https://learn.microsoft.com/en-us/azure/app-service/networking-features">App Service networking features</a> and <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-networking-options">Azure Functions networking options</a>.</p>
+<p>With the exception of function apps running in the Flex Consumption plan, Linux applications that connect to private endpoints must be explicitly configured to route all traffic through the virtual network. When running in a Flex Consumption plan, this routing is done automatically, and additional configuration isn't required. Run the following command to configure virtual network routing by setting <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-app-settings#vnetrouteallenabled">vnetRouteAllEnabled</a> to <code>true</code>:</p>
+<h1><a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references#tab/azure-cli">Azure CLI</a></h1>
+<pre><code class="language-azurecli">az webapp config set --resource-group &lt;group-name&gt;  --subscription &lt;subscription&gt; --name &lt;app-name&gt; --generic-configurations '{"vnetRouteAllEnabled": true}'
+</code></pre>
+<h1><a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references#tab/azure-powershell">Azure PowerShell</a></h1>
+<pre><code class="language-azurepowershell">Update-AzFunctionAppSetting -Name &lt;app-name&gt; -ResourceGroupName &lt;group-name&gt; -AppSetting @{vnetRouteAllEnabled = $true}
+</code></pre>
+<hr/>
+</li>
+<li>
+<p>Make sure that the vault's configuration allows the network or subnet that your app uses to access it.</p>
+</li>
+</ol>
+<p>Even if you've correctly configured the vault to accept traffic from your virtual network, the vault's audit logs may still show a failed (403 - Forbidden) SecretGet event from the app's public outbound IP. A successful SecretGet event from the app's private IP will follow and is by design.</p>
+<h3>Access vaults with a user-assigned identity</h3>
+<p>Some apps need to refer to secrets at creation time, when a system-assigned identity isn't available yet. In these cases, create a user-assigned identity, and give it access to the vault in advance.</p>
+<p>After you grant permissions to the user-assigned identity, follow these steps:</p>
+<ol>
+<li>
+<p><a href="https://learn.microsoft.com/en-us/azure/app-service/overview-managed-identity#add-a-user-assigned-identity">Assign the identity</a> to your application.</p>
+</li>
+<li>
+<p>Configure the app to use this identity for Key Vault reference operations by setting the <code>keyVaultReferenceIdentity</code> property to the resource ID of the user-assigned identity:</p>
+<h1><a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references#tab/azure-cli">Azure CLI</a></h1>
+<pre><code class="language-azurecli-interactive">identityResourceId=$(az identity show --resource-group &lt;group-name&gt; --name &lt;identity-name&gt; --query id -o tsv)
+az webapp update --resource-group &lt;group-name&gt; --name &lt;app-name&gt; --set keyVaultReferenceIdentity=${identityResourceId}
+</code></pre>
+<h1><a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references#tab/azure-powershell">Azure PowerShell</a></h1>
+<pre><code class="language-azurepowershell-interactive">$identityResourceId = Get-AzUserAssignedIdentity -ResourceGroupName &lt;group-name&gt; -Name &lt;identity-name&gt; | Select-Object -ExpandProperty Id
+$appResourceId = Get-AzFunctionApp -ResourceGroupName &lt;group-name&gt; -Name &lt;app-name&gt; | Select-Object -ExpandProperty Id
+ 
+$Path = "{0}?api-version=2021-01-01" -f $appResourceId
+Invoke-AzRestMethod -Method PATCH -Path $Path -Payload "{'properties':{'keyVaultReferenceIdentity':'$identityResourceId'}}"
+</code></pre>
+<hr/>
+</li>
+</ol>
+<p>This setting applies to all Key Vault references for the app.</p>
+<blockquote>
+<p>Tip: If you want to revert your app to use the system-assigned identity, set the value to <code>SystemAssigned</code> instead of the Resource ID.</p>
+</blockquote>
+</div></section></main></body></html>

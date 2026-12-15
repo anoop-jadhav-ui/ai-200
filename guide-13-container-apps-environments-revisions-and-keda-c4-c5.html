@@ -45,7 +45,7 @@
       <p class="eyebrow lesson-context">2. Develop containerized solutions <span aria-hidden="true">/</span> Lesson 20 of 36</p>
       
       <article class="study-article">
-<h1 id="13-container-apps-environments-revisions-and-keda-c4-c5">2.3 Container Apps environments, revisions, and KEDA - C4, C5</h1><p class="lesson-progress" data-learning-status role="status">Enable JavaScript to save completion.</p><section class="lesson-status" data-lesson-controls aria-label="Lesson tools"><button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true">Highlights</button></section><p class="source-first-label">Source-first lesson · Read the official instruction below, then open our extra explanations if helpful.</p><p class="source-scope">Four complete instructional sequences: deploy and authenticate image pulls; manage lifecycle, health and revisions; configure KEDA/scaling/traffic; then secure and use dynamic sessions. Dynamic sessions are official learning-path extension material, not an additional independently claimed exam domain. Do not apply session-pool lifecycle semantics to ordinary container-app revisions.</p><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106" data-source-fragment="2-container-apps-environments"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/2-container-apps-environments">Explore Container Apps environments</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-1-unit"><div>
+<h1 id="13-container-apps-environments-revisions-and-keda-c4-c5">2.3 Container Apps environments, revisions, and KEDA - C4, C5</h1><p class="lesson-progress" data-learning-status role="status">Enable JavaScript to save completion.</p><section class="lesson-status" data-lesson-controls aria-label="Lesson tools"><button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true" aria-describedby="highlight-help" title="Show or hide guide-selected key points, not personal text selections.">Highlights</button><span class="visually-hidden" id="highlight-help">Show or hide guide-selected key points in the official reading and extra explanations. This does not save personal text selections.</span></section><p class="source-first-label">Source-first lesson · Read the official instruction below, then open our extra explanations if helpful.</p><p class="source-scope">Four complete instructional sequences: deploy and authenticate image pulls; manage lifecycle, health and revisions; configure KEDA/scaling/traffic; then secure and use dynamic sessions. Dynamic sessions are official learning-path extension material, not an additional independently claimed exam domain. Do not apply session-pool lifecycle semantics to ordinary container-app revisions. The added Container Apps reference selections distinguish manually updated app-secret values (explicit restart/new revision) from versionless Key Vault references (automatic latest-version retrieval within 30 minutes and restart of active revisions using the secret as an environment variable). The diagnostic selection explains VNet-client 404 routing, TCP port capacity, readiness/startup timing, and stale-revision routing. In an internal environment, allowing app ingress from outside that app&#x27;s Container Apps environment does not turn the environment into a public internet endpoint.</p><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d" data-source-fragment="2-container-apps-environments"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/2-container-apps-environments">Explore Container Apps environments</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-1-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Explore Container Apps environments</div>
 		
@@ -111,7 +111,7 @@ az<span class="w"> </span>containerapp<span class="w"> </span>env<span class="w"
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/2-container-apps-environments.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106" data-source-fragment="3-deploy-container-app"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/3-deploy-container-app">Deploy a container app using the Azure CLI and YAML</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-2-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/2-container-apps-environments.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d" data-source-fragment="3-deploy-container-app"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/3-deploy-container-app">Deploy a container app using the Azure CLI and YAML</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-2-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Deploy a container app using the Azure CLI and YAML</div>
 		
@@ -201,7 +201,7 @@ az<span class="w"> </span>provider<span class="w"> </span>register<span class="w
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/3-deploy-container-app.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106" data-source-fragment="4-configure-runtime"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/4-configure-runtime">Configure runtime settings with environment variables and secrets</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-3-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/3-deploy-container-app.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d" data-source-fragment="4-configure-runtime"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/4-configure-runtime">Configure runtime settings with environment variables and secrets</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-3-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Configure runtime settings with environment variables and secrets</div>
 		
@@ -283,7 +283,7 @@ az<span class="w"> </span>provider<span class="w"> </span>register<span class="w
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/4-configure-runtime.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106" data-source-fragment="5-connect-to-registries"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/5-connect-to-registries">Configure image pull authentication for private registries</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-4-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/4-configure-runtime.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d" data-source-fragment="5-connect-to-registries"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/5-connect-to-registries">Configure image pull authentication for private registries</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-4-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Configure image pull authentication for private registries</div>
 		
@@ -352,7 +352,7 @@ az<span class="w"> </span>provider<span class="w"> </span>register<span class="w
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/5-connect-to-registries.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106" data-source-fragment="6-verify-deployment"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/6-verify-deployment">Verify deployments with logs and status</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-5-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/5-connect-to-registries.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/deploy-containers-azure-container-apps.html" data-source-sha256="b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d" data-source-fragment="6-verify-deployment"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-container-apps/6-verify-deployment">Verify deployments with logs and status</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-5-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Verify deployments with logs and status</div>
 		
@@ -428,7 +428,7 @@ az<span class="w"> </span>provider<span class="w"> </span>register<span class="w
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/6-verify-deployment.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816" data-source-fragment="2-update-images-manage-revisions"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/2-update-images-manage-revisions">Update images and manage revisions safely</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-6-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/6-verify-deployment.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17" data-source-fragment="2-update-images-manage-revisions"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/2-update-images-manage-revisions">Update images and manage revisions safely</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-6-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Update images and manage revisions safely</div>
 		
@@ -511,7 +511,7 @@ az<span class="w"> </span>provider<span class="w"> </span>register<span class="w
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/2-update-images-manage-revisions.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816" data-source-fragment="3-app-lifecycle-management"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/3-app-lifecycle-management">Manage the container app lifecycle</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-7-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/2-update-images-manage-revisions.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17" data-source-fragment="3-app-lifecycle-management"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/3-app-lifecycle-management">Manage the container app lifecycle</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-7-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Manage the container app lifecycle</div>
 		
@@ -581,7 +581,7 @@ az<span class="w"> </span>provider<span class="w"> </span>register<span class="w
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/3-app-lifecycle-management.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816" data-source-fragment="4-monitor-logs-troubleshoot"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot">Monitor logs and troubleshoot issues</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-8-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/3-app-lifecycle-management.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17" data-source-fragment="4-monitor-logs-troubleshoot"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot">Monitor logs and troubleshoot issues</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-8-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Monitor logs and troubleshoot issues</div>
 		
@@ -641,7 +641,7 @@ az<span class="w"> </span>provider<span class="w"> </span>register<span class="w
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816" data-source-fragment="5-health-probes"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/5-health-probes">Configure health probes and troubleshoot failures</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-9-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17" data-source-fragment="5-health-probes"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/5-health-probes">Configure health probes and troubleshoot failures</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-9-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Configure health probes and troubleshoot failures</div>
 		
@@ -715,7 +715,7 @@ az<span class="w"> </span>provider<span class="w"> </span>register<span class="w
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/5-health-probes.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816" data-source-fragment="6-optimize-container-settings"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/6-optimize-container-settings">Optimize container resources and scaling</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-10-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/5-health-probes.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/manage-containers-azure-container-apps.html" data-source-sha256="8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17" data-source-fragment="6-optimize-container-settings"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/manage-containers-azure-container-apps/6-optimize-container-settings">Optimize container resources and scaling</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-10-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Optimize container resources and scaling</div>
 		
@@ -771,7 +771,7 @@ This approach reduces the risk of masking the root cause and makes it easier to 
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/6-optimize-container-settings.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e" data-source-fragment="2-configure-scale-rules"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/2-configure-scale-rules">Configure scale rules</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-11-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/6-optimize-container-settings.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8" data-source-fragment="2-configure-scale-rules"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/2-configure-scale-rules">Configure scale rules</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-11-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Configure scale rules</div>
 		
@@ -862,7 +862,7 @@ This approach reduces the risk of masking the root cause and makes it easier to 
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/2-configure-scale-rules.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e" data-source-fragment="3-event-driven-scaling-keda"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/3-event-driven-scaling-keda">Implement event-driven scaling with KEDA</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-12-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/2-configure-scale-rules.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8" data-source-fragment="3-event-driven-scaling-keda"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/3-event-driven-scaling-keda">Implement event-driven scaling with KEDA</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-12-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Implement event-driven scaling with KEDA</div>
 		
@@ -973,7 +973,7 @@ This approach reduces the risk of masking the root cause and makes it easier to 
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/3-event-driven-scaling-keda.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e" data-source-fragment="4-keda-scalers-custom-workloads"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/4-keda-scalers-custom-workloads">Apply KEDA scalers for custom workloads</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-13-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/3-event-driven-scaling-keda.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8" data-source-fragment="4-keda-scalers-custom-workloads"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/4-keda-scalers-custom-workloads">Apply KEDA scalers for custom workloads</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-13-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Apply KEDA scalers for custom workloads</div>
 		
@@ -1087,7 +1087,7 @@ This approach reduces the risk of masking the root cause and makes it easier to 
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/4-keda-scalers-custom-workloads.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e" data-source-fragment="5-compute-resources-performance-cost"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/5-compute-resources-performance-cost">Select compute resources for performance and cost</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-14-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/4-keda-scalers-custom-workloads.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8" data-source-fragment="5-compute-resources-performance-cost"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/5-compute-resources-performance-cost">Select compute resources for performance and cost</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-14-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Select compute resources for performance and cost</div>
 		
@@ -1167,7 +1167,7 @@ This approach reduces the risk of masking the root cause and makes it easier to 
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/5-compute-resources-performance-cost.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e" data-source-fragment="6-revision-modes-traffic-management"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/6-revision-modes-traffic-management">Choose and apply revision modes</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-15-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/5-compute-resources-performance-cost.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/scale-containers-azure-container-apps.html" data-source-sha256="2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8" data-source-fragment="6-revision-modes-traffic-management"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/scale-containers-azure-container-apps/6-revision-modes-traffic-management">Choose and apply revision modes</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-15-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Choose and apply revision modes</div>
 		
@@ -1184,7 +1184,7 @@ This approach reduces the risk of masking the root cause and makes it easier to 
 <div>
 <p>Revision modes in Azure Container Apps determine how your application handles deployments and how multiple versions can coexist. The revision mode you choose affects scaling behavior, traffic distribution, and deployment strategies. Understanding these modes helps you implement appropriate deployment patterns for your operational requirements.</p>
 <div class="official-heading" role="heading" aria-level="4">Understand revisions and scaling</div>
-<p>A revision is an immutable snapshot of a container app version. Each time you deploy changes to certain configuration properties, Container Apps creates a new revision. Revisions can&#x27;t be modified after creation; to make changes, you deploy a new revision. This immutability provides a reliable rollback target if a new version has problems.</p>
+<p><mark class="study-highlight">A revision is an immutable snapshot of a container app version.</mark> Each time you deploy changes to certain configuration properties, Container Apps creates a new revision. Revisions can&#x27;t be modified after creation; to make changes, you deploy a new revision. This immutability provides a reliable rollback target if a new version has problems.</p>
 <p>Changes to your container app fall into two categories. Revision-scope changes create a new revision and include modifications to container images, scale rules, environment variables, and other properties in the <code>template</code> section of the configuration. Application-scope changes don&#x27;t create a new revision and include modifications to secrets, ingress settings, and traffic splitting rules.</p>
 <p>Each active revision can scale independently based on its own scale rules. If you have two active revisions with the same scale rules and split traffic between them, each revision scales based on its share of traffic. This independent scaling means total resource consumption across all revisions might be higher than a single revision would require for the same total traffic.</p>
 <p>Replicas are instances of a specific revision. When scaling occurs, the platform adds or removes replicas of the affected revision. Multiple revisions can have different replica counts simultaneously, depending on their individual traffic loads and scale rule thresholds.</p>
@@ -1248,7 +1248,7 @@ This approach reduces the risk of masking the root cause and makes it easier to 
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/6-revision-modes-traffic-management.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/dynamic-sessions-azure-container-apps.html" data-source-sha256="ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418" data-source-fragment="2-choose-dynamic-session-pool"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool">Choose a dynamic session pool</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-16-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/6-revision-modes-traffic-management.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/dynamic-sessions-azure-container-apps.html" data-source-sha256="de0fa5234e8f4a7517859f3147774c22ed56948f65bc9daa0e0456f5c3774198" data-source-fragment="2-choose-dynamic-session-pool"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool">Choose a dynamic session pool</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-16-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Choose a dynamic session pool</div>
 		
@@ -1369,7 +1369,7 @@ Isolated session ---- execution result and generated files
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/dynamic-sessions-azure-container-apps.html" data-source-sha256="ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418" data-source-fragment="3-configure-secure-session-pool"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool">Configure a secure session pool</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-17-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/dynamic-sessions-azure-container-apps.html" data-source-sha256="de0fa5234e8f4a7517859f3147774c22ed56948f65bc9daa0e0456f5c3774198" data-source-fragment="3-configure-secure-session-pool"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool">Configure a secure session pool</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-17-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Configure a secure session pool</div>
 		
@@ -1485,7 +1485,7 @@ Isolated session ---- execution result and generated files
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/dynamic-sessions-azure-container-apps.html" data-source-sha256="ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418" data-source-fragment="4-execute-code-exchange-files"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files">Execute code and exchange files</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-18-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/dynamic-sessions-azure-container-apps.html" data-source-sha256="de0fa5234e8f4a7517859f3147774c22ed56948f65bc9daa0e0456f5c3774198" data-source-fragment="4-execute-code-exchange-files"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files">Execute code and exchange files</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-18-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Execute code and exchange files</div>
 		
@@ -1691,7 +1691,7 @@ Isolated session ---- execution result and generated files
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/dynamic-sessions-azure-container-apps.html" data-source-sha256="ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418" data-source-fragment="5-manage-lifecycle-failures"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures">Manage lifecycle and execution failures</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-19-unit"><div>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/official-learn/dynamic-sessions-azure-container-apps.html" data-source-sha256="de0fa5234e8f4a7517859f3147774c22ed56948f65bc9daa0e0456f5c3774198" data-source-fragment="5-manage-lifecycle-failures"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures">Manage lifecycle and execution failures</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-19-unit"><div>
 	<div>
 		<div class="official-heading" role="heading" aria-level="3">Manage lifecycle and execution failures</div>
 		
@@ -1841,7 +1841,199 @@ Isolated session ---- execution result and generated files
 		</div>
 	</div>
 </div>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><details class="lesson-annotations"><summary>Extra explanation, diagrams, and practice</summary><p class="annotations-label">Our extra explanations · Annotated examples, diagrams, and practice.</p>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/official-learn/LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures.yml</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/learn-references/containers-integration/manage-secrets.html" data-source-sha256="d808d4a3b79e7ec5841c2ffd32428be9461942d1476a3bdae4316725d003deb2" data-source-fragment="unit"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets">Container Apps: Key Vault secret URI and secret rotation</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-20-unit"><div id="official-13-container-apps-environments-revisions-and-keda-c4-c5-20-key-vault-secret-uri-and-secret-rotation" class="official-heading" role="heading" aria-level="5">Key Vault secret URI and secret rotation</div>
+<p>The Key Vault secret URI must be in one of the following formats:</p>
+<ul>
+<li><code>https://myvault.vault.azure.net/secrets/mysecret/ec96f02080254f109c51a1f14cdb1931</code>: Reference a specific version of a secret.</li>
+<li><code>https://myvault.vault.azure.net/secrets/mysecret</code>: Reference the latest version of a secret.</li>
+</ul>
+<p>If a version isn't specified in the URI, then the app uses the latest version that exists in the key vault. <mark class="study-highlight">When newer versions become available, the app automatically retrieves the latest version within 30 minutes.</mark> Any active revisions that reference the secret in an environment variable is automatically restarted to pick up the new value.</p>
+<p>For full control of which version of a secret is used, specify the version in the URI.</p>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/learn-references/containers-integration/azure-docs-LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/container-apps/manage-secrets.md</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><section class="official-source" data-official-source="assets/learn-references/containers-integration/container-apps-troubleshooting.html" data-source-sha256="6cdfb489bef2f9eee07d768ae0d9f80fc08e81a8d507ee4813414d8b635556e8" data-source-fragment="unit"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting">Container Apps: ingress, internal-environment 404, TCP capacity, and startup probes</a></p><div class="official-unit" id="official-13-container-apps-environments-revisions-and-keda-c4-c5-21-unit"><div id="official-13-container-apps-environments-revisions-and-keda-c4-c5-21-review-ingress-configuration" class="official-heading" role="heading" aria-level="3">Review ingress configuration</div>
+<p>Your container app's ingress settings are enforced through a set of rules that control the routing of external and internal traffic to your container app. If you're unable to connect to your container app, review these ingress settings to make sure your ingress settings aren't blocking requests.</p>
+<ol>
+<li>Sign in to the <a href="https://portal.azure.com">Azure portal</a>.</li>
+<li>In the <em>Search</em> bar, enter your container app's name.</li>
+<li>Under <em>Resources</em>, select your container app's name.</li>
+<li>In the navigation bar, expand <em>Settings</em> and select <strong>Ingress</strong>.</li>
+</ol>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is ingress enabled?</td>
+<td>Verify the <strong>Enabled</strong> checkbox is checked.</td>
+</tr>
+<tr>
+<td>Do you want to allow external ingress?</td>
+<td>Verify that <strong>Ingress Traffic</strong> is set to <strong>Accepting traffic from anywhere</strong>. If your container app doesn't listen for HTTP traffic, set <strong>Ingress Traffic</strong> to <strong>Limited to Container Apps Environment</strong>.</td>
+</tr>
+<tr>
+<td>Do clients in your virtual network receive HTTP 404 responses?</td>
+<td>If your app runs in an internal environment, verify that <strong>Ingress Traffic</strong> is set to <strong>Accepting traffic from anywhere</strong>. See <a href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting#requests-from-the-virtual-network-return-http-404">Requests from the virtual network return HTTP 404</a>.</td>
+</tr>
+<tr>
+<td>Does your client use HTTP or TCP to access your container app?</td>
+<td>Verify <strong>Ingress type</strong> is set to the correct protocol (<strong>HTTP</strong> or <strong>TCP</strong>).</td>
+</tr>
+<tr>
+<td>Does your client support mTLS?</td>
+<td>Verify <strong>Client certificate mode</strong> is set to <strong>Require</strong> only if your client supports mTLS. For more information, see <a href="https://learn.microsoft.com/en-us/azure/container-apps/client-certificate-authorization">configure client certificate authentication.</a></td>
+</tr>
+<tr>
+<td>Does your client use HTTP/1 or HTTP/2?</td>
+<td>Verify <strong>Transport</strong> is set to the correct HTTP version (<strong>HTTP/1</strong> or <strong>HTTP/2</strong>).</td>
+</tr>
+<tr>
+<td>Is the target port set correctly?</td>
+<td>Verify <strong>Target port</strong> is set to the same port your container app is listening on, or the same port exposed by your container app's Dockerfile.</td>
+</tr>
+<tr>
+<td>Is your client IP address denied?</td>
+<td>If <strong>IP Security Restrictions Mode</strong> isn't set to <strong>Allow all traffic</strong>, verify your client doesn't have an IP address that is denied.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For more information, see <a href="https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview">Ingress in Azure Container Apps</a>.</p>
+<div id="official-13-container-apps-environments-revisions-and-keda-c4-c5-21-requests-from-the-virtual-network-return-http-404" class="official-heading" role="heading" aria-level="4">Requests from the virtual network return HTTP 404</div>
+<p>If your container app runs in an internal environment, you might see the following combination of symptoms:</p>
+<ul>
+<li>The app's revision is healthy, and its replicas are running.</li>
+<li>A client in the virtual network resolves the app's fully qualified domain name (FQDN) successfully, and the TLS handshake succeeds.</li>
+<li>Every request returns an HTTP 404 response with the message <code>Container App is stopped or does not exist</code>, regardless of the request path.</li>
+<li>The same behavior applies to every app in the environment, including a newly created app that uses a known-good container image.</li>
+</ul>
+<p>These symptoms typically indicate that the app's ingress is set to <strong>Limited to Container Apps Environment</strong> rather than a networking, DNS, or application problem. On an internal environment, that setting limits the app to other container apps in the same environment, so requests from elsewhere in the virtual network are rejected.</p>
+<p>To make the app reachable from your virtual network, set its ingress to <strong>Accepting traffic from anywhere</strong>. On an internal environment, this setting doesn't expose the app to the public internet, because the environment has no public endpoint.</p>
+<div class="code-block" data-language="azurecli"><div class="code-toolbar"><span class="code-language">Bash</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Bash code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Bash code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div><pre><code class="language-azurecli">az<span class="w"> </span>containerapp<span class="w"> </span>ingress<span class="w"> </span>update<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--name<span class="w"> </span>&lt;APP_NAME&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--resource-group<span class="w"> </span>&lt;RESOURCE_GROUP&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--type<span class="w"> </span>external
+</code></pre></div></div></div>
+<p>For more information, see <a href="https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#how-ingress-visibility-interacts-with-the-environment-type">How ingress visibility interacts with the environment type</a>.</p>
+<div id="official-13-container-apps-environments-revisions-and-keda-c4-c5-21-tcp-endpoints-time-out-despite-healthy-replicas" class="official-heading" role="heading" aria-level="4">TCP endpoints time out despite healthy replicas</div>
+<p>TCP connections can time out despite healthy replicas when the environment's managed load balancer can't add the required TCP port rules. Plan for a theoretical maximum of 290 externally exposed custom TCP ports per environment, counting main and additional ports across all apps. Reduce exposed ports or distribute apps across environments. See <a href="https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#additional-tcp-ports">Additional TCP ports</a>.</p>
+<div id="official-13-container-apps-environments-revisions-and-keda-c4-c5-21-verify-networking-configuration" class="official-heading" role="heading" aria-level="3">Verify networking configuration</div>
+<p><a href="https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-name-resolution-for-vms-and-role-instances#name-resolution-that-uses-your-own-dns-server">Azure recursive resolvers</a> uses the IP address <code>168.63.129.16</code> to resolve requests.</p>
+<ol>
+<li>If your VNet uses a custom DNS server instead of the default Azure-provided DNS server, configure your DNS server to forward unresolved DNS queries to <code>168.63.129.16</code>.</li>
+<li>When configuring your NSG or firewall, don't block the <code>168.63.129.16</code> address.</li>
+</ol>
+<p>For more information, see <a href="https://learn.microsoft.com/en-us/azure/container-apps/networking">Networking in Azure Container Apps environment</a>.</p>
+<div id="official-13-container-apps-environments-revisions-and-keda-c4-c5-21-verify-health-probes-configuration" class="official-heading" role="heading" aria-level="3">Verify health probes configuration</div>
+<p>For all health probe types (liveness, readiness, and startup) that use TCP as their transport, verify their port numbers match the ingress target port you configured for your container app.</p>
+<ol>
+<li>Sign in to the <a href="https://portal.azure.com">Azure portal</a>.</li>
+<li>In the <strong>Search</strong> bar, enter your container app's name.</li>
+<li>Under <em>Resources</em>, select your container app's name.</li>
+<li>In the navigation bar, expand <em>Application</em> and select <strong>Containers</strong>.</li>
+<li>In the <em>Containers</em> page, select <strong>Health probes</strong>.</li>
+<li>Expand <strong>Liveness probes</strong>, <strong>Readiness probes</strong>, and <strong>Startup probes</strong>.</li>
+<li>For each probe, verify the <strong>Port</strong> value is correct.</li>
+</ol>
+<p>Update <em>Port</em> values as follows:</p>
+<ol>
+<li>Select <strong>Edit and deploy</strong> to create a new revision.</li>
+<li>In the <em>Create and deploy new revision</em> page, select the checkbox next to your container image and select <strong>Edit</strong>.</li>
+<li>In the <em>Edit a container</em> window, select <strong>Health probes</strong>.</li>
+<li>Expand <strong>Liveness probes</strong>, <strong>Readiness probes</strong>, and <strong>Startup probes</strong>.</li>
+<li>For each probe, edit the <strong>Port</strong> value.</li>
+<li>Select the <strong>Save</strong> button.</li>
+<li>In the <em>Create and deploy new revision</em> page, select the <strong>Create</strong> button.</li>
+</ol>
+<div id="official-13-container-apps-environments-revisions-and-keda-c4-c5-21-configure-health-probes-for-extended-startup-time" class="official-heading" role="heading" aria-level="4">Configure health probes for extended startup time</div>
+<p>If ingress is enabled, the following default probes are automatically added to the main app container if none is defined for each type.</p>
+<p>Here are the default values for each probe type.</p>
+<div class="table-wrap" role="region" aria-label="Scrollable study table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Startup</th>
+<th>Readiness</th>
+<th>Liveness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Protocol</td>
+<td>TCP</td>
+<td>TCP</td>
+<td>TCP</td>
+</tr>
+<tr>
+<td>Port</td>
+<td>Ingress target port</td>
+<td>Ingress target port</td>
+<td>Ingress target port</td>
+</tr>
+<tr>
+<td>Timeout</td>
+<td>3 seconds</td>
+<td>5 seconds</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Period</td>
+<td>1 second</td>
+<td>5 seconds</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Initial delay</td>
+<td>1 second</td>
+<td>3 seconds</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Success threshold</td>
+<td>1</td>
+<td>1</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Failure threshold</td>
+<td>240</td>
+<td>48</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table></div>
+<p>If your container app takes an extended amount of time to start (which is common in Java) you might need to customize your liveness and readiness probe <em>Initial delay seconds</em> property accordingly. You can <a href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting#view-logs">view the logs</a> to see the typical startup time for your container app.</p>
+<ol>
+<li>Sign in to the <a href="https://portal.azure.com">Azure portal</a>.</li>
+<li>In the <strong>Search</strong> bar, enter your container app's name.</li>
+<li>Under <em>Resources</em>, select your container app's name.</li>
+<li>In the navigation bar, expand <em>Application</em> and select <strong>Containers</strong>.</li>
+<li>In the <em>Containers</em> page, select <strong>Health probes</strong>.</li>
+<li>Select <strong>Edit and deploy</strong> to create a new revision.</li>
+<li>In the <em>Create and deploy new revision</em> page, select the checkbox next to your container image and select <strong>Edit</strong>.</li>
+<li>In the <em>Edit a container</em> window, select <strong>Health probes</strong>.</li>
+<li>Expand <strong>Liveness probes</strong>.</li>
+<li>If <strong>Enable liveness probes</strong> is selected, increase the value for <strong>Initial delay seconds</strong>.</li>
+<li>Expand <strong>Readiness probes</strong>.</li>
+<li>If <strong>Enable readiness probes</strong> is selected, increase the value for <strong>Initial delay seconds</strong>.</li>
+<li>Select <strong>Save</strong>.</li>
+<li>In the <em>Create and deploy new revision</em> page, select the <strong>Create</strong> button.</li>
+</ol>
+<p>You can then <a href="https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting#view-logs">view the logs</a> to see if your container app starts successfully.</p>
+<p>For more information, see <a href="https://learn.microsoft.com/en-us/azure/container-apps/health-probes">Use Health Probes</a>.</p>
+<div id="official-13-container-apps-environments-revisions-and-keda-c4-c5-21-verify-traffic-is-routed-to-the-correct-revision" class="official-heading" role="heading" aria-level="3">Verify traffic is routed to the correct revision</div>
+<p>If your container app doesn't behave as expected, the issue might be that requests are being routed to an outdated revision.</p>
+<ol>
+<li>Sign in to the <a href="https://portal.azure.com">Azure portal</a>.</li>
+<li>In the <strong>Search</strong> bar, enter your container app's name.</li>
+<li>Under <em>Resources</em>, select your container app's name.</li>
+<li>In the navigation bar, expand <em>Application</em> and select <strong>Revisions</strong>.</li>
+</ol>
+<p>If <em>Revision Mode</em> is set to <code>Single</code>, all traffic is routed to your latest revision by default. The <em>Active revisions</em> tab should list only one revision, with a <em>Traffic</em> value of <code>100%</code>.</p>
+<p>If <strong>Revision Mode</strong> is set to <code>Multiple</code>, verify you're not routing traffic to outdated revisions.</p>
+<p>For more information about configuring traffic splitting, see <a href="https://learn.microsoft.com/en-us/azure/container-apps/traffic-splitting">Traffic splitting in Azure Container Apps</a>.</p>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/learn-references/containers-integration/azure-docs-LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/container-apps/troubleshooting.md</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><details class="lesson-annotations"><summary>Extra explanation, diagrams, and practice</summary><p class="annotations-label">Our extra explanations · Annotated examples, diagrams, and practice.</p>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Container Apps concept map: environment, revision, replica, and scale rule describe different parts of hosting and deployment." tabindex="0"><img alt="Container Apps concept map: environment, revision, replica, and scale rule describe different parts of hosting and deployment." src="assets/diagrams/aca-concepts.svg?v=d9c40367148a"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Container Apps concept map: environment, revision, replica, and scale rule describe different parts of hosting and deployment.</span><a href="assets/diagrams/aca-concepts.svg?v=d9c40367148a" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <p><mark class="study-highlight">Container Apps provides managed container execution and scaling without exposing a full cluster administration model.</mark> An <strong>environment</strong> groups apps with shared infrastructure/networking characteristics. For example, the document API and a background document-processing worker can be separate apps in one environment. You configure their containers and scale rules without administering the machines as a Kubernetes cluster.</p>
 <p><strong>Use the hierarchy to ask the right question:</strong> environment is the shared hosting/networking context; app is the deployable service; revision is one version of that app's template; replica is one running copy of that revision. One environment can contain an API app and a worker app. The API can have two active revisions during a canary, each with its own replicas. A replica is not a customer, a release, or a separately configured environment.</p>

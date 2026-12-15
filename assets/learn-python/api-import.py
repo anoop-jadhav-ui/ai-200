@@ -4,6 +4,7 @@ import hashlib
 import html
 import json
 import re
+import subprocess
 from copy import deepcopy
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -16,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "assets" / "learn-python"
 SESSION = requests.Session()
 SESSION.headers["User-Agent"] = "AI200-public-learning-source-import/1.0"
+PUBLIC_REVISIONS = {}
 
 PAGES = {
     "blob-clients": (
@@ -42,6 +44,11 @@ PAGES = {
         "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-http-webhook-trigger?pivots=programming-language-python",
         "azure-docs",
         "articles/azure-functions/functions-bindings-http-webhook-trigger.md",
+    ),
+    "python-v2-handler": (
+        "https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python",
+        "azure-docs",
+        "articles/azure-functions/functions-reference-python.md",
     ),
     "core-policies": (
         "https://learn.microsoft.com/en-us/python/api/overview/azure/core-readme?view=azure-python",
@@ -86,9 +93,10 @@ SELECTIONS = {
         "contains-code": "req.get_json()",
         "label": "Python v1 HTTP trigger example: query parameters, JSON body, and HTTP response",
     },
+    "python-v2-handler": {"sections": ["reading-route-parameters"]},
     "core-policies": {"sections": ["configurations"]},
     "python-errors": {"sections": ["azure-core-library-exceptions", "logging"]},
-    "sql-values": {"whole-unit": True},
+    "sql-values": {"sections": ["execute-a-query", "insert-a-row-as-a-transaction"]},
     "pytest-basics": {"whole-unit": True},
     "pytest-exercise": {"whole-unit": True},
 }
@@ -97,7 +105,7 @@ LESSONS = [
     (
         "guide-p9-synchronous-calls-async-and-bounded-concurrency.html",
         ["blob-clients", "async-lifetime"],
-        "Selected complete Microsoft Learn sections compare synchronous and asynchronous container creation, explain async clients, and demonstrate await close()/async with credential lifetime. Storage setup, blob types, encryption, uploading, downloads, and unrelated product configuration are omitted. These are Python SDK examples, not beginner semaphore training. The optional local explanation adds event-loop and bounded-concurrency practice without Azure.",
+        "Selected complete Microsoft Learn sections compare synchronous and asynchronous container creation, explain async clients, and demonstrate await close()/async with credential lifetime. Storage setup, blob types, encryption, uploading, downloads, and unrelated product configuration are omitted. These are Python SDK examples, not beginner semaphore training. The upstream Python 3.5+ async wording is historical, not the current package's supported-version requirement; consult the installed release's Requires-Python metadata. The optional local explanation uses Python 3.12+ and adds event-loop and bounded-concurrency practice without Azure.",
     ),
     (
         "guide-p10-http-request-and-response-contracts.html",
@@ -111,8 +119,8 @@ LESSONS = [
     ),
     (
         "guide-p12-complete-local-api-and-client.html",
-        ["python-handler"],
-        "This selected complete official Python HTTP-handler example reads a query parameter, parses a JSON body with ValueError handling, and returns success or HTTP 400. It includes its binding declaration for context but no cloud deployment, Copilot, C#, or ASP.NET instructions. The source explicitly uses Azure Functions' Python v1 model; this is a request/handler/response comparison, not a recommendation to adopt that legacy model or a replacement for the guide's runnable local API/client, preserved in the optional worked explanation. No account is needed to read the example.",
+        ["python-handler", "python-v2-handler"],
+        "The original complete Python v1 HTTP-handler example reads a query parameter, parses JSON with ValueError handling, and returns success or HTTP 400; its binding declaration is retained for context. It assumes an object-shaped parsed body and does not handle every valid JSON type. It remains explicitly legacy, not the recommended model for a new app. The additional complete Reading route parameters section shows the recommended Python v2 decorator model, HttpRequest.route_params, a typed HttpResponse, and an explicit GET route. These are bounded request/handler/response comparisons, not the same implementation as the runnable standard-library local API/client in the optional notes. No cloud deployment, Copilot, C#, or ASP.NET setup is imported. Reading needs no account; running Functions examples needs its packages/runtime, unlike the local exercise.",
     ),
     (
         "guide-p13-timeouts-retries-and-idempotency.html",
@@ -122,7 +130,7 @@ LESSONS = [
     (
         "guide-p14-transfer-these-skills-to-sdks-and-parameterized-queries.html",
         ["sql-values"],
-        "The complete Microsoft Learn Python SQL quickstart teaches connection setup, queries, returned rows, bound parameter values, transactions, and cleanup. This current source uses mssql-python and named %(name)s placeholders; the guide's optional local SQLite/other-driver examples use their own driver-specific parameter syntax. Do not interchange placeholder styles or use parameters for SQL identifiers. Reading is public; executing the official example requires a prepared SQL database and authentication.",
+        "Only the complete Execute a query and Insert a row as a transaction sections are imported from this Microsoft Learn Python SQL quickstart. They teach query execution, returned rows, bound values, commit/rollback, and success-path cursor/connection cleanup; the optional notes explain why error-path cleanup also needs a context or finally. SQL/database provisioning, operating-system prerequisites, connection-string setup, and package installation are excluded. These are fragments using an already configured conn, cursor, and database, not standalone local files. The current source uses mssql-python and named %(name)s placeholders; the optional local SQLite/other-driver examples use their own driver-specific syntax. Do not interchange placeholders or use value parameters for SQL identifiers. Reading is public; executing the official fragments requires a prepared SQL database, packages, and authentication.",
     ),
     (
         "guide-p15-diagnose-the-failure-layer.html",
@@ -136,6 +144,17 @@ LESSONS = [
     ),
 ]
 
+HIGHLIGHTS = {
+    "blob-clients": ["Async clients and credentials should be closed when they're no longer needed."],
+    "rest": ["API clients communicate with the server over HTTP, and the two exchange information by using a data format such as JSON or XML."],
+    "identity": ["A credential is a class that contains or can obtain the data needed for a service client to authenticate requests."],
+    "python-v2-handler": ["You can define route parameters directly in the HTTP route template and read them from the request object."],
+    "core-policies": ["These errors are raised after the request was sent to the server, so the request may have side-effects."],
+    "sql-values": ["Passing parameters as values protects your application from SQL injection attacks."],
+    "python-errors": ["The request was sent, but the client failed to understand the response."],
+    "pytest-basics": ["The test_ prefix ensures that Pytest collects the test and executes it."],
+}
+
 
 def fetch(url):
     response = SESSION.get(url, timeout=60)
@@ -145,6 +164,18 @@ def fetch(url):
 
 def digest(content):
     return hashlib.sha256(content).hexdigest()
+
+def public_file(repo, path):
+    if repo not in PUBLIC_REVISIONS:
+        result = subprocess.run(
+            ["git", "ls-remote", f"https://github.com/MicrosoftDocs/{repo}.git", "refs/heads/main"],
+            check=True, capture_output=True, text=True, timeout=60,
+        )
+        revision = result.stdout.split()[0]
+        assert re.fullmatch(r"[a-f0-9]{40}", revision)
+        PUBLIC_REVISIONS[repo] = revision
+    url = f"https://raw.githubusercontent.com/MicrosoftDocs/{repo}/{PUBLIC_REVISIONS[repo]}/{path}"
+    return url, fetch(url).content
 
 
 def select_content(document, original, selection):
@@ -188,12 +219,14 @@ def main():
     licenses = []
     for repo in sorted({page[1] for page in PAGES.values()}):
         for filename in ["LICENSE", "LICENSE-CODE"]:
-            url = f"https://raw.githubusercontent.com/MicrosoftDocs/{repo}/main/{filename}"
-            response = fetch(url)
-            text = response.content.decode("utf-8-sig")
+            url, data = public_file(repo, filename)
+            text = data.decode("utf-8-sig")
             expected = "Attribution 4.0 International" if filename == "LICENSE" else "MIT"
             assert expected in text, (url, "Unexpected license")
-            licenses.append(f"\n===== MicrosoftDocs/{repo}/{filename} =====\nSource: {url}\n\n{text}\n")
+            licenses.append(
+                f"\n===== MicrosoftDocs/{repo}/{filename} =====\nSource: {url}\n"
+                f"SHA256: {digest(data)}\n\n{text}\n"
+            )
 
     sources = {}
     for slug, (url, repo, source_path) in PAGES.items():
@@ -201,8 +234,7 @@ def main():
         document = BeautifulSoup(response.content, "html.parser")
         metadata = {m.get("name"): m.get("content") for m in document.select("meta[name]")}
         assert metadata["source_path"] == source_path, (url, metadata.get("source_path"))
-        public_url = f"https://raw.githubusercontent.com/MicrosoftDocs/{repo}/main/{source_path}"
-        public_bytes = fetch(public_url).content
+        public_url, public_bytes = public_file(repo, source_path)
         public_text = public_bytes.decode("utf-8-sig")
         include_evidence = []
         if source_path.endswith(".yml"):
@@ -314,6 +346,11 @@ def main():
             "revision": f"{revision}; updated_at={updated}",
             "sha256": digest(content),
         }
+        if slug in HIGHLIGHTS:
+            prose = " ".join(unit.get_text().split())
+            for excerpt in HIGHLIGHTS[slug]:
+                assert prose.count(excerpt) == 1, (slug, excerpt)
+            sources[slug]["highlights"] = HIGHLIGHTS[slug]
         provenance.append(
             f"\n{filename}\nPublished URL: {url}\nPublished revision: {revision}\n"
             f"Published updated_at: {updated}\nPublic licensed source: {public_url}\n"

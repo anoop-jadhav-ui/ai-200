@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Azure Managed Redis: vector prerequisites, retrieval, and service choice</title><body><main><p>Microsoft and contributors. <a href="https://github.com/MicrosoftDocs/azure-docs/blob/083cf312090d9b805ebd9defb63b7422c0431bce/articles/redis/overview-vector-similarity.md">Pinned original</a> · <a href="licenses/azure-docs-083cf312-LICENSE">CC BY 4.0 text license</a> · <a href="licenses/azure-docs-083cf312-LICENSE-CODE">MIT code license</a>.</p><p>Modification notice: complete named sections selected; Markdown rendered as HTML; links made absolute and notice labels formatted. Teaching text and code retained.</p><p>Complete relevant conceptual sections; no provisioning commands or unrelated product book. The embedding model, vector store, and optional answer-generation host remain different components. Module/tier requirements belong to Azure Managed Redis, not every Redis service. The public snapshot&#x27;s older planning section is excluded: the live article now supports EnterpriseCluster or NoCluster for RediSearch, not OSSCluster. Verify current provisioning settings.</p><section id="unit"><div class="official-source-text"><h2>Scope of availability</h2>
+<p>Vector search capabilities in Redis require <a href="https://redis.io/docs/latest/operate/oss_and_stack/stack-with-enterprise/">Redis Stack</a>, specifically the <a href="https://redis.io/docs/latest/operate/oss_and_stack/stack-with-enterprise/search/">RediSearch</a> module. In Azure Managed Redis, RediSearch is available as a managed module that you must enable when you create the cache.</p>
+<p>The following table shows RediSearch availability for Azure Managed Redis tiers.</p>
+<table>
+<thead>
+<tr>
+<th>Azure Managed Redis tier</th>
+<th>RediSearch support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Memory Optimized</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Balanced</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Compute Optimized</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Flash Optimized</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Important: You can't add modules to an Azure Managed Redis instance after it's created. If you plan to use vector search, enable the RediSearch module during provisioning.</p>
+</blockquote>
+<h2>What are vector embeddings?</h2>
+<p>Vector embeddings are numerical representations of data, such as words, documents, images, or products, in a high-dimensional vector space. Embeddings capture semantic relationships in a way that allows applications to compare data mathematically.</p>
+<p>For example, the words <code>basketball</code> and <code>baseball</code> typically have embeddings that are closer to each other than either word is to <code>rainforest</code>, because the model places semantically related concepts near each other in vector space.</p>
+<p>Different machine learning models generate embeddings differently. For best results, use one embedding model consistently for a given vector index. The index schema, vector dimensions, and distance metric should match the embedding model used to generate the vectors.</p>
+<h3>Vector comparison</h3>
+<p>You can compare vectors using distance or similarity metrics. Common metrics include:</p>
+<ul>
+<li><strong>Cosine similarity</strong>, which compares the angle between vectors.</li>
+<li><strong>Euclidean distance</strong>, which measures straight-line distance in vector space.</li>
+<li><strong>Inner product</strong>, which some embedding and ranking scenarios commonly use.</li>
+</ul>
+<p>The correct metric depends on the embedding model and how the vectors are normalized. For many text embedding scenarios, cosine similarity is a common choice.</p>
+<h3>Generating embeddings</h3>
+<p>Many machine learning models support embeddings APIs. For an example of how to create vector embeddings using Azure OpenAI, see <a href="https://learn.microsoft.com/azure/ai-services/openai/how-to/embeddings">Learn how to generate embeddings with Azure OpenAI</a>.</p>
+<h2>What is a vector database?</h2>
+<p>A vector database stores, indexes, retrieves, and compares high-dimensional vectors. Vector databases are designed to return similar vectors with low latency and high throughput.</p>
+<p>You can use Azure Managed Redis as a vector database by storing embeddings in Redis data structures and indexing them by using RediSearch.</p>
+<h3>Vector storage and metadata</h3>
+<p>In Redis, you can store vectors in hashes or JSON documents. Store useful metadata with each vector, such as document ID, title, source URL, category, timestamp, tenant ID, or access-control fields.</p>
+<p>Metadata makes vector search more useful because applications can filter results before or during vector search. For RAG applications, metadata can also be returned with search results to support citations and source grounding.</p>
+<h3>Index and search methods</h3>
+<p>Vector databases use indexes to make search efficient. RediSearch supports common vector indexing approaches, including:</p>
+<ul>
+<li><strong>FLAT</strong> - An exact brute-force index. FLAT can be useful for smaller datasets or workloads that require exhaustive search.</li>
+<li><strong>HNSW</strong> - An approximate nearest-neighbor index based on Hierarchical Navigable Small World graphs. HNSW is often used for larger datasets where lower latency is more important than exhaustive precision.</li>
+</ul>
+<p>Common search methods include:</p>
+<ul>
+<li><strong>K-nearest neighbors (KNN)</strong> - Returns the top <code>K</code> most similar vectors.</li>
+<li><strong>Approximate nearest neighbors (ANN)</strong> - Trades some precision for lower latency and reduced compute cost.</li>
+</ul>
+<h3>Search capabilities</h3>
+<p>Vector databases execute searches by comparing a query vector against indexed vectors and returning the most similar results. Many applications also use hybrid search, where metadata filters narrow the candidate set before or during vector comparison.</p>
+<p>For example, a product recommendation query might search only products in a specific category, or a RAG application might search only documents the current user is allowed to access.</p>
+<h2>Vector search key scenarios</h2>
+<p>Vector similarity search can be used in many application patterns, including:</p>
+<ul>
+<li><strong>Semantic Q&amp;A</strong>. Build a chatbot that answers questions over your own data. Documents can be chunked, embedded, stored in Azure Managed Redis, and retrieved by vector similarity before being summarized by a large language model.</li>
+<li><strong>Document retrieval</strong>. Use embeddings to provide semantic document search when keyword search isn't enough.</li>
+<li><strong>Product recommendation</strong>. Find similar products or services based on browsing activity, purchase history, or product descriptions.</li>
+<li><strong>Visual search</strong>. Search for products or images that are visually similar to a submitted image.</li>
+<li><strong>Semantic caching</strong>. Reduce LLM cost and latency by caching completions and reusing cached responses when a new prompt is semantically similar to a previous prompt.</li>
+<li><strong>LLM conversation memory</strong>. Store short-term memory, such as recent conversation turns, and long-term memory, such as durable summaries, user preferences, or facts, as embeddings that applications can retrieve for future responses.</li>
+</ul>
+<h2>Why choose Azure Managed Redis for storing and searching vectors?</h2>
+<p>Azure Managed Redis is useful for vector search workloads that need low-latency access close to application data, cache data, session state, or conversational memory. Because Redis is commonly used for high-performance application patterns, Azure Managed Redis can support vector search while also serving adjacent use cases such as caching, rate limiting, session storage, semantic caching, and agent memory.</p>
+<p>Many AI and application frameworks include Redis integrations, including:</p>
+<ul>
+<li><a href="https://learn.microsoft.com/python/api/agent-framework-core/agent_framework.redis.redisprovider?view=agent-framework-python-latest">Microsoft Agent Framework Redis Provider</a></li>
+<li><a href="https://learn.microsoft.com/semantic-kernel/concepts/vector-store-connectors/out-of-the-box-connectors/redis-connector?pivots=programming-language-python">Semantic Kernel Redis Connector</a></li>
+<li><a href="https://docs.langchain.com/oss/python/integrations/providers/redis">LangChain Redis Integrations</a></li>
+<li><a href="https://developers.llamaindex.ai/python/framework-api-reference/storage/vector_store/redis/">LlamaIndex Redis Vector Store</a></li>
+</ul>
+<p>Azure Managed Redis uses the RediSearch module to support vector search capabilities such as:</p>
+<ul>
+<li>Common distance metrics, including <code>L2</code>, <code>COSINE</code>, and <code>IP</code>.</li>
+<li>KNN search with <code>FLAT</code> and <code>HNSW</code> vector indexes.</li>
+<li>Vector storage in hash or JSON data structures.</li>
+<li>Top K queries.</li>
+<li><a href="https://redis.io/docs/latest/develop/interact/search-and-query/advanced-concepts/vectors/#range-queries">Vector range queries</a>.</li>
+<li>Hybrid search with query features such as:
+<ul>
+<li>Geospatial filtering.</li>
+<li>Numeric and text filters.</li>
+<li>Prefix and fuzzy matching.</li>
+<li>Phonetic matching.</li>
+<li>Boolean queries.</li>
+</ul>
+</li>
+</ul>
+<h2>What are my other options for storing and searching vectors?</h2>
+<p>Azure provides multiple services for vector storage and search. The best choice depends on your workload.</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Consider when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Azure Managed Redis</td>
+<td>You need low-latency vector search close to application cache, session state, semantic cache, or LLM memory patterns.</td>
+</tr>
+<tr>
+<td><a href="https://learn.microsoft.com/azure/search/vector-search-overview">Azure AI Search</a></td>
+<td>You need a search-first service for document indexing, hybrid search, relevance tuning, and enterprise retrieval scenarios.</td>
+</tr>
+<tr>
+<td><a href="https://learn.microsoft.com/azure/documentdb/vector-search">Azure Cosmos DB</a></td>
+<td>You want vector search alongside operational NoSQL data.</td>
+</tr>
+<tr>
+<td><a href="https://learn.microsoft.com/azure/postgresql/flexible-server/how-to-use-pgvector">Azure Database for PostgreSQL - Flexible Server</a></td>
+<td>You want vector search in PostgreSQL using <code>pgvector</code> alongside relational data.</td>
+</tr>
+</tbody>
+</table>
+</div></section></main></body></html>

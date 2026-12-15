@@ -12,7 +12,7 @@ The gap was integrated depth, not an entirely untested service. The six cases be
 
 These are illustrative verified question locations, not exhaustive counts. A/B/C refer to the three papers. L numbers identify labs in the [lab workbook](03-lab-workbook.md); W numbers identify worked examples in the [worked companion](08-worked-implementation-examples.md). KEDA, managed identity, OpenTelemetry, and KQL are capabilities/cross-cutting topics, not additional standalone services or exam domains.
 
-| Service or capability | Existing focused scenario questions | Existing cross-service question evidence | Added integrated case |
+| Service or capability | Existing focused scenario questions | Existing cross-service question evidence | Added integrated case ([unscored portal checkpoints](06-revision-and-readiness.md#integrated-case-portal-to-runtime-checkpoints)) |
 |---|---|---|---|
 | ACR and ACR Tasks | [A Q2](04-practice-exam-a.md#q2), [C Q2](09-practice-exam-c.md#q2), [C Q29](09-practice-exam-c.md#q29) | [B Q3](05-practice-exam-b.md#q3): AKS image-pull identity versus database workload identity | Case 1: registry -> App Service -> Key Vault |
 | App Service containers | [B Q4](05-practice-exam-b.md#q4), [C Q6](09-practice-exam-c.md#q6) | C Q13: App Service platform Key Vault reference resolution | Case 1 |
@@ -284,3 +284,5 @@ Objective IDs resolve in the [topic tracker](01-topic-based-plan.md). Source cod
 Do not treat six memorized architectures as the goal. Change a constraint and explain how the answer changes: ABAC versus legacy registry mode; required versus optional cache; sessions versus unordered work; strict freshness versus eventual refresh; version-pinned versus platform-resolved secrets; a second active revision versus a single worker release.
 
 For each case, reproduce one relevant lab/worked example and diagnose one controlled failure. Use the [readiness guide](06-revision-and-readiness.md) rather than interpreting a case score as a certification prediction. This set targets the checked AI-200 scope; it does not claim to cover every Azure service or every possible service combination.
+
+Continue with the [six unscored portal-to-runtime checkpoints](06-revision-and-readiness.md#integrated-case-portal-to-runtime-checkpoints) in the readiness guide. The same link is in the service-coverage table shown by the interactive exam's coverage-map control; the checkpoints are study material outside the scored attempt.

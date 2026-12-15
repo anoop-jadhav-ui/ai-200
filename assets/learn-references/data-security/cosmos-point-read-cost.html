@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Cosmos DB point reads and the RU effect of consistency</title><body><main><p>Microsoft and contributors. <a href="https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/optimize-cost-reads-writes.md">Pinned original</a> · <a href="licenses/azure-docs-05fe0634-LICENSE">CC BY 4.0 text license</a> · <a href="licenses/azure-docs-05fe0634-LICENSE-CODE">MIT code license</a>.</p><p>Modification notice: complete named sections selected; Markdown rendered as HTML; links made absolute and notice labels formatted. Teaching text and code retained.</p><p>Complete point-read and consistency-cost subsections from a historical public source. RU examples are scoped to point reads and item size, not universal query pricing. Traditional consistency overrides relax only; preview stronger-read strategies are separate supported .NET/Java Direct-SDK features, not Python functionality.</p><section id="unit"><div class="official-source-text"><h3>Role of the consistency level</h3>
+<p>When using either the <strong>strong</strong> or <strong>bounded staleness</strong> <a href="https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels">consistency levels</a>, the RU cost of any read operation (point read or query) is doubled.</p>
+<h3>Point reads</h3>
+<p>The only factor affecting the RU charge of a point read (besides the consistency level used) is the size of the item retrieved. The following table shows the RU cost of point reads for items that are 1 KB and 100 KB in size.</p>
+<table>
+<thead>
+<tr>
+<th><strong>Item Size</strong></th>
+<th><strong>Cost of one point read</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 KB</td>
+<td>1 RU</td>
+</tr>
+<tr>
+<td>100 KB</td>
+<td>10 RUs</td>
+</tr>
+</tbody>
+</table>
+<p>Because point reads (key/value lookups on the item ID and partition key) are the most efficient kind of read, you should make sure your item ID has a meaningful value so you can fetch your items with a point read (instead of a query) when possible.</p>
+<blockquote>
+<p>Note: In the API for NoSQL, point reads can only be made using the REST API or SDKs. Queries that filter on one item's ID and partition key aren't considered a point read. To see an example using the .NET SDK, see <a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/how-to-dotnet-read-item">read an item in Azure Cosmos DB for NoSQL.</a></p>
+</blockquote>
+</div></section></main></body></html>

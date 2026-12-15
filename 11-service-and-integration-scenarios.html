@@ -42,7 +42,7 @@
     <main id="main-content" tabindex="-1">
       <nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">Integrated case studies</span></nav>
       <noscript><p class="exam-warning">JavaScript is disabled. The interactive exam requires JavaScript. Enable it and open this HTML file in a browser. The Markdown papers are separate manual-study resources, not the simulator.</p></noscript>
-      <article class="study-article" data-exam-id="11-service-and-integration-scenarios" data-exam-count="18" data-exam-version="0c91b8ede7341ffe40820e789c2af16bbc4a5aa6f518d500f9eacc66788210d4" data-exam-kind="cases" data-exam-name="Integrated case practice">
+      <article class="study-article" data-exam-id="11-service-and-integration-scenarios" data-exam-count="18" data-exam-version="ca3b8617ea0ff450e113cd735a27a4634bb61ba426f0c44165c6604bedb78282" data-exam-kind="cases" data-exam-name="Integrated case practice">
 <div class="exam-loading" role="status"><h1>Interactive exam</h1><p>Loading the exam interface. JavaScript and the local assets folder are required. If this message remains, enable JavaScript or reopen the HTML file in a browser.</p><a href="12-exam-center.html">Back to Exam Center</a></div><template data-exam-source><h1 id="service-coverage-and-integrated-case-studies">Service coverage and integrated case studies</h1>
 <p><a href="index.html">Start page</a> | <a href="09-practice-exam-c.html">Challenge C</a> | <a href="08-worked-implementation-examples.html">Worked examples</a> | <a href="06-revision-and-readiness.html">Readiness</a></p>
 <h2 id="what-the-scenario-audit-found">What the scenario audit found</h2>
@@ -56,7 +56,7 @@
 <th>Service or capability</th>
 <th>Existing focused scenario questions</th>
 <th>Existing cross-service question evidence</th>
-<th>Added integrated case</th>
+<th>Added integrated case (<a href="06-revision-and-readiness.html#integrated-case-portal-to-runtime-checkpoints">unscored portal checkpoints</a>)</th>
 </tr>
 </thead>
 <tbody>
@@ -219,7 +219,7 @@ C. Shorten the Function timeout<br>
 D. Use a retry-generated timestamp as a replacement for the missing source deletion event</p>
 <h2 id="case-4-notification-routing-feeds-durable-independent-consumers">Case 4 - Notification routing feeds durable independent consumers</h2>
 <p><strong>Architecture:</strong> <code>Event Grid -&gt; Event Grid-triggered Function -&gt; Service Bus topic -&gt; audit/indexing subscriptions</code></p>
-<figure class="study-diagram"><div class="diagram-scroll" role="region" aria-label="Case 4 architecture: Event Grid, a Function, and a Service Bus topic with independent subscriptions." tabindex="0"><img alt="Case 4 architecture: Event Grid, a Function, and a Service Bus topic with independent subscriptions." src="assets/diagrams/case-4.svg?v=059b911228f4"></div><figcaption><span class="diagram-kicker">Scenario map</span><span>Case 4 architecture: Event Grid, a Function, and a Service Bus topic with independent subscriptions.</span><a href="assets/diagrams/case-4.svg?v=059b911228f4" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<figure class="study-diagram"><div class="diagram-scroll" role="region" aria-label="Case 4 architecture: Event Grid, a Function, and a Service Bus topic with independent subscriptions." tabindex="0"><img alt="Case 4 architecture: Event Grid, a Function, and a Service Bus topic with independent subscriptions." src="assets/diagrams/case-4.svg?v=dfb1d206a541"></div><figcaption><span class="diagram-kicker">Scenario map</span><span>Case 4 architecture: Event Grid, a Function, and a Service Bus topic with independent subscriptions.</span><a href="assets/diagrams/case-4.svg?v=dfb1d206a541" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <p>Publishers send CloudEvents of type <code>Study.DocumentReady</code>. The Event Grid subscription should accept only tenant-a subjects and <code>data.version &gt; 1</code>. The Function validates the event, copies selected metadata into Service Bus <strong>application properties</strong>, and sends using the SDK. Audit and indexing need independent streams.</p>
 <h3 id="s41">S4.1</h3>
 <p>The publisher has put an object named <code>filter</code> in event data, but the subscription is unfiltered and the Function receives unrelated notifications. How should routing be corrected?</p>
@@ -263,7 +263,7 @@ C. Return a successful empty result without consulting the authoritative databas
 D. Keep healthy uncached serving, with diagnostics and bounded fallback load</p>
 <h2 id="case-6-configuration-secrets-and-traces-must-cross-the-right-boundaries">Case 6 - Configuration, secrets, and traces must cross the right boundaries</h2>
 <p><strong>Architecture:</strong> <code>Container Apps API -&gt; App Configuration -&gt; Key Vault references</code>; <code>API -&gt; Service Bus -&gt; worker</code>; <code>OpenTelemetry -&gt; Application Insights/Log Analytics</code></p>
-<figure class="study-diagram"><div class="diagram-scroll" role="region" aria-label="Case 6 architecture separates configuration and secret references from the message and telemetry paths." tabindex="0"><img alt="Case 6 architecture separates configuration and secret references from the message and telemetry paths." src="assets/diagrams/case-6.svg?v=a598e5601756"></div><figcaption><span class="diagram-kicker">Scenario map</span><span>Case 6 architecture separates configuration and secret references from the message and telemetry paths.</span><a href="assets/diagrams/case-6.svg?v=a598e5601756" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
+<figure class="study-diagram"><div class="diagram-scroll" role="region" aria-label="Case 6 architecture separates configuration and secret references from the message and telemetry paths." tabindex="0"><img alt="Case 6 architecture separates configuration and secret references from the message and telemetry paths." src="assets/diagrams/case-6.svg?v=0fc13542a4d1"></div><figcaption><span class="diagram-kicker">Scenario map</span><span>Case 6 architecture separates configuration and secret references from the message and telemetry paths.</span><a href="assets/diagrams/case-6.svg?v=0fc13542a4d1" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <p>The API reads nonsecret retrieval settings from App Configuration. A referenced external-service credential is resolved from Key Vault through the provider's configured secret-resolution mechanism. API and worker instrumentation/export pipelines are configured. Queue-message application properties can carry tracing metadata.</p>
 <h3 id="s61">S6.1</h3>
 <p>The intended study-labeled <code>retrieval:k=5</code> is being overridden by unlabeled <code>retrieval:k=3</code>. The application loads study selectors first and defaults last, copies the value once, and calls refresh only at startup. What repair matches the intended dynamic setting behavior?</p>
@@ -429,7 +429,8 @@ D. Propagate actual context; leftsemi-join requests to filtered failures</p>
 </details>
 <h2 id="make-each-answer-practical">Make each answer practical</h2>
 <p>Do not treat six memorized architectures as the goal. Change a constraint and explain how the answer changes: ABAC versus legacy registry mode; required versus optional cache; sessions versus unordered work; strict freshness versus eventual refresh; version-pinned versus platform-resolved secrets; a second active revision versus a single worker release.</p>
-<p>For each case, reproduce one relevant lab/worked example and diagnose one controlled failure. Use the <a href="06-revision-and-readiness.html">readiness guide</a> rather than interpreting a case score as a certification prediction. This set targets the checked AI-200 scope; it does not claim to cover every Azure service or every possible service combination.</p></template>
+<p>For each case, reproduce one relevant lab/worked example and diagnose one controlled failure. Use the <a href="06-revision-and-readiness.html">readiness guide</a> rather than interpreting a case score as a certification prediction. This set targets the checked AI-200 scope; it does not claim to cover every Azure service or every possible service combination.</p>
+<p>Continue with the <a href="06-revision-and-readiness.html#integrated-case-portal-to-runtime-checkpoints">six unscored portal-to-runtime checkpoints</a> in the readiness guide. The same link is in the service-coverage table shown by the interactive exam's coverage-map control; the checkpoints are study material outside the scored attempt.</p></template>
       </article>
       <nav class="page-nav" aria-label="Previous and next sections"><a class="previous" href="09-practice-exam-c.html"><small>&larr; Previous</small>Paper C: challenge</a><a class="next" href="06-revision-and-readiness.html"><small>Next &rarr;</small>Revision and readiness</a></nav>
       <footer class="site-footer">

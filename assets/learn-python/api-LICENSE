@@ -22,7 +22,7 @@ api-blob-clients.html
 Published URL: https://learn.microsoft.com/en-us/python/api/overview/azure/storage-blob-readme?view=azure-python
 Published revision: https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/9daae6a57ea797000023caae4f339d1476d6c2cd/docs-ref-services/latest/storage-blob-readme.md
 Published updated_at: 2026-11-12T12:13:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/docs-ref-services/latest/storage-blob-readme.md
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/0418955dbf1587ce95831672261da73e5d532403/docs-ref-services/latest/storage-blob-readme.md
 Public source SHA256: ce414af83246cf98c3e6101669ddf1701416b3e3d07c5e4ab083358fd214ff5c
 Selected scope: {"sections": ["clients", "async-clients", "create-a-container"]}
 Complete selected headings: Clients; Async Clients; Create a container
@@ -31,18 +31,18 @@ api-rest.html
 Published URL: https://learn.microsoft.com/en-us/training/modules/build-web-api-aspnet-core/2-what-is-rest-in-aspnet
 Published revision: https://github.com/MicrosoftDocs/learn-pr/blob/e5532728270b13ac0f2e548e4ac1b7e0bd2d450c/learn-pr/aspnetcore/build-web-api-aspnet-core/2-what-is-rest-in-aspnet.yml
 Published updated_at: 2024-09-25T17:07:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/aspnetcore/build-web-api-aspnet-core/2-what-is-rest-in-aspnet.yml
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/learn/059571fb6991993f3425e3355d6d990525f23ba3/learn-pr/aspnetcore/build-web-api-aspnet-core/2-what-is-rest-in-aspnet.yml
 Public source SHA256: cdd6b9ec9cb1c10c6906a60846d9fce5d23ea8aa7937d918f483477fe6ff5711
 Selected scope: {"intro": true, "sections": ["rest-a-common-pattern-for-building-apis-with-http"]}
 Complete selected headings: Introductory conceptual prose; REST: A common pattern for building APIs with HTTP
-Included teaching source: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/aspnetcore/build-web-api-aspnet-core/includes/2-what-is-rest-in-aspnet.md
+Included teaching source: https://raw.githubusercontent.com/MicrosoftDocs/learn/059571fb6991993f3425e3355d6d990525f23ba3/learn-pr/aspnetcore/build-web-api-aspnet-core/includes/2-what-is-rest-in-aspnet.md
 Included SHA256: 1a83841a4896b0013a959b7eb68d62254dd49bf9ba650b63fe0fae420828846c
 
 api-identity.html
 Published URL: https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme?view=azure-python
 Published revision: https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/7044250ea7d81b18094bf339e5808b424bb8107a/docs-ref-services/latest/identity-readme.md
 Published updated_at: 2026-12-02T12:09:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/docs-ref-services/latest/identity-readme.md
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/0418955dbf1587ce95831672261da73e5d532403/docs-ref-services/latest/identity-readme.md
 Public source SHA256: b5527d4d0857a786835901f734d3319bfbf60879e35849b1e31c34ef79b30f2a
 Selected scope: {"sections": ["authenticate-the-client", "key-concepts", "error-handling"]}
 Complete selected headings: Authenticate the client; Key concepts; Error handling
@@ -51,7 +51,7 @@ api-network-boundaries.html
 Published URL: https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security
 Published revision: https://github.com/MicrosoftDocs/azure-docs-pr/blob/3a1a37dc9ca1350794e81d14432bb8fb14f827c5/articles/storage/common/storage-network-security.md
 Published updated_at: 2026-11-30T06:11:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/common/storage-network-security.md
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/storage/common/storage-network-security.md
 Public source SHA256: 22d0f277b79e373acd85c26239c69f9f728c8f53902bc428a361f4920089dcab
 Selected scope: {"intro": true, "sections": ["virtual-network-rules", "ip-network-rules"]}
 Complete selected headings: Introductory conceptual prose; Virtual network rules; IP network rules
@@ -60,16 +60,25 @@ api-python-handler.html
 Published URL: https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-http-webhook-trigger?pivots=programming-language-python
 Published revision: https://github.com/MicrosoftDocs/azure-docs-pr/blob/615929844fa7af25e038b2c93bd23eaa9d9837da/articles/azure-functions/functions-bindings-http-webhook-trigger.md
 Published updated_at: 2026-10-23T22:10:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-functions/functions-bindings-http-webhook-trigger.md
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/azure-functions/functions-bindings-http-webhook-trigger.md
 Public source SHA256: 8fb24f490ad9189b6e452cdc1edb7ecce4e838e95b3f8a97ed7e57efd1e7729e
 Selected scope: {"selector": "[data-pivot=\"programming-language-python\"] section[data-tab=\"python-v1\"]", "contains-code": "req.get_json()", "label": "Python v1 HTTP trigger example: query parameters, JSON body, and HTTP response"}
 Complete selected headings: Python v1 HTTP trigger example: query parameters, JSON body, and HTTP response
+
+api-python-v2-handler.html
+Published URL: https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python
+Published revision: https://github.com/MicrosoftDocs/azure-docs-pr/blob/d5edbde84fb3eed427fe7845265301ea5a5f0884/articles/azure-functions/functions-reference-python.md
+Published updated_at: 2026-09-23T22:40:00Z
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/azure-functions/functions-reference-python.md
+Public source SHA256: 54bfbfa5216a34d7152e2039418aaff211b016dcff2244de1b1f02adcd8d65a8
+Selected scope: {"sections": ["reading-route-parameters"]}
+Complete selected headings: Reading route parameters
 
 api-core-policies.html
 Published URL: https://learn.microsoft.com/en-us/python/api/overview/azure/core-readme?view=azure-python
 Published revision: https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/b72700cf738feb2df608cbe3190342549940a1af/docs-ref-services/latest/core-readme.md
 Published updated_at: 2026-05-01T11:08:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/docs-ref-services/latest/core-readme.md
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/0418955dbf1587ce95831672261da73e5d532403/docs-ref-services/latest/core-readme.md
 Public source SHA256: d91952b07e159356fb8672ee9dfae2c21d26dd85ae4f98005ef1f5534a9d8732
 Selected scope: {"sections": ["configurations"]}
 Complete selected headings: Configurations
@@ -78,16 +87,16 @@ api-sql-values.html
 Published URL: https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart
 Published revision: https://github.com/MicrosoftDocs/sql-docs-pr/blob/de77f092469a37d7cd68e5f53297ed7218f166a9/docs/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart.md
 Published updated_at: 2026-10-19T17:38:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/docs/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart.md
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/3f5cd9cb72890d08c1df38f10ec8428b4750ace9/docs/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart.md
 Public source SHA256: 603d2a06b833efe116047634eb4e3e36b70edf2427fcf8f80289fc4abfaaae1f
-Selected scope: {"whole-unit": true}
-Complete selected headings: Complete teaching unit/article
+Selected scope: {"sections": ["execute-a-query", "insert-a-row-as-a-transaction"]}
+Complete selected headings: Execute a query; Insert a row as a transaction
 
 api-python-errors.html
 Published URL: https://learn.microsoft.com/en-us/python/api/overview/azure/core-readme?view=azure-python
 Published revision: https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/b72700cf738feb2df608cbe3190342549940a1af/docs-ref-services/latest/core-readme.md
 Published updated_at: 2026-05-01T11:08:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/docs-ref-services/latest/core-readme.md
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/0418955dbf1587ce95831672261da73e5d532403/docs-ref-services/latest/core-readme.md
 Public source SHA256: d91952b07e159356fb8672ee9dfae2c21d26dd85ae4f98005ef1f5534a9d8732
 Selected scope: {"sections": ["azure-core-library-exceptions", "logging"]}
 Complete selected headings: Azure Core Library Exceptions; Logging
@@ -96,7 +105,7 @@ api-async-lifetime.html
 Published URL: https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme?view=azure-python
 Published revision: https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/7044250ea7d81b18094bf339e5808b424bb8107a/docs-ref-services/latest/identity-readme.md
 Published updated_at: 2026-12-02T12:09:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/docs-ref-services/latest/identity-readme.md
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/0418955dbf1587ce95831672261da73e5d532403/docs-ref-services/latest/identity-readme.md
 Public source SHA256: b5527d4d0857a786835901f734d3319bfbf60879e35849b1e31c34ef79b30f2a
 Selected scope: {"sections": ["async-credentials"]}
 Complete selected headings: Async credentials
@@ -105,28 +114,29 @@ api-pytest-basics.html
 Published URL: https://learn.microsoft.com/en-us/training/modules/test-python-with-pytest/2-pytest-basics
 Published revision: https://github.com/MicrosoftDocs/learn-pr/blob/704da5c8eef284782114cf42f0b41a326d35e1f1/learn-pr/language/test-python-with-pytest/2-pytest-basics.yml
 Published updated_at: 2025-12-16T00:09:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/language/test-python-with-pytest/2-pytest-basics.yml
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/learn/059571fb6991993f3425e3355d6d990525f23ba3/learn-pr/language/test-python-with-pytest/2-pytest-basics.yml
 Public source SHA256: 43053ff841c3d420d9ed91f2cb99475a0218281aed6231a9eab5cff88a49c26c
 Selected scope: {"whole-unit": true}
 Complete selected headings: Complete teaching unit/article
-Included teaching source: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/language/test-python-with-pytest/includes/2-pytest-basics.md
+Included teaching source: https://raw.githubusercontent.com/MicrosoftDocs/learn/059571fb6991993f3425e3355d6d990525f23ba3/learn-pr/language/test-python-with-pytest/includes/2-pytest-basics.md
 Included SHA256: 3a1fc28d6c4e019fd0e529e26d0b8d9f424207ac79a5ccb89eea7752b1f5ae4c
 
 api-pytest-exercise.html
 Published URL: https://learn.microsoft.com/en-us/training/modules/test-python-with-pytest/5-exercise
 Published revision: https://github.com/MicrosoftDocs/learn-pr/blob/704da5c8eef284782114cf42f0b41a326d35e1f1/learn-pr/language/test-python-with-pytest/5-exercise.yml
 Published updated_at: 2025-12-16T00:09:00Z
-Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/language/test-python-with-pytest/5-exercise.yml
+Public licensed source: https://raw.githubusercontent.com/MicrosoftDocs/learn/059571fb6991993f3425e3355d6d990525f23ba3/learn-pr/language/test-python-with-pytest/5-exercise.yml
 Public source SHA256: f492400b634d1dbc311cec210a2ce11641eef008d2ae263dcc9605fa5d578e52
 Selected scope: {"whole-unit": true}
 Complete selected headings: Complete teaching unit/article
-Included teaching source: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/language/test-python-with-pytest/includes/5-exercise.md
+Included teaching source: https://raw.githubusercontent.com/MicrosoftDocs/learn/059571fb6991993f3425e3355d6d990525f23ba3/learn-pr/language/test-python-with-pytest/includes/5-exercise.md
 Included SHA256: 303d721632f9666a5b0843cb523106fb06db51e5eafe2a5ca23c953c27eb6af8
 
 FULL LICENSE NOTICES
 
 ===== MicrosoftDocs/azure-docs/LICENSE =====
-Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/LICENSE
+Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/LICENSE
+SHA256: 15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90
 
 Attribution 4.0 International
 
@@ -525,7 +535,8 @@ public licenses.
 Creative Commons may be contacted at creativecommons.org.
 
 ===== MicrosoftDocs/azure-docs/LICENSE-CODE =====
-Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/LICENSE-CODE
+Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/LICENSE-CODE
+SHA256: 91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2
 
 The MIT License (MIT)
 Copyright (c) Microsoft Corporation
@@ -546,7 +557,8 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ===== MicrosoftDocs/azure-docs-sdk-python/LICENSE =====
-Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/LICENSE
+Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/0418955dbf1587ce95831672261da73e5d532403/LICENSE
+SHA256: 7183ef9749eb9b75e710a81a4c812a9405cc184f087500581a973e5929ac3f5e
 
 Attribution 4.0 International
 
@@ -945,7 +957,8 @@ public licenses.
 Creative Commons may be contacted at creativecommons.org.
 
 ===== MicrosoftDocs/azure-docs-sdk-python/LICENSE-CODE =====
-Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/main/LICENSE-CODE
+Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs-sdk-python/0418955dbf1587ce95831672261da73e5d532403/LICENSE-CODE
+SHA256: 91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2
 
 The MIT License (MIT)
 Copyright (c) Microsoft Corporation
@@ -966,7 +979,8 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ===== MicrosoftDocs/learn/LICENSE =====
-Source: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/LICENSE
+Source: https://raw.githubusercontent.com/MicrosoftDocs/learn/059571fb6991993f3425e3355d6d990525f23ba3/LICENSE
+SHA256: 7183ef9749eb9b75e710a81a4c812a9405cc184f087500581a973e5929ac3f5e
 
 Attribution 4.0 International
 
@@ -1365,7 +1379,8 @@ public licenses.
 Creative Commons may be contacted at creativecommons.org.
 
 ===== MicrosoftDocs/learn/LICENSE-CODE =====
-Source: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/LICENSE-CODE
+Source: https://raw.githubusercontent.com/MicrosoftDocs/learn/059571fb6991993f3425e3355d6d990525f23ba3/LICENSE-CODE
+SHA256: 91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2
 
 The MIT License (MIT)
 Copyright (c) Microsoft Corporation
@@ -1386,7 +1401,8 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ===== MicrosoftDocs/sql-docs/LICENSE =====
-Source: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/LICENSE
+Source: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/3f5cd9cb72890d08c1df38f10ec8428b4750ace9/LICENSE
+SHA256: 7183ef9749eb9b75e710a81a4c812a9405cc184f087500581a973e5929ac3f5e
 
 Attribution 4.0 International
 
@@ -1785,7 +1801,8 @@ public licenses.
 Creative Commons may be contacted at creativecommons.org.
 
 ===== MicrosoftDocs/sql-docs/LICENSE-CODE =====
-Source: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/LICENSE-CODE
+Source: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/3f5cd9cb72890d08c1df38f10ec8428b4750ace9/LICENSE-CODE
+SHA256: 91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2
 
 The MIT License (MIT)
 Copyright (c) Microsoft Corporation

@@ -1,0 +1,502 @@
+{
+  "schema": 1,
+  "checked": "2026-12-15",
+  "scope": "Finite assigned Microsoft Learn reference articles already cited in the study library, compared with corresponding source-first lesson readings and supplemental annotations. Not every Azure documentation article.",
+  "attribution": "Microsoft Corporation and the respective contributors. Text CC BY 4.0; code MIT under each named source repository notice. ACR task samples retain their separate MIT notice.",
+  "adaptations": "Section/language selection, conversion of archived Markdown and resolved code includes, absolute source links, localized licensed media, and standalone HTML wrapper. Prose and code are not rewritten.",
+  "sources": [
+    {
+      "key": "manage-secrets",
+      "path": "assets/learn-references/containers-integration/manage-secrets.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets",
+      "title": "Container Apps: Key Vault secret URI and secret rotation",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/container-apps/manage-secrets.md",
+      "sha256": "d808d4a3b79e7ec5841c2ffd32428be9461942d1476a3bdae4316725d003deb2",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/2718be4f885fcfc3885647acb151189abecf0217/articles/container-apps/manage-secrets.md",
+      "selection": [
+        "key-vault-secret-uri-and-secret-rotation"
+      ],
+      "rendered_source_sha256": "a9a6b66199e346a8d4790e6658db70b8ffdc6a780e3f3f241f3330d172b8fb81",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": false,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "9dcd03531c43b91f88956711d845d15cae1428dd058f43fbece17e43060229a7",
+      "media": [],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 0,
+      "repair": "Versionless Key Vault references are refreshed within 30 minutes and restart affected active revisions automatically; ordinary manually updated Container Apps secrets require an explicit restart/new revision.",
+      "code_sha256": []
+    },
+    {
+      "key": "container-apps-troubleshooting",
+      "path": "assets/learn-references/containers-integration/container-apps-troubleshooting.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting",
+      "title": "Container Apps: ingress, internal-environment 404, TCP capacity, and startup probes",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/container-apps/troubleshooting.md",
+      "sha256": "6cdfb489bef2f9eee07d768ae0d9f80fc08e81a8d507ee4813414d8b635556e8",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/6ebab6ea7df6c5806f517505851674c65e4c40d9/articles/container-apps/troubleshooting.md",
+      "selection": [
+        "review-ingress-configuration",
+        "verify-networking-configuration",
+        "verify-health-probes-configuration",
+        "verify-traffic-is-routed-to-the-correct-revision"
+      ],
+      "rendered_source_sha256": "06f1b03d1df9800f3a2a9d881cb44d0c38c857a5c1999c0d505ccf628e7c6e07",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": false,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "d3d3ee81fc62c4352f77ecbe9eaa93b5bf9b8b9ea36b678a756b7cd144ae4077",
+      "media": [],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 1,
+      "repair": "An internal environment and app-level internal ingress are different boundaries; VNet clients can get routing 404s despite DNS and healthy replicas. TCP port capacity and slow-start probe budgets need symptom-specific diagnosis.",
+      "code_sha256": [
+        "f1eead06e3fdd3a6c1cfd81a33fd68af0e089cac4e25a6d218dd1b811199d3a2"
+      ]
+    },
+    {
+      "key": "message-transfers-locks-settlement",
+      "path": "assets/learn-references/containers-integration/message-transfers-locks-settlement.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement",
+      "title": "Service Bus: configure and renew message locks",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/service-bus-messaging/message-transfers-locks-settlement.md",
+      "sha256": "c3eb89985bb40ba78fe8b14846d72f858a3679980c59311a7c17425d7b509232",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/bb63da0dc31787d3949b8217dfd538f641e78c00/articles/service-bus-messaging/message-transfers-locks-settlement.md",
+      "selection": [
+        "renew-locks"
+      ],
+      "rendered_source_sha256": "1a22d6a0bbf70d2f5dc8e8c2b02d603a26bfad645af3bafbf85b8c708f5ae843",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": false,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "bfd1d4f16af36931129450f74fbd040fef34b9147bef4c4c9ebe9dd3ca518479",
+      "media": [],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 0,
+      "repair": "Message lock duration defaults to one minute and is limited to five minutes per acquisition/renewal, independently of total processing time; longer locks delay recovery of failed consumers.",
+      "code_sha256": []
+    },
+    {
+      "key": "servicebus-readme",
+      "path": "assets/learn-references/containers-integration/servicebus-readme.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/python/api/overview/azure/servicebus-readme?view=azure-python",
+      "title": "Service Bus Python SDK: concurrency safety, sessions, and automatic lock renewal",
+      "license": "assets/learn-references/containers-integration/azure-docs-sdk-python-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/0418955dbf1587ce95831672261da73e5d532403/docs-ref-services/latest/servicebus-readme.md",
+      "sha256": "9c2a11cfd7532369848d7feada936c344180c5307f0cd2937d2e61c0d6b962b0",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/94fa66859ec8d5ad78fc394217363c8c3b3074ca/docs-ref-services/latest/servicebus-readme.md",
+      "selection": [
+        "thread-safety",
+        "send-and-receive-a-message-from-a-session-enabled-queue",
+        "automatically-renew-message-or-session-locks"
+      ],
+      "rendered_source_sha256": "58a20063ae4d91f47ddd2b880e28b3590f9380a6b33c46cd6d8a90a520426b0c",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": false,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "1062f35144a388805c42f6acc5e34065444e8af1b0c94baaeb07f41a03a9458b",
+      "media": [],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 5,
+      "repair": "The Python client/sender/receiver and message batches are not guaranteed thread/coroutine-safe. Adds explicit session sender/receiver code, session-vs-message AutoLockRenewer registration, bounded renewal, renewal-error observability, and synchronous/asynchronous concurrency examples.",
+      "code_sha256": [
+        "90c5f1d7a95847723a9a4adb6b90f7ee9261ed0e71c93539b260f82243a62f5d",
+        "e0fd65f3c7125b65e81a7769e2949281844859f63399306f985afe79f5e3081d",
+        "a480b4e8716ef6efd10bf64fe7ec882d0645037520a38c4d82576f3d352874c1",
+        "6427c72beba1c271d562a13d9877c5aa1aa2fb8f98906f6e5badead4f78d75c6",
+        "5a0e0be7248ea4e60db8b0029e9a16530b1b6ca7d2468062f4bdaa71e707726e"
+      ]
+    },
+    {
+      "key": "topic-filters",
+      "path": "assets/learn-references/containers-integration/topic-filters.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/topic-filters",
+      "title": "Service Bus: subscription-rule combination and correlation filters",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/service-bus-messaging/topic-filters.md",
+      "sha256": "51cc318fe0746fd37212ea03b4237527bd81c7c04cabcea751758bb0b96e56dd",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/0872674a5a84bf1778bd92aaa8e1478437796cd8/articles/service-bus-messaging/topic-filters.md",
+      "selection": [
+        "correlation-filters"
+      ],
+      "rendered_source_sha256": "f9a4c394fbc9364e777cd3e2dc9022bb0ab6e9d336cab69298fc5f6487e52fbc",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": true,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "04547db6299a9b02e81bc4842179e4123086ece881d3a4025a8d1da7eb58461e",
+      "media": [],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 2,
+      "repair": "Rules with actions produce separate copies, while no-action matching rules collapse to one copy; correlation properties combine with AND and string matching is case-sensitive. Retains the default-true-rule and body-not-filterable warnings.",
+      "code_sha256": [
+        "31d96beb4e1ecee5db363d7b1afd2cce9850f769483728a244a1928a7b2a88ba",
+        "701af18a5be65384fd28a9995b59ca1d70319fb8adcb946459a2f661a16f52e7"
+      ]
+    },
+    {
+      "key": "message-sessions",
+      "path": "assets/learn-references/containers-integration/message-sessions.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions",
+      "title": "Service Bus: session ownership, persisted state, and replay ordering",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/service-bus-messaging/message-sessions.md",
+      "sha256": "b2fb776310129466bd1676a9400f08aedac97ab89f8758521a4ea0ea4c9b9737",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/0872674a5a84bf1778bd92aaa8e1478437796cd8/articles/service-bus-messaging/message-sessions.md",
+      "selection": [
+        "first-in-first-out-fifo-pattern",
+        "maximum-delivery-count-in-sessions",
+        "sequencing-vs-sessions"
+      ],
+      "rendered_source_sha256": "bb2ee18fea67f7f59b5821f21016f32334c0805b2254cc78aaf172bbbf6b6945",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": true,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "3557cfd98a3019f0514966ba115577b35fffefc74409fee4b2890692d9520171",
+      "media": [
+        {
+          "path": "assets/learn-references/containers-integration/media/message-sessions-sessions.png",
+          "source": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/service-bus-messaging/media/message-sessions/sessions.png",
+          "learn_source": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/media/message-sessions/sessions.png",
+          "sha256": "a0022de232563589ed01943d54a35943d1902c3b59a256d3970cd840cc1e571c",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "notice": "Article-owned diagram referenced by this licensed public Markdown source; no separate asset notice is present in the selected source. No Microsoft logos or unrelated screenshots imported."
+        }
+      ],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 0,
+      "repair": "Adds the official session-ownership diagram, session-state recovery/cleanup and quota semantics, mandatory session-aware sending/receiving, delivery-count distinctions, and the warning that resubmitting DLQ work loses original session position.",
+      "code_sha256": []
+    },
+    {
+      "key": "delivery-and-retry",
+      "path": "assets/learn-references/containers-integration/delivery-and-retry.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry",
+      "title": "Event Grid push: retry, dead-letter, batching, and delivery status",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/delivery-and-retry.md",
+      "sha256": "e324f2600803ea150baffe051285013d685229ee0df1cf47ff5b2fe6da401f8d",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/aac686abc1d2461d4cb919ab6d4a7c62c23f0efd/articles/event-grid/delivery-and-retry.md",
+      "selection": [
+        "retry-schedule",
+        "retry-policy",
+        "output-batching",
+        "delayed-delivery",
+        "dead-letter-events",
+        "message-delivery-status"
+      ],
+      "rendered_source_sha256": "6df6e59fe1075948e8a4ac6dbcbcd5ca66ca1b9def6abfc80cb7e426e0fde351",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": true,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "d30bd52c21070c16a5492bd02da62d41d299e83e52ce5b7ff6acaa1094d39f01",
+      "media": [
+        {
+          "path": "assets/learn-references/containers-integration/media/delivery-and-retry-batch-settings.png",
+          "source": "https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/media/delivery-and-retry/batch-settings.png",
+          "learn_source": "https://learn.microsoft.com/en-us/azure/event-grid/media/delivery-and-retry/batch-settings.png",
+          "sha256": "aff062976683a322d251bdd4d7704f2297eeff555759bad009921d034840c5d6",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "notice": "Article-owned diagram referenced by this licensed public Markdown source; no separate asset notice is present in the selected source. No Microsoft logos or unrelated screenshots imported."
+        }
+      ],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 1,
+      "repair": "Adds concrete retry schedule/TTL-versus-attempt bounds, all-or-none batch acknowledgement, delayed delivery to unhealthy endpoints, nonretryable error/status handling, and dead-letter storage failure/expiry behavior. Explicitly scoped to push delivery, not namespace pull.",
+      "code_sha256": [
+        "ea2dc3caa0c4f85418df42bd78f0dcd225decbbda4f38c92edc537e0d0b89ab3"
+      ]
+    },
+    {
+      "key": "event-filtering",
+      "path": "assets/learn-references/containers-integration/event-filtering.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/event-grid/event-filtering",
+      "title": "Event Grid: advanced-filter keys, types, arrays, and logical combinations",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/event-filtering.md",
+      "sha256": "a01bf5fce38f6a2a687829bab1731319816ba2fc944e7b0c2cde08fe2c5a8e9d",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/aac686abc1d2461d4cb919ab6d4a7c62c23f0efd/articles/event-grid/event-filtering.md",
+      "selection": [
+        "key",
+        "values",
+        "stringin",
+        "or-and-and",
+        "cloudevents",
+        "limitations"
+      ],
+      "rendered_source_sha256": "605a64ddce7cf8e6dc96d647f12139d5e7ee5b58a0b4a3f0516f2daff64fb61a",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": false,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "b9ec5163b30f5ad36586027a1084be085502b2b91ad1b32da3cee1fc068694d1",
+      "media": [],
+      "included_sources": [
+        {
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/includes/event-filtering.md",
+          "sha256": "336e4e8298c4de843750113ce61875757efd0951fd6217c9dd8fb3a2e4540d79",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "code_license": "assets/learn-references/containers-integration/azure-docs-LICENSE-CODE"
+        }
+      ],
+      "additional_code_sources": [],
+      "code_blocks": 8,
+      "repair": "Adds field-name/schema distinctions, typed matching, array support and limitations, case-insensitive StringIn equality, and exact OR-within/AND-across advanced-filter behavior.",
+      "code_sha256": [
+        "25fcc2d1e2366daed9d804868e558219f8aca28521bccfa5ff9d623203cb8601",
+        "15ba2299bee5fada3685e268b09882ac5a319c2537c0dfeeac9f31c551c16a59",
+        "9bd2e7f72d7203c5f40a75272caef4661829407173283b885498cfd67a5401c1",
+        "bae7a7ba9330f299b71d1713d8bd019f90b3d022840c8663675ec928005362d0",
+        "c46e2cf7a3dd3856fe236fad8dd8538f6f621f883fade8b1676c51ee9710f953",
+        "6f9dfe0ffebdd27c5a225748bcd1d1e83352c59ec6c910782508e371831079fa",
+        "06fd6c529407fe40ab46bce974ccd5ca4bb300e1a40dbd213e68ca88964e353b",
+        "472b68dc5a7566afda9d478fa6bb00f6c7d0f68e54c724c85c22155c741c659e"
+      ]
+    },
+    {
+      "key": "end-point-validation-cloud-events-schema",
+      "path": "assets/learn-references/containers-integration/end-point-validation-cloud-events-schema.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/event-grid/end-point-validation-cloud-events-schema",
+      "title": "Event Grid: CloudEvents webhook validation exchange",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/end-point-validation-cloud-events-schema.md",
+      "sha256": "2f98b5c23bb73dfa3d5a82cf6b544b69fb0e6f9b3575d038cdfb328c13a5868d",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/8ac76d4a729cfbc04679bda0b05f4521110d1497/articles/event-grid/end-point-validation-cloud-events-schema.md",
+      "selection": [
+        "endpoint-validation-by-using-cloudevents-v10"
+      ],
+      "rendered_source_sha256": "333f7dc8c7602b4d8b68b7bb89f245868b5d7410bd3041b98402770b36c4e4cd",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": true,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "d9423ecaf73dc506df960a18bff52228bd3c1f97d9f2fb3e5bfc9f7866df6813",
+      "media": [],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 3,
+      "repair": "Adds the exact OPTIONS validation request/response and WebHook-Request-Origin/WebHook-Allowed-Origin contract rather than merely naming an OPTIONS handshake.",
+      "code_sha256": [
+        "4620caf169d64dc27f8ca40d54cf42ef4993de0be2d541d525971eacaa50d144",
+        "17432c63686bd672acb890838d1f511c3a8bbabadbfd9658248082c78b1ee8be",
+        "5a9965a21a05a1ccfff075f7c7cde140394f9fa0b242ec7e8cf36e2915477943"
+      ]
+    },
+    {
+      "key": "end-point-validation-event-grid-events-schema",
+      "path": "assets/learn-references/containers-integration/end-point-validation-event-grid-events-schema.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/event-grid/end-point-validation-event-grid-events-schema",
+      "title": "Event Grid: Event Grid schema webhook validation exchange",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/end-point-validation-event-grid-events-schema.md",
+      "sha256": "701fb7c2ac050e41af81cdd09f6d015f774dc9f16c448a21a3d79b83a8e57dc9",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/a0c3aece0be8748e40e097b0a489f38a70b0baa9/articles/event-grid/end-point-validation-event-grid-events-schema.md",
+      "selection": [
+        "endpoint-validation-with-event-grid-events"
+      ],
+      "rendered_source_sha256": "67b833ffc88276eb881adb29e960114d9d2e379e13221ad8b8cfbaaade01ed76",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": true,
+      "language_selection": "Complete selected heading sections",
+      "public_source_sha256": "ca4269fdde0af0f559e5a66fb579e960b3b5f5bd73a6ce0cf96e1522b4c72f09",
+      "media": [],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 2,
+      "repair": "Adds full synchronous validation event/response JSON, HTTP status/deadline rules, and the asynchronous validationUrl flow and certificate constraints; these are distinct from CloudEvents OPTIONS validation.",
+      "code_sha256": [
+        "126495ef19cd2fb99ea8903f2b9d454d343352cea7652789ad3a295c1adff7f9",
+        "c70697378547fad697b7d4649ac8cd858a14b0f6784b09b6d6d1864a02e919da"
+      ]
+    },
+    {
+      "key": "functions-bindings-error-pages",
+      "path": "assets/learn-references/containers-integration/functions-bindings-error-pages.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-error-pages",
+      "title": "Azure Functions: retry owners, supported triggers, and Python v2 policies",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/azure-functions/functions-bindings-error-pages.md",
+      "sha256": "981191af5e3661e897a1abdf62ad5813f06e22afd43958d00a9b1f08e8ed6111",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/7bfcd897b30aea7f16c6b41459aedb3a60cf476c/articles/azure-functions/functions-bindings-error-pages.md",
+      "selection": [
+        "handling-errors",
+        "retries",
+        "retry-policies"
+      ],
+      "rendered_source_sha256": "405107cd3b0c9824bfaa37275a0591ed9a6d3a735cad34c03df0fbf0edbc2277",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": false,
+      "language_selection": "Python v2, plus language-neutral prose",
+      "public_source_sha256": "6e62e9ea76d2ed3e7e6465fc7c4b780deb93f93c2478538835f8b8f2420d7cc3",
+      "media": [],
+      "included_sources": [],
+      "additional_code_sources": [
+        {
+          "revision": "https://github.com/Azure/azure-functions-python-worker/blob/0266c26f4732b95db6be0a6947e54790efd0c2cd/workers/tests/endtoend/retry_policy_functions/fixed_strategy/function_app.py",
+          "sha256": "341996e69146d29eb80d0fb7b9155b4ac92416c36724716e7b768ea035bee5a3",
+          "license": "assets/learn-references/containers-integration/azure-functions-python-worker-LICENSE"
+        },
+        {
+          "revision": "https://github.com/Azure/azure-functions-python-worker/blob/0266c26f4732b95db6be0a6947e54790efd0c2cd/workers/tests/endtoend/retry_policy_functions/exponential_strategy/function_app.py",
+          "sha256": "28ac2dbf92a9146153de35be828c7deb8b32d2b398843856f1a90e0521bbb741",
+          "license": "assets/learn-references/containers-integration/azure-functions-python-worker-LICENSE"
+        }
+      ],
+      "code_blocks": 2,
+      "repair": "Adds the trigger-by-trigger retry-owner/configuration table, supported function-level policy triggers, fixed/backoff strategy semantics, best-effort retry counts across instance failures, and exact Python v2 timer retry examples. Does not imply Service Bus uses @app.retry.",
+      "code_sha256": [
+        "341996e69146d29eb80d0fb7b9155b4ac92416c36724716e7b768ea035bee5a3",
+        "28ac2dbf92a9146153de35be828c7deb8b32d2b398843856f1a90e0521bbb741"
+      ]
+    },
+    {
+      "key": "functions-bindings-cosmosdb-v2-trigger",
+      "path": "assets/learn-references/containers-integration/functions-bindings-cosmosdb-v2-trigger.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger",
+      "title": "Azure Functions: Python v2 Cosmos DB trigger settings and lease behavior",
+      "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/azure-functions/functions-bindings-cosmosdb-v2-trigger.md",
+      "sha256": "48bec456acb8608970d48f01d178ad25c76731d575d3d24c2bd46ebefe283751",
+      "rendered_revision": "https://github.com/MicrosoftDocs/azure-docs-pr/blob/be793ae2f47d0bbbf450c9895f8078d240738821/articles/azure-functions/functions-bindings-cosmosdb-v2-trigger.md",
+      "selection": [
+        "decorators",
+        "usage"
+      ],
+      "rendered_source_sha256": "281ab88f5c4e5cf09bd16a6d98351a4ab04ef7ed30af19e6f3cea1af7a021c41",
+      "public_code_comparison": "All selected code matches public source/includes; whitespace-normalized comparison. Exact observed Learn code whitespace is retained.",
+      "include_article_introduction": false,
+      "language_selection": "Python v2, plus language-neutral prose",
+      "public_source_sha256": "ccd32d5860b5e2b3640b810bccbd940fa5b0f4185cb372683863c7024e47063d",
+      "media": [],
+      "included_sources": [],
+      "additional_code_sources": [],
+      "code_blocks": 0,
+      "repair": "Adds Python v2 decorator parameter names and precise lease-container requirements: separate lease prefixes/containers for independent functions and no insert/update distinction from the trigger payload alone. Language-specific .NET binding type tables are not selected.",
+      "code_sha256": []
+    },
+    {
+      "key": "container-registry-tasks-reference-yaml",
+      "path": "assets/learn-references/containers-integration/container-registry-tasks-reference-yaml.html",
+      "fragment": "unit",
+      "url": "https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml",
+      "title": "ACR Tasks YAML: step properties and dependency examples",
+      "license": "assets/learn-references/containers-integration/acr-history-LICENSE",
+      "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/35d041da01bcd2bf1210adb0046f411ec20abeb3/articles/container-registry/container-registry-tasks-reference-yaml.md",
+      "sha256": "7043935cd23ba5cf1831f84ee18e6d3b759528b15b940b9380d58757552e1312",
+      "rendered_revision": null,
+      "selection": [
+        "Task step properties"
+      ],
+      "include_article_introduction": false,
+      "public_source_sha256": "87727cdd66b21d507e62c71c86619bb294db128cdb7f4bd445977bb2b51a52fb",
+      "media": [],
+      "sample_sources": [
+        {
+          "path": "when-parallel-dependent.yaml",
+          "revision": "https://github.com/Azure-Samples/acr-tasks/blob/604da86ca377cf1a6e6b1cdd08716a446d34e8a6/when-parallel-dependent.yaml",
+          "sha256": "22851331effdb7b31d4f553afe547839008ecc85e6d1e1941eeca7c3ae2da682",
+          "license": "assets/learn-references/containers-integration/acr-tasks-LICENSE"
+        },
+        {
+          "path": "when-sequential-default.yaml",
+          "revision": "https://github.com/Azure-Samples/acr-tasks/blob/604da86ca377cf1a6e6b1cdd08716a446d34e8a6/when-sequential-default.yaml",
+          "sha256": "af7a37246e959970e53a233ce700275dca5e1681000da1a9b2ebcd5e0be76bd1",
+          "license": "assets/learn-references/containers-integration/acr-tasks-LICENSE"
+        },
+        {
+          "path": "when-sequential-id.yaml",
+          "revision": "https://github.com/Azure-Samples/acr-tasks/blob/604da86ca377cf1a6e6b1cdd08716a446d34e8a6/when-sequential-id.yaml",
+          "sha256": "b42a18bcd51904992c39c28741ff0bf084ba1c4cdc4eae84ea8bd951f9b18019",
+          "license": "assets/learn-references/containers-integration/acr-tasks-LICENSE"
+        },
+        {
+          "path": "when-parallel.yaml",
+          "revision": "https://github.com/Azure-Samples/acr-tasks/blob/604da86ca377cf1a6e6b1cdd08716a446d34e8a6/when-parallel.yaml",
+          "sha256": "39321707fa4b1802b6dc68d7abba8d5a11bb72dfee4d81ce22865c63d87bb42a",
+          "license": "assets/learn-references/containers-integration/acr-tasks-LICENSE"
+        },
+        {
+          "path": "when-parallel-dependent.yaml",
+          "revision": "https://github.com/Azure-Samples/acr-tasks/blob/604da86ca377cf1a6e6b1cdd08716a446d34e8a6/when-parallel-dependent.yaml",
+          "sha256": "22851331effdb7b31d4f553afe547839008ecc85e6d1e1941eeca7c3ae2da682",
+          "license": "assets/learn-references/containers-integration/acr-tasks-LICENSE"
+        }
+      ],
+      "code_blocks": 10,
+      "code_sha256": [
+        "87e74e48a19c8661b69926f5c2d6456637e3e0add5600b443463ea2711ef467d",
+        "22851331effdb7b31d4f553afe547839008ecc85e6d1e1941eeca7c3ae2da682",
+        "6658c2c6121bd318727e5e1b92d08fb1d0e3089e19234ff03a47afcb1b2c45fd",
+        "af7a37246e959970e53a233ce700275dca5e1681000da1a9b2ebcd5e0be76bd1",
+        "d11931915faa319488f77ff2bd0f0238ac1e3445e0769fd285bf85aa8a09ab52",
+        "50a2fbf8ff6545324efdcfc8fcf61707babb06dc2e4d1475e5d1a883ade97d7b",
+        "6fb9fbb212e08c49e6d303344f1ffb66165595e76106e57a45f9da4232f1afca",
+        "39321707fa4b1802b6dc68d7abba8d5a11bb72dfee4d81ce22865c63d87bb42a",
+        "87e74e48a19c8661b69926f5c2d6456637e3e0add5600b443463ea2711ef467d",
+        "22851331effdb7b31d4f553afe547839008ecc85e6d1e1941eeca7c3ae2da682"
+      ],
+      "repair": "Adds the complete task-step property reference and actual id/when sequential/parallel dependency YAML examples; explains the default dependency and when:[\"-\"] parallel execution. Current live article checked; public archival source and separately licensed sample repository used for reuse."
+    }
+  ],
+  "license_sources": [
+    {
+      "path": "assets/learn-references/containers-integration/acr-history-LICENSE",
+      "source": "https://github.com/MicrosoftDocs/azure-docs/blob/35d041da01bcd2bf1210adb0046f411ec20abeb3/LICENSE",
+      "sha256": "15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90"
+    },
+    {
+      "path": "assets/learn-references/containers-integration/acr-history-LICENSE-CODE",
+      "source": "https://github.com/MicrosoftDocs/azure-docs/blob/35d041da01bcd2bf1210adb0046f411ec20abeb3/LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "path": "assets/learn-references/containers-integration/acr-tasks-LICENSE",
+      "source": "https://github.com/Azure-Samples/acr-tasks/blob/604da86ca377cf1a6e6b1cdd08716a446d34e8a6/LICENSE.md",
+      "sha256": "a096a435e19bb6b631da46992c011a39be563e97ce7366879ad516c772904632"
+    },
+    {
+      "path": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+      "source": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/LICENSE",
+      "sha256": "15c406491bac79b9344852d0dc85a3345528dbdadf2c812f9468e0629258be90"
+    },
+    {
+      "path": "assets/learn-references/containers-integration/azure-docs-LICENSE-CODE",
+      "source": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "path": "assets/learn-references/containers-integration/azure-docs-sdk-python-LICENSE",
+      "source": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/0418955dbf1587ce95831672261da73e5d532403/LICENSE",
+      "sha256": "7183ef9749eb9b75e710a81a4c812a9405cc184f087500581a973e5929ac3f5e"
+    },
+    {
+      "path": "assets/learn-references/containers-integration/azure-docs-sdk-python-LICENSE-CODE",
+      "source": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/0418955dbf1587ce95831672261da73e5d532403/LICENSE-CODE",
+      "sha256": "91f7258203fd43ba6d6f7f72b644eaedee9e3430f035c053beb6f34052f045e2"
+    },
+    {
+      "path": "assets/learn-references/containers-integration/azure-functions-python-worker-LICENSE",
+      "source": "https://github.com/Azure/azure-functions-python-worker/blob/0266c26f4732b95db6be0a6947e54790efd0c2cd/LICENSE",
+      "sha256": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0"
+    }
+  ]
+}

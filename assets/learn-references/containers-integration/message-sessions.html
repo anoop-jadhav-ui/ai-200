@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Service Bus: session ownership, persisted state, and replay ordering</title></head><body><h1>Service Bus: session ownership, persisted state, and replay ordering</h1><p>Microsoft Learn selected sections. <a href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions">Live article</a> · <a href="https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/service-bus-messaging/message-sessions.md">Public source revision</a> · <a href="azure-docs-LICENSE">Text: CC BY 4.0</a> · <a href="azure-docs-LICENSE-CODE">Code: MIT</a>. Original text and code retained; section selection, link resolution, local media paths, and standalone presentation adapted. See inventory.json for exact selection and hashes.</p><article id="unit"><p>Azure Service Bus sessions enable joint and ordered processing of unbounded sequences of related messages. Use sessions in <strong>first in, first out (FIFO)</strong> and <strong>request-response</strong> patterns. This article shows how to use sessions to implement these patterns when using Service Bus.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>The basic tier of Service Bus doesn't support sessions. The standard and premium tiers support sessions. For differences between these tiers, see <a data-linktype="external" href="https://azure.microsoft.com/pricing/details/service-bus/">Service Bus pricing</a>.</p>
+</div>
+<h2 id="first-in-first-out-fifo-pattern">First-in, first out (FIFO) pattern</h2>
+<p>To achieve FIFO processing when processing messages from Service Bus queues or subscriptions, use sessions. Service Bus isn't prescriptive about the nature of the relationship between messages, and it also doesn't define a particular model for determining where a message sequence starts or ends.</p>
+<p>A sender can initiate a session when submitting messages into a topic or queue by setting the <strong>session ID</strong> property to unique identifier defined by the application. At the <strong>AMQP 1.0</strong> protocol level, this value maps to the <strong>group-id</strong> property.</p>
+<p>On session-aware queues or subscriptions, sessions exist when there's at least one message with the session ID. Once a session exists, there's no defined time or API for when the session expires or disappears. Theoretically, a message can be received for a session today, the next message in a year's time, and if the session ID matches, the session is the same from the Service Bus perspective.</p>
+<p>Typically, however, an application defines where a set of related messages starts and ends. Service Bus doesn't impose any specific rules. For instance, your application could set the <strong>Label</strong> property for the first message as <strong>start</strong>, for intermediate messages as <strong>content</strong>, and for the last message to <strong>end</strong>. The relative position of the content messages can be computed as the current message <em>SequenceNumber</em> delta from the <strong>start</strong> message <em>SequenceNumber</em>.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>When you enable sessions on a queue or a subscription, client applications <em><strong>can no longer</strong></em> send or receive regular messages. Clients must send messages as part of a session by setting the session ID and receive messages by accepting the session. Clients can still peek a queue or subscription that has sessions enabled. For more information, see <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-browsing">Message browsing</a>.</p>
+</div>
+<p>The APIs for sessions exist on queue and subscription clients. There are two ways to receive sessions and messages: the imperative model, where you manually control when and how messages are received, and the handler-based model, which simplifies things by automatically managing the message loop and processing.</p>
+<p>For samples, use links in the <a data-linktype="self-bookmark" href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions#samples">Samples</a> section.</p>
+<h3 id="session-features">Session features</h3>
+<p>Sessions provide concurrent demultiplexing of interleaved message streams while preserving and guaranteeing ordered delivery.</p>
+<p><span class="mx-imgBorder">
+<img alt="Diagram that shows how the Sessions feature preserves an ordered delivery." data-linktype="relative-path" src="media/message-sessions-sessions.png"/>
+</span>
+</p>
+<p>A client creates a session receiver to accept a session. When the client accepts and holds a session, it holds an exclusive lock on all messages with that session's <strong>session ID</strong> in the queue or subscription. It holds exclusive locks on all messages with the <strong>session ID</strong> that arrive later.</p>
+<p>The lock is released when you call close methods on the receiver or when the lock expires. The receiver also has methods to renew the locks. Instead of using those methods, you can use the automatic lock renewal feature where you specify the time duration for which you want to keep renewing the lock. Treat the session lock like an exclusive lock on a file, meaning that the application should close the session as soon as it no longer needs it or doesn't expect any further messages.</p>
+<p>When multiple concurrent receivers pull from the queue, the messages belonging to a particular session are dispatched to the specific receiver that currently holds the lock for that session. By using that operation, an interleaved message stream in one queue or subscription is cleanly demultiplexed to different receivers. Those receivers can also live on different client machines, since the lock management happens service-side, inside Service Bus.</p>
+<p>The previous illustration shows three concurrent session receivers. One session with <code>SessionId</code> = 4 has no active, owning client, which means that no messages are delivered from this specific session. A session acts in many ways like a sub queue.</p>
+<p>The session lock held by the session receiver is an umbrella for the message locks used by the <em>peek-lock</em> settlement mode. Only one receiver can have a lock on a session. A receiver might have many in-flight messages, but the messages are received in order. Abandoning a message causes the same message to be served again by the next receive operation.</p>
+<h3 id="message-session-state">Message session state</h3>
+<p>When workflows are processed in high-scale, high-availability cloud systems, the workflow handler associated with a particular session must be able to recover from unexpected failures and resume partially completed work on a different process or machine from where the work began.</p>
+<p>The session state facility enables an application-defined annotation of a message session inside the broker, so that the recorded processing state relative to that session becomes instantly available when the session is acquired by a new processor.</p>
+<p>From the Service Bus perspective, the message session state is an opaque binary object that can hold data of the size of one message, which is 256 KB for Service Bus Standard, and 100 MB for Service Bus Premium. The processing state relative to a session can be held inside the session state, or the session state can point to some storage location or database record that holds such information.</p>
+<p>The session receiver object has the methods for managing session state, <code>SetState</code> and <code>GetState</code>. A session that previously had no session state returns a null reference for <code>GetState</code>. The previously set session state can be cleared by passing null to the <code>SetState</code> method on the receiver.</p>
+<p>Session state remains as long as it isn't cleared (returning <strong>null</strong>), even if all messages in a session are consumed.</p>
+<p>The session state held in a queue or in a subscription counts towards that entity's storage quota. When the application finishes with a session, it should clean up its retained state to avoid external management cost.</p>
+<h3 id="impact-of-delivery-count">Impact of delivery count</h3>
+<p>The definition of delivery count per message in the context of sessions varies slightly from the definition in the absence of sessions. Here's a table summarizing when the delivery count is incremented.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Is the message's delivery count incremented</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Session is accepted, but the session lock expires (due to timeout)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Session is accepted, the messages within the session aren't completed (even if they're locked), and the session is closed</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Session is accepted, messages are completed, and then the session is explicitly closed</td>
+<td>N/A (It's the standard flow. Here, messages are removed from the session)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="maximum-delivery-count-in-sessions">Maximum delivery count in sessions</h2>
+<p>When a message in a session is abandoned (for example, due to a processing failure), it becomes available again for the receiver until the <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues#maximum-delivery-count"><code>MaxDeliveryCount</code></a> for the queue or subscription is exceeded. The default value is 10. Once exceeded, the message is moved to the <a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues">dead-letter queue (DLQ)</a>, and the receiver continues receiving subsequent messages from the session.</p>
+<div class="IMPORTANT">
+<p>Important</p>
+<p>If a dead-lettered message is later moved back to the original queue for reprocessing, the original ordering relative to other session messages is lost because the resubmitted message receives a new enqueue time and sequence number.</p>
+</div>
+<h2 id="sequencing-vs-sessions">Sequencing vs. sessions</h2>
+<p><a data-linktype="relative-path" href="https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sequencing">Sequence number</a> on its own guarantees the queuing order and the extraction order of messages, but not the processing order, which requires sessions.</p>
+<p>Say, there are three messages in the queue and two consumers.</p>
+<ol>
+<li>Consumer 1 picks up message 1.</li>
+<li>Consumer 2 picks up message 2.</li>
+<li>Consumer 2 finishes processing message 2 and picks up message 3, while Consumer 1 isn't done with processing message 1 yet.</li>
+<li>Consumer 2 finishes processing message 3, but consumer 1 is still not done with processing message 1 yet.</li>
+<li>Finally, consumer 1 completes processing message 1.</li>
+</ol>
+<p>So, the messages are processed in this order: message 2, message 3, and message 1. If you need message 1, 2, and 3 to be processed in order, you need to use sessions.</p>
+<p>If messages just need to be retrieved in order, you don't need to use sessions. If messages need to be processed in order, use sessions. Set the same session ID on messages that belong together, which could be message 1, 4, and 8 in a set, and 2, 3, and 6 in another set.</p>
+</article></body></html>

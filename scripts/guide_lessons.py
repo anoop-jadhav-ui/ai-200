@@ -66,7 +66,10 @@ def lesson_body(lesson):
         title + closing +
         '<p class="lesson-progress" data-learning-status role="status">Enable JavaScript to save completion.</p>'
         '<section class="lesson-status" data-lesson-controls aria-label="Lesson tools">'
-        '<button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true">Highlights</button>'
+        '<button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true" '
+        'aria-describedby="highlight-help" title="Show or hide guide-selected key points, not personal text selections.">Highlights</button>'
+        '<span class="visually-hidden" id="highlight-help">Show or hide guide-selected key points in the official reading '
+        'and extra explanations. This does not save personal text selections.</span>'
         '</section>' + content +
         '<section class="lesson-finish" aria-label="Complete this lesson">'
         '<h2>Ready to move on?</h2>'

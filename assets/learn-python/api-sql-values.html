@@ -1,188 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Quickstart: Connect with the mssql-python driver for Python</title>
+<title>Quickstart: Connect with the mssql-python driver for Python — selected sections: Execute a query; Insert a row as a transaction</title>
 <meta name="source-url" content="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart">
 <meta name="source-revision" content="https://github.com/MicrosoftDocs/sql-docs-pr/blob/de77f092469a37d7cd68e5f53297ed7218f166a9/docs/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart.md">
 <meta name="source-updated-at" content="2026-10-19T17:38:00Z">
-<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/docs/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart.md">
+<meta name="public-source-url" content="https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/3f5cd9cb72890d08c1df38f10ec8428b4750ace9/docs/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart.md">
 <meta name="public-source-sha256" content="603d2a06b833efe116047634eb4e3e36b70edf2427fcf8f80289fc4abfaaae1f">
-<meta name="source-selection" content="{&quot;whole-unit&quot;: true}">
-</head><body><h1>Quickstart: Connect with the mssql-python driver for Python</h1>
-<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart">Quickstart: Connect with the mssql-python driver for Python</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
-<article id="unit"><p>In this quickstart, you connect a Python script to a database that you created and loaded with sample data. You use the <code>mssql-python</code> driver for Python to connect to your database and perform basic operations, such as reading and writing data.</p>
-<p>The <code>mssql-python</code> driver doesn't require any external dependencies on Windows machines. The driver installs everything that it needs with a single <code>pip</code> install, allowing you to use the latest version of the driver for new scripts without breaking other scripts that you don't have time to upgrade and test.</p>
-<p>Use the local SQL authentication example in this article only for local development against a SQL Server instance that you control. For Azure SQL Database, SQL database in Fabric, shared development environments, CI, and production deployments, start with Microsoft Entra authentication or another passwordless flow.</p>
-<p><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python?view=sql-server-ver17">mssql-python documentation</a> | <a href="https://github.com/microsoft/mssql-python">mssql-python source code</a> | <a href="https://pypi.org/project/mssql-python/">Package (PyPI)</a> | <a href="https://code.visualstudio.com/download">Visual Studio Code</a></p>
-<h2 id="prerequisites">Prerequisites</h2>
-<ul>
-<li><p>Python 3.10 or later.</p>
-</li>
-<li><p>If you don't already have Python, install the <strong>Python runtime</strong> and <strong>pip package manager</strong> from <a href="https://www.python.org/downloads/">python.org</a>.</p>
-</li>
-<li><p>Don't want to use your own environment? Follow <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/container-local-development?view=sql-server-ver17">Container and local development</a> to create a reproducible devcontainer or GitHub Codespaces environment.</p>
-</li>
-<li><p>(Optional) <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure Command-Line Interface (CLI)</a>.</p>
-</li>
-</ul>
-<p>Create or connect to a database on SQL Server, Azure SQL Database, or SQL database in Fabric. Use the following steps to set up a database with the <code>AdventureWorks2025</code> sample schema, and keep the connection string for later.</p>
-<h3 id="create-a-sql-database">Create a SQL database</h3>
-<p>Create or connect to a SQL database on one of the following platforms:</p>
-<div class="tabGroup" id="tabgroup_1">
-<ul role="tablist">
-<li role="presentation">
-<a aria-controls="tabpanel_1_azure-sql" aria-selected="true" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_azure-sql" role="tab">Azure SQL Database</a>
-</li>
-<li role="presentation">
-<a aria-controls="tabpanel_1_fabric-sql" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_fabric-sql" role="tab">SQL database in Fabric</a>
-</li>
-<li role="presentation">
-<a aria-controls="tabpanel_1_sql-server" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_sql-server" role="tab">Microsoft SQL Server</a>
-</li>
-<li role="presentation">
-<a aria-controls="tabpanel_1_container" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_container" role="tab">Containers</a>
-</li>
-</ul>
-<section id="tabpanel_1_azure-sql" role="tabpanel">
-<p><a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/single-database-create-quickstart">Create a SQL database in minutes using the Azure portal</a></p>
-<p><a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/azure-sql-database-container-quickstart">Build with Azure SQL Database container (preview)</a></p>
-<p><a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/azure-sql-dev-hub">Build apps with Azure SQL Dev Hub and AI coding agents</a></p>
-</section>
-<section id="tabpanel_1_fabric-sql" role="tabpanel">
-<p><a href="https://learn.microsoft.com/en-us/fabric/database/sql/load-AdventureWorks-sample-data">Load AdventureWorks sample data in your SQL database in Microsoft Fabric</a></p>
-</section>
-<section id="tabpanel_1_sql-server" role="tabpanel">
-<p><a href="https://learn.microsoft.com/en-us/sql/database-engine/install-windows/install-sql-server-from-the-installation-wizard-setup?view=sql-server-ver17">Install SQL Server from the Installation Wizard</a></p>
-<p><a href="https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb?view=sql-server-ver17">SQL Server Express LocalDB</a> (Windows only)</p>
-<p><a href="https://learn.microsoft.com/en-us/sql/samples/adventureworks-install-configure?view=sql-server-ver17">AdventureWorks sample databases</a></p>
-</section>
-<section id="tabpanel_1_container" role="tabpanel">
-<p><a href="https://learn.microsoft.com/en-us/sql/linux/install-upgrade/quickstart-install-docker?view=sql-server-ver17">Create a SQL Server container in Docker</a></p>
-<p><a href="https://learn.microsoft.com/en-us/sql/tools/sqlcmd/quickstart-sqlcmd-create-container?view=sql-server-ver17">Create a SQL Server container with sqlcmd</a></p>
-<p><a href="https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/mssql/mssql-local-container?view=sql-server-ver17">Create a SQL Server container with the MSSQL extension for VS Code</a></p>
-<p><a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/azure-sql-database-container-quickstart">Build with Azure SQL Database container (preview)</a></p>
-</section>
-</div>
-<h2 id="setup">Setup</h2>
-<p>Follow these steps to configure your development environment to develop an application using the <code>mssql-python</code> Python driver.</p>
-<div class="NOTE">
-<p>Note</p>
-<p>This driver uses the <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-tds/b46a581a-39de-4745-b076-ec4dbb7d13ec">Tabular Data Stream (TDS)</a> protocol. SQL Server, SQL database in Fabric, and Azure SQL Database enable TDS by default, so no extra configuration is necessary.</p>
-</div>
-<h3 id="install-operating-system-prerequisites">Install operating system prerequisites</h3>
-<p>Install one-time operating system specific prerequisites. Windows users can skip this step. For full platform details, see <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/installation?view=sql-server-ver17#platform-specific-notes">Install mssql-python</a>.</p>
-<div class="tabGroup" id="tabgroup_1-source-2">
-<ul role="tablist">
-<li role="presentation">
-<a aria-controls="tabpanel_1_alpine-linux" aria-selected="true" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_alpine-linux" role="tab">Alpine</a>
-</li>
-<li role="presentation">
-<a aria-controls="tabpanel_1_debianUbuntu-linux" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_debianUbuntu-linux" role="tab">Debian/Ubuntu</a>
-</li>
-<li role="presentation">
-<a aria-controls="tabpanel_1_RHEL-linux" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_RHEL-linux" role="tab">RHEL</a>
-</li>
-<li role="presentation">
-<a aria-controls="tabpanel_1_SUSE-linux" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_SUSE-linux" role="tab">SUSE</a>
-</li>
-<li role="presentation">
-<a aria-controls="tabpanel_1_openSUSE-linux" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_openSUSE-linux" role="tab">openSUSE</a>
-</li>
-<li role="presentation">
-<a aria-controls="tabpanel_1_mac" href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_mac" role="tab">macOS</a>
-</li>
-</ul>
-<section id="tabpanel_1_alpine-linux" role="tabpanel">
-<pre><code class="lang-console">apk add libtool krb5-libs krb5-dev libstdc++
-</code></pre>
-</section>
-<section id="tabpanel_1_debianUbuntu-linux" role="tabpanel">
-<pre><code class="lang-console">apt-get install -y libltdl7 libkrb5-3 libgssapi-krb5-2
-</code></pre>
-</section>
-<section id="tabpanel_1_RHEL-linux" role="tabpanel">
-<pre><code class="lang-console">dnf install -y libtool-ltdl krb5-libs
-</code></pre>
-</section>
-<section id="tabpanel_1_SUSE-linux" role="tabpanel">
-<pre><code class="lang-console">zypper install -y libltdl7 libkrb5-3 libgssapi-krb5-2
-</code></pre>
-</section>
-<section id="tabpanel_1_openSUSE-linux" role="tabpanel">
-<pre><code class="lang-console">zypper install -y libltdl7
-</code></pre>
-</section>
-<section id="tabpanel_1_mac" role="tabpanel">
-<pre><code class="lang-console">brew install openssl
-</code></pre>
-</section>
-</div>
-<h3 id="install-the-mssql-python-package">Install the mssql-python package</h3>
-<p>Get the <a href="https://pypi.org/project/mssql-python/"><code>mssql-python</code> package</a> from PyPI.</p>
-<ol>
-<li><p>Open a command prompt in an empty directory.</p>
-</li>
-<li><p>Install the <code>mssql-python</code> package.</p>
-<pre><code class="lang-console">pip install mssql-python
-</code></pre>
-</li>
-</ol>
-<h3 id="install-the-python-dotenv-package">Install the python-dotenv package</h3>
-<p>Get the <a href="https://pypi.org/project/python-dotenv/"><code>python-dotenv</code></a> package from PyPI.</p>
-<p>In the same directory, install the <code>python-dotenv</code> package.</p>
-<pre><code class="lang-console">pip install python-dotenv
-</code></pre>
-<h3 id="check-installed-packages">Check installed packages</h3>
-<p>Use <code>pip list</code> to verify that your intended packages are installed.</p>
-<pre><code class="lang-console">pip list
-</code></pre>
-<h2 id="run-the-code">Run the code</h2>
-<ul>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#create-a-new-file">Create a new file</a></li>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#execute-a-query">Execute a query</a></li>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#insert-a-row-as-a-transaction">Insert a row as a transaction</a></li>
-</ul>
-<h3 id="create-a-new-file">Create a new file</h3>
-<ol>
-<li><p>Create a new file named <code>app.py</code>.</p>
-</li>
-<li><p>Add a module docstring.</p>
-<pre><code class="lang-python">"""
-Connects to a SQL database using mssql-python
-"""
-</code></pre>
-</li>
-<li><p>Import packages, including <code>mssql-python</code>.</p>
-<pre><code class="lang-python">from os import getenv
-from dotenv import load_dotenv
-from mssql_python import connect
-</code></pre>
-</li>
-<li><p>Use the <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/connection-management?view=sql-server-ver17"><code>mssql-python.connect</code></a> function to connect to a SQL database.</p>
-<pre><code class="lang-python">load_dotenv()
-conn = connect(getenv("SQL_CONNECTION_STRING"))
-</code></pre>
-</li>
-<li><p>In the current directory, create a new file named <code>.env</code>.</p>
-</li>
-<li><p>Within the <code>.env</code> file, add an entry for your connection string named <code>SQL_CONNECTION_STRING</code>. Use one of the following examples and replace the placeholders with your actual values.</p>
-<p>For Azure SQL Database or SQL database in Fabric, start with Microsoft Entra authentication:</p>
-<pre><code class="lang-text">SQL_CONNECTION_STRING="Server=&lt;server&gt;;Database=&lt;database&gt;;Encrypt=yes;TrustServerCertificate=no;Authentication=ActiveDirectoryInteractive"
-</code></pre>
-<p>For local SQL Server during development, start with SQL authentication:</p>
-<pre><code class="lang-text">SQL_CONNECTION_STRING="Server=localhost,1433;Database=&lt;database&gt;;UID=&lt;user_id&gt;;PWD=&lt;password&gt;;Encrypt=yes;TrustServerCertificate=yes"
-</code></pre>
-<div class="CAUTION">
-<p>Caution</p>
-<p>Treat <code>.env</code> as a local development convenience, not a deployment mechanism. Never commit it, never reuse this SQL authentication sample in shared or production environments, and keep certificate validation enabled outside local development.</p>
-</div>
-<p>Use <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/connection-strings?view=sql-server-ver17">Connection strings</a> to adapt the sample for named instances, containers, or advanced settings. If you're connecting to Azure SQL Database or SQL database in Fabric, use <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/entra-authentication?view=sql-server-ver17">Microsoft Entra authentication</a> for passwordless and interactive sign-in options. For broader secret and certificate guidance, see <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/security-best-practices?view=sql-server-ver17">Security best practices</a>.</p>
-<div class="TIP">
-<p>Tip</p>
-<p>On macOS, both <code>ActiveDirectoryInteractive</code> and <code>ActiveDirectoryDefault</code> work for Microsoft Entra authentication. <code>ActiveDirectoryInteractive</code> prompts you to sign in every time you run the script. To avoid repeated sign-in prompts, sign in once with the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a> <code>az login</code> command, and use <code>ActiveDirectoryDefault</code>. <code>ActiveDirectoryDefault</code> reuses the cached credential.</p>
-</div>
-</li>
-</ol>
-<h3 id="execute-a-query">Execute a query</h3>
+<meta name="source-selection" content="{&quot;sections&quot;: [&quot;execute-a-query&quot;, &quot;insert-a-row-as-a-transaction&quot;]}">
+</head><body><h1>Quickstart: Connect with the mssql-python driver for Python — selected sections: Execute a query; Insert a row as a transaction</h1>
+<p class="source-attribution">Microsoft Learn: <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart">Quickstart: Connect with the mssql-python driver for Python — selected sections: Execute a query; Insert a row as a transaction</a>. Copyright Microsoft Corporation. Documentation: CC BY 4.0; code samples: MIT. <a href="api-LICENSE">Licenses and provenance</a>. Complete selected instructional sections retained (selection listed in the title and source metadata); unrelated sections excluded. Website navigation, account/progress controls, and interactive quiz controls removed; links made absolute and licensed illustrations localized; duplicate unreferenced display IDs normalized. Original source examples are not corrected.</p>
+<article id="unit"><h3 id="execute-a-query">Execute a query</h3>
 <p>Use a Transact-SQL (T-SQL) query string to execute a query and parse the results.</p>
 <ol>
 <li><p>Create a variable for the T-SQL query string.</p>
@@ -294,11 +121,5 @@ conn.close()
 </code></pre>
 </li>
 </ol>
-<h2 id="related-content">Related content</h2>
-<ul>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/connection-strings?view=sql-server-ver17">Connection strings for mssql-python</a></li>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/connection-management?view=sql-server-ver17">Manage connections with mssql-python</a></li>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/troubleshooting?view=sql-server-ver17">Troubleshoot mssql-python</a></li>
-</ul>
 </article>
 </body></html>

@@ -45,180 +45,7 @@
       <p class="eyebrow lesson-context">1. Developer foundation <span aria-hidden="true">/</span> Lesson 14 of 36</p>
       
       <article class="study-article">
-<h1 id="p14-transfer-these-skills-to-sdks-and-parameterized-queries">P14. Transfer these skills to SDKs and parameterized queries</h1><p class="lesson-progress" data-learning-status role="status">Enable JavaScript to save completion.</p><section class="lesson-status" data-lesson-controls aria-label="Lesson tools"><button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true">Highlights</button></section><p class="source-first-label">Source-first lesson · Read the official instruction below, then open our extra explanations if helpful.</p><p class="source-scope">The complete Microsoft Learn Python SQL quickstart teaches connection setup, queries, returned rows, bound parameter values, transactions, and cleanup. This current source uses mssql-python and named %(name)s placeholders; the guide&#x27;s optional local SQLite/other-driver examples use their own driver-specific parameter syntax. Do not interchange placeholder styles or use parameters for SQL identifiers. Reading is public; executing the official example requires a prepared SQL database and authentication.</p><section class="official-source" data-official-source="assets/learn-python/api-sql-values.html" data-source-sha256="83455a0d52a1c0052b853729288e8121b5f4e8be824aa16bae28e655ecf01324" data-source-fragment="unit"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart">Quickstart: Connect with the mssql-python driver for Python</a></p><div class="official-unit" id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-unit"><p>In this quickstart, you connect a Python script to a database that you created and loaded with sample data. You use the <code>mssql-python</code> driver for Python to connect to your database and perform basic operations, such as reading and writing data.</p>
-<p>The <code>mssql-python</code> driver doesn't require any external dependencies on Windows machines. The driver installs everything that it needs with a single <code>pip</code> install, allowing you to use the latest version of the driver for new scripts without breaking other scripts that you don't have time to upgrade and test.</p>
-<p>Use the local SQL authentication example in this article only for local development against a SQL Server instance that you control. For Azure SQL Database, SQL database in Fabric, shared development environments, CI, and production deployments, start with Microsoft Entra authentication or another passwordless flow.</p>
-<p><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python?view=sql-server-ver17">mssql-python documentation</a> | <a href="https://github.com/microsoft/mssql-python">mssql-python source code</a> | <a href="https://pypi.org/project/mssql-python/">Package (PyPI)</a> | <a href="https://code.visualstudio.com/download">Visual Studio Code</a></p>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-prerequisites" class="official-heading" role="heading" aria-level="3">Prerequisites</div>
-<ul>
-<li><p>Python 3.10 or later.</p>
-</li>
-<li><p>If you don't already have Python, install the <strong>Python runtime</strong> and <strong>pip package manager</strong> from <a href="https://www.python.org/downloads/">python.org</a>.</p>
-</li>
-<li><p>Don't want to use your own environment? Follow <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/container-local-development?view=sql-server-ver17">Container and local development</a> to create a reproducible devcontainer or GitHub Codespaces environment.</p>
-</li>
-<li><p>(Optional) <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure Command-Line Interface (CLI)</a>.</p>
-</li>
-</ul>
-<p>Create or connect to a database on SQL Server, Azure SQL Database, or SQL database in Fabric. Use the following steps to set up a database with the <code>AdventureWorks2025</code> sample schema, and keep the connection string for later.</p>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-create-a-sql-database" class="official-heading" role="heading" aria-level="4">Create a SQL database</div>
-<p>Create or connect to a SQL database on one of the following platforms:</p>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabgroup_1">
-<ul>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_azure-sql">Azure SQL Database</a>
-</li>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_fabric-sql">SQL database in Fabric</a>
-</li>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_sql-server">Microsoft SQL Server</a>
-</li>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_container">Containers</a>
-</li>
-</ul>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_azure-sql">
-<p><a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/single-database-create-quickstart">Create a SQL database in minutes using the Azure portal</a></p>
-<p><a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/azure-sql-database-container-quickstart">Build with Azure SQL Database container (preview)</a></p>
-<p><a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/azure-sql-dev-hub">Build apps with Azure SQL Dev Hub and AI coding agents</a></p>
-</section>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_fabric-sql">
-<p><a href="https://learn.microsoft.com/en-us/fabric/database/sql/load-AdventureWorks-sample-data">Load AdventureWorks sample data in your SQL database in Microsoft Fabric</a></p>
-</section>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_sql-server">
-<p><a href="https://learn.microsoft.com/en-us/sql/database-engine/install-windows/install-sql-server-from-the-installation-wizard-setup?view=sql-server-ver17">Install SQL Server from the Installation Wizard</a></p>
-<p><a href="https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb?view=sql-server-ver17">SQL Server Express LocalDB</a> (Windows only)</p>
-<p><a href="https://learn.microsoft.com/en-us/sql/samples/adventureworks-install-configure?view=sql-server-ver17">AdventureWorks sample databases</a></p>
-</section>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_container">
-<p><a href="https://learn.microsoft.com/en-us/sql/linux/install-upgrade/quickstart-install-docker?view=sql-server-ver17">Create a SQL Server container in Docker</a></p>
-<p><a href="https://learn.microsoft.com/en-us/sql/tools/sqlcmd/quickstart-sqlcmd-create-container?view=sql-server-ver17">Create a SQL Server container with sqlcmd</a></p>
-<p><a href="https://learn.microsoft.com/en-us/sql/tools/visual-studio-code-extensions/mssql/mssql-local-container?view=sql-server-ver17">Create a SQL Server container with the MSSQL extension for VS Code</a></p>
-<p><a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/azure-sql-database-container-quickstart">Build with Azure SQL Database container (preview)</a></p>
-</section>
-</div>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-setup" class="official-heading" role="heading" aria-level="3">Setup</div>
-<p>Follow these steps to configure your development environment to develop an application using the <code>mssql-python</code> Python driver.</p>
-<div>
-<p>Note</p>
-<p>This driver uses the <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-tds/b46a581a-39de-4745-b076-ec4dbb7d13ec">Tabular Data Stream (TDS)</a> protocol. SQL Server, SQL database in Fabric, and Azure SQL Database enable TDS by default, so no extra configuration is necessary.</p>
-</div>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-install-operating-system-prerequisites" class="official-heading" role="heading" aria-level="4">Install operating system prerequisites</div>
-<p>Install one-time operating system specific prerequisites. Windows users can skip this step. For full platform details, see <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/installation?view=sql-server-ver17#platform-specific-notes">Install mssql-python</a>.</p>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabgroup_1-source-2">
-<ul>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_alpine-linux">Alpine</a>
-</li>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_debianUbuntu-linux">Debian/Ubuntu</a>
-</li>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_RHEL-linux">RHEL</a>
-</li>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_SUSE-linux">SUSE</a>
-</li>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_openSUSE-linux">openSUSE</a>
-</li>
-<li>
-<a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#tabpanel_1_mac">macOS</a>
-</li>
-</ul>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_alpine-linux">
-<div class="code-block" data-language="console"><div class="code-toolbar"><span class="code-language">Text only</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Text only code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Text only code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-console">apk add libtool krb5-libs krb5-dev libstdc++
-</code></pre></div></div></div>
-</section>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_debianUbuntu-linux">
-<div class="code-block" data-language="console"><div class="code-toolbar"><span class="code-language">Text only</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Text only code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Text only code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-console">apt-get install -y libltdl7 libkrb5-3 libgssapi-krb5-2
-</code></pre></div></div></div>
-</section>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_RHEL-linux">
-<div class="code-block" data-language="console"><div class="code-toolbar"><span class="code-language">Text only</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Text only code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Text only code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-console">dnf install -y libtool-ltdl krb5-libs
-</code></pre></div></div></div>
-</section>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_SUSE-linux">
-<div class="code-block" data-language="console"><div class="code-toolbar"><span class="code-language">Text only</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Text only code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Text only code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-console">zypper install -y libltdl7 libkrb5-3 libgssapi-krb5-2
-</code></pre></div></div></div>
-</section>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_openSUSE-linux">
-<div class="code-block" data-language="console"><div class="code-toolbar"><span class="code-language">Text only</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Text only code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Text only code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-console">zypper install -y libltdl7
-</code></pre></div></div></div>
-</section>
-<section id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-tabpanel_1_mac">
-<div class="code-block" data-language="console"><div class="code-toolbar"><span class="code-language">Text only</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Text only code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Text only code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-console">brew install openssl
-</code></pre></div></div></div>
-</section>
-</div>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-install-the-mssql-python-package" class="official-heading" role="heading" aria-level="4">Install the mssql-python package</div>
-<p>Get the <a href="https://pypi.org/project/mssql-python/"><code>mssql-python</code> package</a> from PyPI.</p>
-<ol>
-<li><p>Open a command prompt in an empty directory.</p>
-</li>
-<li><p>Install the <code>mssql-python</code> package.</p>
-<div class="code-block" data-language="console"><div class="code-toolbar"><span class="code-language">Text only</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Text only code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Text only code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-console">pip install mssql-python
-</code></pre></div></div></div>
-</li>
-</ol>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-install-the-python-dotenv-package" class="official-heading" role="heading" aria-level="4">Install the python-dotenv package</div>
-<p>Get the <a href="https://pypi.org/project/python-dotenv/"><code>python-dotenv</code></a> package from PyPI.</p>
-<p>In the same directory, install the <code>python-dotenv</code> package.</p>
-<div class="code-block" data-language="console"><div class="code-toolbar"><span class="code-language">Text only</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Text only code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Text only code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-console">pip install python-dotenv
-</code></pre></div></div></div>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-check-installed-packages" class="official-heading" role="heading" aria-level="4">Check installed packages</div>
-<p>Use <code>pip list</code> to verify that your intended packages are installed.</p>
-<div class="code-block" data-language="console"><div class="code-toolbar"><span class="code-language">Text only</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Text only code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Text only code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-console">pip list
-</code></pre></div></div></div>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-run-the-code" class="official-heading" role="heading" aria-level="3">Run the code</div>
-<ul>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#create-a-new-file">Create a new file</a></li>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#execute-a-query">Execute a query</a></li>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart?view=sql-server-ver17#insert-a-row-as-a-transaction">Insert a row as a transaction</a></li>
-</ul>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-create-a-new-file" class="official-heading" role="heading" aria-level="4">Create a new file</div>
-<ol>
-<li><p>Create a new file named <code>app.py</code>.</p>
-</li>
-<li><p>Add a module docstring.</p>
-<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span></div><pre><code class="language-python"><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">Connects to a SQL database using mssql-python</span>
-<span class="sd">&quot;&quot;&quot;</span>
-</code></pre></div></div></div>
-</li>
-<li><p>Import packages, including <code>mssql-python</code>.</p>
-<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span><span>3</span></div><pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="kn">import</span> <span class="n">getenv</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mssql_python</span><span class="w"> </span><span class="kn">import</span> <span class="n">connect</span>
-</code></pre></div></div></div>
-</li>
-<li><p>Use the <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/connection-management?view=sql-server-ver17"><code>mssql-python.connect</code></a> function to connect to a SQL database.</p>
-<div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span><span>2</span></div><pre><code class="language-python"><span class="n">load_dotenv</span><span class="p">()</span>
-<span class="n">conn</span> <span class="o">=</span> <span class="n">connect</span><span class="p">(</span><span class="n">getenv</span><span class="p">(</span><span class="s2">&quot;SQL_CONNECTION_STRING&quot;</span><span class="p">))</span>
-</code></pre></div></div></div>
-</li>
-<li><p>In the current directory, create a new file named <code>.env</code>.</p>
-</li>
-<li><p>Within the <code>.env</code> file, add an entry for your connection string named <code>SQL_CONNECTION_STRING</code>. Use one of the following examples and replace the placeholders with your actual values.</p>
-<p>For Azure SQL Database or SQL database in Fabric, start with Microsoft Entra authentication:</p>
-<div class="code-block" data-language="text"><div class="code-toolbar"><span class="code-language">Plain text</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Plain text code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Plain text code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-text">SQL_CONNECTION_STRING=&quot;Server=&lt;server&gt;;Database=&lt;database&gt;;Encrypt=yes;TrustServerCertificate=no;Authentication=ActiveDirectoryInteractive&quot;
-</code></pre></div></div></div>
-<p>For local SQL Server during development, start with SQL authentication:</p>
-<div class="code-block" data-language="text"><div class="code-toolbar"><span class="code-language">Plain text</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Plain text code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Plain text code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-text">SQL_CONNECTION_STRING=&quot;Server=localhost,1433;Database=&lt;database&gt;;UID=&lt;user_id&gt;;PWD=&lt;password&gt;;Encrypt=yes;TrustServerCertificate=yes&quot;
-</code></pre></div></div></div>
-<div>
-<p>Caution</p>
-<p>Treat <code>.env</code> as a local development convenience, not a deployment mechanism. Never commit it, never reuse this SQL authentication sample in shared or production environments, and keep certificate validation enabled outside local development.</p>
-</div>
-<p>Use <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/connection-strings?view=sql-server-ver17">Connection strings</a> to adapt the sample for named instances, containers, or advanced settings. If you're connecting to Azure SQL Database or SQL database in Fabric, use <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/entra-authentication?view=sql-server-ver17">Microsoft Entra authentication</a> for passwordless and interactive sign-in options. For broader secret and certificate guidance, see <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/security-best-practices?view=sql-server-ver17">Security best practices</a>.</p>
-<div>
-<p>Tip</p>
-<p>On macOS, both <code>ActiveDirectoryInteractive</code> and <code>ActiveDirectoryDefault</code> work for Microsoft Entra authentication. <code>ActiveDirectoryInteractive</code> prompts you to sign in every time you run the script. To avoid repeated sign-in prompts, sign in once with the <a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Azure CLI</a> <code>az login</code> command, and use <code>ActiveDirectoryDefault</code>. <code>ActiveDirectoryDefault</code> reuses the cached credential.</p>
-</div>
-</li>
-</ol>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-execute-a-query" class="official-heading" role="heading" aria-level="4">Execute a query</div>
+<h1 id="p14-transfer-these-skills-to-sdks-and-parameterized-queries">P14. Transfer these skills to SDKs and parameterized queries</h1><p class="lesson-progress" data-learning-status role="status">Enable JavaScript to save completion.</p><section class="lesson-status" data-lesson-controls aria-label="Lesson tools"><button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true" aria-describedby="highlight-help" title="Show or hide guide-selected key points, not personal text selections.">Highlights</button><span class="visually-hidden" id="highlight-help">Show or hide guide-selected key points in the official reading and extra explanations. This does not save personal text selections.</span></section><p class="source-first-label">Source-first lesson · Read the official instruction below, then open our extra explanations if helpful.</p><p class="source-scope">Only the complete Execute a query and Insert a row as a transaction sections are imported from this Microsoft Learn Python SQL quickstart. They teach query execution, returned rows, bound values, commit/rollback, and success-path cursor/connection cleanup; the optional notes explain why error-path cleanup also needs a context or finally. SQL/database provisioning, operating-system prerequisites, connection-string setup, and package installation are excluded. These are fragments using an already configured conn, cursor, and database, not standalone local files. The current source uses mssql-python and named %(name)s placeholders; the optional local SQLite/other-driver examples use their own driver-specific syntax. Do not interchange placeholders or use value parameters for SQL identifiers. Reading is public; executing the official fragments requires a prepared SQL database, packages, and authentication.</p><section class="official-source" data-official-source="assets/learn-python/api-sql-values.html" data-source-sha256="992c4cb76b70c260976ef766248425dada13eff4d8855566b8f8086d6816d2b9" data-source-fragment="unit"><p class="source-attribution"><strong>Microsoft Learn</strong> · <a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart">Quickstart: Connect with the mssql-python driver for Python — selected sections: Execute a query; Insert a row as a transaction</a></p><div class="official-unit" id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-unit"><div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-execute-a-query" class="official-heading" role="heading" aria-level="4">Execute a query</div>
 <p>Use a Transact-SQL (T-SQL) query string to execute a query and parse the results.</p>
 <ol>
 <li><p>Create a variable for the T-SQL query string.</p>
@@ -267,7 +94,7 @@
 </li>
 </ol>
 <div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-insert-a-row-as-a-transaction" class="official-heading" role="heading" aria-level="4">Insert a row as a transaction</div>
-<p>Execute an <a href="https://learn.microsoft.com/en-us/sql/t-sql/statements/insert-transact-sql?view=sql-server-ver17">INSERT</a> statement safely and pass parameters. Passing parameters as values protects your application from <a href="https://learn.microsoft.com/en-us/sql/relational-databases/security/sql-injection?view=sql-server-ver17">SQL injection</a> attacks.</p>
+<p>Execute an <a href="https://learn.microsoft.com/en-us/sql/t-sql/statements/insert-transact-sql?view=sql-server-ver17">INSERT</a> statement safely and pass parameters. <mark class="study-highlight">Passing parameters as values protects your application from </mark><a href="https://learn.microsoft.com/en-us/sql/relational-databases/security/sql-injection?view=sql-server-ver17"><mark class="study-highlight">SQL injection</mark></a><mark class="study-highlight"> attacks.</mark></p>
 <ol>
 <li><p>Add an import for <code>randrange</code> from the <a href="https://docs.python.org/3/library/random.html"><code>random</code></a> library to the top of <code>app.py</code>.</p>
 <div class="code-block" data-language="python"><div class="code-toolbar"><span class="code-language">Python</span><span class="code-copy-status" role="status" aria-atomic="true"></span><button type="button" class="code-copy" data-copy-code aria-label="Copy Python code"><svg class="action-icon" aria-hidden="true" focusable="false" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H3V3h12v2"></path></svg><span>Copy</span></button></div><div class="code-scroll" role="region" aria-label="Python code sample" tabindex="0"><div class="code-content"><div class="code-line-numbers" aria-hidden="true"><span>1</span></div><pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">random</span><span class="w"> </span><span class="kn">import</span> <span class="n">randrange</span>
@@ -330,13 +157,7 @@
 </code></pre></div></div></div>
 </li>
 </ol>
-<div id="official-p14-transfer-these-skills-to-sdks-and-parameterized-queries-1-related-content" class="official-heading" role="heading" aria-level="3">Related content</div>
-<ul>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/connection-strings?view=sql-server-ver17">Connection strings for mssql-python</a></li>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/connection-management?view=sql-server-ver17">Manage connections with mssql-python</a></li>
-<li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/troubleshooting?view=sql-server-ver17">Troubleshoot mssql-python</a></li>
-</ul>
-</div><p class="source-license">© Microsoft and contributors. <a href="assets/learn-python/api-LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/sql-docs-pr/blob/de77f092469a37d7cd68e5f53297ed7218f166a9/docs/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart.md; updated_at=2026-10-19T17:38:00Z</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; code highlighted and copy controls added. Instructional text and code retained.</p></section><details class="lesson-annotations"><summary>Extra explanation, diagrams, and practice</summary><p class="annotations-label">Our extra explanations · Annotated examples, diagrams, and practice.</p>
+</div><p class="source-license">© Microsoft and contributors. <a href="assets/learn-python/api-LICENSE">CC BY 4.0 text / MIT code; license and notices</a>. Source revision: <span>https://github.com/MicrosoftDocs/sql-docs-pr/blob/de77f092469a37d7cd68e5f53297ed7218f166a9/docs/connect/python/mssql-python/python-sql-driver-mssql-python-quickstart.md; updated_at=2026-10-19T17:38:00Z</span>. Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. Instructional text and code retained.</p></section><details class="lesson-annotations"><summary>Extra explanation, diagrams, and practice</summary><p class="annotations-label">Our extra explanations · Annotated examples, diagrams, and practice.</p>
 <figure class="study-diagram diagram-compact"><div class="diagram-scroll" role="region" aria-label="Parameterized SQL: keep the statement structure separate from bound values so input remains data rather than executable SQL." tabindex="0"><img alt="Parameterized SQL: keep the statement structure separate from bound values so input remains data rather than executable SQL." src="assets/diagrams/py-binding.svg?v=29135c0ec3b0"></div><figcaption><span class="diagram-kicker">Visual overview</span><span>Parameterized SQL: keep the statement structure separate from bound values so input remains data rather than executable SQL.</span><a href="assets/diagrams/py-binding.svg?v=29135c0ec3b0" target="_blank" rel="noopener noreferrer">Open diagram &nearr;</a></figcaption></figure>
 <p>An SDK packages a service contract into Python clients, request builders, paging, authentication, and typed errors. A <strong>client</strong> is an object your code calls to use a service; a driver serves a similar role for a database. Instead of manually building every HTTP request, you call a method such as <code>read_item</code>. The library handles supported protocol details, but it does not remove network failures, permissions, data-consistency rules, or billing. Recognize this pattern in later chapters: configure endpoint -&gt; select credential -&gt; construct/reuse client -&gt; perform/consume operation -&gt; inspect safe diagnostics -&gt; close resources.</p>
 <p><strong>Translate, rather than memorize a new world.</strong> P12 manually assembles a request and validates its response. An SDK can do much of that protocol work, yet the boundary remains: your inputs become service operations, a remote system may reject or delay them, and returned values still have meaning you must check. A successful client constructor may establish only local configuration; the first real network call or first page consumption can fail later. For a UX-facing application, "client object created" is not a reason to display "Connected" or "Data loaded."</p>
@@ -362,6 +183,7 @@
 </code></pre></div></div></div>
 <p>Expected output: <code>[('d1',)]</code>. The <code>?</code> is a <strong>value placeholder</strong>; <code>(tenant,)</code> is a one-element tuple. <mark class="study-highlight">The driver binds the value instead of interpreting it as SQL syntax.</mark> The inner <code>with connection</code> commits on success or rolls back on an exception; <code>closing</code> closes the connection when the outer scope exits. The database disappears when this in-memory connection closes.</p>
 <p><strong>Read the output from the inside out.</strong> <code>executemany</code> supplies two pairs of values to one INSERT shape. The later SELECT binds <code>tenant-a</code>, so only the row whose tenant equals that complete value qualifies. It selects only <code>id</code>, so each result row has one column. SQLite returns each row as a tuple by default: <code>('d1',)</code>. <code>fetchall</code> returns a list of those rows, giving <code>[('d1',)]</code>. The comma creates a one-element tuple in <code>(tenant,)</code>; <code>(tenant)</code> alone is merely a parenthesized string, not the required one-value argument tuple.</p>
+<p><strong>Read the imported SQL fragments as fragments.</strong> They assume an existing <code>conn</code>, a cursor, the sample schema, and the <code>mssql-python</code> driver; the named placeholders are not SQLite syntax. Their final <code>cursor.close()</code>/<code>conn.close()</code> calls demonstrate success-path cleanup, not guaranteed cleanup if an earlier statement raises. In a real driver-specific implementation, use supported resource contexts or <code>try/finally</code> and deliberate commit/rollback. Our local example keeps the SQLite transaction scope inside an outer closing scope, so a failed operation does not skip connection cleanup. Do not copy the omitted provisioning/connection setup merely to run this in-memory exercise.</p>
 <p><strong>Make a safe variation and predict it.</strong> Change the bound tenant to <code>tenant-b</code>: the output should become <code>[('d2',)]</code> because the query shape stays the same and a different value matches. Change it to <code>tenant-a' OR 1=1 --</code>: the output should be <code>[]</code>, because neither stored tenant equals that whole string. The quote, <code>OR</code>, and comment marker remain characters in a value. If that variation returns every row, inspect how the statement was constructed: string interpolation has likely crossed the data/code boundary.</p>
 <p>Driver placeholder syntax differs: SQLite uses <code>?</code>, <code>psycopg</code> commonly uses <code>%s</code> with a separate argument tuple, and Cosmos SQL uses named parameters such as <code>@tenant</code>. Do not substitute Python's <code>%</code> operator or f-strings for the driver's binding API. Values and schema identifiers are different: binding a value does not let you safely substitute an arbitrary table name. Use fixed/allowlisted identifiers or the driver's identifier-composition facility when required.</p>
 <p><strong>Why an identifier needs another strategy.</strong> In this statement, <code>documents</code>, <code>tenant</code>, and <code>id</code> identify database objects; the placeholder stands for the tenant value to compare. Replacing the table name with <code>?</code> does not turn the value-binding mechanism into a table selector. If a UI offers a sort choice, map a small set of user-facing choices to fixed trusted column names and directions. Do not paste arbitrary user text into <code>ORDER BY</code>, and do not assume manually adding quotes is equivalent to using a driver's identifier API.</p>

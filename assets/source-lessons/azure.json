@@ -46,7 +46,10 @@
           "title": "Retrieve an existing Docker image and deploy it locally",
           "license": "assets/learn-azure/azure-LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/e3bebda925072b28bcf3a7d6d1a32fb62c6c409e/learn-pr/azure/intro-to-containers/2-deploy-docker-image-locally.yml",
-          "sha256": "8f685607e58e2637ca4ed3a4f018f8a6e7bdbb265fe968f197612b747c7dcfcc"
+          "sha256": "8f685607e58e2637ca4ed3a4f018f8a6e7bdbb265fe968f197612b747c7dcfcc",
+          "highlights": [
+            "A Docker image is a prepackaged environment containing the application code and the environment in which the code executes."
+          ]
         },
         {
           "path": "assets/learn-azure/azure-intro-to-containers-4-create-custom-docker-image.html",
@@ -58,7 +61,7 @@
           "sha256": "0ea515baa17407046b7f118f6c23c01e09e1117db63bd04adde616d3e24e9e01"
         }
       ],
-      "note": "Prerequisite extension, not an additional AI-200 exam domain: four complete relational-data units precede two complete Docker image/container units. SQL Server/T-SQL examples teach relational concepts, not PostgreSQL dialect syntax. The Docker snapshot uses older .NET image names/tags and sample ports; these are historical examples, not current production base-image recommendations. Select a supported runtime image and verify its listening port before running the examples."
+      "note": "Prerequisite extension, not an additional AI-200 exam domain: four complete relational-data units precede two complete Docker image/container units. SQL Server/T-SQL examples teach relational concepts, not PostgreSQL dialect syntax. The Docker snapshot uses older .NET image names/tags and sample ports; these are historical examples, not current production base-image recommendations. Select a supported runtime image and verify its listening port before running the examples. Reference-audit update: original relational sources remain unchanged; the foundation highlight is selected from its official container prerequisite, not a claim of reviewing the relational area."
     },
     {
       "lesson": "guide-11-azure-container-registry-and-acr-tasks-c1-c2.html",
@@ -88,10 +91,25 @@
           "title": "Tag and version images",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/10e87ac97b254565111dcc0d9f3b4378b99de134/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/4-tag-version-images.yml",
-          "sha256": "087f2b9f4fe761453368acf139724d8bdda54adce5f64e01336dc7c7f4b00a81"
+          "sha256": "087f2b9f4fe761453368acf139724d8bdda54adce5f64e01336dc7c7f4b00a81",
+          "highlights": [
+            "Tags provide human-readable references to container images."
+          ]
+        },
+        {
+          "path": "assets/learn-references/containers-integration/container-registry-tasks-reference-yaml.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml",
+          "title": "ACR Tasks YAML: step properties and dependency examples",
+          "license": "assets/learn-references/containers-integration/acr-history-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/35d041da01bcd2bf1210adb0046f411ec20abeb3/articles/container-registry/container-registry-tasks-reference-yaml.md",
+          "sha256": "7043935cd23ba5cf1831f84ee18e6d3b759528b15b940b9380d58757552e1312",
+          "highlights": [
+            "If when isn't specified in a step, that step is dependent on completion of the previous step in the acr-task.yaml file."
+          ]
         }
       ],
-      "note": "Read the complete registry/artifact, ACR Tasks, and tagging/versioning units in order. Image publication is separate from application deployment; examples using tags do not make those tags immutable."
+      "note": "Read the complete registry/artifact, ACR Tasks, and tagging/versioning units in order. Image publication is separate from application deployment; examples using tags do not make those tags immutable. The added public archival ACR YAML reference supplies the complete task-step property table and id/when dependency examples. Its linked sample YAML has separately pinned Azure-Samples/acr-tasks MIT provenance. The current ACR reference was checked, but its private moved source is not assumed to inherit another repository's license. This is reference teaching, not an instruction to run historical sample images in production."
     },
     {
       "lesson": "guide-12-containerized-azure-app-service-c3.html",
@@ -103,7 +121,7 @@
           "title": "Deploy containers to Azure App Service",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/2-deploy-containers.yml",
-          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+          "sha256": "a67a50f49ba07d41e38bee0daaf6be7ca7de34e76a9510689346df99cae01c2b"
         },
         {
           "path": "assets/official-learn/deploy-containers-azure-app-service.html",
@@ -112,7 +130,10 @@
           "title": "Configure container runtime behavior",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/3-configure-runtime.yml",
-          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+          "sha256": "a67a50f49ba07d41e38bee0daaf6be7ca7de34e76a9510689346df99cae01c2b",
+          "highlights": [
+            "The startup command replaces the CMD instruction from your Dockerfile."
+          ]
         },
         {
           "path": "assets/official-learn/deploy-containers-azure-app-service.html",
@@ -121,7 +142,10 @@
           "title": "Configure application settings",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/4-configure-settings.yml",
-          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+          "sha256": "a67a50f49ba07d41e38bee0daaf6be7ca7de34e76a9510689346df99cae01c2b",
+          "highlights": [
+            "App settings are name-value pairs that App Service injects as environment variables."
+          ]
         },
         {
           "path": "assets/official-learn/deploy-containers-azure-app-service.html",
@@ -130,7 +154,7 @@
           "title": "Observe and troubleshoot containerized apps",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/5-observe-troubleshoot.yml",
-          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+          "sha256": "a67a50f49ba07d41e38bee0daaf6be7ca7de34e76a9510689346df99cae01c2b"
         },
         {
           "path": "assets/official-learn/deploy-sidecar-azure-app-service.html",
@@ -139,7 +163,7 @@
           "title": "Choose the App Service sidecar pattern",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/11b775098c0335c3f08d7b1171f3f5e58a1ca056/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/2-choose-sidecar-pattern.yml",
-          "sha256": "221195811958397e783295664bf61a573de684037d94b3859685faff19c108ee"
+          "sha256": "36cd50e6ab9cb5e473171419f6b8aed9e6a11f172f3e08c3268f26fde285fbf3"
         },
         {
           "path": "assets/official-learn/deploy-sidecar-azure-app-service.html",
@@ -148,7 +172,7 @@
           "title": "Configure main and sidecar containers",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/11b775098c0335c3f08d7b1171f3f5e58a1ca056/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/3-configure-sidecar-containers.yml",
-          "sha256": "221195811958397e783295664bf61a573de684037d94b3859685faff19c108ee"
+          "sha256": "36cd50e6ab9cb5e473171419f6b8aed9e6a11f172f3e08c3268f26fde285fbf3"
         },
         {
           "path": "assets/official-learn/deploy-sidecar-azure-app-service.html",
@@ -157,7 +181,7 @@
           "title": "Connect containers and share files",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/11b775098c0335c3f08d7b1171f3f5e58a1ca056/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/4-connect-containers-share-files.yml",
-          "sha256": "221195811958397e783295664bf61a573de684037d94b3859685faff19c108ee"
+          "sha256": "36cd50e6ab9cb5e473171419f6b8aed9e6a11f172f3e08c3268f26fde285fbf3"
         },
         {
           "path": "assets/official-learn/deploy-sidecar-azure-app-service.html",
@@ -166,7 +190,7 @@
           "title": "Diagnose sidecar failures",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/11b775098c0335c3f08d7b1171f3f5e58a1ca056/learn-pr/wwl-data-ai/deploy-sidecar-azure-app-service/5-diagnose-sidecar-failures.yml",
-          "sha256": "221195811958397e783295664bf61a573de684037d94b3859685faff19c108ee"
+          "sha256": "36cd50e6ab9cb5e473171419f6b8aed9e6a11f172f3e08c3268f26fde285fbf3"
         }
       ],
       "note": "The complete App Service deployment/runtime/settings/diagnosis module precedes the complete sidecar pattern/configuration/connectivity/diagnosis module. Sidecars are included as official course-extension material, not asserted to be a separately named exam objective. Validate the hosting plan and sidecar support for the deployment you actually use."
@@ -181,7 +205,7 @@
           "title": "Explore Container Apps environments",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/2-container-apps-environments.yml",
-          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+          "sha256": "b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d"
         },
         {
           "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
@@ -190,7 +214,7 @@
           "title": "Deploy a container app using the Azure CLI and YAML",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/3-deploy-container-app.yml",
-          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+          "sha256": "b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d"
         },
         {
           "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
@@ -199,7 +223,7 @@
           "title": "Configure runtime settings with environment variables and secrets",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/4-configure-runtime.yml",
-          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+          "sha256": "b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d"
         },
         {
           "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
@@ -208,7 +232,7 @@
           "title": "Configure image pull authentication for private registries",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/5-connect-to-registries.yml",
-          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+          "sha256": "b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d"
         },
         {
           "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
@@ -217,7 +241,7 @@
           "title": "Verify deployments with logs and status",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/6-verify-deployment.yml",
-          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+          "sha256": "b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d"
         },
         {
           "path": "assets/official-learn/manage-containers-azure-container-apps.html",
@@ -226,7 +250,7 @@
           "title": "Update images and manage revisions safely",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/2-update-images-manage-revisions.yml",
-          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+          "sha256": "8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17"
         },
         {
           "path": "assets/official-learn/manage-containers-azure-container-apps.html",
@@ -235,7 +259,7 @@
           "title": "Manage the container app lifecycle",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/3-app-lifecycle-management.yml",
-          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+          "sha256": "8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17"
         },
         {
           "path": "assets/official-learn/manage-containers-azure-container-apps.html",
@@ -244,7 +268,7 @@
           "title": "Monitor logs and troubleshoot issues",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot.yml",
-          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+          "sha256": "8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17"
         },
         {
           "path": "assets/official-learn/manage-containers-azure-container-apps.html",
@@ -253,7 +277,7 @@
           "title": "Configure health probes and troubleshoot failures",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/5-health-probes.yml",
-          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+          "sha256": "8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17"
         },
         {
           "path": "assets/official-learn/manage-containers-azure-container-apps.html",
@@ -262,7 +286,7 @@
           "title": "Optimize container resources and scaling",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/6-optimize-container-settings.yml",
-          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+          "sha256": "8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17"
         },
         {
           "path": "assets/official-learn/scale-containers-azure-container-apps.html",
@@ -271,7 +295,7 @@
           "title": "Configure scale rules",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/2-configure-scale-rules.yml",
-          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+          "sha256": "2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8"
         },
         {
           "path": "assets/official-learn/scale-containers-azure-container-apps.html",
@@ -280,7 +304,7 @@
           "title": "Implement event-driven scaling with KEDA",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/3-event-driven-scaling-keda.yml",
-          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+          "sha256": "2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8"
         },
         {
           "path": "assets/official-learn/scale-containers-azure-container-apps.html",
@@ -289,7 +313,7 @@
           "title": "Apply KEDA scalers for custom workloads",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/4-keda-scalers-custom-workloads.yml",
-          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+          "sha256": "2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8"
         },
         {
           "path": "assets/official-learn/scale-containers-azure-container-apps.html",
@@ -298,7 +322,7 @@
           "title": "Select compute resources for performance and cost",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/5-compute-resources-performance-cost.yml",
-          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+          "sha256": "2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8"
         },
         {
           "path": "assets/official-learn/scale-containers-azure-container-apps.html",
@@ -307,7 +331,10 @@
           "title": "Choose and apply revision modes",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/94bc26b5cb62e89d7f748ed8ce53a45134af0e01/learn-pr/wwl-data-ai/scale-containers-azure-container-apps/6-revision-modes-traffic-management.yml",
-          "sha256": "094c7d2845049447de08b71645e5b5384eef1ccb126ee6c8a34b8cfa5d0d410e"
+          "sha256": "2a988304e1168f9d5620a14218a5fc6112544baae6a99d8faee9f0b0bd02c3d8",
+          "highlights": [
+            "A revision is an immutable snapshot of a container app version."
+          ]
         },
         {
           "path": "assets/official-learn/dynamic-sessions-azure-container-apps.html",
@@ -316,7 +343,7 @@
           "title": "Choose a dynamic session pool",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool.yml",
-          "sha256": "ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418"
+          "sha256": "de0fa5234e8f4a7517859f3147774c22ed56948f65bc9daa0e0456f5c3774198"
         },
         {
           "path": "assets/official-learn/dynamic-sessions-azure-container-apps.html",
@@ -325,7 +352,7 @@
           "title": "Configure a secure session pool",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool.yml",
-          "sha256": "ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418"
+          "sha256": "de0fa5234e8f4a7517859f3147774c22ed56948f65bc9daa0e0456f5c3774198"
         },
         {
           "path": "assets/official-learn/dynamic-sessions-azure-container-apps.html",
@@ -334,7 +361,7 @@
           "title": "Execute code and exchange files",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files.yml",
-          "sha256": "ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418"
+          "sha256": "de0fa5234e8f4a7517859f3147774c22ed56948f65bc9daa0e0456f5c3774198"
         },
         {
           "path": "assets/official-learn/dynamic-sessions-azure-container-apps.html",
@@ -343,10 +370,31 @@
           "title": "Manage lifecycle and execution failures",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/d9a7a35054adb2afc5be5f1c53a55370a00f2bf9/learn-pr/wwl-data-ai/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures.yml",
-          "sha256": "ff1466df5b2177b184328831b792fc1a3a7bc8747a3120f0704b375adae7a418"
+          "sha256": "de0fa5234e8f4a7517859f3147774c22ed56948f65bc9daa0e0456f5c3774198"
+        },
+        {
+          "path": "assets/learn-references/containers-integration/manage-secrets.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets",
+          "title": "Container Apps: Key Vault secret URI and secret rotation",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/container-apps/manage-secrets.md",
+          "sha256": "d808d4a3b79e7ec5841c2ffd32428be9461942d1476a3bdae4316725d003deb2",
+          "highlights": [
+            "When newer versions become available, the app automatically retrieves the latest version within 30 minutes."
+          ]
+        },
+        {
+          "path": "assets/learn-references/containers-integration/container-apps-troubleshooting.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting",
+          "title": "Container Apps: ingress, internal-environment 404, TCP capacity, and startup probes",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/container-apps/troubleshooting.md",
+          "sha256": "6cdfb489bef2f9eee07d768ae0d9f80fc08e81a8d507ee4813414d8b635556e8"
         }
       ],
-      "note": "Four complete instructional sequences: deploy and authenticate image pulls; manage lifecycle, health and revisions; configure KEDA/scaling/traffic; then secure and use dynamic sessions. Dynamic sessions are official learning-path extension material, not an additional independently claimed exam domain. Do not apply session-pool lifecycle semantics to ordinary container-app revisions."
+      "note": "Four complete instructional sequences: deploy and authenticate image pulls; manage lifecycle, health and revisions; configure KEDA/scaling/traffic; then secure and use dynamic sessions. Dynamic sessions are official learning-path extension material, not an additional independently claimed exam domain. Do not apply session-pool lifecycle semantics to ordinary container-app revisions. The added Container Apps reference selections distinguish manually updated app-secret values (explicit restart/new revision) from versionless Key Vault references (automatic latest-version retrieval within 30 minutes and restart of active revisions using the secret as an environment variable). The diagnostic selection explains VNet-client 404 routing, TCP port capacity, readiness/startup timing, and stale-revision routing. In an internal environment, allowing app ingress from outside that app's Container Apps environment does not turn the environment into a public internet endpoint."
     },
     {
       "lesson": "guide-14-aks-manifests-and-application-management-c6.html",
@@ -358,7 +406,7 @@
           "title": "Create Kubernetes deployment manifests",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ee0ba4b4514811367317f46aa463afda72e89f17/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/2-create-deployment-manifests.yml",
-          "sha256": "ee26388b1a3bf5254a73586a02721fe284e2152266c461b85779e44162f80678"
+          "sha256": "2d986d340f0dda63aaedddd4279f3179cb320483500f8635e1da4fafe1533a0c"
         },
         {
           "path": "assets/official-learn/deploy-apps-azure-kubernetes-service.html",
@@ -367,7 +415,10 @@
           "title": "Expose applications in Azure Kubernetes Services",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ee0ba4b4514811367317f46aa463afda72e89f17/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/3-expose-applications.yml",
-          "sha256": "ee26388b1a3bf5254a73586a02721fe284e2152266c461b85779e44162f80678"
+          "sha256": "2d986d340f0dda63aaedddd4279f3179cb320483500f8635e1da4fafe1533a0c",
+          "highlights": [
+            "The selector matches Pod labels from your Deployment."
+          ]
         },
         {
           "path": "assets/official-learn/deploy-apps-azure-kubernetes-service.html",
@@ -376,7 +427,7 @@
           "title": "Deploy applications to Azure Kubernetes Services",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ee0ba4b4514811367317f46aa463afda72e89f17/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/4-deploy-verify-results.yml",
-          "sha256": "ee26388b1a3bf5254a73586a02721fe284e2152266c461b85779e44162f80678"
+          "sha256": "2d986d340f0dda63aaedddd4279f3179cb320483500f8635e1da4fafe1533a0c"
         },
         {
           "path": "assets/official-learn/configure-apps-azure-kubernetes-service.html",
@@ -412,7 +463,7 @@
           "title": "Monitor application logs and metrics",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/2-monitor-logs-metrics.yml",
-          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+          "sha256": "e90a4e4217e1da2a6570d7c11e5ca67b294f06a89e025adc567d65a167fdb398"
         },
         {
           "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
@@ -421,7 +472,7 @@
           "title": "Troubleshoot pods and services",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services.yml",
-          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+          "sha256": "e90a4e4217e1da2a6570d7c11e5ca67b294f06a89e025adc567d65a167fdb398"
         },
         {
           "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
@@ -430,7 +481,7 @@
           "title": "Verify service connectivity and endpoints",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/4-verify-connectivity.yml",
-          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+          "sha256": "e90a4e4217e1da2a6570d7c11e5ca67b294f06a89e025adc567d65a167fdb398"
         }
       ],
       "note": "All teaching units from deployment, application configuration, and monitoring modules are included, in that order. Distinguish application Kubernetes objects and evidence from cluster provisioning; the examples do not eliminate cluster-level identity, network, or storage prerequisites."
@@ -445,7 +496,7 @@
           "title": "Configure container runtime behavior",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/3-configure-runtime.yml",
-          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+          "sha256": "a67a50f49ba07d41e38bee0daaf6be7ca7de34e76a9510689346df99cae01c2b"
         },
         {
           "path": "assets/official-learn/deploy-containers-azure-app-service.html",
@@ -454,7 +505,7 @@
           "title": "Observe and troubleshoot containerized apps",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/5-observe-troubleshoot.yml",
-          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+          "sha256": "a67a50f49ba07d41e38bee0daaf6be7ca7de34e76a9510689346df99cae01c2b"
         },
         {
           "path": "assets/official-learn/manage-containers-azure-container-apps.html",
@@ -463,7 +514,10 @@
           "title": "Configure health probes and troubleshoot failures",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/5-health-probes.yml",
-          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+          "sha256": "8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17",
+          "highlights": [
+            "You treat liveness as a safety valve for deadlocks and runaway memory issues."
+          ]
         },
         {
           "path": "assets/official-learn/deploy-apps-azure-kubernetes-service.html",
@@ -472,7 +526,7 @@
           "title": "Expose applications in Azure Kubernetes Services",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ee0ba4b4514811367317f46aa463afda72e89f17/learn-pr/wwl-data-ai/deploy-apps-azure-kubernetes-service/3-expose-applications.yml",
-          "sha256": "ee26388b1a3bf5254a73586a02721fe284e2152266c461b85779e44162f80678"
+          "sha256": "2d986d340f0dda63aaedddd4279f3179cb320483500f8635e1da4fafe1533a0c"
         },
         {
           "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
@@ -481,7 +535,7 @@
           "title": "Troubleshoot pods and services",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services.yml",
-          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+          "sha256": "e90a4e4217e1da2a6570d7c11e5ca67b294f06a89e025adc567d65a167fdb398"
         },
         {
           "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
@@ -490,7 +544,7 @@
           "title": "Verify service connectivity and endpoints",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/4-verify-connectivity.yml",
-          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+          "sha256": "e90a4e4217e1da2a6570d7c11e5ca67b294f06a89e025adc567d65a167fdb398"
         },
         {
           "path": "assets/official-learn/deploy-containers-azure-container-apps.html",
@@ -499,7 +553,7 @@
           "title": "Configure image pull authentication for private registries",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/5-connect-to-registries.yml",
-          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+          "sha256": "b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d"
         },
         {
           "path": "assets/official-learn/build-query-azure-database-postgresql.html",
@@ -508,7 +562,7 @@
           "title": "Connect to PostgreSQL",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/3-connect-to-postgresql.yml",
-          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+          "sha256": "6b33a266591a5be0b0186db2e5b7bde0bf9e4590c2d8401956c716436774c9a4"
         },
         {
           "path": "assets/official-learn/build-backends-azure-functions.html",
@@ -526,10 +580,19 @@
           "title": "Debug distributed flows with trace data",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data.yml",
-          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+          "sha256": "e9fd10b85de2de7b2519c6e5fb35cbce9b112bb8048d93aa7282eebb5e30356f"
+        },
+        {
+          "path": "assets/learn-references/containers-integration/container-apps-troubleshooting.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting",
+          "title": "Container Apps: ingress, internal-environment 404, TCP capacity, and startup probes",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/container-apps/troubleshooting.md",
+          "sha256": "6cdfb489bef2f9eee07d768ae0d9f80fc08e81a8d507ee4813414d8b635556e8"
         }
       ],
-      "note": "This connectivity sequence deliberately follows listening/runtime and health checks, Kubernetes exposure/endpoints, registry/dependency access, caller authorization, then trace evidence. Each is a full official teaching unit, not a single generic networking summary. An identity role cannot repair DNS/routing/ports, and a passing probe does not establish dependency authorization. Trace examples use the imported Azure Monitor Distro snapshot; keep its package setup separate from newer Microsoft Distro examples in optional notes."
+      "note": "This connectivity sequence deliberately follows listening/runtime and health checks, Kubernetes exposure/endpoints, registry/dependency access, caller authorization, then trace evidence. Each is a full official teaching unit, not a single generic networking summary. An identity role cannot repair DNS/routing/ports, and a passing probe does not establish dependency authorization. Trace examples use the imported Azure Monitor Distro snapshot; keep its package setup separate from newer Microsoft Distro examples in optional notes. The selected Container Apps troubleshooting sections add concrete internal-environment/app-ingress 404, healthy-replica TCP timeout/capacity, networking, extended-startup probe, and revision-routing cases. Diagnose the environment boundary and app ingress separately; healthy replicas alone do not prove an external route. No additional cluster-administration troubleshooting crawl is implied."
     },
     {
       "lesson": "guide-21-embeddings-similarity-and-retrieval.html",
@@ -568,7 +631,7 @@
           "title": "Store and query embeddings with pgvector",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector.yml",
-          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+          "sha256": "4113153782dd0ab148d4fd84a9707fe13fa788e14d29c6d0d11b026990497868"
         },
         {
           "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
@@ -577,7 +640,7 @@
           "title": "Run vector similarity search for semantic retrieval",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/5-run-vector-similarity-search-semantic-retrieval.yml",
-          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+          "sha256": "4113153782dd0ab148d4fd84a9707fe13fa788e14d29c6d0d11b026990497868"
         },
         {
           "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
@@ -586,7 +649,7 @@
           "title": "Implement retrieval patterns for RAG pipelines",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/6-implement-retrieval-patterns-rag-pipelines.yml",
-          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+          "sha256": "4113153782dd0ab148d4fd84a9707fe13fa788e14d29c6d0d11b026990497868"
         },
         {
           "path": "assets/official-learn/implement-vector-storage-azure-managed-redis.html",
@@ -596,9 +659,30 @@
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9805af566b46616ad1140beb38c3c50a2c21a34b/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy.yml",
           "sha256": "60e262d5fbafa7f8f9f028feece05160e641aac8334941acfc7b88cc1b70bc95"
+        },
+        {
+          "path": "assets/learn-references/data-security/vector-store-concepts.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search",
+          "title": "Vector stores and embedding search: complete conceptual sections",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+          "sha256": "dd7cfd0374af6b9a8a1397cdbbcfeb0721686b4cd033f5404087de1a4345550e",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/vector-search.md",
+          "highlights": [
+            "Vector search measures the distance between the data vectors and your query vector."
+          ]
+        },
+        {
+          "path": "assets/learn-references/data-security/redis-vector-concepts.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity",
+          "title": "Azure Managed Redis: vector prerequisites, retrieval, and service choice",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-083cf312-LICENSE",
+          "sha256": "57f018b7daecfea8b72d652addcb0bad85ccf14ba507b0ec64d5277be028ea19",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/083cf312090d9b805ebd9defb63b7422c0431bce/articles/redis/overview-vector-similarity.md"
         }
       ],
-      "note": "Cross-service prerequisite synthesis, not an additional exam domain: complete units teach embedding storage, similarity/metadata filtering, pgvector semantic retrieval, RAG pipelines, and Redis index/type selection. The examples intentionally use different services. Keep embedding models/dimensions, distance operators, filtering behavior, and index configuration consistent within each implementation; scores are not automatically comparable across stores."
+      "note": "Cross-service prerequisite synthesis, not an additional exam domain: complete units teach embedding storage, similarity/metadata filtering, pgvector semantic retrieval, RAG pipelines, and Redis index/type selection. The examples intentionally use different services. Keep embedding models/dimensions, distance operators, filtering behavior, and index configuration consistent within each implementation; scores are not automatically comparable across stores. Reference review (2026-12-15): required existing sources retained without removals. Historical public source: only stable vector-store concepts are selected. The 2024 preview setup, limits and policy instructions are deliberately not imported. Complete relevant conceptual sections; no provisioning commands or unrelated product book. The embedding model, vector store, and optional answer-generation host remain different components. Module/tier requirements belong to Azure Managed Redis, not every Redis service. The public snapshot's older planning section is excluded: the live article now supports EnterpriseCluster or NoCluster for RediSearch, not OSSCluster. Verify current provisioning settings. Published model/metric recommendations are examples, not universal rules: match the embedding model's contract, dimensions, preprocessing and distance metric. A vector store searches embeddings; it neither creates them nor hosts answer generation. Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-22-cosmos-db-for-nosql-d1-d4.html",
@@ -710,9 +794,30 @@
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/02c6fc69dff43e4bfb001fbaa18ffb612e5818eb/learn-pr/wwl-data-ai/optimize-query-performance-azure-cosmos-db/6-choose-consistency-levels-performance.yml",
           "sha256": "ff2f197b222ff406cd089b206bf929c5d354ae48d48c0760b7e173ad447f86ce"
+        },
+        {
+          "path": "assets/learn-references/data-security/cosmos-point-read-cost.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes",
+          "title": "Cosmos DB point reads and the RU effect of consistency",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+          "sha256": "8d379a0e415cf52f0c177c9d54ce949fe8c36ee316ce7386b75183f26c14068d",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/optimize-cost-reads-writes.md"
+        },
+        {
+          "path": "assets/learn-references/data-security/cosmos-query-metrics.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/query-metrics-performance-python",
+          "title": "Profile Cosmos DB Python queries: metrics, request charge, and index utilization",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+          "sha256": "0a4216486ba726ed3a8b03c2ba23cb96ff62996e94e7ff91d3100b12711de5f6",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/query-metrics-performance-python.md",
+          "highlights": [
+            "Looking at the index utilization can help you debug slow queries."
+          ]
         }
       ],
-      "note": "All teaching units from the SDK/query, vector/change-feed, and query-performance modules are included in learning-path order. Cosmos DB for NoSQL SQL-like queries and its native data-plane roles are service-specific, not relational SQL joins or generic Azure management-plane permissions."
+      "note": "All teaching units from the SDK/query, vector/change-feed, and query-performance modules are included in learning-path order. Cosmos DB for NoSQL SQL-like queries and its native data-plane roles are service-specific, not relational SQL joins or generic Azure management-plane permissions. Reference review (2026-12-15): required existing sources retained without removals. Complete point-read and consistency-cost subsections from a historical public source. RU examples are scoped to point reads and item size, not universal query pricing. Traditional consistency overrides relax only; preview stronger-read strategies are separate supported .NET/Java Direct-SDK features, not Python functionality. Complete diagnostic sections from the public 2024 source, compared with the live article. Lazy iteration and last-response headers matter: a last-page request charge is not a multi-page total. The published prose repeats populate_query_metrics where its code correctly enables populate_index_metrics; its index-header prose also differs from the x-ms-cosmos-index-utilization name shown in code. These source defects are preserved, not recommended as interchangeable API names. Use the installed SDK contract. Do not execute this sample as a benchmark. The processor's lease/checkpoint abstraction is not a native Python SDK processor: Python applications use supported pull-model or separately hosted trigger mechanisms. Traditional consistency overrides only relax the account default; preview stronger-read strategies belong only to the documented supported .NET/Java Direct SDK paths, not Python. Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-23-azure-database-for-postgresql-and-pgvector-d5-d10.html",
@@ -724,7 +829,7 @@
           "title": "Explore Azure Database for PostgreSQL",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/2-explore-azure-database-postgresql.yml",
-          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+          "sha256": "6b33a266591a5be0b0186db2e5b7bde0bf9e4590c2d8401956c716436774c9a4"
         },
         {
           "path": "assets/official-learn/build-query-azure-database-postgresql.html",
@@ -733,7 +838,7 @@
           "title": "Connect to PostgreSQL",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/3-connect-to-postgresql.yml",
-          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+          "sha256": "6b33a266591a5be0b0186db2e5b7bde0bf9e4590c2d8401956c716436774c9a4"
         },
         {
           "path": "assets/official-learn/build-query-azure-database-postgresql.html",
@@ -742,7 +847,7 @@
           "title": "Create and manage schemas",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/4-create-manage-schemas.yml",
-          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+          "sha256": "6b33a266591a5be0b0186db2e5b7bde0bf9e4590c2d8401956c716436774c9a4"
         },
         {
           "path": "assets/official-learn/build-query-azure-database-postgresql.html",
@@ -751,7 +856,7 @@
           "title": "Query data",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/5-query-data.yml",
-          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+          "sha256": "6b33a266591a5be0b0186db2e5b7bde0bf9e4590c2d8401956c716436774c9a4"
         },
         {
           "path": "assets/official-learn/build-query-azure-database-postgresql.html",
@@ -760,7 +865,7 @@
           "title": "Integrate SDKs and applications",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/6-integrate-sdks-apps.yml",
-          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+          "sha256": "6b33a266591a5be0b0186db2e5b7bde0bf9e4590c2d8401956c716436774c9a4"
         },
         {
           "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
@@ -769,7 +874,7 @@
           "title": "Store and query embeddings with pgvector",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector.yml",
-          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+          "sha256": "4113153782dd0ab148d4fd84a9707fe13fa788e14d29c6d0d11b026990497868"
         },
         {
           "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
@@ -778,7 +883,7 @@
           "title": "Perform fast vector similarity search",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/3-perform-fast-vector-similarity-search.yml",
-          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+          "sha256": "4113153782dd0ab148d4fd84a9707fe13fa788e14d29c6d0d11b026990497868"
         },
         {
           "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
@@ -787,7 +892,7 @@
           "title": "Manage index lifecycle and embedding updates",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/4-manage-index-lifecycle-embedding-updates.yml",
-          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+          "sha256": "4113153782dd0ab148d4fd84a9707fe13fa788e14d29c6d0d11b026990497868"
         },
         {
           "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
@@ -796,7 +901,7 @@
           "title": "Run vector similarity search for semantic retrieval",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/5-run-vector-similarity-search-semantic-retrieval.yml",
-          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+          "sha256": "4113153782dd0ab148d4fd84a9707fe13fa788e14d29c6d0d11b026990497868"
         },
         {
           "path": "assets/official-learn/implement-vector-search-azure-database-postgresql.html",
@@ -805,7 +910,7 @@
           "title": "Implement retrieval patterns for RAG pipelines",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/f1e2667691aabe49ed9ce0817c1da93285eac2b9/learn-pr/wwl-data-ai/implement-vector-search-azure-database-postgresql/6-implement-retrieval-patterns-rag-pipelines.yml",
-          "sha256": "fc9d3c153fa63bc9ab8ce18a7e8a68196bb676bdef730b6f2e9a0220dec7b6f9"
+          "sha256": "4113153782dd0ab148d4fd84a9707fe13fa788e14d29c6d0d11b026990497868"
         },
         {
           "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
@@ -814,7 +919,7 @@
           "title": "Tune PostgreSQL for pgvector",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/2-tune-postgresql-pgvector.yml",
-          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+          "sha256": "a1f1735a7022fcb8b30932da286f7d821454ca7e968019cbbef8964fdba3a05a"
         },
         {
           "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
@@ -823,7 +928,7 @@
           "title": "Choose and configure vector indexes",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/3-choose-configure-vector-indexes.yml",
-          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+          "sha256": "a1f1735a7022fcb8b30932da286f7d821454ca7e968019cbbef8964fdba3a05a"
         },
         {
           "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
@@ -832,7 +937,7 @@
           "title": "Optimize data layout",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/4-optimize-data-layout.yml",
-          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+          "sha256": "a1f1735a7022fcb8b30932da286f7d821454ca7e968019cbbef8964fdba3a05a"
         },
         {
           "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
@@ -841,7 +946,7 @@
           "title": "Scale for high-volume workloads",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/5-scale-high-volume-workloads.yml",
-          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+          "sha256": "a1f1735a7022fcb8b30932da286f7d821454ca7e968019cbbef8964fdba3a05a"
         },
         {
           "path": "assets/official-learn/optimize-vector-search-azure-database-postgresql.html",
@@ -850,10 +955,22 @@
           "title": "Connection optimization",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/c5973477f575c4fb950f70164a0868ccae767b4c/learn-pr/wwl-data-ai/optimize-vector-search-azure-database-postgresql/6-connection-optimization.yml",
-          "sha256": "9351b2a908675db77a56320c4477bf0e12b7575ebae8d452f4844688b8c1ed50"
+          "sha256": "a1f1735a7022fcb8b30932da286f7d821454ca7e968019cbbef8964fdba3a05a"
+        },
+        {
+          "path": "assets/learn-references/data-security/pgbouncer-connection-boundary.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer",
+          "title": "PgBouncer benefits and the application connection boundary",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+          "sha256": "dd2081a37ccf014f4b9f976a669d76801fade860ec438de9ae79384142b4896e",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/postgresql/flexible-server/concepts-pgbouncer.md",
+          "highlights": [
+            "Connect to your database server, but use port 6432 instead of the regular port 5432."
+          ]
         }
       ],
-      "note": "All teaching units from PostgreSQL connection/schema/query/SDK development, vector retrieval/RAG, and performance/connection optimization are included in order. Match pgvector operators, index operator classes, extension versions, and available Azure features before executing the examples."
+      "note": "All teaching units from PostgreSQL connection/schema/query/SDK development, vector retrieval/RAG, and performance/connection optimization are included in order. Match pgvector operators, index operator classes, extension versions, and available Azure features before executing the examples. Reference review (2026-12-15): required existing sources retained without removals. Complete stable pooling-benefits and client-switch sections from the public 2024 source. Check current SKU, availability and transaction-pooling compatibility separately. Failover can break existing connections even when the endpoint stays the same; clients must reconnect. The literal myPassword is a published placeholder; use securely supplied credentials and certificate/hostname validation appropriate to production, not a copied password. Published sizing percentages, vector-count cutoffs, build times and latency estimates are workload examples, not guarantees. A B-tree filter index is not proof an ANN query uses prefiltering or returns k authorized neighbors. In transaction pooling, session SET state is not a reliable per-client setting and can persist on pooled server connections; prefer supported transaction-scoped SET LOCAL and check prepared-statement support against the actual PgBouncer version/configuration. Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-24-azure-managed-redis-d11-d12.html",
@@ -865,7 +982,7 @@
           "title": "Explore Azure Managed Redis",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/2-explore-azure-managed-redis.yml",
-          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+          "sha256": "9a1cb56ca73368b4b2ab91585d280553a2c6a161416cbeaad7bfc94c3f74d03e"
         },
         {
           "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
@@ -874,7 +991,7 @@
           "title": "Client libraries and development best practices",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/3-client-libraries-best-practices.yml",
-          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+          "sha256": "9a1cb56ca73368b4b2ab91585d280553a2c6a161416cbeaad7bfc94c3f74d03e"
         },
         {
           "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
@@ -883,7 +1000,7 @@
           "title": "Implement data operations",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/4-implement-data-operations.yml",
-          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+          "sha256": "9a1cb56ca73368b4b2ab91585d280553a2c6a161416cbeaad7bfc94c3f74d03e"
         },
         {
           "path": "assets/official-learn/implement-event-messaging-azure-managed-redis.html",
@@ -938,9 +1055,21 @@
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9805af566b46616ad1140beb38c3c50a2c21a34b/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/4-optimize-redis-data-structure.yml",
           "sha256": "60e262d5fbafa7f8f9f028feece05160e641aac8334941acfc7b88cc1b70bc95"
+        },
+        {
+          "path": "assets/learn-references/data-security/redis-vector-concepts.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity",
+          "title": "Azure Managed Redis: vector prerequisites, retrieval, and service choice",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-083cf312-LICENSE",
+          "sha256": "57f018b7daecfea8b72d652addcb0bad85ccf14ba507b0ec64d5277be028ea19",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/083cf312090d9b805ebd9defb63b7422c0431bce/articles/redis/overview-vector-similarity.md",
+          "highlights": [
+            "You can't add modules to an Azure Managed Redis instance after it's created."
+          ]
         }
       ],
-      "note": "The complete data-operations module is followed by the complete event-messaging and vector-storage modules. Redis pub/sub and Streams are official course extensions here, not additional separately claimed exam objectives. Their delivery/durability behavior is not interchangeable with each other or with Service Bus; examples and feature availability apply to Azure Managed Redis, not every Redis SKU."
+      "note": "The complete data-operations module is followed by the complete event-messaging and vector-storage modules. Redis pub/sub and Streams are official course extensions here, not additional separately claimed exam objectives. Their delivery/durability behavior is not interchangeable with each other or with Service Bus; examples and feature availability apply to Azure Managed Redis, not every Redis SKU. Reference review (2026-12-15): required existing sources retained without removals. Complete relevant conceptual sections; no provisioning commands or unrelated product book. The embedding model, vector store, and optional answer-generation host remain different components. Module/tier requirements belong to Azure Managed Redis, not every Redis service. The public snapshot's older planning section is excluded: the live article now supports EnterpriseCluster or NoCluster for RediSearch, not OSSCluster. Verify current provisioning settings. Course statements recommending cosine for every text embedding or ruling out other model-compatible metrics are not universal contracts. Match the actual model and index. A public overview mentions short- and long-term agent memory, but it does not supply the complete separately cited agent-memory tutorial implementation. Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-25-choose-a-data-service-from-requirements.html",
@@ -979,7 +1108,7 @@
           "title": "Explore Azure Database for PostgreSQL",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/2-explore-azure-database-postgresql.yml",
-          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+          "sha256": "6b33a266591a5be0b0186db2e5b7bde0bf9e4590c2d8401956c716436774c9a4"
         },
         {
           "path": "assets/official-learn/build-query-azure-database-postgresql.html",
@@ -988,7 +1117,7 @@
           "title": "Query data",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/5-query-data.yml",
-          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+          "sha256": "6b33a266591a5be0b0186db2e5b7bde0bf9e4590c2d8401956c716436774c9a4"
         },
         {
           "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
@@ -997,7 +1126,7 @@
           "title": "Explore Azure Managed Redis",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/2-explore-azure-managed-redis.yml",
-          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+          "sha256": "9a1cb56ca73368b4b2ab91585d280553a2c6a161416cbeaad7bfc94c3f74d03e"
         },
         {
           "path": "assets/official-learn/implement-data-operations-azure-managed-redis.html",
@@ -1006,7 +1135,7 @@
           "title": "Implement data operations",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/4-implement-data-operations.yml",
-          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+          "sha256": "9a1cb56ca73368b4b2ab91585d280553a2c6a161416cbeaad7bfc94c3f74d03e"
         },
         {
           "path": "assets/official-learn/implement-vector-storage-azure-managed-redis.html",
@@ -1016,9 +1145,30 @@
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9805af566b46616ad1140beb38c3c50a2c21a34b/learn-pr/wwl-data-ai/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy.yml",
           "sha256": "60e262d5fbafa7f8f9f028feece05160e641aac8334941acfc7b88cc1b70bc95"
+        },
+        {
+          "path": "assets/learn-references/data-security/cosmos-point-read-cost.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes",
+          "title": "Cosmos DB point reads and the RU effect of consistency",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+          "sha256": "8d379a0e415cf52f0c177c9d54ce949fe8c36ee316ce7386b75183f26c14068d",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/optimize-cost-reads-writes.md"
+        },
+        {
+          "path": "assets/learn-references/data-security/redis-vector-concepts.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity",
+          "title": "Azure Managed Redis: vector prerequisites, retrieval, and service choice",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-083cf312-LICENSE",
+          "sha256": "57f018b7daecfea8b72d652addcb0bad85ccf14ba507b0ec64d5277be028ea19",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/083cf312090d9b805ebd9defb63b7422c0431bce/articles/redis/overview-vector-similarity.md",
+          "highlights": [
+            "You want vector search in PostgreSQL using pgvector alongside relational data."
+          ]
         }
       ],
-      "note": "Requirements-led synthesis from full official service units: compare Cosmos DB document/partition/consistency/RU behavior, PostgreSQL relational querying, and Redis data operations/vector-index tradeoffs. This comparison page is a course study aid, not a newly named exam domain. Choose from transactional, query, latency, durability, and cost requirements; the presence of vector search alone does not make these services interchangeable."
+      "note": "Requirements-led synthesis from full official service units: compare Cosmos DB document/partition/consistency/RU behavior, PostgreSQL relational querying, and Redis data operations/vector-index tradeoffs. This comparison page is a course study aid, not a newly named exam domain. Choose from transactional, query, latency, durability, and cost requirements; the presence of vector search alone does not make these services interchangeable. Reference review (2026-12-15): required existing sources retained without removals. Complete point-read and consistency-cost subsections from a historical public source. RU examples are scoped to point reads and item size, not universal query pricing. Traditional consistency overrides relax only; preview stronger-read strategies are separate supported .NET/Java Direct-SDK features, not Python functionality. Complete relevant conceptual sections; no provisioning commands or unrelated product book. The embedding model, vector store, and optional answer-generation host remain different components. Module/tier requirements belong to Azure Managed Redis, not every Redis service. The public snapshot's older planning section is excluded: the live article now supports EnterpriseCluster or NoCluster for RediSearch, not OSSCluster. Verify current provisioning settings.  Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-31-service-bus-i1.html",
@@ -1039,7 +1189,10 @@
           "title": "Choose between queues and topics with subscriptions",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2f45cef53ef5e836b58632b7b3277f9761d3aee/learn-pr/wwl-data-ai/queue-process-operations-service-bus/3-choose-queues-topics-subscriptions.yml",
-          "sha256": "08c5e0ae2e4e6f36a3ae92641f4cb33f0347fe18b0beb4cc29de5b23d3646cfd"
+          "sha256": "08c5e0ae2e4e6f36a3ae92641f4cb33f0347fe18b0beb4cc29de5b23d3646cfd",
+          "highlights": [
+            "Each subscription maintains its own copy of the messages, so consuming from one subscription doesn't affect the message availability in other subscriptions."
+          ]
         },
         {
           "path": "assets/official-learn/queue-process-operations-service-bus.html",
@@ -1058,9 +1211,51 @@
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/a2f45cef53ef5e836b58632b7b3277f9761d3aee/learn-pr/wwl-data-ai/queue-process-operations-service-bus/5-process-messages-reliably.yml",
           "sha256": "08c5e0ae2e4e6f36a3ae92641f4cb33f0347fe18b0beb4cc29de5b23d3646cfd"
+        },
+        {
+          "path": "assets/learn-references/containers-integration/message-transfers-locks-settlement.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement",
+          "title": "Service Bus: configure and renew message locks",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/service-bus-messaging/message-transfers-locks-settlement.md",
+          "sha256": "c3eb89985bb40ba78fe8b14846d72f858a3679980c59311a7c17425d7b509232"
+        },
+        {
+          "path": "assets/learn-references/containers-integration/servicebus-readme.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/python/api/overview/azure/servicebus-readme?view=azure-python",
+          "title": "Service Bus Python SDK: concurrency safety, sessions, and automatic lock renewal",
+          "license": "assets/learn-references/containers-integration/azure-docs-sdk-python-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/0418955dbf1587ce95831672261da73e5d532403/docs-ref-services/latest/servicebus-readme.md",
+          "sha256": "9c2a11cfd7532369848d7feada936c344180c5307f0cd2937d2e61c0d6b962b0",
+          "highlights": [
+            "We do not recommend reusing these instances across threads or sharing them between coroutines."
+          ]
+        },
+        {
+          "path": "assets/learn-references/containers-integration/topic-filters.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/topic-filters",
+          "title": "Service Bus: subscription-rule combination and correlation filters",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/service-bus-messaging/topic-filters.md",
+          "sha256": "51cc318fe0746fd37212ea03b4237527bd81c7c04cabcea751758bb0b96e56dd"
+        },
+        {
+          "path": "assets/learn-references/containers-integration/message-sessions.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions",
+          "title": "Service Bus: session ownership, persisted state, and replay ordering",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/service-bus-messaging/message-sessions.md",
+          "sha256": "b2fb776310129466bd1676a9400f08aedac97ab89f8758521a4ea0ea4c9b9737",
+          "highlights": [
+            "When the application finishes with a session, it should clean up its retained state to avoid external management cost."
+          ]
         }
       ],
-      "note": "Read all four teaching units: messaging concepts, queue/topic selection, message contracts, and reliable processing. Lock settlement, duplicate detection, and application idempotency solve different problems; do not infer exactly-once business execution from a successful send."
+      "note": "Read all four teaching units: messaging concepts, queue/topic selection, message contracts, and reliable processing. Lock settlement, duplicate detection, and application idempotency solve different problems; do not infer exactly-once business execution from a successful send. Additional official reference teaching covers lock-duration/renewal limits, Python client thread/coroutine safety, real session/AutoLockRenewer examples, subscription rule action-copy semantics and correlation matching, and session ownership/state/replay. Automatic renewal can fail and is not exactly-once processing. Session state must be cleaned up and does not transactionally commit external business effects. The correlation-filter reference retains its original .NET code as a reference illustration; the main course unit teaches Python management-client rules."
     },
     {
       "lesson": "guide-32-event-grid-i2.html",
@@ -1072,7 +1267,7 @@
           "title": "Understand Azure Event Grid concepts and event-driven patterns for AI solutions",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/572a72d5265139914aba6a80139a7f5851ef28be/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/2-understand-event-grid-concepts.yml",
-          "sha256": "ea66bc5d67dd70d03db48ae212a7f96e7c7dfdd875a5d429c50b8099ef69052d"
+          "sha256": "ac9b75c7c0fe5f9bb7063612888b17b88bdc5dc05f69a2bae3fb033b84debb35"
         },
         {
           "path": "assets/official-learn/event-driven-workflows-event-grid.html",
@@ -1081,7 +1276,7 @@
           "title": "Work with event schemas and properties",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/572a72d5265139914aba6a80139a7f5851ef28be/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/3-event-schemas-properties.yml",
-          "sha256": "ea66bc5d67dd70d03db48ae212a7f96e7c7dfdd875a5d429c50b8099ef69052d"
+          "sha256": "ac9b75c7c0fe5f9bb7063612888b17b88bdc5dc05f69a2bae3fb033b84debb35"
         },
         {
           "path": "assets/official-learn/event-driven-workflows-event-grid.html",
@@ -1090,7 +1285,10 @@
           "title": "Configure delivery and retry policies for reliable event processing",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/572a72d5265139914aba6a80139a7f5851ef28be/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/4-delivery-retry-policies.yml",
-          "sha256": "ea66bc5d67dd70d03db48ae212a7f96e7c7dfdd875a5d429c50b8099ef69052d"
+          "sha256": "ac9b75c7c0fe5f9bb7063612888b17b88bdc5dc05f69a2bae3fb033b84debb35",
+          "highlights": [
+            "When Event Grid receives an error response, it evaluates the error type to decide whether to retry."
+          ]
         },
         {
           "path": "assets/official-learn/event-driven-workflows-event-grid.html",
@@ -1099,10 +1297,49 @@
           "title": "Publish custom events from AI applications",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/572a72d5265139914aba6a80139a7f5851ef28be/learn-pr/wwl-data-ai/event-driven-workflows-event-grid/5-publish-custom-events.yml",
-          "sha256": "ea66bc5d67dd70d03db48ae212a7f96e7c7dfdd875a5d429c50b8099ef69052d"
+          "sha256": "ac9b75c7c0fe5f9bb7063612888b17b88bdc5dc05f69a2bae3fb033b84debb35"
+        },
+        {
+          "path": "assets/learn-references/containers-integration/delivery-and-retry.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry",
+          "title": "Event Grid push: retry, dead-letter, batching, and delivery status",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/delivery-and-retry.md",
+          "sha256": "e324f2600803ea150baffe051285013d685229ee0df1cf47ff5b2fe6da401f8d"
+        },
+        {
+          "path": "assets/learn-references/containers-integration/event-filtering.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/event-grid/event-filtering",
+          "title": "Event Grid: advanced-filter keys, types, arrays, and logical combinations",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/event-filtering.md",
+          "sha256": "a01bf5fce38f6a2a687829bab1731319816ba2fc944e7b0c2cde08fe2c5a8e9d"
+        },
+        {
+          "path": "assets/learn-references/containers-integration/end-point-validation-cloud-events-schema.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/event-grid/end-point-validation-cloud-events-schema",
+          "title": "Event Grid: CloudEvents webhook validation exchange",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/end-point-validation-cloud-events-schema.md",
+          "sha256": "2f98b5c23bb73dfa3d5a82cf6b544b69fb0e6f9b3575d038cdfb328c13a5868d",
+          "highlights": [
+            "The OPTIONS response SHOULD include the Allow header indicating the POST method being permitted."
+          ]
+        },
+        {
+          "path": "assets/learn-references/containers-integration/end-point-validation-event-grid-events-schema.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/event-grid/end-point-validation-event-grid-events-schema",
+          "title": "Event Grid: Event Grid schema webhook validation exchange",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/event-grid/end-point-validation-event-grid-events-schema.md",
+          "sha256": "701fb7c2ac050e41af81cdd09f6d015f774dc9f16c448a21a3d79b83a8e57dc9"
         }
       ],
-      "note": "All four teaching units cover the event model, schemas, delivery/retry policies, and SDK publication. Event Grid notifications and at-least-once delivery are not ordered work-queue semantics; verify the event schema, endpoint validation, retry policy, and subscriber idempotency together."
+      "note": "All four teaching units cover the event model, schemas, delivery/retry policies, and SDK publication. Event Grid notifications and at-least-once delivery are not ordered work-queue semantics; verify the event schema, endpoint validation, retry policy, and subscriber idempotency together. Additional official reference teaching covers push retry/batch/dead-letter/status semantics, typed advanced filters and arrays, and the complete separate CloudEvents OPTIONS versus Event Grid validationCode/validationUrl handshakes. These push/webhook policies do not replace the namespace pull subscription's receive-lock/acknowledge/release/reject contract taught earlier."
     },
     {
       "lesson": "guide-33-azure-functions-i3-i4.html",
@@ -1159,7 +1396,10 @@
           "title": "Separate orchestration logic from activity work",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ab62be05682e4cf52e7d8922babd7468c326ddb5/learn-pr/wwl-data-ai/orchestrate-durable-functions/2-separate-orchestrator-activity-responsibilities.yml",
-          "sha256": "b192e33cd983e98d8fb2ae808462a6e77aab302bc063d8aa231e71c444cb2cba"
+          "sha256": "b192e33cd983e98d8fb2ae808462a6e77aab302bc063d8aa231e71c444cb2cba",
+          "highlights": [
+            "The orchestrator passes a stable request to an activity and records only the activity result."
+          ]
         },
         {
           "path": "assets/official-learn/orchestrate-durable-functions.html",
@@ -1195,7 +1435,7 @@
           "title": "Choose a real-time client delivery approach",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/2-choose-real-time-client-delivery.yml",
-          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+          "sha256": "d3df4fd336c619ba20de01d0300f1f01d7a17d6abb47a721e585fa5a26c2be43"
         },
         {
           "path": "assets/official-learn/real-time-ai-web-pubsub.html",
@@ -1204,7 +1444,10 @@
           "title": "Separate client delivery from backend coordination",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/3-separate-client-delivery-backend-coordination.yml",
-          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+          "sha256": "d3df4fd336c619ba20de01d0300f1f01d7a17d6abb47a721e585fa5a26c2be43",
+          "highlights": [
+            "Web PubSub adds a live observation channel to that design rather than replacing the durable status endpoint."
+          ]
         },
         {
           "path": "assets/official-learn/real-time-ai-web-pubsub.html",
@@ -1213,7 +1456,7 @@
           "title": "Negotiate authenticated client connections",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/4-negotiate-authenticated-client-connections.yml",
-          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+          "sha256": "d3df4fd336c619ba20de01d0300f1f01d7a17d6abb47a721e585fa5a26c2be43"
         },
         {
           "path": "assets/official-learn/real-time-ai-web-pubsub.html",
@@ -1222,7 +1465,7 @@
           "title": "Publish AI updates to operation groups",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/5-publish-ai-updates-operation-groups.yml",
-          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+          "sha256": "d3df4fd336c619ba20de01d0300f1f01d7a17d6abb47a721e585fa5a26c2be43"
         },
         {
           "path": "assets/official-learn/real-time-ai-web-pubsub.html",
@@ -1231,7 +1474,7 @@
           "title": "Design reconnection and operation recovery",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/6-design-reconnection-operation-recovery.yml",
-          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+          "sha256": "d3df4fd336c619ba20de01d0300f1f01d7a17d6abb47a721e585fa5a26c2be43"
         },
         {
           "path": "assets/official-learn/real-time-ai-web-pubsub.html",
@@ -1240,10 +1483,31 @@
           "title": "Batch updates and support slow clients",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/7-batch-updates-support-slow-clients.yml",
-          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+          "sha256": "d3df4fd336c619ba20de01d0300f1f01d7a17d6abb47a721e585fa5a26c2be43"
+        },
+        {
+          "path": "assets/learn-references/containers-integration/functions-bindings-error-pages.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-error-pages",
+          "title": "Azure Functions: retry owners, supported triggers, and Python v2 policies",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/azure-functions/functions-bindings-error-pages.md",
+          "sha256": "981191af5e3661e897a1abdf62ad5813f06e22afd43958d00a9b1f08e8ed6111",
+          "highlights": [
+            "The current retry count is stored in the memory of the instance."
+          ]
+        },
+        {
+          "path": "assets/learn-references/containers-integration/functions-bindings-cosmosdb-v2-trigger.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger",
+          "title": "Azure Functions: Python v2 Cosmos DB trigger settings and lease behavior",
+          "license": "assets/learn-references/containers-integration/azure-docs-LICENSE",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/346d27fe1d90ac889523b7054b4505f5f7e6f8ad/articles/azure-functions/functions-bindings-cosmosdb-v2-trigger.md",
+          "sha256": "48bec456acb8608970d48f01d178ad25c76731d575d3d24c2bd46ebefe283751"
         }
       ],
-      "note": "The complete Functions hosting/local-development/triggers/configuration/identity sequence precedes all Durable Functions and Web PubSub teaching units. Durable orchestration and real-time client delivery are official course extensions, not new independently claimed I3/I4 exam objectives. Functions runtime, Python programming model, and binding versions are distinct; function keys are not end-user identity, and Web PubSub negotiation has its own authorization boundary."
+      "note": "The complete Functions hosting/local-development/triggers/configuration/identity sequence precedes all Durable Functions and Web PubSub teaching units. Durable orchestration and real-time client delivery are official course extensions, not new independently claimed I3/I4 exam objectives. Functions runtime, Python programming model, and binding versions are distinct; function keys are not end-user identity, and Web PubSub negotiation has its own authorization boundary. The added Functions reference selects the retry-owner table, supported function-level policy triggers, retry strategies/count limitations, and Python v2 examples only. HTTP and Service Bus are not thereby granted a general @app.retry invocation policy. The Cosmos trigger selection teaches decorator fields and independent lease-container/prefix ownership; precreate the lease container for an identity-based connection, because create_lease_container_if_not_exists does not grant management permissions. Existing complete Durable Functions and Web PubSub readings, examples, diagrams, and recovery warnings remain required."
     },
     {
       "lesson": "guide-41-identity-and-authorization.html",
@@ -1264,7 +1528,7 @@
           "title": "Configure image pull authentication for private registries",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-container-apps/5-connect-to-registries.yml",
-          "sha256": "9a1508f4ab081a800f0aad5dae1e8491015bbab8449f192a0de04010ee9bd106"
+          "sha256": "b3ee898ef5681fed65cc17d74c83ae04e408b068cc3d2c04cf88c4ea0ee7a21d"
         },
         {
           "path": "assets/official-learn/manage-app-secrets-key-vault.html",
@@ -1282,7 +1546,7 @@
           "title": "Connect to App Configuration from application code",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/2-connect-app-configuration.yml",
-          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+          "sha256": "4f9bf4a9ca093578f846fd2585f18fc2c567c6f5bb0e5c8cbd1dea24805bd01f"
         },
         {
           "path": "assets/official-learn/build-query-azure-database-postgresql.html",
@@ -1291,7 +1555,7 @@
           "title": "Connect to PostgreSQL",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/3ffb2e487fc496c23e9a1fa1751fb4c0e3b33ab9/learn-pr/wwl-data-ai/build-query-azure-database-postgresql/3-connect-to-postgresql.yml",
-          "sha256": "3c23a1377a01b15e16e62ee85f893732272a3bafce550aee2160e22ad89aecd8"
+          "sha256": "6b33a266591a5be0b0186db2e5b7bde0bf9e4590c2d8401956c716436774c9a4"
         },
         {
           "path": "assets/official-learn/build-query-azure-cosmos-db.html",
@@ -1309,7 +1573,7 @@
           "title": "Client libraries and development best practices",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/9a8e6e6753209e1aed9809fdda46bd353e6d6877/learn-pr/wwl-data-ai/implement-data-operations-azure-managed-redis/3-client-libraries-best-practices.yml",
-          "sha256": "d4592de06b1cb2bea9058d7bc462e2b0d9eed1df69aa85f4ba7b91d670682fd2"
+          "sha256": "9a1cb56ca73368b4b2ab91585d280553a2c6a161416cbeaad7bfc94c3f74d03e"
         },
         {
           "path": "assets/official-learn/real-time-ai-web-pubsub.html",
@@ -1318,10 +1582,22 @@
           "title": "Negotiate authenticated client connections",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/1b55210f399115dc3f07c67ce582f76bf6cb1b8c/learn-pr/wwl-data-ai/real-time-ai-web-pubsub/4-negotiate-authenticated-client-connections.yml",
-          "sha256": "c6e5cde4450b8b166da66c19f33584e587df14dc4ad45fb0d5511e1599ae8546"
+          "sha256": "d3df4fd336c619ba20de01d0300f1f01d7a17d6abb47a721e585fa5a26c2be43"
+        },
+        {
+          "path": "assets/learn-references/data-security/appservice-keyvault-access.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references",
+          "title": "App Service Key Vault reference identity, data access, and network gates",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-LICENSE",
+          "sha256": "cbeb08112863cf219c134992c5d45b33302f31a5a084e7429a5d303dee57c4ce",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/b256ce8fc5058564c0fa2b4a77791680de38cb12/articles/app-service/app-service-key-vault-references.md",
+          "highlights": [
+            "Key vault references use the app's system-assigned identity by default"
+          ]
         }
       ],
-      "note": "Start with complete Functions identity/access teaching, then apply service-specific registry, vault, configuration, database, Redis, and client-negotiation units. Some source examples use keys or connection strings; those are not a blanket production credential recommendation. Separate the chosen principal/token audience, service data-plane permissions, and network access: DefaultAzureCredential does not provision roles. Web PubSub is course-extension material illustrating a distinct client authorization boundary."
+      "note": "Start with complete Functions identity/access teaching, then apply service-specific registry, vault, configuration, database, Redis, and client-negotiation units. Some source examples use keys or connection strings; those are not a blanket production credential recommendation. Separate the chosen principal/token audience, service data-plane permissions, and network access: DefaultAzureCredential does not provision roles. Web PubSub is course-extension material illustrating a distinct client authorization boundary. Reference review (2026-12-15): required existing sources retained without removals. Complete access section including network-restricted vaults and user-assigned identities. These are platform reference lookups, not DefaultAzureCredential calls from Python. Published Bash/Azure CLI and PowerShell alternatives are retained, not executed.  Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-42-key-vault-retrieval-and-rotation-s1.html",
@@ -1361,9 +1637,30 @@
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/0d7c9d9146b0237ce8362ad07efe98ba67b3ce0f/learn-pr/wwl-data-ai/manage-app-secrets-key-vault/5-implement-caching-strategies.yml",
           "sha256": "c14e8e8ea5e643730264529557f3429b5fe676501efb81c309116360816ba358"
+        },
+        {
+          "path": "assets/learn-references/data-security/keyvault-python-retrieval.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-python",
+          "title": "Key Vault Python client authentication and secret retrieval",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-22e0ade5-LICENSE",
+          "sha256": "2ab1659d7882460109be8dfd46fdc217e12cc5e5735dc14098d7d609505469b0",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/22e0ade52c247e5d306a78dc9e392d901eb9c198/articles/key-vault/secrets/quick-create-python.md"
+        },
+        {
+          "path": "assets/learn-references/data-security/appservice-keyvault-rotation.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references",
+          "title": "App Service reference rotation and evidence-led troubleshooting",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-LICENSE",
+          "sha256": "b9b5b21d5891cbe5d80c01c2270347cb62949b9576a745e7d6464c081e1087f0",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/b256ce8fc5058564c0fa2b4a77791680de38cb12/articles/app-service/app-service-key-vault-references.md",
+          "highlights": [
+            "The delay is because App Service caches the values of the Key Vault references and refetches them every 24 hours."
+          ]
         }
       ],
-      "note": "The complete secret organization, SDK retrieval, version/rotation, and caching units form one sequence. Credential-token renewal does not refresh cached secret values; verify data-plane authorization, selected secret version, and the application's refresh/rotation behavior separately."
+      "note": "The complete secret organization, SDK retrieval, version/rotation, and caching units form one sequence. Credential-token renewal does not refresh cached secret values; verify data-plane authorization, selected secret version, and the application's refresh/rotation behavior separately. Reference review (2026-12-15): required existing sources retained without removals. Complete code-detail subsections from the licensed public source. Client construction does not grant data-plane permission, a retrieved value must not be logged, and token renewal does not refresh an application's cached secret value. Complete rotation and troubleshooting sections. The 24-hour refetch cycle and management refresh endpoint belong specifically to App Service platform references, not direct SecretClient calls or every other configuration provider. Creating a new vault version and refetching it is not, by itself, complete credential rotation: the backing system must accept the new value and consumers must refresh/rebuild as needed. A single-credential target can have a mismatch window; coordinate recovery instead of assuming a two-active-credential overlap or a cross-service transaction. Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-43-app-configuration-s2.html",
@@ -1375,7 +1672,7 @@
           "title": "Connect to App Configuration from application code",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/2-connect-app-configuration.yml",
-          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+          "sha256": "4f9bf4a9ca093578f846fd2585f18fc2c567c6f5bb0e5c8cbd1dea24805bd01f"
         },
         {
           "path": "assets/official-learn/manage-app-settings-app-config.html",
@@ -1384,7 +1681,7 @@
           "title": "Organize settings with labels and feature flags",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/3-organize-labels-feature-flags.yml",
-          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+          "sha256": "4f9bf4a9ca093578f846fd2585f18fc2c567c6f5bb0e5c8cbd1dea24805bd01f"
         },
         {
           "path": "assets/official-learn/manage-app-settings-app-config.html",
@@ -1393,7 +1690,7 @@
           "title": "Reference Key Vault secrets from App Configuration",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/4-reference-key-vault-secrets.yml",
-          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+          "sha256": "4f9bf4a9ca093578f846fd2585f18fc2c567c6f5bb0e5c8cbd1dea24805bd01f"
         },
         {
           "path": "assets/official-learn/manage-app-settings-app-config.html",
@@ -1402,10 +1699,31 @@
           "title": "Decide what to store in App Configuration vs Key Vault",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/7cc6d2c87735f269659090bc1e19ace5e9b2a48c/learn-pr/wwl-data-ai/manage-app-settings-app-config/5-decide-app-config-vs-key-vault.yml",
-          "sha256": "8f82445a4bd2047ba0d4b38a5f47fb3a48ed640905c7b2351101000ed83b76eb"
+          "sha256": "4f9bf4a9ca093578f846fd2585f18fc2c567c6f5bb0e5c8cbd1dea24805bd01f"
+        },
+        {
+          "path": "assets/learn-references/data-security/appconfiguration-python-provider.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider",
+          "title": "Python App Configuration provider: a complete console connection sequence",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-d77902b4-LICENSE",
+          "sha256": "dcb77577f7a67b8f6ba0192c95527e2a38f799c28489e86181e034e387723392",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/d77902b47ba1c9b5a09c24a0bc73c829422f541e/articles/azure-app-configuration/quickstart-python-provider.md",
+          "highlights": [
+            "Be sure to allow sufficient time for the permission to propagate before running your application."
+          ]
+        },
+        {
+          "path": "assets/learn-references/data-security/appconfiguration-python-refresh.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/azure-app-configuration/enable-dynamic-configuration-python",
+          "title": "Python dynamic configuration: complete sentinel refresh and expected-output sequence",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-9888a17f-LICENSE",
+          "sha256": "dc80df096418519d2865ea50eb252dc1ce3119e42df62224f6370263992647e2",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/9888a17f79966bb541c754ce9f1bb09d67676c9e/articles/azure-app-configuration/enable-dynamic-configuration-python.md"
         }
       ],
-      "note": "All teaching units cover SDK connection, labels/feature flags, Key Vault references, and the configuration-versus-secret boundary. A Key Vault reference is not secret material and does not itself grant secret access or guarantee immediate application refresh."
+      "note": "All teaching units cover SDK connection, labels/feature flags, Key Vault references, and the configuration-versus-secret boundary. A Key Vault reference is not secret material and does not itself grant secret access or guarantee immediate application refresh. Reference review (2026-12-15): required existing sources retained without removals. Complete console-app section, preserving both the recommended Entra and connection-string alternatives. Select one supported authentication path; do not infer Key Vault authorization from App Configuration Data Reader access. Complete console-app refresh sequence including output, both authentication alternatives, and publishing settings before the sentinel. refresh_interval is a check threshold, not an autonomous push timer. The source's connection-string comment in its Entra example is retained verbatim; the endpoint/credential arguments define the actual authentication.  Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-44-opentelemetry-and-distributed-tracing-s3.html",
@@ -1417,7 +1735,7 @@
           "title": "Explore OpenTelemetry and its role in observability",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/2-explore-opentelemetry-observability.yml",
-          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+          "sha256": "e9fd10b85de2de7b2519c6e5fb35cbce9b112bb8048d93aa7282eebb5e30356f"
         },
         {
           "path": "assets/official-learn/instrument-app-opentelemetry.html",
@@ -1426,7 +1744,7 @@
           "title": "Add the OpenTelemetry SDK to an application",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/3-add-opentelemetry-sdk.yml",
-          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+          "sha256": "e9fd10b85de2de7b2519c6e5fb35cbce9b112bb8048d93aa7282eebb5e30356f"
         },
         {
           "path": "assets/official-learn/instrument-app-opentelemetry.html",
@@ -1435,7 +1753,7 @@
           "title": "Configure spans and traces",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/4-configure-spans-traces.yml",
-          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+          "sha256": "e9fd10b85de2de7b2519c6e5fb35cbce9b112bb8048d93aa7282eebb5e30356f"
         },
         {
           "path": "assets/official-learn/instrument-app-opentelemetry.html",
@@ -1444,7 +1762,7 @@
           "title": "Export telemetry to Azure Monitor",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/5-export-telemetry-azure-monitor.yml",
-          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+          "sha256": "e9fd10b85de2de7b2519c6e5fb35cbce9b112bb8048d93aa7282eebb5e30356f"
         },
         {
           "path": "assets/official-learn/instrument-app-opentelemetry.html",
@@ -1453,10 +1771,22 @@
           "title": "Debug distributed flows with trace data",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data.yml",
-          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+          "sha256": "e9fd10b85de2de7b2519c6e5fb35cbce9b112bb8048d93aa7282eebb5e30356f"
+        },
+        {
+          "path": "assets/learn-references/data-security/otel-existing-distro-options.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/python/api/overview/azure/monitor-opentelemetry-readme?view=azure-python",
+          "title": "Supported existing Azure Monitor Distro: instrumentations and configuration options",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-sdk-python-cc53c9f3-LICENSE",
+          "sha256": "95259ca2d651417313d78629affb75be8ff4e432f794d878dbb679759d3d4550",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs-sdk-python/blob/cc53c9f38fc9ca5f40db30e61cdd95fbf606e3aa/docs-ref-services/latest/monitor-opentelemetry-readme.md",
+          "highlights": [
+            "OpenTelemetry instrumentations allow automatic collection of requests sent from underlying instrumented libraries."
+          ]
         }
       ],
-      "note": "All five official instrumentation, SDK, span, export, and distributed-debugging units are retained as the published course snapshot. They use azure-monitor-opentelemetry/configure_azure_monitor; optional newer notes discuss microsoft-opentelemetry/use_microsoft_opentelemetry. Keep these setup paths separate, not mixed or treated as drop-in names, and consult current Microsoft enablement guidance before choosing a package/version. Existing Azure Monitor Distro users are not thereby instructed to migrate. Table names also depend on Application Insights versus workspace query context."
+      "note": "All five official instrumentation, SDK, span, export, and distributed-debugging units are retained as the published course snapshot. They use azure-monitor-opentelemetry/configure_azure_monitor; optional newer notes discuss microsoft-opentelemetry/use_microsoft_opentelemetry. Keep these setup paths separate, not mixed or treated as drop-in names, and consult current Microsoft enablement guidance before choosing a package/version. Existing Azure Monitor Distro users are not thereby instructed to migrate. Table names also depend on Application Insights versus workspace query context. Reference review (2026-12-15): required existing sources retained without removals. Complete instrumentation-support and configuration sections for the still-supported azure-monitor-opentelemetry/configure_azure_monitor path. Current new-adoption guidance recommends microsoft-opentelemetry/use_microsoft_opentelemetry instead. These are alternatives: never initialize both. Exporter examples with ellipses are fragments, not standalone programs. No host-specific Functions configuration is imported.  Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-45-kql-for-logs-and-metrics-s4.html",
@@ -1468,7 +1798,10 @@
           "title": "Write basic KQL queries",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/2-write-basic-kql-queries.yml",
-          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+          "sha256": "d3d92000558673b8524a9d14bfbbec9926f64146708bc02775b29e683e4a88af",
+          "highlights": [
+            "Each operator takes the output of the previous step, transforms it, and passes the result to the next operator."
+          ]
         },
         {
           "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
@@ -1477,7 +1810,7 @@
           "title": "Explore logs for errors and performance",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/3-explore-logs-errors-performance.yml",
-          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+          "sha256": "d3d92000558673b8524a9d14bfbbec9926f64146708bc02775b29e683e4a88af"
         },
         {
           "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
@@ -1486,7 +1819,7 @@
           "title": "Build dashboards for app telemetry",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/4-build-dashboards-app-telemetry.yml",
-          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+          "sha256": "d3d92000558673b8524a9d14bfbbec9926f64146708bc02775b29e683e4a88af"
         },
         {
           "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
@@ -1495,7 +1828,7 @@
           "title": "Create workbooks for interactive analysis",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/5-create-workbooks-interactive-analysis.yml",
-          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+          "sha256": "d3d92000558673b8524a9d14bfbbec9926f64146708bc02775b29e683e4a88af"
         },
         {
           "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
@@ -1504,10 +1837,10 @@
           "title": "Set alerts for app failures and anomalies",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/6-set-alerts-app-failures-anomalies.yml",
-          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+          "sha256": "d3d92000558673b8524a9d14bfbbec9926f64146708bc02775b29e683e4a88af"
         }
       ],
-      "note": "All five teaching units progress from KQL fundamentals and failure analysis to dashboards, workbooks, and alerting. Application Insights tables such as requests/dependencies/traces differ from workspace-context AppRequests/AppDependencies/AppTraces; use the schema and field names actually present in the selected query scope. Learning-path dashboard/workbook examples do not define new exam domains."
+      "note": "All five teaching units progress from KQL fundamentals and failure analysis to dashboards, workbooks, and alerting. Application Insights tables such as requests/dependencies/traces differ from workspace-context AppRequests/AppDependencies/AppTraces; use the schema and field names actually present in the selected query scope. Learning-path dashboard/workbook examples do not define new exam domains. Reference review (2026-12-15): required existing sources retained without removals.  count() counts stored rows, not necessarily original sampled requests. Use the actual request sampling weights where applicable; AppMetrics ItemCount instead counts aggregated measurements. Combine compatible sums/counts rather than average unequal-sized averages. Platform metrics are not automatically available in Logs tables without supported collection/export. Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     },
     {
       "lesson": "guide-46-a-reusable-troubleshooting-method.html",
@@ -1519,7 +1852,7 @@
           "title": "Observe and troubleshoot containerized apps",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/deploy-containers-azure-app-service/5-observe-troubleshoot.yml",
-          "sha256": "87df9ac7f8b02e0710a5e1503ffd25c045fa31d78668051923ca1cb389d23a1c"
+          "sha256": "a67a50f49ba07d41e38bee0daaf6be7ca7de34e76a9510689346df99cae01c2b"
         },
         {
           "path": "assets/official-learn/manage-containers-azure-container-apps.html",
@@ -1528,7 +1861,7 @@
           "title": "Monitor logs and troubleshoot issues",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/4-monitor-logs-troubleshoot.yml",
-          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+          "sha256": "8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17"
         },
         {
           "path": "assets/official-learn/manage-containers-azure-container-apps.html",
@@ -1537,7 +1870,7 @@
           "title": "Configure health probes and troubleshoot failures",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ad52454245d1aec2956bbff53ed92e910ab5b689/learn-pr/wwl-data-ai/manage-containers-azure-container-apps/5-health-probes.yml",
-          "sha256": "b031ccd71efdaba7428931e2b6146842b49f6f4ac021ef37da993c536e507816"
+          "sha256": "8da80601e04f8f9c9221daa22a03a6c7b44230a29797491e68ee492961ffed17"
         },
         {
           "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
@@ -1546,7 +1879,7 @@
           "title": "Monitor application logs and metrics",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/2-monitor-logs-metrics.yml",
-          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+          "sha256": "e90a4e4217e1da2a6570d7c11e5ca67b294f06a89e025adc567d65a167fdb398"
         },
         {
           "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
@@ -1555,7 +1888,7 @@
           "title": "Troubleshoot pods and services",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/3-troubleshoot-pods-services.yml",
-          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+          "sha256": "e90a4e4217e1da2a6570d7c11e5ca67b294f06a89e025adc567d65a167fdb398"
         },
         {
           "path": "assets/official-learn/monitor-apps-azure-kubernetes-service.html",
@@ -1564,7 +1897,7 @@
           "title": "Verify service connectivity and endpoints",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/b16bf80ae499918c3e432c1274284907cd97286e/learn-pr/wwl-data-ai/monitor-apps-azure-kubernetes-service/4-verify-connectivity.yml",
-          "sha256": "f4bac5dc8de2ce93e117a50425c320f319548cad297171c3f5c1b752813b4088"
+          "sha256": "e90a4e4217e1da2a6570d7c11e5ca67b294f06a89e025adc567d65a167fdb398"
         },
         {
           "path": "assets/official-learn/instrument-app-opentelemetry.html",
@@ -1573,7 +1906,7 @@
           "title": "Debug distributed flows with trace data",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/68096635b256e5e263c45edd9a7ab32b1f6f53b0/learn-pr/wwl-data-ai/instrument-app-opentelemetry/6-debug-distributed-flows-trace-data.yml",
-          "sha256": "8093a19572046d85abfc543e1dd8eb3f9bfbbffcf233152bce42c2e3706c7b24"
+          "sha256": "e9fd10b85de2de7b2519c6e5fb35cbce9b112bb8048d93aa7282eebb5e30356f"
         },
         {
           "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
@@ -1582,7 +1915,7 @@
           "title": "Explore logs for errors and performance",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/3-explore-logs-errors-performance.yml",
-          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+          "sha256": "d3d92000558673b8524a9d14bfbbec9926f64146708bc02775b29e683e4a88af"
         },
         {
           "path": "assets/official-learn/analyze-telemetry-logs-metrics.html",
@@ -1591,10 +1924,31 @@
           "title": "Set alerts for app failures and anomalies",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/ebfa971232c60038e7a56c0e6efe1c9a8492238c/learn-pr/wwl-data-ai/analyze-telemetry-logs-metrics/6-set-alerts-app-failures-anomalies.yml",
-          "sha256": "92105adeef58593bf4be83b7618e9a9e7c859b02369165bc0ab1631e5e205284"
+          "sha256": "d3d92000558673b8524a9d14bfbbec9926f64146708bc02775b29e683e4a88af"
+        },
+        {
+          "path": "assets/learn-references/data-security/cosmos-query-metrics.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/query-metrics-performance-python",
+          "title": "Profile Cosmos DB Python queries: metrics, request charge, and index utilization",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-05fe0634-LICENSE",
+          "sha256": "0a4216486ba726ed3a8b03c2ba23cb96ff62996e94e7ff91d3100b12711de5f6",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/query-metrics-performance-python.md"
+        },
+        {
+          "path": "assets/learn-references/data-security/appservice-keyvault-rotation.html",
+          "fragment": "unit",
+          "url": "https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references",
+          "title": "App Service reference rotation and evidence-led troubleshooting",
+          "license": "assets/learn-references/data-security/licenses/azure-docs-b256ce8f-LICENSE",
+          "sha256": "b9b5b21d5891cbe5d80c01c2270347cb62949b9576a745e7d6464c081e1087f0",
+          "revision": "https://github.com/MicrosoftDocs/azure-docs/blob/b256ce8fc5058564c0fa2b4a77791680de38cb12/articles/app-service/app-service-key-vault-references.md",
+          "highlights": [
+            "If a reference isn't resolved properly, the reference string is used instead."
+          ]
         }
       ],
-      "note": "Reusable investigation is taught through full official App Service, Container Apps, AKS, trace-analysis, log-analysis, and alerting units, followed only by optional authored synthesis. Apply one evidence-backed hypothesis at a time and verify both recovery and the dependency path; this cross-service method is not a new exam domain. Trace setup remains the published Azure Monitor Distro snapshot, while optional newer package guidance is a separate setup path. KQL table names must match the actual Application Insights/workspace query context."
+      "note": "Reusable investigation is taught through full official App Service, Container Apps, AKS, trace-analysis, log-analysis, and alerting units, followed only by optional authored synthesis. Apply one evidence-backed hypothesis at a time and verify both recovery and the dependency path; this cross-service method is not a new exam domain. Trace setup remains the published Azure Monitor Distro snapshot, while optional newer package guidance is a separate setup path. KQL table names must match the actual Application Insights/workspace query context. Reference review (2026-12-15): required existing sources retained without removals. Complete diagnostic sections from the public 2024 source, compared with the live article. Lazy iteration and last-response headers matter: a last-page request charge is not a multi-page total. The published prose repeats populate_query_metrics where its code correctly enables populate_index_metrics; its index-header prose also differs from the x-ms-cosmos-index-utilization name shown in code. These source defects are preserved, not recommended as interchangeable API names. Use the installed SDK contract. Do not execute this sample as a benchmark. Complete rotation and troubleshooting sections. The 24-hour refetch cycle and management refresh endpoint belong specifically to App Service platform references, not direct SecretClient calls or every other configuration provider.  Guide-selected highlights are editorial selections in unchanged official prose, not Microsoft exam emphasis."
     }
   ]
 }
