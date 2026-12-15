@@ -1152,11 +1152,30 @@ Retrieved Document Size                  :     399,998,938 bytes
 </tr>
 </tbody>
 </table></div>
-<p><strong>A worked sequence:</strong> suppose the Search UI starts returning 500 after an identity change. The incoming request exists in telemetry; its database child never starts, and the application records a safe vault access error. This moves the investigation earlier than query performance. A vault audit entry identifies the new workload principal; its data-read role was assigned to the old principal. Correcting that narrowly scoped assignment, allowing propagation, and repeating the original search is justified. Increasing database compute is not. If the vault read then succeeds but the database rejects authentication, you have crossed into a different failure layer and should compare credential versions/backing acceptance rather than repeating the same role change.</p>
+<p><strong>Diagnostic checkpoint.</strong> Search starts returning 500 after an identity change. The request exists in telemetry, its database child never starts, and the app records a safe vault access error. What is your next check, and what result would justify a role change rather than database tuning?</p>
+<details>
+<summary>Answer and reasoning</summary>
+<p>Investigate the vault boundary before query performance. Compare the workload principal and service audit evidence with the intended data-read assignment. If the audit identifies the new principal but that role is still assigned to the old principal, correct the narrowly scoped assignment, allow propagation, and repeat the original search. Increasing database compute is not justified by this evidence. If the vault read then succeeds but the database rejects authentication, compare credential versions/backing acceptance rather than repeating the role change: the failed layer has changed.</p>
+</details>
 <p><strong>Separate immediate recovery from proof:</strong> retries can hide a transient failure, and a quiet dashboard can hide missing data. Compare the original symptom under comparable load and inputs, inspect safe service evidence, and check that another instance or tenant did not regress. For configuration and rotation, observe more than one consumer and the next refresh boundary. For a trace repair, verify identifiers and parent/link relationships, not just that two spans exist. For an alert, verify both its computed signal and the action group's delivery.</p>
 <p>When you can explain these distinctions and reproduce their fixes in the workbook, you are moving beyond fundamentals toward the developer proficiency AI-200 measures.</p>
 <p><mark class="study-highlight">For each repair, repeat the original failing operation under comparable conditions, check correctness and authorization as well as speed, and inspect for new errors.</mark> Record enough safe evidence to distinguish a real fix from a temporary quiet period. The labs and worked examples provide practice with these boundaries; reading the descriptions is not a substitute for demonstrating them.</p>
-<p><strong>Check your reasoning before moving on:</strong> if you can obtain a token but cannot read a secret, explain which remaining gates you would test. If the provider contains <code>8</code> but the request still uses <code>5</code>, locate the stale copy rather than rotating credentials. If two spans share a document ID but different trace IDs, explain why correlation is not parent propagation. If a join doubles a dashboard's request count, inspect row shape before announcing a traffic surge. These checks connect the Python statements, Azure boundaries, and operational evidence into one request lifecycle.</p></details><section class="lesson-finish" aria-label="Complete this lesson"><h2>Ready to move on?</h2><p>Explain the key idea without notes and try the example or related lab before marking complete. Completion records your own assessment, not an exam-readiness score.</p><button type="button" class="ui-button ui-primary" data-complete-lesson hidden aria-pressed="false">Mark complete</button></section>
+<p><strong>Check your reasoning before moving on.</strong> For each observation, name the next boundary to inspect and what would prove recovery:</p>
+<ol>
+<li>A token is obtained, but the secret read fails.</li>
+<li>The provider contains <code>8</code>, but the request still uses <code>5</code>.</li>
+<li>API and worker spans share a document ID but have different trace IDs.</li>
+<li>A join rewrite doubles the dashboard's request count.</li>
+</ol>
+<details>
+<summary>Answer and reasoning</summary>
+<ol>
+<li>Check the actual principal, audience, required data permission/scope, and network evidence; token acquisition alone does not prove access. Repeat the permitted secret read as the deployed caller.</li>
+<li>Locate the copied variable or client configuration after checking the provider; rotating credentials does not refresh it. Verify the next request actually uses <code>8</code>.</li>
+<li>Inspect carried context and supported parent/link handling; a business ID alone is not propagation. Verify the intended causal identifiers rather than merely finding two spans.</li>
+<li>Compare base request IDs/weights with join cardinality before announcing a traffic surge. Verify the corrected count on a small known case and then the original query scope.</li>
+</ol>
+</details></details><section class="lesson-finish" aria-label="Complete this lesson"><h2>Ready to move on?</h2><p>Explain the key idea without notes and try the example or related lab before marking complete. Completion records your own assessment, not an exam-readiness score.</p><button type="button" class="ui-button ui-primary" data-complete-lesson hidden aria-pressed="false">Mark complete</button></section>
       </article>
       <nav class="page-nav" aria-label="Previous and next sections"><a class="previous" href="guide-45-kql-for-logs-and-metrics-s4.html"><small>&larr; Previous lesson</small>5.5 KQL for logs and metrics - S4</a><a class="next" href="12-exam-center.html"><small>Practice &rarr;</small>Exam Center</a></nav>
       <footer class="site-footer">

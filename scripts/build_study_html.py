@@ -22,6 +22,7 @@ from study_annotations import PILOT_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
+LESSON_NOTES = "assets/lesson-notes.md"
 SECTIONS = [
     ("02-study-guide.md", "Study guide"),
     ("03-lab-workbook.md", "Lab workbook"),
@@ -375,6 +376,18 @@ def guide_links(body, current):
     return re.sub(r'href="([^"]+)"', replace, body)
 
 
+def supplementary_plan(content, reference):
+    plan = split_guide(render_content("02-study-guide.md", content)[0])
+    fields = ("id", "path", "title", "group", "groupTitle", "sections")
+    if ([{key: lesson[key] for key in fields} for lesson in plan["lessons"]]
+            != [{key: lesson[key] for key in fields} for lesson in reference["lessons"]]):
+        raise ValueError("Supplementary notes must preserve the main guide's lesson identities and sections")
+    plan["prefix"] = reference["prefix"]
+    plan["groups"] = reference["groups"]
+    compose_sources(plan, ROOT, render_code_samples, transform_html)
+    return plan
+
+
 def page_contents(body):
     parser = SourceHTML()
     parser.feed(body)
@@ -646,9 +659,11 @@ def main():
     if actual != set(OUTPUTS):
         raise ValueError(f"Update the navigation for changed sources: {actual ^ set(OUTPUTS)}")
     sources = {name: (ROOT / name).read_bytes() for name, _ in SECTIONS}
+    sources[LESSON_NOTES] = (ROOT / LESSON_NOTES).read_bytes()
     full_guide, _ = render_content("02-study-guide.md", sources["02-study-guide.md"].decode("utf-8"))
     GUIDE = split_guide(full_guide)
     full_guide = compose_sources(GUIDE, ROOT, render_code_samples, transform_html)
+    GUIDE = supplementary_plan(sources[LESSON_NOTES].decode("utf-8"), GUIDE)
     SECTION_LABELS = {}
     for heading in H2_TO_H4.finditer(full_guide):
         section, title = heading[2], plain(heading[3])

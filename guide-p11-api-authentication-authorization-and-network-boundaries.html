@@ -164,7 +164,11 @@
 <p>Our P12 server has <strong>no authentication and binds only to loopback</strong> for synthetic local study. It is not a production server or a demonstration of Azure identity. Do not place real secrets in it or bind it to a public interface.</p>
 </div>
 <p>Do not put credentials in query strings: URLs commonly appear in access logs/history. Do not forward authorization headers to an arbitrary host supplied in a pagination URL.</p>
-<p><strong>Checkpoint.</strong> A request has a valid token for the database, and the app can reach the endpoint, but its identity has only a resource-management role. Data access is not thereby established: determine the database's data-plane role requirements and assign the intended identity the least privilege needed. The reverse is also possible: correct data permissions with a blocked private-network path still produce a failed call. Keep both tests rather than treating successful authentication as an all-purpose connectivity test.</p>
+<p><strong>Checkpoint.</strong> A request has a valid token for the database, and the app can reach the endpoint, but its identity has only a resource-management role. What would you verify and change before trying the same data read again?</p>
+<details>
+<summary>Answer and reasoning</summary>
+<p>Data access is not established by that role: determine the database's data-plane role requirements and assign the intended identity the least privilege needed. Signing in again does not grant the missing permission. The reverse is also possible: correct data permissions with a blocked private-network path still produce a failed call. Keep both tests rather than treating successful authentication as an all-purpose connectivity test.</p>
+</details>
 <p><strong>Source basis:</strong> Microsoft Learn's <a href="https://learn.microsoft.com/en-us/azure/developer/python/sdk/authentication/overview">Python application authentication overview</a> explains the distinction between local developer credentials and Azure-hosted workload identities. This local lab does not connect to Microsoft Entra ID or verify an Azure role assignment.</p>
 </details><section class="lesson-finish" aria-label="Complete this lesson"><h2>Ready to move on?</h2><p>Explain the key idea without notes and try the example or related lab before marking complete. Completion records your own assessment, not an exam-readiness score.</p><button type="button" class="ui-button ui-primary" data-complete-lesson hidden aria-pressed="false">Mark complete</button></section>
       </article>

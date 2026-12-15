@@ -493,6 +493,16 @@ CONCEPT_VISUALS = {
         ("Run a scoped KNN query", ["Bind the vector bytes and filter authorized metadata"]),
         ("Interpret the result", ["Distance, selected fields and top-k ordering"]),
     ], "A Python list is not the vector's required binary representation. A stored embedding is not automatically an indexed vector field."),
+    "notes-redis-vectors": ("lanes", "Storage and query encoding are different", [
+        ("INDEX AND STORE", [
+            ("Define the vector index", ["Choose field, dimensions, type and metric"]),
+            ("Store the vector field", ["JSON: numeric array", "HASH: packed FLOAT32 bytes"]),
+        ]),
+        ("QUERY", [
+            ("Encode the query vector", ["Bind packed FLOAT32 bytes as a query parameter"]),
+            ("Run a scoped KNN query", ["Keep authorized tenant filters and inspect distances"]),
+        ]),
+    ], "FLOAT32 example: 4 bytes per component. JSON storage remains an array; the query parameter is binary. Match the index's dimensions, type and metric."),
     "data-service-choice": ("panels", "Choose by the application's dominant contract", [
         ("Cosmos DB", ["JSON items, partition-aware access and change processing"]),
         ("PostgreSQL", ["SQL, joins, transactions, constraints and pgvector"]),
@@ -516,6 +526,18 @@ CONCEPT_VISUALS = {
         ("Invoke the handler", ["Validate the contract; tolerate duplicates"]),
         ("Apply delivery policy", ["Retry eligible failures within TTL and attempt bounds"]),
     ], "Push delivery shown; namespace pull consumers initiate receives. No ordering guarantee. Configure dead-lettering; endpoint validation is not event authorization."),
+    "notes-eventgrid-delivery": ("lanes", "Who initiates Event Grid delivery?", [
+        ("PUSH DELIVERY", [
+            ("Publish and route", ["An event matches the push subscription"]),
+            ("Service calls handler", ["Validate the event and tolerate repeats"]),
+            ("Handler returns HTTP", ["Response and delivery policy govern retries"]),
+        ]),
+        ("NAMESPACE PULL", [
+            ("Publish into namespace", ["An event matches the pull subscription"]),
+            ("Consumer receives", ["Received events have a temporary lock"]),
+            ("Consumer settles", ["Acknowledge, release or reject explicitly"]),
+        ]),
+    ], "Use the endpoint and envelope for the chosen mode. Push responses and pull settlements are different contracts; neither makes business effects exactly once."),
     "functions-ownership": ("lanes", "Know who owns the send and its failure", [
         ("OUTPUT BINDING", [
             ("One trigger", ["Optional inputs provide extra data"]),
@@ -540,6 +562,17 @@ CONCEPT_VISUALS = {
         ("Update settings, sentinel LAST", ["The sentinel marks the completed configuration change"]),
         ("Invoke refresh, then read", ["Consumers must actually refresh their cached view"]),
     ], "App Configuration stores nonsecret settings and can refer to Key Vault. A vault reference is not permission to read the referenced secret."),
+    "notes-config-overlay": ("lanes", "Publishing is not consumer refresh", [
+        ("PUBLISHER", [
+            ("Update setting values", ["Use the intended keys and labels"]),
+            ("Update sentinel LAST", ["Mark the completed configuration change"]),
+        ]),
+        ("CONSUMER", [
+            ("Load once at startup", ["Defaults, then the chosen label's overrides"]),
+            ("Repeat refresh checks", ["An eligible check can reload watched settings"]),
+            ("Read live values", ["Use the refreshed provider view, not an old copy"]),
+        ]),
+    ], "A sentinel update does not push values into a process. Consumers must request refresh and read the refreshed values. Key Vault access remains a separate permission."),
     "kql-pipeline": ("flow", "Query the telemetry contract, not just its name", [
         ("Choose the table", ["Workspace and application query contexts can differ"]),
         ("Bound the data", ["Filter time, resource and relevant operation"]),
@@ -553,6 +586,81 @@ CONCEPT_VISUALS = {
         ("Verify the original symptom", ["Check the result and explain why it changed"]),
     ], "If the hypothesis fails, return to the evidence. Do not broaden permissions, disable TLS or restart everything as a substitute for diagnosis."),
 }
+
+
+def relational_relationship():
+    body = ""
+    for name, y, columns, rows in (
+        ("tenants", 116, [("id", 42), ("name", 290)],
+         [("tenant-a", "Design team")]),
+        ("documents", 332, [("id", 42), ("tenant_id", 190), ("title", 390)],
+         [("1", "tenant-a", "Introduction"), ("2", "tenant-a", "API guide")]),
+    ):
+        height = 98 + 30 * len(rows)
+        body += (
+            f'<g id="{name}-table" class="learning-card"><rect class="node" x="24" y="{y}" width="592" height="{height}" rx="{CORNER_RADIUS}"/>'
+            f'<text class="learning-heading" x="42" y="{y + 32}">{name}</text>'
+        )
+        for label, x in columns:
+            body += f'<text class="learning-small" x="{x}" y="{y + 66}">{label}</text>'
+        for index, row in enumerate(rows):
+            body += f'<g data-tenant-id="{row[0] if name == "tenants" else row[1]}">'
+            for value, (_, x) in zip(row, columns, strict=True):
+                body += f'<text class="learning-small" x="{x}" y="{y + 98 + index * 30}">{escape(value)}</text>'
+            body += "</g>"
+        body += "</g>"
+    body += (
+        '<path class="edge" data-source="documents.tenant_id" data-target="tenants.id" d="M260 332V286H126V252"/>'
+        '<text class="learning-small" x="290" y="286">many documents</text>'
+        '<text class="learning-small" x="290" y="314">one tenant</text>'
+        '<text class="learning-heading" x="24" y="548">JOIN result</text>'
+        '<text class="learning-small" x="42" y="584">Introduction | Design team</text>'
+        '<text class="learning-small" x="42" y="616">API guide | Design team</text>'
+    )
+    return finish_learning(
+        "Join documents to their tenant",
+        "Illustrative rows: both documents match tenant-a. A foreign key can enforce this relationship; the query still needs the authorized tenant filter.",
+        body, 642,
+    )
+
+
+def container_apps_hierarchy():
+    body = (
+        f'<g id="aca-environment" class="learning-card"><rect class="node" x="24" y="116" width="592" height="672" rx="{CORNER_RADIUS}"/>'
+        '<text class="learning-heading" x="42" y="150">Environment</text>'
+        f'<g id="aca-api" class="learning-card"><rect class="node primary" x="44" y="180" width="552" height="326" rx="{CORNER_RADIUS}"/>'
+        '<text class="learning-heading" x="62" y="216">API app</text>'
+    )
+    for revision, x, traffic, replicas in (("A", 64, 90, 2), ("B", 330, 10, 1)):
+        body += (
+            f'<g id="aca-revision-{revision.lower()}" class="learning-card"><rect class="node" x="{x}" y="246" width="244" height="232" rx="{CORNER_RADIUS}"/>'
+            f'<text class="learning-heading" x="{x + 18}" y="280">Revision {revision}</text>'
+            f'<text class="learning-small" x="{x + 18}" y="314">{traffic}% HTTP traffic</text>'
+            f'<text class="learning-small" x="{x + 18}" y="344">HTTP scale rule</text>'
+        )
+        for index in range(replicas):
+            left = x + 18 + index * 108
+            body += (
+                f'<g class="aca-replica"><rect class="node primary" x="{left}" y="370" width="100" height="64" rx="{CORNER_RADIUS}"/>'
+                f'<text class="learning-small" x="{left + 14}" y="410">Replica {index + 1}</text></g>'
+            )
+        body += "</g>"
+    body += (
+        "</g>"
+        f'<g id="aca-worker" class="learning-card"><rect class="node" x="44" y="536" width="552" height="222" rx="{CORNER_RADIUS}"/>'
+        '<text class="learning-heading" x="62" y="574">Worker app</text>'
+        f'<g id="aca-worker-revision" class="learning-card"><rect class="node" x="64" y="598" width="512" height="132" rx="{CORNER_RADIUS}"/>'
+        '<text class="learning-heading" x="82" y="632">Worker revision</text>'
+        '<text class="learning-small" x="82" y="670">Queue scale rule</text>'
+        f'<g class="aca-replica"><rect class="node primary" x="432" y="646" width="126" height="56" rx="{CORNER_RADIUS}"/>'
+        '<text class="learning-small" x="446" y="682">Replica 1</text></g>'
+        "</g></g></g>"
+    )
+    return finish_learning(
+        "Environment > app > revision > replica",
+        "Illustrative replica counts, not traffic weights. Each revision has scale settings. Scaling replicas does not create a revision; the worker scales independently of API HTTP traffic.",
+        body, 788,
+    )
 
 
 def async_timeline():
@@ -739,6 +847,8 @@ def capstone_paths():
 
 
 SPECIAL_VISUALS = {
+    "notes-relational-data": relational_relationship,
+    "notes-aca-concepts": container_apps_hierarchy,
     "py-async": async_timeline,
     "vector-geometry": vector_geometry,
     "index-structures": index_structures,

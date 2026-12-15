@@ -1,4 +1,5 @@
 import ast
+import asyncio
 from contextlib import closing, redirect_stdout
 from datetime import datetime, timedelta, timezone
 from email.message import Message
@@ -21,7 +22,7 @@ from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GUIDE = (ROOT / "02-study-guide.md").read_text(encoding="utf-8")
+GUIDE = (ROOT / "assets" / "lesson-notes.md").read_text(encoding="utf-8")
 FILES = dict(re.findall(
     r"\*\*Complete file: `([^`]+)`\*\*[^\n]*\n\n```python\n(.*?)```",
     GUIDE, re.S,
@@ -98,7 +99,7 @@ class FoundationExamples(unittest.TestCase):
             4: "True\n4 5",
             6: "5",
             8: "created\nfetch starts\nd1\n['d2']\n[]",
-            9: "['A', 'B', 'C']",
+            9: "['A', 'B', 'C']\nPeak in flight: 2 (limit 2)",
             14: "[('d1',)]",
         }
         for number, expected in cases.items():
@@ -108,6 +109,31 @@ class FoundationExamples(unittest.TestCase):
             'tenant = "tenant-a"', 'tenant = "tenant-a\' OR 1=1 --"'
         )
         self.assertEqual(self.run_snippet(14, injected)[0], "[]")
+
+    def test_async_example_observes_changed_concurrency_limits(self):
+        namespace = {"__name__": "foundation_async_example"}
+        exec(compile(lesson_code(9), "guide-P9", "exec"), namespace)
+        for limit in (1, 3):
+            with self.subTest(limit=limit):
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    asyncio.run(namespace["main"](limit=limit))
+                self.assertEqual(
+                    output.getvalue().strip(),
+                    f"['A', 'B', 'C']\nPeak in flight: {limit} (limit {limit})",
+                )
+
+    def test_documented_contract_tests_run_without_network_or_real_sleep(self):
+        namespace = {"__name__": "foundation_contract_checkpoint"}
+        with patch.dict(sys.modules, {"foundation_client": self.client, "safe_get": self.retry}):
+            exec(compile(lesson_code(16), "guide-P16", "exec"), namespace)
+            suite = unittest.defaultTestLoader.loadTestsFromTestCase(namespace["FoundationContractTests"])
+            result = unittest.TestResult()
+            with patch.object(self.client, "urlopen", side_effect=AssertionError("Unexpected network call")), \
+                    patch.object(self.retry.time, "sleep", side_effect=AssertionError("Unexpected real wait")):
+                suite.run(result)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(result.failures, [])
 
     def test_relational_walkthrough_matches_its_results_and_tenant_boundary(self):
         section = GUIDE.split("### Relational and container basics\n", 1)[1].split("\n## ", 1)[0]
@@ -247,6 +273,7 @@ class FoundationExamples(unittest.TestCase):
                     self.assertEqual(self.retry.get_json_with_retry(self.endpoint, "/throttle-once"), {"status": "recovered"})
                 self.assertEqual(calls.call_count, 2)
                 clock.sleep.assert_called_once_with(0.0)
+            clock.sleep.reset_mock()
             with patch.object(self.retry, "request_json", wraps=self.client.request_json) as calls:
                 with self.assertLogs("safe_get", level="WARNING"):
                     with self.assertRaises(HTTPError) as raised:
@@ -254,6 +281,7 @@ class FoundationExamples(unittest.TestCase):
                 self.assertEqual(raised.exception.code, 503)
                 self.assertTrue(raised.exception.closed)
                 self.assertEqual(calls.call_count, 3)
+                self.assertEqual(clock.sleep.call_count, 2)
 
     def test_permanent_parsing_and_transport_errors_do_not_retry(self):
         for path, expected in [("/missing", HTTPError), ("/bad-json", json.JSONDecodeError)]:

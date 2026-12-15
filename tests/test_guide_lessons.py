@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from guide_lessons import split_guide
-from build_study_html import exam_version, render_content
+from build_study_html import LESSON_NOTES, exam_version, render_content, supplementary_plan
 from source_lessons import DROP, SourceHTML, load_sources, validate_source
 from study_annotations import PILOT_ID, annotation_tools
 
@@ -49,7 +49,8 @@ class GuideLessonsTests(unittest.TestCase):
     def setUpClass(cls):
         source = (ROOT / "02-study-guide-full.html").read_text(encoding="utf-8")
         cls.body = re.search(r'<article class="study-article"[^>]*>(.*?)</article>', source, re.S)[1]
-        cls.plan = split_guide(cls.body)
+        cls.reference_plan = split_guide(cls.body)
+        cls.plan = supplementary_plan((ROOT / LESSON_NOTES).read_text(encoding="utf-8"), cls.reference_plan)
 
     def test_dashboard_separates_python_and_azure_without_losing_lessons(self):
         parsed = SourceHTML()
@@ -76,10 +77,10 @@ class GuideLessonsTests(unittest.TestCase):
         self.assertTrue({group["section"] for group in self.plan["groups"]}.issubset(ids))
 
     def test_splitting_preserves_all_original_html_in_order(self):
-        rebuilt = self.plan["prefix"]
-        for group in self.plan["groups"]:
+        rebuilt = self.reference_plan["prefix"]
+        for group in self.reference_plan["groups"]:
             rebuilt += group["heading"] + group["intro"]
-            rebuilt += "".join(lesson["body"] for lesson in self.plan["lessons"]
+            rebuilt += "".join(lesson["body"] for lesson in self.reference_plan["lessons"]
                                if lesson["group"] == group["id"])
         self.assertEqual(rebuilt, self.body)
 
@@ -148,9 +149,89 @@ class GuideLessonsTests(unittest.TestCase):
                 self.assertEqual(len(units), len(mappings[lesson["path"]]["sources"]))
                 self.assertIn("Source-first lesson", lesson["body"])
 
+    def test_practice_reasoning_stays_inside_closed_native_disclosures(self):
+        answers = []
+        for lesson in self.plan["lessons"]:
+            parsed = SourceHTML()
+            parsed.feed((ROOT / lesson["path"]).read_text(encoding="utf-8"))
+            notes = next(node for node in parsed.root.walk()
+                         if "lesson-annotations" in node.attrs.get("class", "").split())
+            for node in notes.walk():
+                if node.tag != "details":
+                    continue
+                elements = [child for child in node.children if not isinstance(child, str)]
+                if not elements or elements[0].tag != "summary":
+                    continue
+                label = "".join(child for child in elements[0].children if isinstance(child, str))
+                if label != "Answer and reasoning":
+                    continue
+                answers.append(node)
+                with self.subTest(lesson=lesson["path"], answer=len(answers)):
+                    self.assertNotIn("open", node.attrs)
+                    self.assertGreater(len(elements), 1)
+                    self.assertFalse(any(child.tag == "details" for child in node.walk()
+                                         if child is not node))
+        self.assertTrue(answers)
+
+    def test_supplementary_notes_preserve_reference_and_primary_teaching(self):
+        for reference, updated in zip(self.reference_plan["lessons"], self.plan["lessons"], strict=True):
+            with self.subTest(lesson=reference["path"]):
+                boundary = '<details class="lesson-annotations">'
+                self.assertEqual(reference["body"].split(boundary)[0],
+                                 updated["body"].split(boundary)[0])
+        notes = (ROOT / LESSON_NOTES).read_text(encoding="utf-8")
+        renamed = notes.replace("#### P1. Environment, packages, and imports",
+                                "#### P1. Renamed lesson", 1)
+        with self.assertRaisesRegex(ValueError, "preserve the main guide"):
+            supplementary_plan(renamed, self.reference_plan)
+
+    def test_functions_extensions_are_separate_optional_disclosures(self):
+        lesson = next(lesson for lesson in self.plan["lessons"]
+                      if lesson["id"] == "33-azure-functions-i3-i4")
+        parsed = SourceHTML()
+        parsed.feed((ROOT / lesson["path"]).read_text(encoding="utf-8"))
+        notes = next(node for node in parsed.root.walk()
+                     if "lesson-annotations" in node.attrs.get("class", "").split())
+        extensions = {}
+        for detail in notes.walk():
+            if detail.tag != "details":
+                continue
+            summary = next(child for child in detail.children
+                           if not isinstance(child, str) and child.tag == "summary")
+            label = "".join(child for child in summary.children if isinstance(child, str))
+            for prefix in ("Durable Functions:", "Web PubSub:", "Functions MCP tools:"):
+                if label.startswith(prefix):
+                    extensions[prefix] = detail
+        self.assertEqual(len(extensions), 3)
+        for detail in extensions.values():
+            self.assertNotIn("open", detail.attrs)
+            self.assertIn(detail, notes.children)
+
+    def test_scenario_choices_render_as_separate_list_items(self):
+        labels = []
+        for lesson in self.plan["lessons"]:
+            parsed = SourceHTML()
+            published = (ROOT / lesson["path"]).read_text(encoding="utf-8")
+            parsed.feed(published.split('<details class="lesson-annotations">', 1)[1])
+            for node in parsed.root.walk():
+                if node.tag != "ul":
+                    continue
+                items = [child for child in node.children
+                         if not isinstance(child, str) and child.tag == "li"]
+                choices = []
+                for item in items:
+                    strong = next((child for child in item.children
+                                   if not isinstance(child, str) and child.tag == "strong"), None)
+                    choices.append("".join(child for child in strong.children if isinstance(child, str))
+                                   if strong is not None else "")
+                if choices and choices[0] == "A.":
+                    labels.append(choices)
+                    self.assertEqual(choices, ["A.", "B.", "C."], lesson["path"])
+        self.assertTrue(labels)
+
     def test_each_lesson_keeps_its_anchor_content_code_and_curated_key_points(self):
         original = CodeAndHighlights()
-        original.feed(self.body)
+        original.feed("".join(lesson["body"] for lesson in self.plan["lessons"]))
         snippets = []
         self.assertEqual(len(self.plan["lessons"]), 36)
         for lesson in self.plan["lessons"]:

@@ -233,6 +233,9 @@ def main():
     manifest = json.loads((ARTIFACTS / "html-conversion-manifest.json").read_text(encoding="utf-8"))
     pages = {}
     errors = []
+    for source_name, source_hash in manifest["source_hashes"].items():
+        if sha256((ROOT / source_name).read_bytes()).hexdigest() != source_hash:
+            errors.append(f"{source_name}: original changed")
     for retired in RETIRED_PAGES:
         if (ROOT / retired).exists():
             errors.append(f"{retired}: retired supplemental page must not be published")
@@ -243,8 +246,6 @@ def main():
                "collapsed_teaching_sections": 0, "shell_tab_groups": 0}
     for source_name, output_name in manifest["outputs"].items():
         source_bytes = (ROOT / source_name).read_bytes()
-        if sha256(source_bytes).hexdigest() != manifest["source_hashes"][source_name]:
-            errors.append(f"{source_name}: original changed")
         source = source_bytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         rendered_html = (ROOT / output_name).read_text(encoding="utf-8")
         # Compare the original Markdown against only the preserved annotation layer.

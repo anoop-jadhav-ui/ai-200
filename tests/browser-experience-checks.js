@@ -2421,6 +2421,17 @@ window.runAI200ExperienceChecks = async function () {
       doc.querySelector(".lesson-annotations > summary").click();
       assert(doc.querySelector(".admonition.tip").checkVisibility(),
         "Supplementary explanations cannot be opened without JavaScript");
+      const answer = [...doc.querySelectorAll(".lesson-annotations details")].find((detail) =>
+        detail.querySelector("summary").textContent === "Answer and reasoning");
+      const reasoning = answer?.querySelector("p");
+      assert(reasoning && !answer.open && !reasoning.checkVisibility(),
+        "Checkpoint reasoning is exposed before the learner requests it");
+      answer.querySelector("summary").click();
+      assert(answer.open && reasoning.checkVisibility(),
+        "Checkpoint reasoning cannot be opened without JavaScript");
+      answer.querySelector("summary").click();
+      assert(!answer.open && !reasoning.checkVisibility(),
+        "Checkpoint reasoning cannot be collapsed again");
     } finally { noScript.remove(); }
   }
   await checkLearning();

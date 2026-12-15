@@ -32,6 +32,8 @@ Code panels retain language labels, line numbers, and Copy controls. Bash and Po
 
 Edit Markdown and the shared assets, then regenerate the checked-in root HTML. `README.md` is deliberately excluded from app generation. Do not edit generated HTML or `dist` manually.
 
+Edit `assets/lesson-notes.md` for the lessons' **Extra explanation, diagrams, and practice** sections. It does not update the main guide source (`02-study-guide.md`), full-guide export, Labs, or pinned Microsoft Learn teaching. Keep lesson headings and anchors aligned with the main guide. Diagrams prefixed `notes-` are exclusive to these additional sections; existing shared diagrams remain unchanged.
+
 Install the authoring requirements in a Python virtual environment, then use the sequence for your shell:
 
 ```bash
