@@ -138,6 +138,77 @@
     contents.open = wideContents.matches;
     wideContents.addEventListener("change", () => { contents.open = wideContents.matches; });
   }
+  const contentsEntries = [...contents.querySelectorAll("[data-contents-target]")]
+    .map((item) => ({ item, target: document.getElementById(item.dataset.contentsTarget),
+      link: item.querySelector("a") }))
+    .filter(({ target }) => target);
+  let contentsUpdatePending = false;
+  function updateContents() {
+    contentsUpdatePending = false;
+    let active;
+    const headerBottom = header.getBoundingClientRect().bottom + 24;
+    for (const entry of contentsEntries) {
+      entry.item.hidden = !entry.target.checkVisibility();
+      entry.link.removeAttribute("aria-current");
+      if (!entry.item.hidden && (!active || entry.target.getBoundingClientRect().top <= headerBottom)) {
+        active = entry;
+      }
+    }
+    active?.link.setAttribute("aria-current", "location");
+  }
+  function scheduleContents() {
+    if (contentsUpdatePending) return;
+    contentsUpdatePending = true;
+    requestAnimationFrame(updateContents);
+  }
+  document.addEventListener("toggle", scheduleContents, true);
+  window.addEventListener("scroll", scheduleContents, { passive: true });
+  window.addEventListener("resize", scheduleContents);
+  window.addEventListener("hashchange", scheduleContents);
+  updateContents();
+
+  const pendingTables = new Set();
+  let tableUpdatePending = false;
+  const tableObserver = new ResizeObserver((entries) => {
+    for (const { target } of entries) pendingTables.add(target.closest(".table-wrap"));
+    if (tableUpdatePending) return;
+    tableUpdatePending = true;
+    requestAnimationFrame(() => {
+      tableUpdatePending = false;
+      for (const wrapper of pendingTables) {
+        wrapper.toggleAttribute("data-overflow", wrapper.scrollWidth > wrapper.clientWidth + 1);
+      }
+      pendingTables.clear();
+    });
+  });
+  for (const wrapper of document.querySelectorAll(".table-wrap")) {
+    const table = wrapper.querySelector("table");
+    const headers = [...(table.tHead?.rows || [])];
+    const rows = [...table.tBodies].flatMap((body) => [...body.rows]);
+    if (headers.length === 1 && headers[0].cells.length && rows.length && !table.tFoot && !table.querySelector("table")
+      && [...table.rows].every((row) => row.cells.length === headers[0].cells.length
+        && [...row.cells].every((cell) => cell.colSpan === 1 && cell.rowSpan === 1))
+      && rows.every((row) => [...row.cells].every((cell) => cell.tagName === "TD"))) {
+      const labels = [...headers[0].cells].map((cell) => cell.textContent.trim());
+      table.setAttribute("role", "table");
+      table.tHead.setAttribute("role", "rowgroup");
+      headers[0].setAttribute("role", "row");
+      for (const cell of headers[0].cells) cell.setAttribute("role", "columnheader");
+      for (const body of table.tBodies) body.setAttribute("role", "rowgroup");
+      for (const row of rows) {
+        row.setAttribute("role", "row");
+        [...row.cells].forEach((cell, index) => {
+          cell.setAttribute("role", "cell");
+          cell.dataset.label = labels[index];
+          cell.toggleAttribute("data-table-wide", labels.length <= 2 || cell.textContent.trim().length > 60
+            || /^description$/i.test(labels[index]));
+        });
+      }
+      table.setAttribute("data-mobile-cards", "");
+    }
+    tableObserver.observe(wrapper);
+    tableObserver.observe(table);
+  }
 
   const notice = document.createElement("div");
   notice.className = "study-notice";

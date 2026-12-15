@@ -389,22 +389,39 @@ pre code { color: inherit; }
 .code-block :is(.na, .nt, .nv, .vc, .vg, .vi, .vm) { color: var(--syntax-variable); }
 .table-wrap {
   overflow-x: auto;
+  max-width: 100%;
+  overscroll-behavior-x: contain;
   margin: 1.3rem 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+.table-wrap[data-overflow]::before {
+  content: "Swipe or scroll horizontally to see all columns";
+  display: block;
+  position: sticky;
+  left: 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: .625rem .75rem;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
 table {
   width: 100%;
-  min-width: 38rem;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: .88rem;
   line-height: 1.65;
 }
 th, td {
+  min-width: 8rem;
   padding: .75rem .85rem;
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 th {
   background: var(--soft);
@@ -414,7 +431,8 @@ th {
 }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:nth-child(even) { background: color-mix(in srgb, var(--soft) 35%, transparent); }
-td code { overflow-wrap: normal; }
+td code { overflow-wrap: anywhere; }
+.study-article table :is(p, li, dd) { overflow-wrap: normal; }
 .study-article details {
   margin: 1.5rem 0;
   border: 1px solid var(--border);
@@ -909,6 +927,43 @@ mark.study-highlight {
   table { font-size: .9375rem; line-height: 1.6; }
   th, td { padding: .625rem .75rem; }
   th { font-size: .875rem; }
+  table[data-mobile-cards], table[data-mobile-cards] tbody { display: block; min-width: 0; }
+  table[data-mobile-cards] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  table[data-mobile-cards] tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+    padding: .875rem .75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  table[data-mobile-cards] tbody tr:last-child { border-bottom: 0; }
+  table[data-mobile-cards] td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  table[data-mobile-cards] td:first-child,
+  table[data-mobile-cards] td[data-table-wide] { grid-column: 1 / -1; }
+  table[data-mobile-cards] td::before {
+    content: attr(data-label) / "";
+    display: block;
+    margin-bottom: .25rem;
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 750;
+  }
+  table[data-mobile-cards] td[data-label=""]::before { display: none; }
+  .study-article table[data-mobile-cards] :is(p, li, dd) { overflow-wrap: anywhere; }
   .study-diagram { margin-block: 1.25rem; }
   .study-diagram figcaption { padding: .75rem .875rem; font-size: .875rem; }
   .study-diagram figcaption a { display: inline-flex; align-items: center; min-height: 2.75rem; }
@@ -983,11 +1038,12 @@ mark.study-highlight {
   color: var(--muted); font-size: .875rem; overflow-wrap: anywhere;
 }
 .official-source { min-width: 0; margin-block: 1.5rem 2rem; }
+.page-contents a[aria-current="location"] { color: var(--text); font-weight: 700; }
 .official-unit .page-metadata { display: none; }
 .source-attribution { border-bottom: 1px solid var(--border); padding-bottom: .65rem; }
 .source-attribution strong { color: var(--text); }
 .source-license { margin-top: 1rem; line-height: 1.6; }
-.official-heading { color: var(--text); font-weight: 650; font-size: 1.2rem; margin-block: 1.5rem .65rem; line-height: 1.4; }
+.official-heading { color: var(--text); font-weight: 650; font-size: 1.2rem; margin-block: 1.5rem .65rem; line-height: 1.4; scroll-margin-top: calc(var(--site-header-height, 56px) + 4rem); }
 .official-heading[aria-level="2"] { font-size: 1.4rem; }
 .official-source img { max-width: 100%; height: auto; }
 .official-source .table-wrap { max-width: 100%; }
@@ -1053,7 +1109,8 @@ details:has(:target)::details-content { content-visibility: visible; display: bl
   .study-diagram { break-inside: avoid; }
   .exam-workspace { display: block; }
   .table-wrap { overflow: visible; }
+  .table-wrap[data-overflow]::before { display: none; }
   table { min-width: 0; font-size: 8pt; }
-  th, td { padding: .4rem; }
+  th, td { min-width: 0; padding: .4rem; overflow-wrap: anywhere; }
   h1, h2, h3, h4, summary { break-after: avoid; }
 }

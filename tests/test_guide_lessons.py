@@ -92,7 +92,7 @@ class GuideLessonsTests(unittest.TestCase):
         last_track_end = max(nodes.index(node) for track in tracks for node in track.walk())
         collapsed_nodes = {node for detail in nodes if detail.tag == "details"
                            for node in detail.walk()}
-        for destination in ["08-worked-implementation-examples.html", "07-reference-library.html"]:
+        for destination in ["08-worked-implementation-examples.html", "03-lab-workbook.html", "12-exam-center.html"]:
             with self.subTest(destination=destination):
                 self.assertTrue(any(
                     node.tag == "a" and node.attrs.get("href") == destination

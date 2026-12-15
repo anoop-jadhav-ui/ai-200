@@ -11,7 +11,9 @@ Work by topic rather than by a fixed number of days. Each stage has **exit crite
 
 ## Start here
 
-**Site navigation:** select the **AI-200** logo to return home. The header offers **Study guide**, **Study plan**, **Labs**, and **Exam Center**, with **Saved** and the theme switch as utilities. Find worked examples and references from the study guide dashboard and the relevant plan/lab guidance; find readiness checks in Exam Center. **Content coverage** in the footer opens the existing coverage review. These pages and their URLs remain available; they are contextual resources rather than additional header destinations.
+**Site navigation:** the site opens directly to the **Study guide**; the **AI-200** logo returns there. The header keeps **Study guide**, **Labs**, and **Exam Center**, with **Saved** and the theme switch as utilities. Worked examples and labs remain available from the dashboard, and readiness checks remain in Exam Center. Overview, planning, reference-library, and editorial coverage pages remain available by their existing links (the former home content is now `overview.html`), but are not promoted in the main navigation or footer. Source links and required attribution stay with the teaching.
+
+**On this page:** contents follow the actual lesson headings, including the official reading. Headings inside collapsed chapters or extra explanations appear when those sections are opened and disappear when closed. The current visible section is emphasized as you scroll.
 
 **Official course reading:** open the [Microsoft Learn reading companion](assets/official-learn/index.html) for the course's nine paths, 28 modules, and 228 units, with the original text/code kept separate from our explanations. It also includes 28 official lab instruction pages, their 27 directly referenced starter ZIPs, and 138 public module-assessment questions. These are separate from our 138 original practice questions. The [11 December source review](10-review-findings.md#official-course-completeness-review-11-december-2026) records what is local and what remains linked or unverified. This is not a complete offline mirror of all related documentation.
 
@@ -125,6 +127,8 @@ Saved does not duplicate the same content across the old guide, full reference, 
 **Reading the site does not require hosting it.** This is a static app: the HTML supplies page content, CSS controls its appearance, and JavaScript adds interactions such as exam scoring. It does not need a backend server that processes requests or an Azure subscription. Azure labs are separate exercises and can require paid resources.
 
 The default layout is a single reading column with collapsed contents, an expandable Menu, and touch-friendly controls. Saved opens as a panel at the bottom of the screen on phones and a centered dialog on larger screens. Wide tables, code samples, and architecture diagrams scroll inside their own panels rather than widening the page. Compact concept diagrams fit the reading column and have full-size links.
+
+On phones, straightforward tables become labeled cards: each row keeps its values together, with long explanations using the full reading width. Table headers and explicit table semantics remain available to assistive technology. Complex tables (such as merged cells), and tables without JavaScript, keep readable columns in a keyboard-scrollable panel; a swipe/scroll hint appears when an enhanced table overflows. Long code identifiers can wrap without squeezing ordinary words into single-letter lines. Desktop and printed tables retain their row-and-column layout.
 
 **Layout details:** tablet enhancements start at 700 pixels; the contents sidebar that stays visible while scrolling and two-column exam workspace appear at 1100 pixels; full top navigation appears at 1280 pixels.
 

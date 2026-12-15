@@ -234,11 +234,16 @@ def imported_html(root, source, prefix):
         if tag == "img" and "src" not in attrs:
             raise ValueError(f"Official source image must be available offline: {source['path']}")
         if heading:
+            attrs.setdefault("id", prefix + f"heading-{heading_ids[id(node)]}")
             attrs.update({"class": "official-heading", "role": "heading", "aria-level": str(min(6, int(heading[1]) + 1))})
         attributes = "".join(f' {key}="{escape(value, quote=True)}"' for key, value in attrs.items())
         children = "".join(render(child, language) for child in node.children)
         return f"<{tag}{attributes}>" + ("" if tag in VOID else children + f"</{tag}>")
 
+    heading_ids = {
+        id(node): index for index, node in enumerate(unit.walk())
+        if re.fullmatch(r"h[1-6]", node.tag)
+    }
     return (
         f'<div class="official-unit" id="{prefix}unit">'
         + "".join(render(child) for child in unit.children) + "</div>"

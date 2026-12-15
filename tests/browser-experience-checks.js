@@ -106,7 +106,7 @@ window.runAI200ExperienceChecks = async function () {
   }
 
   async function checkTheme() {
-    const home = await load("index.html");
+    const home = await load("overview.html");
     const probedHome = home.replace(/(<script\b[^>]*src="assets\/theme\.js[^"]*"[^>]*><\/script>)/,
       '$1<script>window.__themeBeforeStyles = document.documentElement.dataset.theme ?? null;</script>');
     assert(probedHome !== home, "Theme restoration script is missing");
@@ -498,8 +498,65 @@ window.runAI200ExperienceChecks = async function () {
       && !doc.querySelector(".study-article h3") && !doc.querySelector(".study-article table"), "Broken bank exposes keys or fails silently");
   } finally { invalidBank.remove(); }
   const viewports = [320, 375, 390, 768, 900, 1024, 1280, 1440];
+  async function waitForContents(win, condition, message) {
+    const deadline = performance.now() + 2000;
+    while (!condition()) {
+      assert(performance.now() < deadline, message);
+      await new Promise((resolve) => win.requestAnimationFrame(resolve));
+    }
+  }
+  const entry = new DOMParser().parseFromString(await load("index.html"), "text/html");
+  assert(entry.querySelector('meta[http-equiv="refresh"]').content === "0;url=02-study-guide.html"
+    && entry.querySelector("a").getAttribute("href") === "02-study-guide.html",
+  "Default entry must open the study guide with a no-script fallback");
+  let destination;
+  new Function("location", entry.querySelector("script").textContent)({
+    search: "?source=bookmark", hash: "#azure", replace(value) { destination = value; },
+  });
+  assert(destination === "02-study-guide.html?source=bookmark#azure", "Entry loses query or section navigation");
+  {
+    const fixtures = '<div class="table-wrap" role="region" tabindex="0" id="complex-table-fixture">'
+      + '<table><thead><tr><th colspan="2">Combined header</th><th>Result</th></tr></thead>'
+      + '<tbody><tr><td>First value</td><td>Second value</td><td>Third value</td></tr></tbody></table></div>';
+    const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
+    const frame = await mount(html.replace("</article>", `${fixtures}</article>`), { width: 390 });
+    try {
+      const doc = frame.contentDocument;
+      const wrapper = doc.querySelector("#complex-table-fixture");
+      assert(!wrapper.querySelector("table").hasAttribute("data-mobile-cards"),
+        "Merged table headers must retain their original column relationships");
+      await waitForContents(frame.contentWindow, () => wrapper.hasAttribute("data-overflow"),
+        "Complex mobile table needs horizontal scroll guidance");
+      assert(frame.contentWindow.getComputedStyle(wrapper, "::before").content.includes("Swipe or scroll"),
+        "Complex mobile table has no visible scrolling hint");
+      wrapper.focus();
+      assert(doc.activeElement === wrapper, "Complex table cannot be reached by keyboard");
+      frame.style.width = "1280px";
+      await waitForContents(frame.contentWindow, () => !wrapper.hasAttribute("data-overflow"),
+        "Table scrolling hint must disappear when every column fits");
+      assert(frame.contentWindow.getComputedStyle(wrapper.querySelector("table")).display === "table",
+        "Desktop tables must retain their native layout");
+      frame.style.width = "320px";
+      await waitForContents(frame.contentWindow, () => wrapper.hasAttribute("data-overflow"),
+        "Table scrolling guidance must return after a phone-width resize");
+      assert(frame.contentWindow.__errors.length === 0,
+        `Table resizing errors: ${frame.contentWindow.__errors.join("; ")}`);
+    } finally { frame.remove(); }
+    const fallback = await mount(html, { width: 320, noScripts: true });
+    try {
+      const doc = fallback.contentDocument;
+      const table = [...doc.querySelectorAll("table")]
+        .find((element) => element.textContent.includes("disableWorkingDirectoryOverride"));
+      const restore = revealAncestors(table);
+      try {
+        assert([...table.rows[0].cells].every((cell) => cell.getBoundingClientRect().width >= 128)
+          && doc.documentElement.scrollWidth <= 320,
+        "Tables without JavaScript must retain readable, contained columns");
+      } finally { restore(); }
+    } finally { fallback.remove(); }
+  }
   const responsiveFiles = [
-    "index.html", "01-topic-based-plan.html", "02-study-guide.html", "03-lab-workbook.html",
+    "overview.html", "01-topic-based-plan.html", "02-study-guide.html", "03-lab-workbook.html",
     "06-revision-and-readiness.html", "07-reference-library.html", "08-worked-implementation-examples.html",
     "10-review-findings.html", "12-exam-center.html", "02-study-guide-full.html", ...files,
     ...learningConfig.lessons.map((lesson) => lesson.path),
@@ -516,16 +573,16 @@ window.runAI200ExperienceChecks = async function () {
         const primary = [...doc.querySelectorAll(".site-header a")];
         const destinations = [
           ["index.html", "AI-200 home"], ["02-study-guide.html", "Study guide"],
-          ["01-topic-based-plan.html", "Study plan"], ["03-lab-workbook.html", "Labs"],
+          ["03-lab-workbook.html", "Labs"],
           ["12-exam-center.html", "Exam Center"],
         ];
         assert(JSON.stringify(primary.map((link) => [link.getAttribute("href"),
           link.getAttribute("aria-label") || link.textContent.trim()])) === JSON.stringify(destinations),
-        `${file}: primary navigation is not the five approved destinations`);
+        `${file}: primary navigation is not the four approved destinations`);
         const footer = [...doc.querySelectorAll('.site-footer nav[aria-label="Site information"] a')];
         assert(JSON.stringify(footer.map((link) => [link.getAttribute("href"), link.textContent.trim()]))
-          === JSON.stringify([["07-reference-library.html", "References"], ["10-review-findings.html", "Content coverage"]]),
-        `${file}: references and Content coverage are not discoverable in the footer`);
+          === JSON.stringify([]),
+        `${file}: editorial links must not clutter the footer`);
         for (const link of footer) {
           assert(link.checkVisibility() && link.getBoundingClientRect().height >= 44
             && link.getBoundingClientRect().width >= 44 && link.tabIndex === 0,
@@ -561,6 +618,71 @@ window.runAI200ExperienceChecks = async function () {
         checkViewport("reading or answering");
         if (width < 700) {
           const style = (element) => frame.contentWindow.getComputedStyle(element);
+          for (const wrapper of root.querySelectorAll(".table-wrap")) {
+            const restore = revealAncestors(wrapper);
+            try {
+              const table = wrapper.querySelector("table");
+              const cells = [...wrapper.querySelectorAll("th, td")];
+              if (table.hasAttribute("data-mobile-cards")) {
+                assert(wrapper.scrollWidth <= wrapper.clientWidth + 1
+                  && style(table).display === "block" && table.getAttribute("role") === "table",
+                `${file}: mobile table cards overflow or lose table semantics at ${width}px`);
+                for (const row of table.tBodies[0].rows) {
+                  assert(row.cells[0].getBoundingClientRect().width >= wrapper.clientWidth - 26,
+                    `${file}: mobile table row title does not use the reading width`);
+                  [...row.cells].forEach((cell, index) => {
+                    assert(cell.dataset.label === table.tHead.rows[0].cells[index].textContent.trim()
+                      && cell.getAttribute("role") === "cell"
+                      && (cell.dataset.label === ""
+                        || frame.contentWindow.getComputedStyle(cell, "::before").content !== "none"),
+                    `${file}: mobile table value loses its column label at ${width}px`);
+                    assert(cell.scrollWidth <= cell.clientWidth + 1,
+                      `${file}: mobile table value is clipped at ${width}px`);
+                  });
+                }
+              } else {
+                assert(cells.every((cell) => cell.getBoundingClientRect().width >= 128),
+                  `${file}: complex table columns collapse below a readable width at ${width}px`);
+              }
+              for (const cell of cells.filter((cell) => cell.tagName === "TD"
+                && /^(bool|Yes)$/.test(cell.textContent.trim()))) {
+                const range = doc.createRange();
+                const text = doc.createTreeWalker(cell, frame.contentWindow.NodeFilter.SHOW_TEXT);
+                let node;
+                do { node = text.nextNode(); } while (node && !node.textContent.trim());
+                range.selectNodeContents(node);
+                assert(range.getClientRects().length === 1,
+                  `${file}: short table word wraps onto multiple lines at ${width}px`);
+              }
+              assert(wrapper.clientWidth <= width && doc.documentElement.scrollWidth <= width,
+                `${file}: expanded table widens the mobile page at ${width}px`);
+              if (wrapper.scrollWidth > wrapper.clientWidth + 1) {
+                wrapper.scrollLeft = wrapper.scrollWidth;
+                assert(wrapper.scrollLeft > 0
+                  && wrapper.querySelector("table").getBoundingClientRect().right
+                    <= wrapper.getBoundingClientRect().right + 1,
+                `${file}: final table columns cannot be reached at ${width}px`);
+                wrapper.scrollLeft = 0;
+              }
+            } finally { restore(); }
+          }
+          if (file === "guide-11-azure-container-registry-and-acr-tasks-c1-c2.html") {
+            const table = [...root.querySelectorAll("table")]
+              .find((element) => element.textContent.includes("disableWorkingDirectoryOverride"));
+            const wrapper = table.closest(".table-wrap");
+            const restore = revealAncestors(wrapper);
+            try {
+              assert(table.hasAttribute("data-mobile-cards"), "ACR reference table must become labeled mobile rows");
+              await waitForContents(frame.contentWindow, () => !wrapper.hasAttribute("data-overflow"),
+                "ACR mobile cards retain an unnecessary scroll hint");
+              doc.documentElement.style.fontSize = "32px";
+              try {
+                assert(wrapper.scrollWidth <= wrapper.clientWidth + 1,
+                  "ACR mobile table cards overflow with 200% text size");
+                checkViewport("200% ACR table text");
+              } finally { doc.documentElement.style.fontSize = ""; }
+            } finally { restore(); }
+          }
           const bodyStyle = style(doc.body);
           assert(parseFloat(bodyStyle.fontSize) >= 17, "Mobile reading text is too small");
           const leading = parseFloat(bodyStyle.lineHeight) / parseFloat(bodyStyle.fontSize);
@@ -694,15 +816,59 @@ window.runAI200ExperienceChecks = async function () {
           tracks[1].querySelector("summary").click();
           assert(tracks[1].querySelector(".lesson-card").checkVisibility() && !tracks[0].open,
             "Azure cannot be expanded independently of Python");
+          await waitForContents(frame.contentWindow,
+            () => !doc.querySelector('[data-contents-target="azure-foundations"]').hidden,
+            "Contents did not reveal the expanded Azure chapters");
+          assert(!doc.querySelector('[data-contents-target="azure-foundations"]').hidden,
+            "Contents did not reveal the expanded Azure chapters");
           tracks[1].querySelector("summary").click();
+          await waitForContents(frame.contentWindow,
+            () => doc.querySelector('[data-contents-target="azure-foundations"]').hidden,
+            "Contents still lists collapsed Azure chapters");
+          assert(doc.querySelector('[data-contents-target="azure-foundations"]').hidden,
+            "Contents still lists collapsed Azure chapters");
         }
         if (file.startsWith("guide-")) {
           const sources = [...root.querySelectorAll("[data-official-source]")];
           const annotations = root.querySelector(".lesson-annotations");
+          for (const heading of root.querySelectorAll('.official-heading[id][aria-level="2"], .official-heading[id][aria-level="3"], .official-heading[id][aria-level="4"]')) {
+            assert(doc.querySelector(`.page-contents a[href="#${heading.id}"]`),
+              `${file}: official heading missing from contents: ${heading.id}`);
+          }
+          const extraHeading = annotations.querySelector("h2[id], h3[id], h4[id]");
+          if (extraHeading) {
+            const item = [...doc.querySelectorAll("[data-contents-target]")]
+              .find((entry) => entry.dataset.contentsTarget === extraHeading.id);
+            assert(item?.hidden, `${file}: closed extra explanations clutter the contents`);
+            annotations.open = true;
+            await waitForContents(frame.contentWindow, () => !item.hidden,
+              `${file}: opened extra explanations missing from contents`);
+            assert(!item.hidden, `${file}: opened extra explanations missing from contents`);
+            annotations.open = false;
+            await waitForContents(frame.contentWindow, () => item.hidden,
+              `${file}: contents did not follow closed extra explanations`);
+            assert(item.hidden, `${file}: contents did not follow closed extra explanations`);
+          }
           assert([...root.querySelectorAll(".official-unit .page-metadata")]
             .every((metadata) => !metadata.checkVisibility()),
           "Section reading-time metadata must not be visible");
           const primaryHighlights = [...root.querySelectorAll(".official-unit mark.study-highlight")];
+          if (file === learningConfig.lessons[0].path && width === 1280) {
+            const headings = [...root.querySelectorAll(".official-heading[id]")]
+              .filter((heading) => heading.checkVisibility()
+                && doc.querySelector(`.page-contents a[href="#${heading.id}"]`));
+            const heading = headings[Math.floor(headings.length / 2)];
+            assert(heading, "Official contents scroll fixture is missing");
+            frame.contentWindow.scrollTo({
+              top: heading.getBoundingClientRect().top + frame.contentWindow.scrollY
+                - doc.querySelector(".site-header").offsetHeight - 8,
+              behavior: "instant",
+            });
+            await waitForContents(frame.contentWindow,
+              () => doc.querySelector('.page-contents a[aria-current="location"]')?.getAttribute("href") === `#${heading.id}`,
+              "Contents current section does not follow scrolling through official instruction");
+            frame.contentWindow.scrollTo({ top: 0, behavior: "instant" });
+          }
           assert(primaryHighlights.some((mark) => mark.checkVisibility())
             && !root.querySelector("pre mark.study-highlight, code mark.study-highlight"),
           "Highlights must mark visible official prose, not only collapsed extras or code");
@@ -907,7 +1073,7 @@ window.runAI200ExperienceChecks = async function () {
       assert(doc.querySelector('h4[id^="p4-"]').getBoundingClientRect().top < 300,
         "Automatic resume overrode an explicit section link");
     } finally { anchoredReading.remove(); }
-    const readingHome = await mount(await load("index.html"), { width: 320, seed: [readingKey, readingSnapshot] });
+    const readingHome = await mount(await load("overview.html"), { width: 320, seed: [readingKey, readingSnapshot] });
     try {
       const card = readingHome.contentDocument.querySelector(".continue-reading");
       assert(card.checkVisibility() && card.querySelector("a").getAttribute("href") === `${guideName}?resume=1#${pointHeading}`,
@@ -924,7 +1090,7 @@ window.runAI200ExperienceChecks = async function () {
       [themeKey, "light"],
     ];
     let removedSnapshot;
-    const removalHome = await mount(await load("index.html"), {
+    const removalHome = await mount(await load("overview.html"), {
       width: 320, seeds: [[readingKey, JSON.stringify(removable)], ...protectedSaves],
     });
     try {
@@ -977,7 +1143,7 @@ window.runAI200ExperienceChecks = async function () {
       assert(dialog.scrollWidth <= dialog.clientWidth + 1, "Saved removal controls overflow on small phones");
       removedSnapshot = win.__store.get(readingKey);
     } finally { removalHome.remove(); }
-    const removedHome = await mount(await load("index.html"), { seed: [readingKey, removedSnapshot] });
+    const removedHome = await mount(await load("overview.html"), { seed: [readingKey, removedSnapshot] });
     try {
       assert(removedHome.contentDocument.querySelector(".continue-reading").hidden,
         "Reloading the overview restored removed reading history");
@@ -1002,7 +1168,7 @@ window.runAI200ExperienceChecks = async function () {
     const numberedLearning = JSON.stringify({
       schema: 1, completed: [numberedLesson.id], lastLesson: numberedLesson.id, highlights: true,
     });
-    const numberedHome = await mount(await load("index.html"), {
+    const numberedHome = await mount(await load("overview.html"), {
       width: 390, seeds: [[readingKey, numberedReading], [learningKey, numberedLearning],
         ...protectedSaves.filter(([key]) => key !== learningKey)],
     });
@@ -1051,7 +1217,7 @@ window.runAI200ExperienceChecks = async function () {
       },
       lastPage: oldGuide,
     });
-    const duplicates = await mount(await load("index.html"), {
+    const duplicates = await mount(await load("overview.html"), {
       width: 320, storage: "write-denied", seeds: [[readingKey, duplicateReading], ...protectedSaves],
     });
     try {

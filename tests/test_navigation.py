@@ -33,7 +33,7 @@ class NavigationTests(unittest.TestCase):
                 self.assertEqual(page.current_pages, int(output not in CONTEXTUAL_PAGES))
                 self.assertEqual(page.top_navigation, 1)
                 self.assertIn('aria-controls="study-navigation" aria-expanded="false"', html)
-                self.assertIn('aria-label="Site information"', html)
+                self.assertNotIn('aria-label="Site information"', html)
                 self.assertIn('aria-label="Saved study library"', html)
                 self.assertIn('class="theme-toggle"', html)
 
@@ -69,17 +69,36 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual(page.navigation_errors(lesson["path"]), [])
         self.assertIn(f'"path": "{lesson["path"]}"', html)
 
-    def test_validator_rejects_primary_clutter_and_missing_footer_discovery(self):
+    def test_validator_rejects_primary_and_footer_clutter(self):
         html = self.render("README.md")
         variants = [
             html.replace('<nav class="site-nav"', '<a href="08-worked-implementation-examples.html">Examples</a><nav class="site-nav"'),
-            html.replace('<a href="10-review-findings.html">Content coverage</a>', ""),
+            html.replace('<footer class="site-footer">', '<footer class="site-footer"><a href="10-review-findings.html">Content coverage</a>'),
         ]
         for variant in variants:
             with self.subTest(html=variant[:50]):
                 page = InspectPage()
                 page.feed(variant)
                 self.assertTrue(page.navigation_errors("index.html"))
+
+    def test_root_entry_opens_the_guide_with_a_no_script_fallback(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('location.replace("02-study-guide.html" + location.search + location.hash)', html)
+        self.assertIn('http-equiv="refresh" content="0;url=02-study-guide.html"', html)
+        self.assertIn('href="02-study-guide.html">Open the AI-200 study guide', html)
+
+    def test_contents_include_official_headings_and_hide_collapsed_sections(self):
+        toc = renderer.page_contents(
+            '<h1 id="lesson">Lesson</h1>'
+            '<div id="primary" role="heading" aria-level="3">Official concept</div>'
+            '<details><summary><h2 id="track">Azure</h2></summary>'
+            '<h3 id="chapter">Chapter</h3></details>'
+            '<details open><summary>Open notes</summary><h2 id="visible">Visible</h2></details>'
+        )
+        self.assertIn('<li data-contents-target="primary"><a href="#primary">Official concept</a>', toc)
+        self.assertIn('<li data-contents-target="track">', toc)
+        self.assertIn('<li data-contents-target="chapter" hidden>', toc)
+        self.assertIn('<li data-contents-target="visible">', toc)
 
 
 if __name__ == "__main__":

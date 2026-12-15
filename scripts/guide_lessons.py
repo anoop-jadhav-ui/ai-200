@@ -128,12 +128,13 @@ def dashboard_body(plan):
         title[0] + learning_panel() +
         '<p class="guide-summary">Read Microsoft Learn first. Open our extra explanations when needed.</p>'
         '<details class="guide-context"><summary>How to study with this guide</summary>'
-        '<p>Your explicit lesson completion is separate from bookmarks, reading position, and exam attempts. '
-        'It does not sync across devices.</p>'
-        + plan["prefix"][title.end():] + '</details>' + "".join(tracks) +
-        '<p>Practise with the <a href="08-worked-implementation-examples.html">worked implementation examples</a>. '
-        'Look up lesson source codes and current documentation in the '
-        '<a href="07-reference-library.html">reference library</a>.</p>'
+        '<p>Start with Python if the code is unfamiliar, or open Azure to choose a service. '
+        'Read the official lesson, open extra explanations when needed, and try its example or lab. '
+        'Mark complete when you can explain and apply the idea. Progress stays in this browser.</p>'
+        '</details>' + "".join(tracks) +
+        '<p>Practise with the <a href="08-worked-implementation-examples.html">worked implementation examples</a> '
+        'or <a href="03-lab-workbook.html">hands-on labs</a>. '
+        'Check your understanding in the <a href="12-exam-center.html">Exam Center</a>.</p>'
         '<p><a href="02-study-guide-full.html">Open the full guide for reference or printing</a>. '
         'All explanations, diagrams, code, and checkpoint solutions remain available.</p>'
     )

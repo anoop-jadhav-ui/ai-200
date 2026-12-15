@@ -17,7 +17,7 @@ from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 from study_visuals import write_diagrams
 from guide_lessons import H2_TO_H4, dashboard_body, learning_panel, lesson_body, plain, split_guide
-from source_lessons import compose_sources
+from source_lessons import SourceHTML, compose_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
@@ -37,17 +37,13 @@ SECTIONS = [
     ("10-review-findings.md", "Content coverage"),
 ]
 OUTPUTS = {
-    source: "index.html" if source == "README.md" else Path(source).with_suffix(".html").name
+    source: "overview.html" if source == "README.md" else Path(source).with_suffix(".html").name
     for source, _ in SECTIONS
 }
 PRIMARY_MENU = [
-    ("01-topic-based-plan.md", "Study plan", "plan"),
     ("03-lab-workbook.md", "Labs", "labs"),
 ]
-FOOTER_LINKS = [
-    ("07-reference-library.md", "References"),
-    ("10-review-findings.md", "Content coverage"),
-]
+FOOTER_LINKS = []
 EXAMS = {
     "04-practice-exam-a.md": 40,
     "05-practice-exam-b.md": 40,
@@ -337,6 +333,43 @@ def guide_links(body, current):
     return re.sub(r'href="([^"]+)"', replace, body)
 
 
+def page_contents(body):
+    parser = SourceHTML()
+    parser.feed(body)
+    entries = []
+
+    def visit(node, collapsed=False, summary=False):
+        if isinstance(node, str):
+            return
+        is_summary = node.tag == "summary"
+        hidden = collapsed and not (summary or is_summary)
+        heading = re.fullmatch(r"h[1-4]", node.tag) or (
+            node.attrs.get("role") == "heading"
+            and int(node.attrs.get("aria-level", "6")) <= 4
+        )
+        if heading and node.attrs.get("id"):
+            label = plain("".join(text(child) for child in node.children))
+            if label:
+                identifier = escape(node.attrs["id"], quote=True)
+                entries.append(
+                    f'<li data-contents-target="{identifier}"{" hidden" if hidden else ""}>'
+                    f'<a href="#{identifier}">{escape(label)}</a></li>'
+                )
+        child_collapsed = hidden or (node.tag == "details" and "open" not in node.attrs)
+        for child in node.children:
+            visit(child, child_collapsed, is_summary or summary)
+
+    def text(node):
+        if isinstance(node, str):
+            return node
+        if "data-group-progress" in node.attrs:
+            return ""
+        return "".join(text(child) for child in node.children)
+
+    visit(parser.root)
+    return "<ul>" + "".join(entries) + "</ul>"
+
+
 def render_page(source_name, label, content, position, *, output_name=None,
                 body_override=None, lesson=None, guide_hub=False):
     output_name = output_name or OUTPUTS[source_name]
@@ -344,11 +377,6 @@ def render_page(source_name, label, content, position, *, output_name=None,
         body, toc = render_content(source_name, content)
     else:
         body = guide_links(body_override, output_name)
-        headings = re.findall(r'<h[1-4] id="([^"]+)">(.*?)</h[1-4]>', body, re.S)
-        toc = '<ul>' + "".join(
-            f'<li><a href="#{escape(section, quote=True)}">{escape(plain(title))}</a></li>'
-            for section, title in headings
-        ) + '</ul>'
     code_script = (
         f'\n  <script src="{asset_url("assets/code-snippets.js")}" defer></script>'
         if 'class="code-block"' in body else ""
@@ -384,6 +412,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
 </div>"""
         body = body.replace("</h1>", f"</h1>{home_panel}", 1)
         body = body.replace("</h1>", f"</h1>{learning_panel()}", 1)
+    toc = page_contents(body)
     toc = (
         '<p class="contents-hint"><a href="#main-content">Practice exam</a></p>'
         '<p class="contents-hint">Use the numbered question navigator inside the exam. '
@@ -436,6 +465,14 @@ def render_page(source_name, label, content, position, *, output_name=None,
         next_lesson = GUIDE["lessons"][index + 1] if index + 1 < len(GUIDE["lessons"]) else {"path": "06-revision-and-readiness.html", "title": "Revision and readiness"}
         previous = f'<a class="previous" href="{previous_lesson["path"]}"><small>&larr; Previous lesson</small>{escape(previous_lesson["title"])}</a>'
         following = f'<a class="next" href="{next_lesson["path"]}"><small>Next lesson &rarr;</small>{escape(next_lesson["title"])}</a>'
+    elif guide_hub:
+        previous = "<span></span>"
+        following = '<a class="next" href="guide-p1-environment-packages-and-imports.html"><small>Start learning &rarr;</small>Python foundations</a>'
+    else:
+        previous = '<a class="previous" href="02-study-guide.html">Back to study guide</a>'
+        if next_source in {"README.md", "01-topic-based-plan.md", "06-revision-and-readiness.md",
+                           "07-reference-library.md", "10-review-findings.md"}:
+            following = "<span></span>"
     exam_attributes = ""
     exam_script = ""
     no_script = ""
@@ -466,7 +503,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
     )
     center_current = ' aria-current="page"' if page_kind == "center" else ' aria-current="true"' if is_exam else ""
     guide_current = ' aria-current="page"' if source_name == "02-study-guide.md" else ""
-    home_current = ' aria-current="page"' if page_kind == "home" else ""
+    home_current = ""
     page_label = (
         f'<nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">{escape(label)}</span></nav>'
         if is_exam else f'<p class="eyebrow">{escape(label)}</p>'
@@ -530,7 +567,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
       </article>
       <nav class="page-nav" aria-label="Previous and next sections">{previous}{following}</nav>
       <footer class="site-footer">
-        <nav class="footer-nav" aria-label="Site information">{"".join(footer_links)}</nav>
+        {f'<nav class="footer-nav" aria-label="Site information">{"".join(footer_links)}</nav>' if footer_links else ""}
         Works locally without a server. Use your browser's Find or Print commands.
         {print_hint}
         <a href="#page-top">Back to top &uarr;</a>
@@ -602,6 +639,15 @@ def main():
     for name, original in sources.items():
         if (ROOT / name).read_bytes() != original:
             raise RuntimeError(f"Source changed while rendering: {name}")
+    write_page(ROOT / "index.html", """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-200 study guide</title>
+<script>location.replace("02-study-guide.html" + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="0;url=02-study-guide.html">
+<link rel="canonical" href="02-study-guide.html"></head>
+<body><p><a href="02-study-guide.html">Open the AI-200 study guide</a></p></body></html>
+""")
     (ARTIFACTS / "html-conversion-manifest.json").write_text(
         json.dumps(manifest, indent=2), encoding="utf-8"
     )

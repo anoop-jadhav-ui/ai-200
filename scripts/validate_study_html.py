@@ -14,17 +14,15 @@ VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input",
 PRIMARY_LINKS = [
     ("index.html", "AI-200 home"),
     ("02-study-guide.html", "Study guide"),
-    ("01-topic-based-plan.html", "Study plan"),
     ("03-lab-workbook.html", "Labs"),
     ("12-exam-center.html", "Exam Center"),
 ]
 FOOTER_LINKS = [
-    ("07-reference-library.html", "References"),
-    ("10-review-findings.html", "Content coverage"),
     ("#page-top", "Back to top ↑"),
 ]
 CONTEXTUAL_PAGES = {
     "08-worked-implementation-examples.html", "06-revision-and-readiness.html",
+    "overview.html", "01-topic-based-plan.html", "07-reference-library.html", "10-review-findings.html",
 }
 
 
