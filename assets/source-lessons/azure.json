@@ -73,7 +73,11 @@
           "title": "Registries, repositories, and artifacts",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/10e87ac97b254565111dcc0d9f3b4378b99de134/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/2-image-storage.yml",
-          "sha256": "087f2b9f4fe761453368acf139724d8bdda54adce5f64e01336dc7c7f4b00a81"
+          "sha256": "087f2b9f4fe761453368acf139724d8bdda54adce5f64e01336dc7c7f4b00a81",
+          "highlights": [
+            "Tags are mutable.",
+            "Pulling by digest guarantees you get the exact image you expect, even if someone pushes a new image with the same tag."
+          ]
         },
         {
           "path": "assets/official-learn/store-manage-containers-azure-container-registry.html",
@@ -82,7 +86,10 @@
           "title": "Build and run images with ACR Tasks",
           "license": "assets/official-learn/LICENSE",
           "revision": "https://github.com/MicrosoftDocs/learn-pr/blob/10e87ac97b254565111dcc0d9f3b4378b99de134/learn-pr/wwl-data-ai/store-manage-containers-azure-container-registry/3-build-run-acr-tasks.yml",
-          "sha256": "087f2b9f4fe761453368acf139724d8bdda54adce5f64e01336dc7c7f4b00a81"
+          "sha256": "087f2b9f4fe761453368acf139724d8bdda54adce5f64e01336dc7c7f4b00a81",
+          "highlights": [
+            "Each step can build images, run containers, or execute commands, with dependencies between steps."
+          ]
         },
         {
           "path": "assets/official-learn/store-manage-containers-azure-container-registry.html",

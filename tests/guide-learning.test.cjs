@@ -2,12 +2,47 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const learning = require("../assets/guide-learning.js");
 const reading = require("../assets/study-library.js");
+const annotations = require("../assets/study-annotations.js");
 
 const lessons = [
   { id: "p1", path: "guide-p1.html", group: "foundation" },
   { id: "p2", path: "guide-p2.html", group: "foundation" },
   { id: "acr", path: "guide-acr.html", group: "containers" },
 ];
+
+test("personal highlights round-trip without accepting damaged or conflicting anchors", () => {
+  const record = { id: "one", block: "source:0", context: "Build then test then push.", start: 0, end: 5, quote: "Build" };
+  const state = { schema: 1, highlights: [record] };
+  assert.deepEqual(annotations.decodeState(JSON.stringify(state)), state);
+  for (const raw of ["{", "null", JSON.stringify({ ...state, schema: 2 }),
+    JSON.stringify({ schema: 1, highlights: [record, record] }),
+    JSON.stringify({ schema: 1, highlights: [{ ...record, start: -1 }] }),
+    JSON.stringify({ schema: 1, highlights: [{ ...record, quote: "Other" }] }),
+    JSON.stringify({ schema: 1, highlights: [record, { ...record, id: "two", end: 10, quote: "Build then" }] })]) {
+    assert.throws(() => annotations.decodeState(raw), annotations.AnnotationDataError);
+  }
+});
+
+test("personal selections merge overlaps and bridges but keep different passages separate", () => {
+  const context = "Build then test then push.";
+  const record = (id, block, start, end) => ({ id, block, context, start, end, quote: context.slice(start, end) });
+  let state = annotations.addHighlight(annotations.emptyState(), record("one", "source:0", 0, 5));
+  state = annotations.addHighlight(state, record("two", "source:0", 11, 15));
+  state = annotations.addHighlight(state, record("bridge", "source:0", 4, 12));
+  assert.equal(state.highlights.length, 1);
+  assert.equal(state.highlights[0].quote, "Build then test");
+  assert.equal(state.highlights[0].id, "one");
+  assert.deepEqual(annotations.addHighlight(state, record("duplicate", "source:0", 2, 4)), state);
+  assert.equal(annotations.addHighlight(state, record("other", "source:1", 0, 5)).highlights.length, 2);
+});
+
+test("changed lesson text cannot silently receive an old personal mark", () => {
+  const record = { context: "Build then test.", start: 0, end: 5, quote: "Build" };
+  assert.equal(annotations.matchesPassage(record, "Build then test."), true);
+  assert.equal(annotations.matchesPassage(record, "Build then deploy."), false);
+  assert.notEqual(annotations.KEY, learning.KEY);
+  assert.notEqual(annotations.KEY, reading.KEY);
+});
 
 test("completion is explicit, reversible, and independent from visiting a lesson", () => {
   const visited = { ...learning.emptyState(), lastLesson: "p1" };

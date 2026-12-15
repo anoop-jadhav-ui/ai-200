@@ -1,0 +1,102 @@
+.annotation-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin: 1rem 0;
+  padding: .625rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.highlights-off .annotation-tools { display: none; }
+.study-article .annotation-tools h2 { margin: 0; padding: 0; border: 0; font-size: 1rem; line-height: 1.4; }
+.annotation-tools [data-personal-controls]:not([hidden]) {
+  display: flex;
+  flex: 1 1 15rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .75rem;
+  min-width: 0;
+}
+.annotation-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.study-article .annotation-help { margin: 0; padding: 0; border: 0; background: transparent; }
+.study-article .annotation-help > summary {
+  min-height: 2.75rem;
+  margin: 0;
+  padding: .5rem;
+  font-size: .875rem;
+  background: transparent;
+}
+.annotation-help[open], .annotation-tools .annotation-feedback, .annotation-tools .annotation-issue { flex-basis: 100%; }
+.annotation-tools .annotation-feedback { margin: 0; }
+.annotation-tools .ui-button, .annotation-issue .ui-button, .selection-actions .ui-button, .personal-dialog .ui-button {
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+.annotation-tools .ui-button { padding: .5rem .75rem; font-size: .875rem; }
+.annotation-privacy, .study-aid-source { font-size: .875rem; line-height: 1.6; color: var(--muted); }
+.annotation-issue { margin: 1rem 0; padding: .75rem; border: 1px solid var(--danger); background: var(--danger-soft); scroll-margin-top: calc(var(--site-header-height) + 5rem); }
+.annotation-feedback:empty { display: none; }
+.study-aid-heading { margin: .25rem 0 .75rem; font-size: 1.125rem; font-weight: 750; line-height: 1.5; }
+.study-aid[data-guide-callout="warning"] { border-left-width: 5px; }
+.official-callout > p:first-child { font-weight: 750; color: var(--callout-tone); }
+mark.personal-highlight {
+  background: var(--accent-soft);
+  color: var(--text);
+  border-bottom: 2px solid var(--accent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+}
+.personal-block-target { outline: 2px solid var(--accent); outline-offset: .25rem; }
+[data-personal-block] { scroll-margin-top: calc(var(--site-header-height) + 5rem); }
+.selection-actions {
+  position: fixed;
+  z-index: 80;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + .5rem);
+  transform: translateX(-50%);
+  width: min(36rem, calc(100% - 1rem));
+  max-height: 45dvh;
+  overflow: auto;
+  padding: .75rem;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.selection-actions > p:first-child {
+  margin: 0 0 .625rem;
+  max-height: 4.8em;
+  overflow: auto;
+  font-size: .875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.personal-dialog {
+  width: min(42rem, calc(100% - 1rem));
+  max-width: calc(100% - 1rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.personal-dialog::backdrop { background: var(--scrim); }
+.personal-dialog header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.personal-dialog h2 { margin: 0; font-size: 1.25rem; }
+.personal-dialog ul { list-style: none; padding: 0; }
+.personal-dialog li { padding: 1rem 0; border-top: 1px solid var(--border); }
+.personal-dialog blockquote { margin: 0 0 .75rem; padding-left: .75rem; border-left: 3px solid var(--accent); overflow-wrap: anywhere; }
+.personal-dialog p { line-height: 1.65; }
+.personal-dialog [data-missing-passage] { color: var(--muted); font-size: .875rem; }
+body:has(.personal-dialog[open]) { overflow: hidden; }
+@media print {
+  .annotation-tools, .annotation-issue, .selection-actions, .personal-dialog { display: none !important; }
+  mark.personal-highlight { background: #f2dedc; color: #402a29; border-color: #802c40; }
+}

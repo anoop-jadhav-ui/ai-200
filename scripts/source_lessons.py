@@ -8,6 +8,7 @@ from pathlib import Path, PurePosixPath
 import posixpath
 import re
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
+from study_annotations import PILOT_ID, study_aid
 
 
 VOID = {"br", "hr", "img", "wbr", "col"}
@@ -151,7 +152,7 @@ def validate_source(root, source):
     return inner[0] if inner else unit
 
 
-def imported_html(root, source, prefix):
+def imported_html(root, source, prefix, *, preserve_callouts=False):
     unit = validate_source(root, source)
     ids = {}
     for node in unit.walk():
@@ -227,6 +228,11 @@ def imported_html(root, source, prefix):
                 attrs[key] = " ".join(ids.get(part, prefix + part) for part in value.split()) if key != "aria-label" else value
             elif key == "class" and tag == "ul" and "page-metadata" in value.split():
                 attrs[key] = "page-metadata"
+            elif key == "class" and preserve_callouts and tag == "div":
+                tones = {"NOTE": "note", "TIP": "tip", "IMPORTANT": "important", "WARNING": "warning", "CAUTION": "warning"}
+                tone = next((tones[name] for name in value.split() if name in tones), None)
+                if tone:
+                    attrs[key] = f"admonition {tone} official-callout"
             elif key == "class" and tag == "code":
                 language = re.search(r"(?:^|\s)(?:lang|language)-([\w#+.-]+)", value)
                 if language:
@@ -345,7 +351,7 @@ def compose_sources(plan, root, code_renderer, html_transform):
         primary = []
         for index, source in enumerate(mapping["sources"], 1):
             prefix = f"official-{lesson['id']}-{index}-"
-            teaching = imported_html(root, source, prefix)
+            teaching = imported_html(root, source, prefix, preserve_callouts=lesson["id"] == PILOT_ID)
             try:
                 teaching = highlight_prose(teaching, source.get("highlights", []))
             except ValueError as error:
@@ -367,6 +373,7 @@ def compose_sources(plan, root, code_renderer, html_transform):
                 'local links rebased; reading-time metadata hidden; guide-selected prose highlights added; code highlighted and copy controls added. '
                 'Instructional text and code retained.</p>'
                 '</section>'
+                + (study_aid(index, source["url"]) if lesson["id"] == PILOT_ID else "")
             )
         lesson["body"] = (
             heading[0] + '<p class="source-first-label">Source-first lesson · Read the official instruction below, '

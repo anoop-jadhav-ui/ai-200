@@ -18,6 +18,7 @@ from pygments.util import ClassNotFound
 from study_visuals import write_diagrams
 from guide_lessons import H2_TO_H4, dashboard_body, learning_panel, lesson_body, plain, split_guide
 from source_lessons import SourceHTML, compose_sources
+from study_annotations import PILOT_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
@@ -341,6 +342,8 @@ def page_contents(body):
     def visit(node, collapsed=False, summary=False):
         if isinstance(node, str):
             return
+        if node.tag == "dialog" or "data-annotation-pilot" in node.attrs:
+            return
         is_summary = node.tag == "summary"
         hidden = collapsed and not (summary or is_summary)
         heading = re.fullmatch(r"h[1-4]", node.tag) or (
@@ -525,6 +528,11 @@ def render_page(source_name, label, content, position, *, output_name=None,
             f'<script type="application/json" id="guide-learning-data">{learning_data}</script>\n'
             f'  <script src="{asset_url("assets/guide-learning.js")}" defer></script>\n  '
         )
+    annotation_assets = ""
+    if (lesson and lesson["id"] == PILOT_ID) or output_name == "02-study-guide-full.html":
+        annotation_assets = f'\n  <link rel="stylesheet" href="{asset_url("assets/study-annotations.css")}">'
+    if lesson and lesson["id"] == PILOT_ID:
+        annotation_assets += f'\n  <script src="{asset_url("assets/study-annotations.js")}" defer></script>'
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -536,7 +544,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <script src="{asset_url("assets/theme.js")}"></script>
   <link rel="stylesheet" href="{asset_url("assets/study-pack.css")}">
   <script type="application/json" id="study-library-data">{library_data}</script>
-  {learning_script}<script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}
+  {learning_script}<script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}{annotation_assets}
 </head>
 <body id="page-top" class="page-{page_kind}">
   <a class="skip-link" href="#main-content">Skip to content</a>

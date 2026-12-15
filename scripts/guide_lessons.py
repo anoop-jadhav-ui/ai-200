@@ -1,5 +1,6 @@
 from html import escape, unescape
 import re
+from study_annotations import PILOT_ID, annotation_tools
 
 
 H2_TO_H4 = re.compile(r'<h([234]) id="([^"]+)">(.*?)</h\1>', re.S)
@@ -70,7 +71,7 @@ def lesson_body(lesson):
         'aria-describedby="highlight-help" title="Show or hide guide-selected key points, not personal text selections.">Highlights</button>'
         '<span class="visually-hidden" id="highlight-help">Show or hide guide-selected key points in the official reading '
         'and extra explanations. This does not save personal text selections.</span>'
-        '</section>' + content +
+        '</section>' + (annotation_tools() if lesson["id"] == PILOT_ID else "") + content +
         '<section class="lesson-finish" aria-label="Complete this lesson">'
         '<h2>Ready to move on?</h2>'
         '<p>Explain the key idea without notes and try the example or related lab before marking complete. '

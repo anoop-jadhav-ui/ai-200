@@ -1,0 +1,441 @@
+(function () {
+  "use strict";
+
+  const KEY = "ai200.annotations.v1:11-azure-container-registry-and-acr-tasks-c1-c2";
+  class AnnotationDataError extends Error {}
+  const emptyState = () => ({ schema: 1, highlights: [] });
+
+  function decodeState(raw) {
+    if (raw === null) return emptyState();
+    let value;
+    try { value = JSON.parse(raw); }
+    catch (error) { throw new AnnotationDataError("Personal highlights are not valid JSON.", { cause: error }); }
+    if (!value || value.schema !== 1 || !Array.isArray(value.highlights)) {
+      throw new AnnotationDataError("Personal highlights have an incompatible structure.");
+    }
+    const ids = new Set();
+    for (const item of value.highlights) {
+      if (!item || typeof item.id !== "string" || !/^[a-zA-Z0-9-]+$/.test(item.id) || ids.has(item.id)
+        || typeof item.block !== "string" || !item.block
+        || typeof item.context !== "string" || typeof item.quote !== "string" || !item.quote.trim()
+        || !Number.isSafeInteger(item.start) || !Number.isSafeInteger(item.end)
+        || item.start < 0 || item.end <= item.start || item.end > item.context.length
+        || item.context.slice(item.start, item.end) !== item.quote) {
+        throw new AnnotationDataError("A personal highlight has invalid text anchors.");
+      }
+      ids.add(item.id);
+    }
+    for (let index = 0; index < value.highlights.length; index += 1) {
+      const item = value.highlights[index];
+      if (value.highlights.slice(index + 1).some((other) => other.block === item.block && other.context === item.context
+        && other.start < item.end && item.start < other.end)) {
+        throw new AnnotationDataError("Personal highlights contain conflicting anchors.");
+      }
+    }
+    return value;
+  }
+
+  function addHighlight(state, item) {
+    const related = state.highlights.filter((other) => other.block === item.block && other.context === item.context);
+    let start = item.start;
+    let end = item.end;
+    const merged = new Set();
+    let changed;
+    do {
+      changed = false;
+      for (const other of related) {
+        if (!merged.has(other) && other.start <= end && start <= other.end) {
+          merged.add(other);
+          start = Math.min(start, other.start);
+          end = Math.max(end, other.end);
+          changed = true;
+        }
+      }
+    } while (changed);
+    const first = state.highlights.find((other) => merged.has(other));
+    const record = { ...item, id: first?.id || item.id, start, end, quote: item.context.slice(start, end) };
+    return { ...state, highlights: [...state.highlights.filter((other) => !merged.has(other)), record] };
+  }
+
+  const matchesPassage = (item, text) => item.context === text && text.slice(item.start, item.end) === item.quote;
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { KEY, emptyState, decodeState, addHighlight, matchesPassage, AnnotationDataError };
+  }
+  if (typeof document === "undefined") return;
+  const tools = document.querySelector("[data-annotation-pilot]");
+  if (!tools) return;
+  const article = tools.closest("article");
+  const dialog = article.querySelector("[data-personal-dialog]");
+  const list = dialog.querySelector("[data-personal-list]");
+  const selectionBar = article.querySelector("[data-personal-selection]");
+  const saveButton = selectionBar.querySelector("[data-save-personal]");
+  const openButton = tools.querySelector("[data-open-personal]");
+  const undoButton = dialog.querySelector("[data-personal-undo]");
+  const issuePanel = article.querySelector("[data-personal-issue]");
+  const status = tools.querySelector("[data-personal-status]");
+  const dialogStatus = dialog.querySelector("[data-personal-dialog-status]");
+  const selectionFeedback = document.createElement("p");
+  selectionFeedback.className = "annotation-feedback";
+  selectionFeedback.setAttribute("role", "status");
+  selectionBar.append(selectionFeedback);
+  const recoveryLink = document.createElement("a");
+  recoveryLink.href = "#personal-highlight-storage";
+  recoveryLink.textContent = "Open highlight storage settings";
+  recoveryLink.hidden = true;
+  selectionBar.append(recoveryLink);
+  const blockSelector = "p, li, td, dt, dd";
+  const excluded = "pre, .code-block, button, .admonition-title, .page-metadata, .annotations-label";
+  const blocks = new Map();
+  const elements = new Map();
+  const counts = new Map();
+  for (const element of article.querySelectorAll(blockSelector)) {
+    const owner = element.closest(".official-unit, .lesson-annotations, [data-guide-callout]");
+    if (!owner || element.closest(excluded)) continue;
+    const ownerKey = owner.id || owner.getAttribute("aria-labelledby") || "extra-explanations";
+    const index = counts.get(ownerKey) || 0;
+    counts.set(ownerKey, index + 1);
+    const key = `${ownerKey}:${index}`;
+    element.dataset.personalBlock = key;
+    const block = { element, key };
+    blocks.set(key, block);
+    elements.set(element, block);
+  }
+
+  function model(block) {
+    const walker = document.createTreeWalker(block.element, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        return node.parentElement.closest(blockSelector) === block.element && !node.parentElement.closest(excluded)
+          ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    const nodes = [];
+    let text = "";
+    let node;
+    while ((node = walker.nextNode())) {
+      nodes.push({ node, start: text.length, end: text.length + node.length });
+      text += node.textContent;
+    }
+    return { text, nodes };
+  }
+
+  let state = emptyState();
+  let candidate = null;
+  let issue = "";
+  let damagedRaw;
+  let corrupt = false;
+  let removed = null;
+  let returnFocus = openButton;
+  function announce(message) {
+    status.textContent = message;
+    dialogStatus.textContent = message;
+    selectionFeedback.textContent = message;
+  }
+
+  function renderMarks() {
+    for (const mark of article.querySelectorAll("mark[data-personal-id]")) mark.replaceWith(...mark.childNodes);
+    const groups = new Map();
+    for (const item of state.highlights) {
+      if (!groups.has(item.block)) groups.set(item.block, []);
+      groups.get(item.block).push(item);
+    }
+    for (const [key, records] of groups) {
+      const block = blocks.get(key);
+      if (!block) continue;
+      block.element.normalize();
+      const content = model(block);
+      const items = records.filter((item) => matchesPassage(item, content.text))
+        .sort((left, right) => right.start - left.start);
+      for (const item of items) {
+        for (const part of content.nodes) {
+          const start = Math.max(part.start, item.start) - part.start;
+          const end = Math.min(part.end, item.end) - part.start;
+          if (start >= end) continue;
+          part.node.splitText(end);
+          const selected = part.node.splitText(start);
+          const mark = document.createElement("mark");
+          mark.className = "personal-highlight";
+          mark.dataset.personalId = item.id;
+          selected.replaceWith(mark);
+          mark.append(selected);
+        }
+      }
+    }
+  }
+
+  function goToPassage(item) {
+    const block = blocks.get(item.block);
+    if (!block || !matchesPassage(item, model(block).text)) {
+      if (refresh()) announce("This passage changed and could not be matched safely. Your saved quote is preserved.");
+      return;
+    }
+    block.element.tabIndex = -1;
+    returnFocus = block.element;
+    dialog.close();
+    for (let node = block.element.parentElement; node; node = node.parentElement) {
+      if (node.tagName === "DETAILS") node.open = true;
+    }
+    for (const target of article.querySelectorAll(".personal-block-target")) target.classList.remove("personal-block-target");
+    block.element.classList.add("personal-block-target");
+    block.element.focus({ preventScroll: true });
+    block.element.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+
+  function renderList() {
+    const focusedId = document.activeElement?.closest("[data-personal-entry]")?.dataset.personalEntry;
+    list.replaceChildren();
+    dialog.querySelector("[data-personal-empty]").hidden = Boolean(state.highlights.length) || Boolean(issue);
+    tools.querySelector("[data-personal-count]").textContent = String(state.highlights.length);
+    for (const item of state.highlights) {
+      const row = document.createElement("li");
+      row.dataset.personalEntry = item.id;
+      const quote = document.createElement("blockquote");
+      quote.textContent = item.quote;
+      const actions = document.createElement("div");
+      actions.className = "annotation-actions";
+      const go = document.createElement("button");
+      go.type = "button";
+      go.className = "ui-button";
+      go.textContent = "Go to text";
+      const block = blocks.get(item.block);
+      const found = block && matchesPassage(item, model(block).text);
+      go.disabled = !found;
+      go.addEventListener("click", () => goToPassage(item));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "ui-button";
+      remove.textContent = "Remove";
+      remove.disabled = Boolean(issue);
+      remove.addEventListener("click", () => {
+        let deleted;
+        if (persist((previous) => {
+          deleted = previous.highlights.find((entry) => entry.id === item.id);
+          return { ...previous, highlights: previous.highlights.filter((entry) => entry.id !== item.id) };
+        })) {
+          removed = deleted || null;
+          undoButton.hidden = !removed;
+          announce(deleted ? "Highlight removed. You can undo this removal." : "This highlight was already removed in another tab.");
+          (list.querySelector("button:not(:disabled)") || dialog.querySelector("h2")).focus();
+        }
+      });
+      actions.append(go, remove);
+      row.append(quote, actions);
+      if (!found) {
+        const missing = document.createElement("p");
+        missing.dataset.missingPassage = "";
+        missing.textContent = "This passage could not be matched safely in this version of the lesson. Your saved quote is preserved.";
+        row.append(missing);
+      }
+      list.append(row);
+    }
+    if (focusedId && dialog.open) {
+      const retained = [...list.children].find((row) => row.dataset.personalEntry === focusedId);
+      (retained?.querySelector("button:not(:disabled)") || dialog.querySelector("h2")).focus();
+    }
+  }
+
+  function render(marks = true) {
+    issuePanel.hidden = !issue;
+    issuePanel.querySelector("[data-personal-error]").textContent = issue;
+    issuePanel.querySelector("[data-personal-retry]").hidden = corrupt;
+    issuePanel.querySelector("[data-personal-reset]").hidden = !corrupt;
+    saveButton.disabled = Boolean(issue) || (!candidate && !selectionBar.hidden);
+    recoveryLink.hidden = !issue;
+    undoButton.disabled = Boolean(issue);
+    if (marks) renderMarks();
+    renderList();
+  }
+
+  function failure(error, raw) {
+    if (!(error instanceof AnnotationDataError) && !(error instanceof DOMException)) {
+      console.error("Unexpected personal-highlight failure", error);
+      throw error;
+    }
+    corrupt = error instanceof AnnotationDataError;
+    damagedRaw = raw;
+    issue = corrupt
+      ? "Personal highlights are damaged or incompatible. Nothing was overwritten. Close My highlights if open, then use Reset damaged highlights in the recovery controls."
+      : "This browser could not access or save personal highlights. Your change was not saved. Use Retry highlight storage in the recovery controls.";
+    render(false);
+    announce(issue);
+  }
+
+  function refresh() {
+    let raw;
+    try {
+      raw = localStorage.getItem(KEY);
+      state = decodeState(raw);
+      issue = "";
+      corrupt = false;
+      render();
+      return true;
+    } catch (error) { failure(error, raw); return false; }
+  }
+
+  function persist(change) {
+    let raw;
+    try {
+      raw = localStorage.getItem(KEY);
+      const next = change(decodeState(raw));
+      localStorage.setItem(KEY, JSON.stringify(next));
+      state = next;
+      issue = "";
+      corrupt = false;
+      render();
+      return true;
+    } catch (error) { failure(error, raw); return false; }
+  }
+
+  function captureSelection() {
+    if (dialog.open) return;
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
+      if (!selectionBar.contains(document.activeElement)) {
+        candidate = null;
+        selectionBar.hidden = true;
+      }
+      return;
+    }
+    const range = selection.getRangeAt(0);
+    const element = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+    const unsupported = () => {
+      candidate = null;
+      if (!article.contains(element) || element.closest(".annotation-tools, .selection-actions, dialog")) {
+        selectionBar.hidden = true;
+        return;
+      }
+      selectionBar.querySelector("[data-personal-preview]").textContent =
+        "Select text within one paragraph, list item, or table cell. Headings and code blocks stay unchanged.";
+      selectionFeedback.textContent = "";
+      saveButton.disabled = true;
+      selectionBar.hidden = false;
+    };
+    const block = elements.get(element.closest(blockSelector));
+    if (!block || !block.element.contains(range.endContainer)) {
+      unsupported();
+      return;
+    }
+    const content = model(block);
+    const offset = (container, position) => {
+      const part = content.nodes.find((entry) => entry.node === container);
+      if (part) return part.start + position;
+      const before = document.createRange();
+      before.selectNodeContents(block.element);
+      before.setEnd(container, position);
+      return before.toString().length;
+    };
+    const start = offset(range.startContainer, range.startOffset);
+    const end = offset(range.endContainer, range.endOffset);
+    const quote = range.toString();
+    if (!quote.trim() || content.text.slice(start, end) !== quote) {
+      unsupported();
+      return;
+    }
+    candidate = { block: block.key, context: content.text, start, end, quote };
+    saveButton.disabled = Boolean(issue);
+    selectionBar.querySelector("[data-personal-preview]").textContent = `Selected: ${quote}`;
+    selectionFeedback.textContent = issue;
+    selectionBar.hidden = false;
+  }
+
+  function saveSelection() {
+    if (!candidate) { announce("Select text in one paragraph, list item, or table cell first."); return; }
+    const block = blocks.get(candidate.block);
+    if (!block || !matchesPassage(candidate, model(block).text)) {
+      announce("The selected passage changed. Select it again before saving.");
+      return;
+    }
+    const record = { ...candidate, id: crypto.randomUUID() };
+    if (persist((previous) => addHighlight(previous, record))) {
+      candidate = null;
+      selectionBar.hidden = true;
+      window.getSelection()?.removeAllRanges();
+      announce("Personal highlight saved in this browser.");
+    }
+  }
+
+  function openReview(trigger = openButton, selectedId = null) {
+    returnFocus = trigger;
+    candidate = null;
+    selectionBar.hidden = true;
+    refresh();
+    dialog.showModal();
+    const selected = [...list.children].find((row) => row.dataset.personalEntry === selectedId);
+    selected?.querySelector("button:not(:disabled)")?.focus();
+  }
+  openButton.addEventListener("click", () => openReview());
+  dialog.querySelector("[data-close-personal]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    returnFocus.focus({ preventScroll: true });
+  });
+  saveButton.addEventListener("click", saveSelection);
+  selectionBar.addEventListener("pointerdown", (event) => {
+    if (event.target.closest("button")) event.preventDefault();
+  });
+  selectionBar.querySelector("[data-cancel-personal]").addEventListener("click", () => {
+    candidate = null;
+    selectionBar.hidden = true;
+    window.getSelection()?.removeAllRanges();
+  });
+  document.addEventListener("selectionchange", captureSelection);
+  document.addEventListener("keydown", (event) => {
+    if (event.altKey && event.shiftKey && event.key.toLowerCase() === "h" && !document.querySelector("dialog[open]")) {
+      event.preventDefault();
+      saveSelection();
+    }
+    if (event.key === "Escape" && !selectionBar.hidden) {
+      candidate = null;
+      selectionBar.hidden = true;
+      window.getSelection()?.removeAllRanges();
+    }
+  });
+  article.addEventListener("click", (event) => {
+    const mark = event.target.closest("mark[data-personal-id]");
+    if (mark && !mark.closest("a") && window.getSelection()?.isCollapsed) {
+      const block = mark.closest("[data-personal-block]");
+      block.tabIndex = -1;
+      openReview(block, mark.dataset.personalId);
+    }
+  });
+  issuePanel.querySelector("[data-personal-retry]").addEventListener("click", () => {
+    if (refresh()) announce("Personal-highlight storage is available again. Unsaved selections were not stored automatically.");
+  });
+  issuePanel.querySelector("[data-personal-reset]").addEventListener("click", () => {
+    issuePanel.querySelector("[data-personal-confirm]").hidden = false;
+    issuePanel.querySelector("[data-personal-confirm-reset]").focus();
+  });
+  issuePanel.querySelector("[data-personal-cancel-reset]").addEventListener("click", () => {
+    issuePanel.querySelector("[data-personal-confirm]").hidden = true;
+    issuePanel.querySelector("[data-personal-reset]").focus();
+  });
+  issuePanel.querySelector("[data-personal-confirm-reset]").addEventListener("click", () => {
+    try {
+      if (localStorage.getItem(KEY) !== damagedRaw) {
+        refresh();
+        announce("Highlight storage changed. Review it before resetting.");
+        return;
+      }
+      localStorage.setItem(KEY, JSON.stringify(emptyState()));
+      removed = null;
+      undoButton.hidden = true;
+      issuePanel.querySelector("[data-personal-confirm]").hidden = true;
+      refresh();
+      announce("Personal highlights for this ACR lesson were reset. Other saved study data was not changed.");
+      (openButton.checkVisibility() ? openButton : article.querySelector("[data-highlight-toggle]")).focus();
+    } catch (error) { failure(error, damagedRaw); }
+  });
+  undoButton.addEventListener("click", () => {
+    if (removed && persist((previous) => addHighlight(previous, removed))) {
+      removed = null;
+      undoButton.hidden = true;
+      announce("Highlight restored.");
+      dialog.querySelector("h2").focus();
+    }
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === KEY || event.key === null) refresh();
+  });
+  window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
+  tools.querySelector("[data-personal-controls]").hidden = false;
+  tools.querySelector("[data-personal-noscript]").hidden = true;
+  refresh();
+}());

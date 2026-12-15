@@ -505,6 +505,206 @@ window.runAI200ExperienceChecks = async function () {
       await new Promise((resolve) => win.requestAnimationFrame(resolve));
     }
   }
+  async function checkAnnotations() {
+    const key = "ai200.annotations.v1:11-azure-container-registry-and-acr-tasks-c1-c2";
+    const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
+    const select = (frame, element) => {
+      const doc = frame.contentDocument;
+      const range = doc.createRange();
+      range.selectNodeContents(element);
+      const selection = frame.contentWindow.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      doc.dispatchEvent(new frame.contentWindow.Event("selectionchange"));
+    };
+    const frame = await mount(html, { width: 390 });
+    let snapshot;
+    let highlightsOff;
+    try {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      assert(!doc.querySelector("[data-annotation-pilot] .bookmarkable-heading, dialog .bookmarkable-heading"),
+        "Annotation controls are incorrectly offered as bookmarkable reading sections");
+      const tools = doc.querySelector("[data-annotation-pilot]");
+      assert(tools.checkVisibility() && !tools.querySelector("details").open,
+        "Enabled highlights should show compact tools with help collapsed");
+      for (const width of [320, 390, 1280]) {
+        frame.style.width = `${width}px`;
+        assert(tools.getBoundingClientRect().height <= 160 && tools.scrollWidth <= tools.clientWidth + 1,
+          "Collapsed annotation tools are not compact or overflow their width");
+      }
+      frame.style.width = "390px";
+      const originalText = [...doc.querySelectorAll(".official-unit")].map((unit) => unit.textContent);
+      const originalCode = [...doc.querySelectorAll("pre code")].map((code) => code.textContent);
+      const paragraph = [...doc.querySelectorAll(".official-unit p")].find((item) => item.querySelector("code"));
+      select(frame, paragraph);
+      assert(!doc.querySelector("[data-personal-selection]").hidden, "Valid prose selection has no save action");
+      for (const width of [320, 390]) {
+        frame.style.width = `${width}px`;
+        const bar = doc.querySelector("[data-personal-selection]").getBoundingClientRect();
+        assert(bar.left >= 0 && bar.right <= width && bar.height <= 850 * .45 + 1,
+          "Selection actions do not fit a phone viewport");
+      }
+      doc.querySelector("[data-save-personal]").click();
+      assert(JSON.parse(win.__store.get(key)).highlights.length === 1
+        && [...paragraph.querySelectorAll("mark.personal-highlight")].map((mark) => mark.textContent).join("") === paragraph.textContent,
+      "Cross-inline-element selection was not saved and painted exactly");
+      paragraph.querySelector("mark.personal-highlight").click();
+      assert(doc.querySelector("[data-personal-dialog]").open, "Tapping a personal mark does not open its review");
+      doc.querySelector("[data-close-personal]").click();
+      await waitForContents(win, () => doc.activeElement === paragraph,
+        "Closing highlight review does not return focus to the tapped passage");
+      const guide = doc.querySelector(".official-unit mark.study-highlight").closest("p, li, td");
+      select(frame, guide);
+      doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "H", altKey: true, shiftKey: true, bubbles: true }));
+      assert(JSON.parse(win.__store.get(key)).highlights.length === 2, "Keyboard saving a guide-overlapping mark failed");
+      doc.querySelector("[data-highlight-toggle]").click();
+      assert(doc.documentElement.classList.contains("highlights-off")
+        && !tools.checkVisibility()
+        && doc.querySelectorAll("mark.personal-highlight").length >= 2
+        && [...doc.querySelectorAll("[data-guide-callout]")].every((box) => box.checkVisibility()),
+      "Guide toggle hides personal marks or warnings");
+      const savedHighlights = win.__store.get(key);
+      highlightsOff = win.__store.get(learningKey);
+      doc.querySelector("[data-highlight-toggle]").click();
+      assert(tools.checkVisibility() && win.__store.get(key) === savedHighlights,
+        "Turning highlights back on fails to restore tools or changes saved highlights");
+      for (const theme of ["light", "dark"]) {
+        doc.documentElement.dataset.theme = theme;
+        const markStyle = win.getComputedStyle(doc.querySelector("mark.personal-highlight"));
+        assert(markStyle.backgroundColor !== "rgba(0, 0, 0, 0)"
+          && contrastRatio(markStyle.color, markStyle.backgroundColor) >= 4.5,
+        `Personal marks disappear or lose contrast in ${theme} mode`);
+      }
+      assert(JSON.stringify([...doc.querySelectorAll(".official-unit")].map((unit) => unit.textContent)) === JSON.stringify(originalText)
+        && JSON.stringify([...doc.querySelectorAll("pre code")].map((code) => code.textContent)) === JSON.stringify(originalCode),
+      "Personal highlighting changes official teaching or code");
+      doc.querySelector("[data-open-personal]").click();
+      const dialog = doc.querySelector("[data-personal-dialog]");
+      assert(dialog.open && dialog.querySelectorAll("[data-personal-entry]").length === 2,
+        "Saved highlights are missing from review");
+      for (const width of [320, 390, 1280]) {
+        frame.style.width = `${width}px`;
+        assert(dialog.getBoundingClientRect().width <= width && dialog.scrollWidth <= dialog.clientWidth + 1,
+          "Personal-highlight review overflows its viewport");
+      }
+      frame.style.width = "390px";
+      [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Remove").click();
+      assert(JSON.parse(win.__store.get(key)).highlights.length === 1, "Removing a personal mark was not saved");
+      dialog.querySelector("[data-personal-undo]").click();
+      assert(JSON.parse(win.__store.get(key)).highlights.length === 2, "Undo did not restore the personal mark");
+      [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Go to text").click();
+      assert(!dialog.open && doc.activeElement.matches("[data-personal-block]"), "Returning to a passage loses focus");
+      const third = [...doc.querySelectorAll(".official-unit p")]
+        .find((item) => item !== paragraph && item !== guide && item.textContent.length > 50);
+      doc.querySelector("[data-highlight-toggle]").click();
+      win.__storageMode = "write-denied";
+      select(frame, third);
+      doc.querySelector("[data-save-personal]").click();
+      assert(!tools.checkVisibility() && doc.querySelector("[data-personal-issue]").checkVisibility()
+        && doc.querySelector("[data-personal-retry]").checkVisibility()
+        && !doc.querySelector("[data-personal-selection]").hidden
+        && JSON.parse(win.__store.get(key)).highlights.length === 2,
+      "Failed highlight write is hidden or claims to have saved");
+      const recoveryLink = doc.querySelector("[data-personal-selection] a");
+      assert(doc.querySelector(recoveryLink.getAttribute("href")) === doc.querySelector("[data-personal-issue]"),
+        "Failed-save recovery link targets hidden annotation tools");
+      win.__storageMode = "ok";
+      doc.querySelector("[data-personal-retry]").click();
+      assert(!doc.querySelector("[data-personal-issue]").checkVisibility(), "Recovered storage leaves an error panel visible");
+      doc.querySelector("[data-highlight-toggle]").click();
+      select(frame, third);
+      doc.querySelector("[data-save-personal]").click();
+      assert(JSON.parse(win.__store.get(key)).highlights.length === 3, "Highlight storage did not recover");
+      snapshot = win.__store.get(key);
+      win.__store.set(key, JSON.stringify({ schema: 1, highlights: [] }));
+      win.dispatchEvent(new win.StorageEvent("storage", { key }));
+      assert(!doc.querySelector("mark.personal-highlight"), "Cross-tab removal leaves stale marks");
+      win.__store.set(key, snapshot);
+      win.dispatchEvent(new win.StorageEvent("storage", { key }));
+      assert(doc.querySelector("mark.personal-highlight"), "Cross-tab refresh does not restore marks");
+      select(frame, doc.querySelector("pre code"));
+      assert(doc.querySelector("[data-save-personal]").disabled && win.__store.get(key) === snapshot,
+        "Code-block selection must not alter code or save an unsupported anchor");
+      assert(win.__errors.length === 0, `Annotation errors: ${win.__errors.join("; ")}`);
+    } finally { frame.remove(); }
+    const restored = await mount(html, { width: 320, seeds: [[key, snapshot], [learningKey, highlightsOff]] });
+    try {
+      const doc = restored.contentDocument;
+      assert(doc.querySelector("mark.personal-highlight") && doc.querySelector("[data-personal-count]").textContent === "3",
+        "Saved personal marks did not survive a reload");
+      assert(!doc.querySelector("[data-annotation-pilot]").checkVisibility(),
+        "Annotation tools ignore the saved Highlights-off preference on reload");
+      doc.querySelector("[data-highlight-toggle]").click();
+      doc.documentElement.style.fontSize = "32px";
+      doc.querySelector("[data-open-personal]").click();
+      const dialog = doc.querySelector("[data-personal-dialog]");
+      assert(dialog.scrollWidth <= dialog.clientWidth + 1 && doc.documentElement.scrollWidth <= 320,
+        "Annotation review clips at 200% text size");
+    } finally { restored.remove(); }
+    const updatedWhileOpen = await mount(html, { seed: [key, snapshot] });
+    try {
+      const doc = updatedWhileOpen.contentDocument;
+      doc.querySelector("[data-open-personal]").click();
+      const record = JSON.parse(snapshot).highlights[0];
+      [...doc.querySelectorAll("[data-personal-block]")]
+        .find((element) => element.dataset.personalBlock === record.block).append(" Updated.");
+      doc.querySelector("[data-personal-list] button").click();
+      assert(doc.querySelector("[data-personal-dialog]").open
+        && doc.querySelector("[data-personal-list] button").disabled
+        && doc.querySelector("[data-personal-dialog-status]").textContent.includes("could not be matched safely")
+        && updatedWhileOpen.contentWindow.__store.get(key) === snapshot,
+      "A passage changed during review fails silently or loses the saved quote");
+    } finally { updatedWhileOpen.remove(); }
+    const stale = JSON.parse(snapshot);
+    stale.highlights = [{ ...stale.highlights[0], context: stale.highlights[0].context + " Updated." }];
+    const changed = await mount(html, { seed: [key, JSON.stringify(stale)] });
+    try {
+      const doc = changed.contentDocument;
+      doc.querySelector("[data-open-personal]").click();
+      assert(!doc.querySelector("mark.personal-highlight") && doc.querySelector("[data-missing-passage]")
+        && doc.querySelector("[data-personal-list] button").disabled,
+      "Outdated highlight was discarded or attached to guessed text");
+    } finally { changed.remove(); }
+    const broken = await mount(html, { seeds: [[key, "{broken"], ["unrelated-study-data", "retained"]] });
+    try {
+      const doc = broken.contentDocument;
+      assert(!doc.querySelector("[data-personal-issue]").hidden
+        && broken.contentWindow.__store.get(key) === "{broken", "Damaged highlights were silently replaced");
+      doc.querySelector("[data-personal-reset]").click();
+      doc.querySelector("[data-personal-cancel-reset]").click();
+      assert(broken.contentWindow.__store.get(key) === "{broken", "Cancelling reset deletes saved data");
+      broken.contentWindow.__store.set(key, snapshot);
+      doc.querySelector("[data-personal-reset]").click();
+      doc.querySelector("[data-personal-confirm-reset]").click();
+      assert(broken.contentWindow.__store.get(key) === snapshot, "Reset overwrites a concurrent storage repair");
+      broken.contentWindow.__store.set(key, "{broken");
+      broken.contentWindow.dispatchEvent(new broken.contentWindow.StorageEvent("storage", { key }));
+      doc.querySelector("[data-personal-reset]").click();
+      doc.querySelector("[data-personal-confirm-reset]").click();
+      assert(JSON.parse(broken.contentWindow.__store.get(key)).highlights.length === 0
+        && broken.contentWindow.__store.get("unrelated-study-data") === "retained",
+      "Confirmed personal reset touches other saved data");
+    } finally { broken.remove(); }
+    const denied = await mount(html, { width: 390, storage: "read-denied" });
+    try {
+      const doc = denied.contentDocument;
+      assert(!doc.querySelector("[data-personal-issue]").hidden
+        && denied.contentWindow.__store.get(key) === undefined, "Denied reads silently create empty personal saves");
+      denied.contentWindow.__storageMode = "ok";
+      doc.querySelector("[data-personal-retry]").click();
+      assert(doc.querySelector("[data-personal-issue]").hidden, "Personal highlights cannot recover from denied reads");
+    } finally { denied.remove(); }
+    const noScripts = await mount(html, { width: 320, noScripts: true });
+    try {
+      const doc = noScripts.contentDocument;
+      assert(doc.querySelector("[data-personal-controls]").hidden
+        && [...doc.querySelectorAll("[data-guide-callout]")].every((box) => box.checkVisibility())
+        && doc.querySelector(".official-unit mark.study-highlight"),
+      "Static study annotations require JavaScript");
+    } finally { noScripts.remove(); }
+  }
+  await checkAnnotations();
   const entry = new DOMParser().parseFromString(await load("index.html"), "text/html");
   assert(entry.querySelector('meta[http-equiv="refresh"]').content === "0;url=02-study-guide.html"
     && entry.querySelector("a").getAttribute("href") === "02-study-guide.html",
@@ -1661,7 +1861,7 @@ window.runAI200ExperienceChecks = async function () {
       for (const box of boxes) {
         const title = box.querySelector(".admonition-title");
         const background = win.getComputedStyle(box).backgroundColor;
-        assert(title.querySelector('svg[aria-hidden="true"]') && /Note|Tip|Important|Warning/.test(title.textContent)
+        assert(title.querySelector('svg[aria-hidden="true"]') && /Note|Info|Tip|Important|Warning/.test(title.textContent)
           && !box.matches('[role="alert"], [aria-live]') && !box.querySelector('[role="alert"], [aria-live]'),
         "A static study callout lacks a text label or interrupts assistive technology");
         assert(contrastRatio(win.getComputedStyle(box).color, background) >= 4.5
@@ -1749,6 +1949,7 @@ window.runAI200ExperienceChecks = async function () {
     readingStorage: "visible failures and confirmed recovery without changing exam attempts",
     learningProgress: "explicit reversible completion, chapter/overall totals, continuation, reload and cross-tab updates",
     learningHighlights: "curated marks and persistent toggle without code changes",
+    personalAnnotations: "ACR-only selection, reload, review, removal and undo, changed-text safety, cross-tab refresh and explicit storage recovery",
     visualRefinement: "compact mobile lesson chrome, wider reading column, light/dark text contrast and reduced motion",
     paletteContrasts,
     printHighlights: "light paper and readable highlights with a dark system theme",

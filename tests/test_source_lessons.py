@@ -155,6 +155,22 @@ class SourceLessonsTests(unittest.TestCase):
         self.assertEqual(len(parsed.ids), len(set(parsed.ids)))
         self.assertEqual(len(parsed.code), 36 * 5)
 
+    def test_pilot_can_preserve_callout_type_without_changing_its_text(self):
+        self.write_source(self.html.replace(
+            '<p>Learn this first.',
+            '<div class="WARNING extra" onclick="untrusted()"><p>Warning</p><p>Learn this first.',
+        ).replace('<pre><code class="lang-python">', '</div><pre><code class="lang-python">', 1))
+        normal = imported_html(self.root, self.source, "test-")
+        pilot = imported_html(self.root, self.source, "test-", preserve_callouts=True)
+        self.assertNotIn('official-callout', normal)
+        self.assertIn('class="admonition warning official-callout"', pilot)
+        self.assertNotIn('onclick', pilot)
+        before, after = Teaching(), Teaching()
+        before.feed(normal)
+        after.feed(pilot)
+        self.assertEqual(before.text, after.text)
+        self.assertEqual(before.code, after.code)
+
     def test_instructional_text_including_code_and_interblock_whitespace_is_unchanged(self):
         def text(node):
             if isinstance(node, str):

@@ -267,6 +267,7 @@
   const libraryButton = document.querySelector(".study-library-toggle");
   const reading = config.kind === "reading" && !config.guideHub;
   const records = reading ? [...article.querySelectorAll("h1[id], h2[id], h3[id], h4[id]")]
+    .filter((element) => !element.closest("dialog, [data-annotation-pilot]"))
     .map((element) => ({ element, section: element.id, label: element.textContent.replace(/\s+/g, " ").trim() })) : [];
   let current = records[0];
   let state = emptyState();

@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from guide_lessons import split_guide
 from build_study_html import exam_version, render_content
 from source_lessons import DROP, SourceHTML, load_sources, validate_source
+from study_annotations import PILOT_ID, annotation_tools
 
 
 class CodeAndHighlights(HTMLParser):
@@ -154,6 +155,7 @@ class GuideLessonsTests(unittest.TestCase):
                     r'<section class="lesson-(?:status|finish)".*?</section>|<p class="lesson-progress".*?</p>',
                     "", teaching, flags=re.S,
                 )
+                teaching = teaching.replace(annotation_tools(), "")
                 rendered_content, original_content = CodeAndHighlights(), CodeAndHighlights()
                 rendered_content.feed(teaching)
                 original_content.feed(lesson["body"])
@@ -209,9 +211,22 @@ class GuideLessonsTests(unittest.TestCase):
         for lesson in self.plan["lessons"]:
             count = lesson["body"].count('class="admonition ')
             counts.append(count)
-            self.assertLessEqual(count, 2, lesson["path"])
+            aids = lesson["body"].count('data-guide-callout=')
+            self.assertLessEqual(count - aids, 2, lesson["path"])
+            self.assertEqual(aids, 3 if lesson["id"] == PILOT_ID else 0)
             self.assertNotRegex(lesson["body"], r'</div>\s*<div class="admonition ')
         self.assertGreater(sum(counts), 0)
+
+    def test_personal_annotation_pilot_does_not_spread_to_other_lessons(self):
+        for lesson in self.plan["lessons"]:
+            page = (ROOT / lesson["path"]).read_text(encoding="utf-8")
+            pilot = lesson["id"] == PILOT_ID
+            self.assertEqual('data-annotation-pilot' in page, pilot)
+            self.assertEqual('src="assets/study-annotations.js' in page, pilot)
+            if pilot:
+                self.assertIn('data-personal-confirm-reset', page)
+                self.assertNotIn('data-contents-target="personal-dialog-title"', page)
+                self.assertNotIn('data-contents-target="annotation-tools-title"', page)
 
     def test_callouts_preserve_rich_text_and_use_static_accessible_labels(self):
         source = "\n\n".join(
