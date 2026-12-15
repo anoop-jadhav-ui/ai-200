@@ -225,6 +225,8 @@ def imported_html(root, source, prefix):
                 attrs[key] = value
             elif key in {"aria-label", "aria-describedby", "aria-labelledby"}:
                 attrs[key] = " ".join(ids.get(part, prefix + part) for part in value.split()) if key != "aria-label" else value
+            elif key == "class" and tag == "ul" and "page-metadata" in value.split():
+                attrs[key] = "page-metadata"
             elif key == "class" and tag == "code":
                 language = re.search(r"(?:^|\s)(?:lang|language)-([\w#+.-]+)", value)
                 if language:
@@ -357,7 +359,7 @@ def compose_sources(plan, root, code_renderer, html_transform):
                 f'<a href="{escape(source["license"], quote=True)}">CC BY 4.0 text / MIT code; license and notices</a>. '
                 f'Source revision: <span>{escape(source["revision"])}</span>. '
                 'Display modifications: source navigation removed; HTML sanitized; headings and IDs namespaced; '
-                'local links rebased; guide-selected prose highlights added; code highlighted and copy controls added. '
+                'local links rebased; reading-time metadata hidden; guide-selected prose highlights added; code highlighted and copy controls added. '
                 'Instructional text and code retained.</p>'
                 '</section>'
             )

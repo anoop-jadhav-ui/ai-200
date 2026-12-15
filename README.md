@@ -100,6 +100,8 @@ Some explanations use labelled **Note**, **Tip**, **Important**, and **Warning**
 
 Core definitions stay visible in the lesson. Expandable worked explanations add detail where you need it—for example, how SQL combines database tables or how a container image moves through Azure Container Registry. Open them with a click, tap, or keyboard; you do not need to hover over text. Code prerequisites and expected results distinguish examples you can run on your computer from exercises that require you to set up Azure resources.
 
+Section reading-time estimates from Microsoft Learn are hidden in the guide and official reading companion. Actual service durations, retry intervals, code, and study-plan schedules are unchanged.
+
 Completion and highlighting preferences stay in this browser for this site, separately from bookmarks and exam attempts. They do not sync across devices. The browser separates storage by **origin**, the combination of the URL's scheme (such as `https`), host, and port. A different preview address can therefore have separate progress. Storage failures are shown explicitly; retry when access is restored. Damaged progress is preserved until you confirm **Reset damaged progress**; that reset does not delete bookmarks or exams. Without JavaScript, the lessons, original content, and navigation remain readable, but completion cannot be saved.
 
 ## Bookmarks and continue reading

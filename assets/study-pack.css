@@ -979,6 +979,7 @@ mark.study-highlight {
   color: var(--muted); font-size: .875rem; overflow-wrap: anywhere;
 }
 .official-source { min-width: 0; margin-block: 1.5rem 2rem; }
+.official-unit .page-metadata { display: none; }
 .source-attribution { border-bottom: 1px solid var(--border); padding-bottom: .65rem; }
 .source-attribution strong { color: var(--text); }
 .source-license { margin-top: 1rem; line-height: 1.6; }

@@ -30,6 +30,7 @@ section { scroll-margin-top: 1rem; }
 }
 .WARNING, .CAUTION { border-left-style: double; border-left-width: 6px; }
 .official-unit { margin-top: 3rem; border-top: 2px solid var(--line); padding-top: 1rem; }
+.official-unit .page-metadata { display: none; }
 .attribution { font-size: .9rem; color: var(--muted); }
 pre { max-width: 100%; overflow: auto; padding: 1rem; border: 1px solid var(--line); border-radius: 4px; line-height: 1.55; }
 code { font: .9em/1.55 ui-monospace, Consolas, monospace; }

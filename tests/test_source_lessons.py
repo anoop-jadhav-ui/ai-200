@@ -182,6 +182,19 @@ class SourceLessonsTests(unittest.TestCase):
         self.assertNotRegex(result, r'<code>[^<]*<mark')
         self.assertIn("\n", result)
 
+    def test_reading_time_metadata_remains_targetable_without_changing_service_durations(self):
+        self.write_source(
+            '<section id="2-unit"><ul class="metadata page-metadata">'
+            '<li>8 minutes</li></ul><p>Retries can take 8 minutes.</p>'
+            '<ul class="service-behavior"><li>Wait 8 minutes before retrying.</li></ul>'
+            '<pre><code>timeout_minutes = 8</code></pre></section>'
+        )
+        rendered = imported_html(self.root, self.source, "reading-time-")
+        self.assertIn('<ul class="page-metadata"><li>8 minutes</li></ul>', rendered)
+        self.assertIn('<p>Retries can take 8 minutes.</p>', rendered)
+        self.assertIn('<ul><li>Wait 8 minutes before retrying.</li></ul>', rendered)
+        self.assertIn('timeout_minutes = 8', rendered)
+
     def test_highlight_selection_errors_are_explicit_and_never_fall_back_to_hidden_notes(self):
         for source, selected, error in [
             ("<p>One definition.</p>", ["Missing definition."], "found 0"),

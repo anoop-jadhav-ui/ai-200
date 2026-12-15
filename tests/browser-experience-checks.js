@@ -661,6 +661,9 @@ window.runAI200ExperienceChecks = async function () {
         if (file.startsWith("guide-")) {
           const sources = [...root.querySelectorAll("[data-official-source]")];
           const annotations = root.querySelector(".lesson-annotations");
+          assert([...root.querySelectorAll(".official-unit .page-metadata")]
+            .every((metadata) => !metadata.checkVisibility()),
+          "Section reading-time metadata must not be visible");
           const primaryHighlights = [...root.querySelectorAll(".official-unit mark.study-highlight")];
           assert(primaryHighlights.some((mark) => mark.checkVisibility())
             && !root.querySelector("pre mark.study-highlight, code mark.study-highlight"),
