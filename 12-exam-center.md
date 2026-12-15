@@ -8,6 +8,8 @@
 <div class="center-metrics"><span><strong>138</strong> original questions</span><span><strong>4</strong> practice sets</span><span><strong>100%</strong> offline-capable</span></div>
 </section>
 
+**Check your readiness:** use the [revision and readiness guide](06-revision-and-readiness.md) to identify gaps and choose what to practise next. Practice scores alone do not prove exam readiness.
+
 ## Choose your practice
 
 ### Microsoft's official Practice Assessment
@@ -64,4 +66,4 @@ These are original study questions, not real exam questions or dumps (collection
 
 The simulator requires JavaScript. If the interface cannot load, it reports that rather than showing a static answer key. The Markdown papers remain available for manual study. No server, sign-in, or Azure resources are needed to use these local HTML files.
 
-For Microsoft's interface and additional question formats, use the [official exam sandbox](https://aka.ms/examdemo) and [exam-experience guidance](https://learn.microsoft.com/en-us/credentials/support/exam-duration-exam-experience). After each attempt, read the explanations for answers you missed or guessed, including why the other choices do not fit. Return to [the study guide](02-study-guide.md) to understand the topic, [hands-on labs](03-lab-workbook.md) to practise applying it, or [readiness checks](06-revision-and-readiness.md) to check what you can explain and do. This targeted study is remediation: working on a specific gap before trying related questions again. Aim to explain the choice yourself rather than remember the answer.
+For Microsoft's interface and additional question formats, use the [official exam sandbox](https://aka.ms/examdemo) and [exam-experience guidance](https://learn.microsoft.com/en-us/credentials/support/exam-duration-exam-experience). After each attempt, read the explanations for answers you missed or guessed, including why the other choices do not fit. Return to [the study guide](02-study-guide.md) to understand the topic or [hands-on labs](03-lab-workbook.md) to practise applying it. This targeted study is remediation: working on a specific gap before trying related questions again. Aim to explain the choice yourself rather than remember the answer.

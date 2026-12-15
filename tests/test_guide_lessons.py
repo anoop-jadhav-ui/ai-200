@@ -83,6 +83,23 @@ class GuideLessonsTests(unittest.TestCase):
                                if lesson["group"] == group["id"])
         self.assertEqual(rebuilt, self.body)
 
+    def test_support_routes_are_visible_after_both_progress_tracks(self):
+        parsed = SourceHTML()
+        parsed.feed((ROOT / "02-study-guide.html").read_text(encoding="utf-8"))
+        article = next(node for node in parsed.root.walk() if node.tag == "article")
+        nodes = list(article.walk())
+        tracks = [node for node in nodes if "data-learning-track" in node.attrs]
+        last_track_end = max(nodes.index(node) for track in tracks for node in track.walk())
+        collapsed_nodes = {node for detail in nodes if detail.tag == "details"
+                           for node in detail.walk()}
+        for destination in ["08-worked-implementation-examples.html", "07-reference-library.html"]:
+            with self.subTest(destination=destination):
+                self.assertTrue(any(
+                    node.tag == "a" and node.attrs.get("href") == destination
+                    and node not in collapsed_nodes and index > last_track_end
+                    for index, node in enumerate(nodes)
+                ), f"Support route should follow both tracks outside collapsed content: {destination}")
+
     def test_every_published_lesson_displays_official_instruction_before_closed_notes(self):
         mappings = load_sources(ROOT, [lesson["path"] for lesson in self.plan["lessons"]])
 

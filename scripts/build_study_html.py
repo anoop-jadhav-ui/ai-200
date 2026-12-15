@@ -34,15 +34,19 @@ SECTIONS = [
     ("11-service-and-integration-scenarios.md", "Integrated case studies"),
     ("06-revision-and-readiness.md", "Revision and readiness"),
     ("07-reference-library.md", "Reference library"),
-    ("10-review-findings.md", "Coverage review"),
+    ("10-review-findings.md", "Content coverage"),
 ]
 OUTPUTS = {
     source: "index.html" if source == "README.md" else Path(source).with_suffix(".html").name
     for source, _ in SECTIONS
 }
-SHORT_LABELS = [
-    "Overview", "Plan", "Guide", "Examples", "Labs", "Exams", "Paper A",
-    "Paper B", "Paper C", "Cases", "Readiness", "References", "Review",
+PRIMARY_MENU = [
+    ("01-topic-based-plan.md", "Study plan", "plan"),
+    ("03-lab-workbook.md", "Labs", "labs"),
+]
+FOOTER_LINKS = [
+    ("07-reference-library.md", "References"),
+    ("10-review-findings.md", "Content coverage"),
 ]
 EXAMS = {
     "04-practice-exam-a.md": 40,
@@ -398,19 +402,17 @@ def render_page(source_name, label, content, position, *, output_name=None,
         raise ValueError(f"{source_name}: missing page title")
     title = escape(lesson["title"] if lesson else title_match[1].strip())
     nav_items = []
-    nav_icons = {
-        "README.md": "home", "01-topic-based-plan.md": "plan",
-        "08-worked-implementation-examples.md": "code", "03-lab-workbook.md": "labs",
-        "06-revision-and-readiness.md": "check", "07-reference-library.md": "guide",
-        "10-review-findings.md": "review",
-    }
-    for (nav_source, nav_label), short_label in zip(SECTIONS, SHORT_LABELS, strict=True):
-        if nav_source in ("02-study-guide.md", "12-exam-center.md") or nav_source in EXAMS:
-            continue
+    for nav_source, nav_label, icon in PRIMARY_MENU:
         current = ' aria-current="page"' if nav_source == source_name else ""
         nav_items.append(
             f'<li><a href="{OUTPUTS[nav_source]}" title="{escape(nav_label)}"{current}>'
-            f'{action_icon(nav_icons[nav_source], "nav-icon")}<span>{escape(short_label)}</span></a></li>'
+            f'{action_icon(icon, "nav-icon")}<span>{escape(nav_label)}</span></a></li>'
+        )
+    footer_links = []
+    for nav_source, nav_label in FOOTER_LINKS:
+        current = ' aria-current="page"' if nav_source == source_name else ""
+        footer_links.append(
+            f'<a href="{OUTPUTS[nav_source]}"{current}>{escape(nav_label)}</a>'
         )
     if position:
         previous_source, previous_label = SECTIONS[position - 1]
@@ -464,6 +466,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
     )
     center_current = ' aria-current="page"' if page_kind == "center" else ' aria-current="true"' if is_exam else ""
     guide_current = ' aria-current="page"' if source_name == "02-study-guide.md" else ""
+    home_current = ' aria-current="page"' if page_kind == "home" else ""
     page_label = (
         f'<nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">{escape(label)}</span></nav>'
         if is_exam else f'<p class="eyebrow">{escape(label)}</p>'
@@ -502,12 +505,12 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="index.html">AI-200</a>
+      <a class="brand" href="index.html" aria-label="AI-200 home"{home_current}>AI-200</a>
       <button class="site-menu-toggle" type="button" aria-label="Menu" title="Navigation menu" aria-controls="study-navigation" aria-expanded="false" hidden>{action_icon("menu", "menu-open-icon")}{action_icon("close", "menu-close-icon")}<span class="header-secondary-label">Menu</span></button>
+      <a class="header-guide" href="02-study-guide.html" aria-label="Study guide"{guide_current}>{action_icon("guide")}<span class="header-guide-short">Guide</span><span class="header-guide-long">Study guide</span></a>
       <nav class="site-nav" id="study-navigation" aria-label="Study sections">
         <ul>{"".join(nav_items)}</ul>
       </nav>
-      <a class="header-guide" href="02-study-guide.html" aria-label="Study guide"{guide_current}>{action_icon("guide")}<span class="header-guide-short">Guide</span><span class="header-guide-long">Study guide</span></a>
       <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams", "header-exams-icon")}<span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span></a>
       <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span class="header-secondary-label">Saved</span><span class="saved-count" hidden></span></button>
       <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
@@ -527,6 +530,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
       </article>
       <nav class="page-nav" aria-label="Previous and next sections">{previous}{following}</nav>
       <footer class="site-footer">
+        <nav class="footer-nav" aria-label="Site information">{"".join(footer_links)}</nav>
         Works locally without a server. Use your browser's Find or Print commands.
         {print_hint}
         <a href="#page-top">Back to top &uarr;</a>

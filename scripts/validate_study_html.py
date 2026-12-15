@@ -9,9 +9,23 @@ from source_lessons import load_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
-MANIFEST = json.loads((ARTIFACTS / "html-conversion-manifest.json").read_text(encoding="utf-8"))
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input",
              "link", "meta", "param", "source", "track", "wbr"}
+PRIMARY_LINKS = [
+    ("index.html", "AI-200 home"),
+    ("02-study-guide.html", "Study guide"),
+    ("01-topic-based-plan.html", "Study plan"),
+    ("03-lab-workbook.html", "Labs"),
+    ("12-exam-center.html", "Exam Center"),
+]
+FOOTER_LINKS = [
+    ("07-reference-library.html", "References"),
+    ("10-review-findings.html", "Content coverage"),
+    ("#page-top", "Back to top ↑"),
+]
+CONTEXTUAL_PAGES = {
+    "08-worked-implementation-examples.html", "06-revision-and-readiness.html",
+}
 
 
 class InspectPage(HTMLParser):
@@ -39,6 +53,10 @@ class InspectPage(HTMLParser):
         self.article_count = 0
         self.in_article = False
         self.in_header = False
+        self.in_footer = False
+        self.header_links = []
+        self.footer_links = []
+        self.navigation_link = None
         self.top_navigation = 0
         self.contents_sidebars = 0
         self.exam_count = None
@@ -68,6 +86,9 @@ class InspectPage(HTMLParser):
             self.ids.add(attrs["id"])
         if tag == "a":
             self.links.append(attrs.get("href", ""))
+            if self.in_header or self.in_footer:
+                self.navigation_link = {"attrs": attrs, "text": []}
+                (self.header_links if self.in_header else self.footer_links).append(self.navigation_link)
         if tag in {"link", "script", "img"}:
             target = attrs.get("href") if tag == "link" else attrs.get("src")
             if target:
@@ -81,6 +102,8 @@ class InspectPage(HTMLParser):
                     self.errors.append("Missing or invalid exam version fingerprint")
         if tag == "header":
             self.in_header = True
+        if tag == "footer" and attrs.get("class") == "site-footer":
+            self.in_footer = True
         if tag == "nav" and attrs.get("aria-label") == "Study sections":
             self.top_navigation += int(self.in_header)
         if tag == "aside" and attrs.get("class") == "sidebar":
@@ -157,6 +180,10 @@ class InspectPage(HTMLParser):
             self.in_article = False
         if tag == "header":
             self.in_header = False
+        if tag == "footer":
+            self.in_footer = False
+        if tag == "a":
+            self.navigation_link = None
         if tag in {"td", "th"}:
             self.row.append("".join(self.cell or []))
             self.cell = None
@@ -175,9 +202,40 @@ class InspectPage(HTMLParser):
             self.cell.append(data)
         if self.line_number is not None:
             self.line_number.append(data)
+        if self.navigation_link is not None:
+            self.navigation_link["text"].append(data)
+
+    def navigation_errors(self, output_name):
+        errors = []
+        for label, links, expected in (
+            ("primary", self.header_links, PRIMARY_LINKS),
+            ("footer", self.footer_links, FOOTER_LINKS),
+        ):
+            actual = [
+                (link["attrs"].get("href"),
+                 link["attrs"].get("aria-label") or "".join(link["text"]).strip())
+                for link in links
+            ]
+            if actual != expected:
+                errors.append(f"Unexpected {label} navigation: {actual}")
+            for link in links:
+                target = link["attrs"].get("href")
+                if target == "#page-top":
+                    continue
+                expected_current = "page" if target == output_name else None
+                if target == "02-study-guide.html" and (
+                    output_name.startswith("guide-") or output_name == "02-study-guide-full.html"
+                ):
+                    expected_current = "page"
+                if target == "12-exam-center.html" and self.exam_count is not None:
+                    expected_current = "true"
+                if link["attrs"].get("aria-current") != expected_current:
+                    errors.append(f"Incorrect active {label} link: {target}")
+        return errors
 
 
 def main():
+    manifest = json.loads((ARTIFACTS / "html-conversion-manifest.json").read_text(encoding="utf-8"))
     pages = {}
     errors = []
     summary = {"pages": 0, "preserved_code_blocks": 0, "table_rows": 0,
@@ -185,9 +243,9 @@ def main():
                "top_navigation_pages": 0, "contents_sidebars": 0, "interactive_exams": 0,
                "editor_style_code_blocks": 0, "inert_exam_banks": 0, "architecture_diagrams": 0,
                "collapsed_teaching_sections": 0, "shell_tab_groups": 0}
-    for source_name, output_name in MANIFEST["outputs"].items():
+    for source_name, output_name in manifest["outputs"].items():
         source_bytes = (ROOT / source_name).read_bytes()
-        if sha256(source_bytes).hexdigest() != MANIFEST["source_hashes"][source_name]:
+        if sha256(source_bytes).hexdigest() != manifest["source_hashes"][source_name]:
             errors.append(f"{source_name}: original changed")
         source = source_bytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         rendered_html = (ROOT / output_name).read_text(encoding="utf-8")
@@ -205,7 +263,8 @@ def main():
         errors.extend(f"{output_name}: {error}" for error in page.errors)
         if page.stack:
             errors.append(f"{output_name}: unclosed tags {page.stack}")
-        if page.current_pages != 1 or page.article_count != 1:
+        errors.extend(f"{output_name}: {error}" for error in page.navigation_errors(output_name))
+        if page.current_pages != int(output_name not in CONTEXTUAL_PAGES) or page.article_count != 1:
             errors.append(f"{output_name}: invalid page/navigation structure")
         if page.top_navigation != 1 or page.contents_sidebars != 1:
             errors.append(f"{output_name}: missing top navigation or collapsible contents sidebar")
@@ -293,12 +352,13 @@ def main():
         summary["shell_tab_groups"] += page.shell_groups
         summary["inert_exam_banks"] += page.exam_templates
     summary["lesson_pages"] = 0
-    for output_name in MANIFEST.get("extra_outputs", []):
+    for output_name in manifest.get("extra_outputs", []):
         page = InspectPage()
         page.feed((ROOT / output_name).read_text(encoding="utf-8"))
         page.close()
         pages[output_name] = page
         errors.extend(f"{output_name}: {error}" for error in page.errors)
+        errors.extend(f"{output_name}: {error}" for error in page.navigation_errors(output_name))
         if page.stack or page.current_pages != 1 or page.article_count != 1:
             errors.append(f"{output_name}: invalid lesson/page structure")
         if page.top_navigation != 1 or page.contents_sidebars != 1:
@@ -310,7 +370,7 @@ def main():
         summary["lesson_pages"] += int(output_name.startswith("guide-"))
         summary["top_navigation_pages"] += page.top_navigation
         summary["contents_sidebars"] += page.contents_sidebars
-    lesson_paths = [name for name in MANIFEST.get("extra_outputs", []) if name.startswith("guide-")]
+    lesson_paths = [name for name in manifest.get("extra_outputs", []) if name.startswith("guide-")]
     mappings = load_sources(ROOT, lesson_paths)
     for name in ["02-study-guide-full.html"] + lesson_paths:
         page = pages[name]

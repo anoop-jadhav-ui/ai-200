@@ -513,6 +513,26 @@ window.runAI200ExperienceChecks = async function () {
         const checkViewport = (state) => assert(doc.documentElement.scrollWidth <= width,
           `${file}: ${state} page overflow at ${width}px`);
         checkViewport("initial");
+        const primary = [...doc.querySelectorAll(".site-header a")];
+        const destinations = [
+          ["index.html", "AI-200 home"], ["02-study-guide.html", "Study guide"],
+          ["01-topic-based-plan.html", "Study plan"], ["03-lab-workbook.html", "Labs"],
+          ["12-exam-center.html", "Exam Center"],
+        ];
+        assert(JSON.stringify(primary.map((link) => [link.getAttribute("href"),
+          link.getAttribute("aria-label") || link.textContent.trim()])) === JSON.stringify(destinations),
+        `${file}: primary navigation is not the five approved destinations`);
+        const footer = [...doc.querySelectorAll('.site-footer nav[aria-label="Site information"] a')];
+        assert(JSON.stringify(footer.map((link) => [link.getAttribute("href"), link.textContent.trim()]))
+          === JSON.stringify([["07-reference-library.html", "References"], ["10-review-findings.html", "Content coverage"]]),
+        `${file}: references and Content coverage are not discoverable in the footer`);
+        for (const link of footer) {
+          assert(link.checkVisibility() && link.getBoundingClientRect().height >= 44
+            && link.getBoundingClientRect().width >= 44 && link.tabIndex === 0,
+          `${file}: footer navigation is hidden or not keyboard/touch accessible`);
+          assert(link.getAttribute("aria-current") === (link.getAttribute("href") === file ? "page" : null),
+            `${file}: footer active state is incorrect`);
+        }
         for (const group of root.querySelectorAll("[data-shell-tabs]")) {
           const restore = revealAncestors(group);
           try {
@@ -582,9 +602,10 @@ window.runAI200ExperienceChecks = async function () {
           && guideEntry.innerText.toLowerCase().includes("guide") && guideBounds.height >= 44 && guideBounds.width >= 44
           && guideBounds.left >= 0 && guideBounds.right <= width,
         "Study guide is hidden in the menu, unlabelled, too small, or outside the header");
-        assert(Math.abs(guideBounds.top - examBounds.top) < 1
-          && examBounds.left - guideBounds.right >= 0 && examBounds.left - guideBounds.right <= 16,
-        "Study guide is separated from Exams rather than grouped beside it");
+        assert(Math.abs(guideBounds.top - examBounds.top) < 1 && examBounds.left >= guideBounds.right,
+          "Study guide and Exam Center are not ordered on the same header row");
+        if (width < 1280) assert(examBounds.left - guideBounds.right <= 16,
+          "Compact Study guide entry is separated from Exam Center");
         if (width < 700) {
           assert(!guideEntry.querySelector("svg").checkVisibility() && !doc.querySelector(".header-exams svg").checkVisibility(),
             "Phone Guide and Exams links are not consistently text-only");
@@ -621,6 +642,16 @@ window.runAI200ExperienceChecks = async function () {
         if (width >= 1280) {
           const nav = doc.querySelector(".site-nav");
           assert(nav.scrollWidth <= nav.clientWidth, "Desktop top navigation requires sideways scrolling");
+          const ordered = primary.map((link) => link.getBoundingClientRect());
+          assert(ordered.every((bounds, index) => !index || bounds.left >= ordered[index - 1].right),
+            "Desktop primary destinations do not follow the approved visual order");
+          for (const link of primary) {
+            const bounds = link.getBoundingClientRect();
+            assert(link.checkVisibility() && bounds.height >= 44 && bounds.width >= 44 && link.tabIndex === 0,
+              `${file}: desktop primary link ${link.getAttribute("href")} at ${width}px is hidden or not keyboard/touch accessible (${bounds.width} × ${bounds.height}px, tabindex ${link.tabIndex})`);
+            link.focus();
+            assert(doc.activeElement === link, `${file}: desktop primary link cannot receive keyboard focus`);
+          }
         } else {
           const menu = doc.querySelector(".site-menu-toggle");
           const nav = doc.querySelector(".site-nav");
@@ -632,6 +663,13 @@ window.runAI200ExperienceChecks = async function () {
           assert(menu.getAttribute("aria-expanded") === "true" && nav.checkVisibility(), "Mobile menu did not expand");
           assert(menu.querySelector(".menu-close-icon").checkVisibility() && !menu.querySelector(".menu-open-icon").checkVisibility(),
             "Expanded menu does not replace its hamburger with a close icon");
+          for (const link of nav.querySelectorAll("a")) {
+            assert(link.checkVisibility() && link.getBoundingClientRect().height >= 44
+              && link.getBoundingClientRect().width >= 44 && link.tabIndex === 0,
+            "Expanded mobile destination is not keyboard/touch accessible");
+            link.focus();
+            assert(doc.activeElement === link, "Mobile destination cannot receive keyboard focus");
+          }
           checkViewport("expanded mobile menu");
           doc.dispatchEvent(new frame.contentWindow.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           assert(!nav.checkVisibility() && doc.activeElement === menu, "Escape did not close the menu and restore focus");

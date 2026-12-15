@@ -131,6 +131,9 @@ def dashboard_body(plan):
         '<p>Your explicit lesson completion is separate from bookmarks, reading position, and exam attempts. '
         'It does not sync across devices.</p>'
         + plan["prefix"][title.end():] + '</details>' + "".join(tracks) +
+        '<p>Practise with the <a href="08-worked-implementation-examples.html">worked implementation examples</a>. '
+        'Look up lesson source codes and current documentation in the '
+        '<a href="07-reference-library.html">reference library</a>.</p>'
         '<p><a href="02-study-guide-full.html">Open the full guide for reference or printing</a>. '
         'All explanations, diagrams, code, and checkpoint solutions remain available.</p>'
     )

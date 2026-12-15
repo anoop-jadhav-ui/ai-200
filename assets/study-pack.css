@@ -161,6 +161,7 @@ button:not(:disabled), summary { cursor: pointer; }
   align-items: center;
   gap: .4rem;
   min-height: 2.75rem;
+  min-width: 2.75rem;
   border-radius: var(--control-radius);
   padding: .4rem .6rem;
   color: var(--muted);
@@ -452,7 +453,10 @@ td code { overflow-wrap: normal; }
   color: var(--muted);
   font-size: .75rem;
 }
-.site-footer a { display: block; margin-top: .5rem; }
+.site-footer a { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
+.footer-nav { display: flex; flex-wrap: wrap; column-gap: 1.5rem; margin-bottom: .5rem; }
+.footer-nav a[aria-current="page"] { color: var(--accent); font-weight: 700; }
+.site-footer > a { display: flex; width: fit-content; margin-top: .5rem; }
 
 [hidden] { display: none !important; }
 .page-exam .page-contents, .page-center .page-contents { display: none; }
@@ -937,7 +941,7 @@ mark.study-highlight {
 @media (min-width: 700px) {
   .layout { padding: 1rem; gap: 1rem; }
   .page-nav { grid-template-columns: 1fr 1fr; }
-  .site-footer a { float: right; margin-top: 0; }
+  .site-footer > a { margin-top: 0; }
   .learning-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .study-article .lesson-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .exam-center-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
