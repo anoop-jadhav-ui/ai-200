@@ -11,7 +11,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / "08-worked-implementation-examples.md").read_text(encoding="utf-8")
+SOURCE = (ROOT / "03-lab-workbook.md").read_text(encoding="utf-8")
 FILES = dict(re.findall(
     r"\*\*Complete file: `([^`]+)`\*\*[^\n]*\n\n```python\n(.*?)```",
     SOURCE, re.S,
@@ -68,6 +68,17 @@ class Journal:
 
 
 class CurriculumExamplesTests(unittest.TestCase):
+    def test_required_implementations_are_collapsed_within_their_labs(self):
+        assignments = {1: [9, 13], 2: [1], 4: [2, 11], 6: [6], 7: [7, 8],
+                       8: [3, 12], 9: [4, 14], 10: [5], 11: [10]}
+        for lab, implementations in assignments.items():
+            section = re.search(rf"^## L{lab} - .*?(?=^## |\Z)", SOURCE, re.M | re.S)
+            self.assertIsNotNone(section, lab)
+            for number in implementations:
+                self.assertRegex(section[0], rf"<details>\s*<summary>Implementation W{number}:")
+        html = (ROOT / "03-lab-workbook.html").read_text(encoding="utf-8")
+        self.assertIn('window.addEventListener("hashchange", () => reveal(location.hash))', html)
+
     def setUp(self):
         self.worker = load_definitions(
             "worker.py", {"InvalidOperation", "parse_operation", "apply_operation"},

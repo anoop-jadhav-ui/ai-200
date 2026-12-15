@@ -16,30 +16,32 @@ from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 from study_visuals import write_diagrams
-from guide_lessons import H2_TO_H4, dashboard_body, learning_panel, lesson_body, plain, split_guide
+from guide_lessons import H2_TO_H4, dashboard_body, lesson_body, plain, split_guide
 from source_lessons import SourceHTML, compose_sources
 from study_annotations import PILOT_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
 SECTIONS = [
-    ("README.md", "Overview"),
-    ("01-topic-based-plan.md", "Topic-based plan"),
     ("02-study-guide.md", "Study guide"),
-    ("08-worked-implementation-examples.md", "Worked examples"),
     ("03-lab-workbook.md", "Lab workbook"),
     ("12-exam-center.md", "Exam Center"),
     ("04-practice-exam-a.md", "Paper A: foundations"),
     ("05-practice-exam-b.md", "Paper B: scenarios"),
     ("09-practice-exam-c.md", "Paper C: challenge"),
     ("11-service-and-integration-scenarios.md", "Integrated case studies"),
-    ("06-revision-and-readiness.md", "Revision and readiness"),
-    ("07-reference-library.md", "Reference library"),
-    ("10-review-findings.md", "Content coverage"),
 ]
 OUTPUTS = {
-    source: "overview.html" if source == "README.md" else Path(source).with_suffix(".html").name
+    source: Path(source).with_suffix(".html").name
     for source, _ in SECTIONS
+}
+RETIRED_PAGES = {
+    "overview.html": "Overview",
+    "01-topic-based-plan.html": "Topic-based plan",
+    "08-worked-implementation-examples.html": "Worked examples",
+    "06-revision-and-readiness.html": "Revision and readiness",
+    "07-reference-library.html": "Reference library",
+    "10-review-findings.html": "Content coverage",
 }
 PRIMARY_MENU = [
     ("03-lab-workbook.md", "Labs", "labs"),
@@ -50,6 +52,17 @@ EXAMS = {
     "05-practice-exam-b.md": 40,
     "09-practice-exam-c.md": 40,
     "11-service-and-integration-scenarios.md": 18,
+}
+# Preserve deployed attempt IDs only for these exact question-bank fingerprints.
+LEGACY_EXAM_VERSIONS = {
+    "49a178431539988104a22badbf970780a282ce8424146c0ad64936d3bb1de0a3":
+        "77c1b057297a05968c40e679019eb8cf8dea7f0a5ee805f8e02ededc0caf616c",
+    "d5fc7c358806d5f5402fd20002499cd9721049ad0c364bed9bcc6ef3df4f24de":
+        "3d733f23fcfef1b606db2b36d59fc04961598c6655952436f9008d8ece81910c",
+    "f9a051f3c9aaf1050e7e84a2a326a2582b3684f37e57871ab82868f342441c7c":
+        "3b6d7d295413e128f177c9cea176ddf1931da3c851f375749b4d441835e25b36",
+    "e34dac11453dbe41f584c3503d5f21f34c530c7b2ce8225225597ce87c125544":
+        "ca3b8617ea0ff450e113cd735a27a4634bb61ba426f0c44165c6604bedb78282",
 }
 LANGUAGE_LABELS = {
     "python": "Python", "bash": "Bash", "powershell": "PowerShell", "json": "JSON", "sql": "SQL",
@@ -272,28 +285,56 @@ def source_anchor_script():
 def page_kind_for(source_name):
     if source_name in EXAMS:
         return "exam"
-    if source_name == "README.md":
-        return "home"
     return "center" if source_name == "12-exam-center.md" else "reading"
 
 
 def exam_version(content):
-    # Display-only guide renumbering must not invalidate existing exam attempts.
-    canonical = re.sub(
-        r"\bGuide [1-5]\.\d+(?:[-/][1-5]\.\d+)*",
-        lambda citation: re.sub(r"[1-5](?=\.)", lambda number: str(int(number[0]) - 1), citation[0]),
-        content,
-    )
-    return sha256(canonical.encode("utf-8")).hexdigest()
+    parser = SourceHTML()
+    parser.feed(markdown.markdown(
+        content.replace("<details>", '<details markdown="1">'),
+        extensions=["fenced_code", "tables", "md_in_html", "sane_lists"],
+    ))
+
+    def text(node):
+        return unescape(node) if isinstance(node, str) else "".join(text(child) for child in node.children)
+
+    def canonical(node):
+        return [node.tag, text(node),
+                [[image.attrs.get("src"), image.attrs.get("alt")]
+                 for image in node.walk() if image.tag == "img"]]
+
+    children = [node for node in parser.root.children if not isinstance(node, str)]
+    payload = []
+    # Match the question and shared-context boundaries used by the exam simulator.
+    for index, node in enumerate(children):
+        title = text(node).strip()
+        if ((node.tag == "h3" and re.match(
+                r"^(?:Q\d+|S\d+\.\d+)(?: - Choose TWO)?$|^Shared scenario for Q\d+[-\u2013]Q\d+$", title))
+                or (node.tag == "h2" and re.match(r"^Case \d+ - ", title))):
+            section = [canonical(node)]
+            for sibling in children[index + 1:]:
+                if sibling.tag in {"h1", "h2", "h3", "hr"}:
+                    break
+                section.append(canonical(sibling))
+            payload.append(section)
+    for row in parser.root.walk():
+        if row.tag != "tr":
+            continue
+        cells = [child for child in row.children if not isinstance(child, str) and child.tag == "td"]
+        if (len(cells) >= 5 and re.fullmatch(r"\d+(?:\.\d+)?", text(cells[0]).strip())
+                and re.fullmatch(r"[A-E](?:, [A-E])*", text(cells[1]).strip())):
+            payload.append(["key", *[canonical(cell) for cell in cells[:4]]])
+    version = sha256(json.dumps(payload, separators=(",", ":")).encode("utf-8")).hexdigest()
+    return LEGACY_EXAM_VERSIONS.get(version, version)
 
 
 def render_content(source_name, content):
     def legacy_heading_slug(value, separator):
-        # Keep published anchors and saved lesson IDs while displaying one-based numbering.
+        # Keep published anchors and saved section IDs when headings are renamed.
         if source_name == "02-study-guide.md":
             value = re.sub(r"^([1-5])(?=\.)", lambda match: str(int(match[1]) - 1), value)
-        elif source_name == "01-topic-based-plan.md":
-            value = re.sub(r"^Stage ([1-7])(?= - )", lambda match: f"Stage {int(match[1]) - 1}", value)
+        elif source_name == "03-lab-workbook.md" and value == "Implementation code":
+            value = "Worked implementation companion"
         return slugify(value, separator)
 
     prepared = content.replace("<details>", '<details markdown="1">')
@@ -392,6 +433,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
         "guideHub": guide_hub,
         "guideSections": GUIDE["sections"] if GUIDE else {},
         "sectionLabels": SECTION_LABELS,
+        "retiredPages": RETIRED_PAGES,
         "pages": [
             {"path": OUTPUTS[name], "label": page_label, "kind": page_kind_for(name)}
             for name, page_label in SECTIONS
@@ -400,21 +442,6 @@ def render_page(source_name, label, content, position, *, output_name=None,
             for entry in (GUIDE["lessons"] if GUIDE else [])
         ] + [{"path": "02-study-guide-full.html", "label": "Full guide (reference)", "kind": "reading"}],
     }).replace("<", "\\u003c")
-    if page_kind == "home":
-        home_panel = f"""
-<section class="home-intro">
-  <span class="section-pill">LEARN / IMPLEMENT / DIAGNOSE</span>
-  <p class="home-lead">Understand the services. Build the connections.<br>Then put your decisions to the test.</p>
-  <div class="hero-actions"><a class="ui-button ui-primary" href="12-exam-center.html">{action_icon("exams")}<span>Open Exam Center</span></a><a class="ui-button" href="02-study-guide.html">{action_icon("guide")}<span>Continue to the guide</span></a></div>
-  <div class="center-metrics"><span><strong>27</strong> mapped objectives</span><span><strong>13</strong> hands-on labs</span><span><strong>138</strong> practice questions</span></div>
-</section>
-<div class="learning-cards">
-  <a href="01-topic-based-plan.html"><span>{action_icon("plan")}01 / LEARN</span><strong>A path, not a calendar</strong><small>Work by topic and evidence.</small></a>
-  <a href="03-lab-workbook.html"><span>{action_icon("labs")}02 / BUILD</span><strong>Make it work. Then break it.</strong><small>Low-cost labs and worked code.</small></a>
-  <a href="12-exam-center.html"><span>{action_icon("exams")}03 / PRACTICE</span><strong>Answers after submission</strong><small>Four interactive practice sets.</small></a>
-</div>"""
-        body = body.replace("</h1>", f"</h1>{home_panel}", 1)
-        body = body.replace("</h1>", f"</h1>{learning_panel()}", 1)
     toc = page_contents(body)
     toc = (
         '<p class="contents-hint"><a href="#main-content">Practice exam</a></p>'
@@ -457,7 +484,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
     if position + 1 < len(SECTIONS):
         next_source, next_label = SECTIONS[position + 1]
     else:
-        next_source, next_label = "README.md", "Back to overview"
+        next_source, next_label = "02-study-guide.md", "Back to study guide"
     following = (
         f'<a class="next" href="{OUTPUTS[next_source]}">'
         f"<small>Next &rarr;</small>{escape(next_label)}</a>"
@@ -465,16 +492,16 @@ def render_page(source_name, label, content, position, *, output_name=None,
     if lesson:
         index = GUIDE["lessons"].index(lesson)
         previous_lesson = GUIDE["lessons"][index - 1] if index else {"path": "02-study-guide.html", "title": "All lessons"}
-        next_lesson = GUIDE["lessons"][index + 1] if index + 1 < len(GUIDE["lessons"]) else {"path": "06-revision-and-readiness.html", "title": "Revision and readiness"}
+        next_lesson = GUIDE["lessons"][index + 1] if index + 1 < len(GUIDE["lessons"]) else {"path": "12-exam-center.html", "title": "Exam Center"}
+        next_caption = "Next lesson" if index + 1 < len(GUIDE["lessons"]) else "Practice"
         previous = f'<a class="previous" href="{previous_lesson["path"]}"><small>&larr; Previous lesson</small>{escape(previous_lesson["title"])}</a>'
-        following = f'<a class="next" href="{next_lesson["path"]}"><small>Next lesson &rarr;</small>{escape(next_lesson["title"])}</a>'
+        following = f'<a class="next" href="{next_lesson["path"]}"><small>{next_caption} &rarr;</small>{escape(next_lesson["title"])}</a>'
     elif guide_hub:
         previous = "<span></span>"
         following = '<a class="next" href="guide-p1-environment-packages-and-imports.html"><small>Start learning &rarr;</small>Python foundations</a>'
     else:
         previous = '<a class="previous" href="02-study-guide.html">Back to study guide</a>'
-        if next_source in {"README.md", "01-topic-based-plan.md", "06-revision-and-readiness.md",
-                           "07-reference-library.md", "10-review-findings.md"}:
+        if next_source == "02-study-guide.md":
             following = "<span></span>"
     exam_attributes = ""
     exam_script = ""
@@ -516,9 +543,9 @@ def render_page(source_name, label, content, position, *, output_name=None,
             f'<p class="eyebrow lesson-context">{escape(lesson["groupTitle"])}'
             f' <span aria-hidden="true">/</span> Lesson {GUIDE["lessons"].index(lesson) + 1} of {len(GUIDE["lessons"])}</p>'
         )
-    document_title = title if page_kind == "home" else f"{title} | AI-200 learning materials"
+    document_title = f"{title} | AI-200 learning materials"
     learning_script = ""
-    if source_name in ("README.md", "02-study-guide.md"):
+    if source_name == "02-study-guide.md":
         learning_data = json.dumps({
             "current": output_name, "lesson": lesson["id"] if lesson else None,
             "sections": GUIDE["sections"],
@@ -595,7 +622,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
       </footer>
     </main>
   </div>
-  {source_anchor_script() if 'class="lesson-annotations"' in body or 'data-learning-track=' in body else ""}
+  {source_anchor_script() if source_name == "03-lab-workbook.md" or 'class="lesson-annotations"' in body or 'data-learning-track=' in body else ""}
 </body>
 </html>
 """
@@ -615,22 +642,20 @@ def main():
     global GUIDE, SECTION_LABELS
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     write_diagrams(ROOT)
-    actual = {path.name for path in ROOT.glob("*.md")}
+    actual = {path.name for path in ROOT.glob("*.md")} - {"README.md"}
     if actual != set(OUTPUTS):
         raise ValueError(f"Update the navigation for changed sources: {actual ^ set(OUTPUTS)}")
     sources = {name: (ROOT / name).read_bytes() for name, _ in SECTIONS}
     full_guide, _ = render_content("02-study-guide.md", sources["02-study-guide.md"].decode("utf-8"))
     GUIDE = split_guide(full_guide)
     full_guide = compose_sources(GUIDE, ROOT, render_code_samples, transform_html)
-    plan_body, _ = render_content("01-topic-based-plan.md", sources["01-topic-based-plan.md"].decode("utf-8"))
     SECTION_LABELS = {}
-    for body, page in ((full_guide, "02-study-guide-full.html"), (plan_body, "01-topic-based-plan.html")):
-        for heading in H2_TO_H4.finditer(body):
-            section, title = heading[2], plain(heading[3])
-            target = GUIDE["sections"].get(section, page) if page == "02-study-guide-full.html" else page
-            if target == "02-study-guide.html":
-                target = "02-study-guide-full.html"
-            SECTION_LABELS[f"{target}#{section}"] = title
+    for heading in H2_TO_H4.finditer(full_guide):
+        section, title = heading[2], plain(heading[3])
+        target = GUIDE["sections"].get(section, "02-study-guide-full.html")
+        if target == "02-study-guide.html":
+            target = "02-study-guide-full.html"
+        SECTION_LABELS[f"{target}#{section}"] = title
     manifest_outputs = dict(OUTPUTS)
     manifest_outputs["02-study-guide.md"] = "02-study-guide-full.html"
     manifest = {

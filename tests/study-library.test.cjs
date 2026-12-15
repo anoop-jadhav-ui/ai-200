@@ -39,6 +39,17 @@ test("valid saved data round-trips, while absent storage starts empty", () => {
   assert.deepEqual(decodeState(null, pages), emptyState());
 });
 
+test("retired page records remain removable without discarding other saved data", () => {
+  const retired = "01-topic-based-plan.html";
+  const retained = setBookmark(withPosition(emptyState(), bookmark.page, position), bookmark, true);
+  const state = setBookmark(withPosition(retained, retired, position), { ...bookmark, page: retired }, true);
+  const decoded = decodeState(JSON.stringify(state), pages, { [retired]: "Topic-based plan" });
+  assert.deepEqual(decoded, state);
+  const removed = setBookmark(removePosition(decoded, retired), { ...bookmark, page: retired }, false);
+  assert.deepEqual(removed, retained);
+  assert.throws(() => decodeState(JSON.stringify(state), pages), SavedDataError);
+});
+
 test("removing reading history preserves bookmarks and picks the newest remaining position", () => {
   const first = withPosition(emptyState(), pages[0].path, position);
   const both = setBookmark(withPosition(first, pages[1].path, { ...position, updatedAt: 3000 }), bookmark, true);

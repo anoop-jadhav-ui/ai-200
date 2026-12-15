@@ -369,7 +369,7 @@
         <p>${result.items.filter((item) => item.status === "incorrect").length} incorrect &middot;
         ${result.items.filter((item) => item.status === "unanswered").length} unanswered &middot;
         ${result.items.filter((item) => item.status === "incomplete").length} incomplete.
-        <a href="07-reference-library.html">Open the reference library</a> to follow the remediation codes below.</p>
+        <a href="02-study-guide.html">Revisit the study guide</a> and follow the lesson, lab, and source links below.</p>
         <div class="exam-actions">${button("new", "Start a new attempt")}</div>
         <h2>Every answer, explained</h2>
         <div class="exam-filters" aria-label="Filter answer review">${[["all", "All answers"], ["missed", "Incorrect / unfinished"], ["flagged", "Flagged"]].map(([value, label]) => button("result-filter", label, `data-filter="${value}" aria-pressed="${resultFilter === value}"`)).join("")}</div>

@@ -552,12 +552,6 @@ CONCEPT_VISUALS = {
         ("Make one controlled change", ["Fix the cause with the smallest safe change"]),
         ("Verify the original symptom", ["Check the result and explain why it changed"]),
     ], "If the hypothesis fails, return to the evidence. Do not broaden permissions, disable TLS or restart everything as a substitute for diagnosis."),
-    "readiness-evidence": ("panels", "Readiness needs several independent signals", [
-        ("Explain", ["Describe the service contract", "Defend the rejected alternatives"]),
-        ("Implement", ["Build a small solution", "Use safe configuration and code"]),
-        ("Diagnose", ["Identify the failed layer", "Repair a controlled failure"]),
-        ("Transfer", ["Solve unseen scenarios", "Use official exam guidance"]),
-    ], "These are preparation signals, not a calibrated pass predictor. Remembered practice answers are not evidence of transferable skill."),
 }
 
 

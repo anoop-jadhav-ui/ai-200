@@ -747,7 +747,8 @@ body:has(.study-saved-dialog[open]) { overflow: hidden; }
 .study-saved-dialog section { margin-top: 1.5rem; }
 .study-saved-dialog h3 { font-size: 1rem; }
 .saved-section-link { display: grid; gap: .2rem; min-width: 0; min-height: var(--control-size); margin: .5rem 0; border: 1px solid var(--border); border-radius: var(--control-radius); padding: .75rem; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
-.saved-section-link:hover { border-color: var(--accent); background: var(--soft); }
+a.saved-section-link:hover { border-color: var(--accent); background: var(--soft); }
+.saved-section-link:not(a) { color: var(--muted); }
 .saved-section-link strong { font-size: .9rem; }
 .saved-section-link span { font-size: .75rem; color: var(--muted); }
 .saved-entry { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; padding: .5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }

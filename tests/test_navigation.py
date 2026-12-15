@@ -9,7 +9,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_study_html as renderer
-from validate_study_html import CONTEXTUAL_PAGES, InspectPage
+from validate_study_html import InspectPage
 
 
 class NavigationTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class NavigationTests(unittest.TestCase):
                 page.feed(html)
                 output = renderer.OUTPUTS[source]
                 self.assertEqual(page.navigation_errors(output), [])
-                self.assertEqual(page.current_pages, int(output not in CONTEXTUAL_PAGES))
+                self.assertEqual(page.current_pages, 1)
                 self.assertEqual(page.top_navigation, 1)
                 self.assertIn('aria-controls="study-navigation reading-settings" aria-expanded="false"', html)
                 self.assertIn('aria-label="More options"', html)
@@ -40,16 +40,19 @@ class NavigationTests(unittest.TestCase):
                 self.assertIn('aria-label="Saved study library"', html)
                 self.assertIn('class="theme-toggle"', html)
 
-    def test_navigation_simplification_keeps_all_saved_page_targets(self):
-        html = self.render("README.md")
+    def test_navigation_keeps_only_retained_destinations_and_recognizes_retired_saves(self):
+        html = self.render("03-lab-workbook.md")
         metadata = json.loads(re.search(
             r'<script type="application/json" id="study-library-data">(.*?)</script>', html,
         )[1])
         pages = {page["path"]: page["label"] for page in metadata["pages"]}
         self.assertTrue(set(renderer.OUTPUTS.values()).issubset(pages))
-        self.assertEqual(pages["10-review-findings.html"], "Content coverage")
-        self.assertEqual(pages["08-worked-implementation-examples.html"], "Worked examples")
-        self.assertEqual(pages["06-revision-and-readiness.html"], "Revision and readiness")
+        self.assertEqual(metadata["retiredPages"], renderer.RETIRED_PAGES)
+        for retired in renderer.RETIRED_PAGES:
+            self.assertNotIn(retired, pages)
+            self.assertFalse((ROOT / retired).exists(), retired)
+            self.assertNotIn(f'href="{retired}', html)
+        self.assertNotIn("README.md", renderer.OUTPUTS)
 
     def test_full_guide_retains_its_header_entry(self):
         page = InspectPage()
@@ -73,7 +76,7 @@ class NavigationTests(unittest.TestCase):
         self.assertIn(f'"path": "{lesson["path"]}"', html)
 
     def test_validator_rejects_primary_and_footer_clutter(self):
-        html = self.render("README.md")
+        html = self.render("03-lab-workbook.md")
         variants = [
             html.replace('<nav class="site-nav"', '<a href="08-worked-implementation-examples.html">Examples</a><nav class="site-nav"'),
             html.replace('<footer class="site-footer">', '<footer class="site-footer"><a href="10-review-findings.html">Content coverage</a>'),

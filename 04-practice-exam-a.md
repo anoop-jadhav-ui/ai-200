@@ -1,6 +1,6 @@
 # Practice paper A - foundational comprehension
 
-[Start page](README.md) | [Study guide](02-study-guide.md) | [Exam B](05-practice-exam-b.md)
+[Study guide](02-study-guide.md) | [Labs](03-lab-workbook.md) | [Exam Center](12-exam-center.md)
 
 **40 original questions.** These are not Microsoft exam items or dumps. Select **one best answer** per question. Work without notes first; optionally use a self-imposed practice limit. Actual exam question count is not established here; this is not an exam-length simulation.
 
@@ -383,50 +383,50 @@ D. The image's digest
 
 ## Answer key and reasoning
 
-Source codes resolve in the [reference library](07-reference-library.md). Objective IDs resolve in the plan.
+Source links below open the relevant documentation directly. Objective labels group the assessed skills.
 
 | Q | Answer | Objective | Explanation and distractor reasoning | Read |
 |---|---|---|---|---|
-| 1 | C | C1 | A digest identifies image content. A repository/tag can refer to changing content; a running IP is not an artifact identifier. | C-ACR |
-| 2 | B | C2 | A tracked base-image update can trigger an ACR task rebuild. Scaling, probes, and environment settings do not rebuild images. | C-TASKS |
-| 3 | A | C1 | Pulling uses the host's configured pull identity and registry permissions. Developer push access, application database grants, and deployment management roles do not transfer to that operation. | C-ACR |
-| 4 | D | C3 | App settings supply environment-specific runtime configuration without rebuilding. A build argument or fixed startup value cannot provide this deployment-specific setting; a developer's local variable does not configure the hosted process. | C-APP |
-| 5 | C | C4 | Multiple active revisions support HTTP traffic splitting. Replica ratios are not a reliable substitute, and deleting the old version defeats immediate traffic rollback. | C-REV |
-| 6 | D | C5 | A stopped worker needs an external activator such as a queue event rule. CPU limits cannot create CPU activity in zero replicas. | C-SCALE |
-| 7 | B | C5 | The failure is in the scaler's connection to its event source, before worker execution. Receiver, publisher, and image-pull identities serve distinct authorization paths. | C-SCALE |
-| 8 | A | C6, C7 | Service selectors determine which pods are backends. Ready pods with nonmatching labels do not become that Service's endpoints. | C-SERVICE |
-| 9 | C | C7 | Logs, including previous-container output, and events expose startup errors and restarts. Registry size and unrelated entity types do not explain this symptom. | C-AKS |
-| 10 | B | D1, D2 | A point read directly addresses the item with ID and partition key. Queries/scans add unnecessary work for this access pattern. | D-COSMOS-PY, D-COST |
-| 11 | C | D2 | Session consistency supplies the relevant session guarantees when context is preserved. Eventual/consistent-prefix are not substitutes, and HNSW is not a consistency level. | D-CONSISTENCY |
-| 12 | A | D2 | Indexing unused large properties can raise write cost. Narrow only paths not needed by queries; throughput increases do not fix unnecessary work. | D-COST |
-| 13 | D | D3 | The vector space, dimensions, policy, and stored data must agree. Arbitrary reshaping or silently ignoring incompatibility corrupts retrieval assumptions. | D-COSMOS-VECTOR |
-| 14 | B | D3 | Small, low-dimensional, exact unquantized search matches flat. QuantizedFlat introduces compression effects, DiskANN is approximate, and PostgreSQL indexes do not configure Cosmos. | D-COSMOS-VECTOR |
-| 15 | A | D4 | Leases coordinate processing ownership and checkpoint state. The remaining choices describe networking/artifacts, not change-feed coordination. | D-FEED |
-| 16 | C | D4 | The documented processor library supports .NET/Java; Python alternatives include pull model and Functions trigger. Pull-model checkpoint persistence is application-owned; polling item timestamps does not supply the same feed/lease contract. | D-FEED, D-PULL |
-| 17 | D | D5, D6 | The extension is enabled as vector in each target database after Azure prerequisites. The other statements are not the required SQL syntax. | D-PGVECTOR |
-| 18 | B | D9 | `<=>` is cosine distance; `<->` is L2 and `<#>` is negative inner product. Equality does not perform nearest-neighbor ranking. | D-PGVECTOR |
-| 19 | A | D6 | Typed keys/constraints support relational correctness; metadata and vector indexes address different access paths. A vector index alone, unindexed metadata, or unversioned model mixing leaves these needs unmet. | D-PG-PATH |
-| 20 | D | D10 | Bounded reuse/pooling reduces setup churn and protects server capacity. Unbounded pool sizing, longer timeouts, and more replicas do not fix connection churn and may increase pressure. | D-POOL |
-| 21 | C | D12 | RediSearch/module, tier, and clustering support are provisioning constraints. The checked documentation excludes Flash Optimized/OSSCluster for this capability and does not support adding the module later. | D-REDIS-VECTOR |
-| 22 | B | I1 | A queue supports competing workers for one work stream. Separate topic subscriptions intentionally create independent copies instead. | I-BUS-PY |
-| 23 | D | I1 | Each subscription provides an independent consumer stream. Two consumers on one queue compete rather than guaranteeing broadcast. | I-BUS |
-| 24 | C | I1 | Lock renewal protects active processing ownership. TTL determines message lifetime, not the current lock's lifetime. | I-BUS |
-| 25 | A | I1 | Complete acknowledges success. Abandon releases for redelivery, Defer sets aside, and Dead-letter isolates failed work. | I-BUS |
-| 26 | D | I1 | An uncertain settlement can lead to redelivery after the side effect. Service Bus does not automatically roll back an unrelated database commit. | I-BUS |
-| 27 | B | I1 | A permanent validation problem should be isolated with evidence. Completing hides lost work; unbounded replay repeats a known failure. | I-BUS |
-| 28 | C | I2 | Subscription filters select events before delivery. A filter-like payload or endpoint parameter is not subscription management, and handler-side filtering occurs after delivery. | I-FILTER |
-| 29 | A | I2 | The checked push-webhook policy treats 403 as nonretryable. Fix access and inspect configured dead-letter/drop outcomes; longer TTL, more attempts, and a different event-type filter do not grant endpoint access. | I-EVENT |
-| 30 | D | I3 | One function has one trigger and optional bindings. Input/output bindings are not additional triggers merely because they access data. | I-BINDINGS |
-| 31 | B | I4 | Local configuration is not automatically equivalent to deployed app settings. Verify setting names/values or identity-based connection configuration in Azure. | I-FUNCTIONS |
-| 32 | C | S1 | Token acquisition is authentication; secret access also needs data-plane authorization and network access. Management visibility alone does not establish either. | F-IDENTITY, S-VAULT |
-| 33 | A | S1 | Rotation must keep the backing credential, vault, and consumers consistent. Vault-only updates, restarting version-pinned clients, and retiring old credentials before refresh leave mismatches. | S-ROTATE |
-| 34 | D | S1 | Pinning a version is an explicit choice. A new version does not rewrite a previously selected version URI. | S-VAULT |
-| 35 | B | S2 | The sentinel is updated last and refresh checks must run. The interval is not a guarantee of automatic mutation of existing Python values. | S-REFRESH |
-| 36 | C | S1, S2 | Separate secret management from centralized nonsecret configuration while allowing references. Plaintext configuration secrets and credentials embedded in retained image layers undermine that separation. | S-VAULT, S-CONFIG |
-| 37 | A | S3 | A span represents work inside a trace. Repository identity, connection limits, and exam structure are unrelated concepts. | S-OTEL |
-| 38 | D | S3 | Distributed parentage needs correct carrier propagation and context use. Shared business IDs, exporters, and log formats do not link independently created root spans. | S-OTEL-PY |
-| 39 | B | S4 | `summarize percentile(...) by ...` is valid KQL aggregation for the stated schema. A uses SQL; C/D do not calculate the required percentile. | S-KQL, S-SCHEMA |
-| 40 | C | S4 | ItemCount represents the number of source items a sampled row stands for. Browser/URL fields and image metadata are not sampling weights. | S-SCHEMA |
+| 1 | C | C1 | A digest identifies image content. A repository/tag can refer to changing content; a running IP is not an artifact identifier. | [C-ACR](https://learn.microsoft.com/en-us/azure/container-registry/) |
+| 2 | B | C2 | A tracked base-image update can trigger an ACR task rebuild. Scaling, probes, and environment settings do not rebuild images. | [C-TASKS](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-overview) |
+| 3 | A | C1 | Pulling uses the host's configured pull identity and registry permissions. Developer push access, application database grants, and deployment management roles do not transfer to that operation. | [C-ACR](https://learn.microsoft.com/en-us/azure/container-registry/) |
+| 4 | D | C3 | App settings supply environment-specific runtime configuration without rebuilding. A build argument or fixed startup value cannot provide this deployment-specific setting; a developer's local variable does not configure the hosted process. | [C-APP](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container) |
+| 5 | C | C4 | Multiple active revisions support HTTP traffic splitting. Replica ratios are not a reliable substitute, and deleting the old version defeats immediate traffic rollback. | [C-REV](https://learn.microsoft.com/en-us/azure/container-apps/revisions) |
+| 6 | D | C5 | A stopped worker needs an external activator such as a queue event rule. CPU limits cannot create CPU activity in zero replicas. | [C-SCALE](https://learn.microsoft.com/en-us/azure/container-apps/scale-app) |
+| 7 | B | C5 | The failure is in the scaler's connection to its event source, before worker execution. Receiver, publisher, and image-pull identities serve distinct authorization paths. | [C-SCALE](https://learn.microsoft.com/en-us/azure/container-apps/scale-app) |
+| 8 | A | C6, C7 | Service selectors determine which pods are backends. Ready pods with nonmatching labels do not become that Service's endpoints. | [C-SERVICE](https://kubernetes.io/docs/concepts/services-networking/service/) |
+| 9 | C | C7 | Logs, including previous-container output, and events expose startup errors and restarts. Registry size and unrelated entity types do not explain this symptom. | [C-AKS](https://learn.microsoft.com/en-us/azure/aks/troubleshooting) |
+| 10 | B | D1, D2 | A point read directly addresses the item with ID and partition key. Queries/scans add unnecessary work for this access pattern. | [D-COSMOS-PY](https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/quickstart-python), [D-COST](https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes) |
+| 11 | C | D2 | Session consistency supplies the relevant session guarantees when context is preserved. Eventual/consistent-prefix are not substitutes, and HNSW is not a consistency level. | [D-CONSISTENCY](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels) |
+| 12 | A | D2 | Indexing unused large properties can raise write cost. Narrow only paths not needed by queries; throughput increases do not fix unnecessary work. | [D-COST](https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes) |
+| 13 | D | D3 | The vector space, dimensions, policy, and stored data must agree. Arbitrary reshaping or silently ignoring incompatibility corrupts retrieval assumptions. | [D-COSMOS-VECTOR](https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search) |
+| 14 | B | D3 | Small, low-dimensional, exact unquantized search matches flat. QuantizedFlat introduces compression effects, DiskANN is approximate, and PostgreSQL indexes do not configure Cosmos. | [D-COSMOS-VECTOR](https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search) |
+| 15 | A | D4 | Leases coordinate processing ownership and checkpoint state. The remaining choices describe networking/artifacts, not change-feed coordination. | [D-FEED](https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed-processor) |
+| 16 | C | D4 | The documented processor library supports .NET/Java; Python alternatives include pull model and Functions trigger. Pull-model checkpoint persistence is application-owned; polling item timestamps does not supply the same feed/lease contract. | [D-FEED](https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed-processor), [D-PULL](https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed-pull-model) |
+| 17 | D | D5, D6 | The extension is enabled as vector in each target database after Azure prerequisites. The other statements are not the required SQL syntax. | [D-PGVECTOR](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector) |
+| 18 | B | D9 | `<=>` is cosine distance; `<->` is L2 and `<#>` is negative inner product. Equality does not perform nearest-neighbor ranking. | [D-PGVECTOR](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector) |
+| 19 | A | D6 | Typed keys/constraints support relational correctness; metadata and vector indexes address different access paths. A vector index alone, unindexed metadata, or unversioned model mixing leaves these needs unmet. | [D-PG-PATH](https://learn.microsoft.com/en-us/training/paths/develop-ai-solutions-azure-database-postgresql/) |
+| 20 | D | D10 | Bounded reuse/pooling reduces setup churn and protects server capacity. Unbounded pool sizing, longer timeouts, and more replicas do not fix connection churn and may increase pressure. | [D-POOL](https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer) |
+| 21 | C | D12 | RediSearch/module, tier, and clustering support are provisioning constraints. The checked documentation excludes Flash Optimized/OSSCluster for this capability and does not support adding the module later. | [D-REDIS-VECTOR](https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity) |
+| 22 | B | I1 | A queue supports competing workers for one work stream. Separate topic subscriptions intentionally create independent copies instead. | [I-BUS-PY](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-python-how-to-use-queues) |
+| 23 | D | I1 | Each subscription provides an independent consumer stream. Two consumers on one queue compete rather than guaranteeing broadcast. | [I-BUS](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement) |
+| 24 | C | I1 | Lock renewal protects active processing ownership. TTL determines message lifetime, not the current lock's lifetime. | [I-BUS](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement) |
+| 25 | A | I1 | Complete acknowledges success. Abandon releases for redelivery, Defer sets aside, and Dead-letter isolates failed work. | [I-BUS](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement) |
+| 26 | D | I1 | An uncertain settlement can lead to redelivery after the side effect. Service Bus does not automatically roll back an unrelated database commit. | [I-BUS](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement) |
+| 27 | B | I1 | A permanent validation problem should be isolated with evidence. Completing hides lost work; unbounded replay repeats a known failure. | [I-BUS](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement) |
+| 28 | C | I2 | Subscription filters select events before delivery. A filter-like payload or endpoint parameter is not subscription management, and handler-side filtering occurs after delivery. | [I-FILTER](https://learn.microsoft.com/en-us/azure/event-grid/event-filtering) |
+| 29 | A | I2 | The checked push-webhook policy treats 403 as nonretryable. Fix access and inspect configured dead-letter/drop outcomes; longer TTL, more attempts, and a different event-type filter do not grant endpoint access. | [I-EVENT](https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry) |
+| 30 | D | I3 | One function has one trigger and optional bindings. Input/output bindings are not additional triggers merely because they access data. | [I-BINDINGS](https://learn.microsoft.com/en-us/azure/azure-functions/functions-triggers-bindings) |
+| 31 | B | I4 | Local configuration is not automatically equivalent to deployed app settings. Verify setting names/values or identity-based connection configuration in Azure. | [I-FUNCTIONS](https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python) |
+| 32 | C | S1 | Token acquisition is authentication; secret access also needs data-plane authorization and network access. Management visibility alone does not establish either. | [F-IDENTITY](https://learn.microsoft.com/en-us/azure/developer/python/sdk/authentication/overview), [S-VAULT](https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-python) |
+| 33 | A | S1 | Rotation must keep the backing credential, vault, and consumers consistent. Vault-only updates, restarting version-pinned clients, and retiring old credentials before refresh leave mismatches. | [S-ROTATE](https://learn.microsoft.com/en-us/azure/key-vault/secrets/tutorial-rotation) |
+| 34 | D | S1 | Pinning a version is an explicit choice. A new version does not rewrite a previously selected version URI. | [S-VAULT](https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-python) |
+| 35 | B | S2 | The sentinel is updated last and refresh checks must run. The interval is not a guarantee of automatic mutation of existing Python values. | [S-REFRESH](https://learn.microsoft.com/en-us/azure/azure-app-configuration/enable-dynamic-configuration-python) |
+| 36 | C | S1, S2 | Separate secret management from centralized nonsecret configuration while allowing references. Plaintext configuration secrets and credentials embedded in retained image layers undermine that separation. | [S-VAULT](https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-python), [S-CONFIG](https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider) |
+| 37 | A | S3 | A span represents work inside a trace. Repository identity, connection limits, and exam structure are unrelated concepts. | [S-OTEL](https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable?tabs=python) |
+| 38 | D | S3 | Distributed parentage needs correct carrier propagation and context use. Shared business IDs, exporters, and log formats do not link independently created root spans. | [S-OTEL-PY](https://learn.microsoft.com/en-us/python/api/overview/azure/monitor-opentelemetry-readme?view=azure-python) |
+| 39 | B | S4 | `summarize percentile(...) by ...` is valid KQL aggregation for the stated schema. A uses SQL; C/D do not calculate the required percentile. | [S-KQL](https://learn.microsoft.com/en-us/kusto/query/tutorials/learn-common-operators), [S-SCHEMA](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/apprequests) |
+| 40 | C | S4 | ItemCount represents the number of source items a sampled row stands for. Browser/URL fields and image metadata are not sampling weights. | [S-SCHEMA](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/apprequests) |
 
 ## Diagnostic scoring
 

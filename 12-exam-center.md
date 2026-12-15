@@ -8,7 +8,7 @@
 <div class="center-metrics"><span><strong>138</strong> original questions</span><span><strong>4</strong> practice sets</span><span><strong>100%</strong> offline-capable</span></div>
 </section>
 
-**Check your readiness:** use the [revision and readiness guide](06-revision-and-readiness.md) to identify gaps and choose what to practise next. Practice scores alone do not prove exam readiness.
+**After each attempt:** revisit the relevant [guide lessons](02-study-guide.md), complete their [labs](03-lab-workbook.md), and explain the rejected alternatives before trying again. Practice scores alone do not prove exam readiness.
 
 ## Choose your practice
 

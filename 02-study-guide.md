@@ -2,15 +2,15 @@
 
 **Microsoft Learn first:** the HTML lesson pages begin with selected official text, code, and examples. Our additional explanations, diagrams, and practice are kept below them in **Extra explanation, diagrams, and practice**. Open those notes when a concept or step needs more detail. In this Markdown source, the content below is our annotated teaching layer; the source manifests select the official material used by the HTML build.
 
-[Start page](README.md) | [Objective tracker](01-topic-based-plan.md) | [Hands-on labs](03-lab-workbook.md) | [References](07-reference-library.md)
+[Study guide](02-study-guide.md) | [Labs](03-lab-workbook.md) | [Exam Center](12-exam-center.md)
 
-**Official source layer:** selected Microsoft Learn units are displayed directly in each HTML lesson, not just linked from a separate companion. The [Microsoft Learn reading companion](assets/official-learn/index.html) also preserves the 28 official Azure course modules, lab instructions, and public knowledge checks. Source links, revisions, and license notices distinguish Microsoft's material from our annotations. The [source review](10-review-findings.md#source-first-page-correction-15-december-2026) explains the display change and the remaining completeness limits.
+**Official source layer:** selected Microsoft Learn units are displayed directly in each HTML lesson. The [Microsoft Learn reading companion](assets/official-learn/index.html) also preserves the 28 official Azure course modules, lab instructions, and public knowledge checks. Source links, revisions, and license notices distinguish Microsoft's material from our annotations. This is not a complete offline mirror of all linked documentation.
 
 **How to study:** read a section, close it, explain the decision in your own words, and complete its lab. Examples are learning fragments unless explicitly marked as a complete file. Azure examples require existing resources, installed packages, configured environment variables, network access, and appropriate data-plane permissions. They have not been executed against your subscription.
 
-**Required implementation companion:** work through [W1-W14 in the worked examples](08-worked-implementation-examples.md). They turn the concepts here into implementations: calling services from Python, configuring builds and scaling, connecting functions to data, following work across services, and recovering safely from failures. Later lessons explain the specialist terms for these tasks. Reading this document alone is not evidence of exam readiness.
+**Put the concepts into practice:** the [lab workbook](03-lab-workbook.md) includes the required implementation code alongside each lab, collapsed until needed. Practise calling services from Python, configuring builds and scaling, connecting functions to data, and recovering safely from failures. Reading this document alone is not evidence of exam readiness.
 
-**Finding practice and references:** `L` labels identify exercises in the hands-on lab workbook; `W` labels identify worked implementation examples. Codes such as `C-ACR` and `D-PGVECTOR` identify entries in the reference library, not extra commands or prerequisites to memorize. Objective codes such as `C1` link a lesson to the objective tracker. Learn the explanation here first, use a lab or worked example to practice, and consult references for optional depth and configuration details that can change.
+**Finding practice and references:** `L` labels identify labs; `W` labels identify their implementation sections. Source links open the relevant documentation directly. Objective labels such as `C1` identify the assessed skill, not additional commands or prerequisites to memorize. Learn the explanation here first, practise in Labs, and consult the linked sources for optional depth and current configuration details.
 
 ## 1. Developer foundation
 
@@ -1088,7 +1088,7 @@ Use the questions to explain a chain of cause and effect, not just name a term. 
 
 </details>
 
-**Completion evidence:** <mark class="study-highlight">explain the code and expected outputs, write a small variation without copying, diagnose at least three intentional failures, and justify why your retry is safe.</mark> None of this requires an external article. F-PYTHON is optional for broader language study; F-IDENTITY is optional for deeper/current Azure credential-chain details. The rest of this guide applies these skills to the exam's services.
+**Completion evidence:** <mark class="study-highlight">explain the code and expected outputs, write a small variation without copying, diagnose at least three intentional failures, and justify why your retry is safe.</mark> None of this requires an external article. [F-PYTHON](https://docs.python.org/3/tutorial/) is optional for broader language study; [F-IDENTITY](https://learn.microsoft.com/en-us/azure/developer/python/sdk/authentication/overview) is optional for deeper/current Azure credential-chain details. The rest of this guide applies these skills to the exam's services.
 
 **Turn the explanation into repeatable tests.** The imported Learn units teach pytest, an external test runner. For this standard-library-only project, save the following as `test_foundation_contract.py` beside the three complete files. `unittest` is included with Python; do not install pytest just to run these tests.
 
@@ -1208,7 +1208,7 @@ Document 3 is excluded even though it has the highest ID, because filtering happ
 
 Try changing the tenant value to `tenant-b`: the result is `[('Private notes', 'Other team')]`. An insert referring to a nonexistent tenant fails the enabled foreign-key constraint. In a real API, obtain the tenant from validated identity rather than trusting an arbitrary request value.
 
-SQLite's `EXPLAIN QUERY PLAN` and PostgreSQL's `EXPLAIN` expose the chosen access steps. A tiny table may still be read in full even when an index exists; index creation is not proof of index use. W14 provides the larger PostgreSQL plan walkthrough. P14 explains committing and rolling back changes with a connection context manager.
+SQLite's `EXPLAIN QUERY PLAN` and PostgreSQL's `EXPLAIN` expose the chosen access steps. A tiny table may still be read in full even when an index exists; index creation is not proof of index use. [W14](03-lab-workbook.md#w14-reproducible-vector-recall-latency-and-plan-experiments) provides the larger PostgreSQL plan walkthrough. P14 explains committing and rolling back changes with a connection context manager.
 
 **Reasoned checkpoint:** why does adding an index not fix a query that returns another team's document? The index changes how rows are found, not which rows the query is authorized to return. Correct the identity-to-tenant mapping and filter. If a valid insert fails instead, read the constraint error: a missing parent, duplicate key, and missing required value need different corrections.
 
@@ -1246,7 +1246,7 @@ A **port** identifies a listener within a machine's network address, such as 876
 
 **Microsoft Learn grounding:** [container images and isolation](https://learn.microsoft.com/en-us/virtualization/windowscontainers/about/) and [registries, repositories, tags, and digests](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-concepts). Use the Linux hosting instructions in the later lessons for their specific ports, storage, and identity settings.
 
-**References:** F-RELATIONAL, F-CONTAINERS, F-PYTHON, F-DOCKER, F-IDENTITY.
+**References:** [F-RELATIONAL](https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/), [F-CONTAINERS](https://learn.microsoft.com/en-us/virtualization/windowscontainers/about/), [F-PYTHON](https://docs.python.org/3/tutorial/), [F-DOCKER](https://docs.docker.com/get-started/), [F-IDENTITY](https://learn.microsoft.com/en-us/azure/developer/python/sdk/authentication/overview).
 
 ## 2. Develop containerized solutions
 
@@ -1338,7 +1338,7 @@ ACR Tasks build/run workflow steps; they are not a replacement for a long-runnin
 
 **Task definition versus task run:** a reusable task stores the recipe, source, and trigger configuration. A **run** is one execution of that recipe with its own status, logs, and outputs. A source event, tracked base-image event, schedule, or manual invocation starts a run; it is not itself proof of a successful build. Follow the run from queued to execution to its final result, then inspect each failed step rather than treating "trigger received" as "release ready." A quick build is useful for one-off packaging; use a reusable triggered task when the workflow must recur.
 
-**Read the build/test/push workflow as a dependency graph.** In W1, a step's `id` gives it a name, and a later step's `when` identifies earlier steps it must wait for. The build must finish before the test container can use its image; the push must depend on successful testing. A test process must exit nonzero when assertions fail, or the orchestrator has no failure signal. A workflow with an unconditional or parallel push could publish before tests finish. The quick-build command above pushes on success by default; it is not, by itself, the gated multi-step workflow.
+**Read the build/test/push workflow as a dependency graph.** In [W1](03-lab-workbook.md#w1-acr-build-container-test-and-conditional-push), a step's `id` gives it a name, and a later step's `when` identifies earlier steps it must wait for. The build must finish before the test container can use its image; the push must depend on successful testing. A test process must exit nonzero when assertions fail, or the orchestrator has no failure signal. A workflow with an unconditional or parallel push could publish before tests finish. The quick-build command above pushes on success by default; it is not, by itself, the gated multi-step workflow.
 
 For the document API, a test run should exercise the image's Python imports and a representative authorized request, not just confirm that Docker created layers. A base-image rebuild can pick up patched runtime content, but it still needs testing: changed Python/native-library behavior can break the application. After a successful run, record the output digest, deploy it through the chosen host, and verify that host separately. A cancelled/failed run is not a deployment rollback; already-completed external actions are not automatically undone.
 
@@ -1354,7 +1354,7 @@ For the document API, a test run should exercise the image's Python imports and 
 
 Listing the registry's repository catalog is a separate permission in ABAC mode. A host pulling the known image `study-api@sha256:...` does not necessarily need to list every repository. Do not grant catalog listing merely to solve a known-image pull unless the actual workflow requires it. Tasks also need their own appropriate data access in this mode. This explains why an old role assignment can stop working after a permissions-mode change.
 
-See W1 for a **build -> run a test container -> push only after success** task, including `id`/`when` dependencies. A trigger initiates a task; step dependencies determine when a step may run inside that task.
+See [W1](03-lab-workbook.md#w1-acr-build-container-test-and-conditional-push) for a **build -> run a test container -> push only after success** task, including `id`/`when` dependencies. A trigger initiates a task; step dependencies determine when a step may run inside that task.
 
 **Troubleshooting order:** image/repository/tag exists -> runtime identity -> role scope -> registry network access -> image architecture -> container startup.
 
@@ -1364,7 +1364,7 @@ See W1 for a **build -> run a test container -> push only after success** task, 
 
 **Official teaching and worked practice:** [image storage and addressing](https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/2-image-storage), [build/run task lifecycle and examples](https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/3-build-run-acr-tasks), and [tag/version decisions](https://learn.microsoft.com/en-us/training/modules/store-manage-containers-azure-container-registry/4-tag-version-images) are retained in the [local official module](assets/official-learn/store-manage-containers-azure-container-registry.html); the [local official ACR lab](assets/official-learn/lab-store-manage-containers-azure-container-registry.html) supplies the course exercise. For version-sensitive role behavior, use the [current RBAC/ABAC documentation](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-rbac-abac-repository-permissions).
 
-**References:** C-ACR, C-TASKS, C-ACR-AUTH, C-TASK-YAML.
+**References:** [C-ACR](https://learn.microsoft.com/en-us/azure/container-registry/), [C-TASKS](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-overview), [C-ACR-AUTH](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-rbac-abac-repository-permissions), [C-TASK-YAML](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-tasks-reference-yaml).
 
 ### 2.2 Containerized Azure App Service - C3
 
@@ -1447,7 +1447,7 @@ After the configuration takes effect, use the app's supported SSH/console access
 
 Keep application binaries in the image rather than relying on files baked into a mount point: mounted contents can hide image contents at that path. Do not write real secrets or personal files for this exercise. Shared storage also does not prevent two processes from overwriting each other's files.
 
-This example is for the classic Linux custom-container path, not the sidecar configuration model. Windows containers use `C:\home` and different defaults. Check C-APP and C-SIDECAR for your selected model; identify the actual backing store rather than memorizing one directory name for every host.
+This example is for the classic Linux custom-container path, not the sidecar configuration model. Windows containers use `C:\home` and different defaults. Check [C-APP](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container) and [C-SIDECAR](https://learn.microsoft.com/en-us/azure/app-service/configure-sidecar) for your selected model; identify the actual backing store rather than memorizing one directory name for every host.
 
 </details>
 
@@ -1457,7 +1457,7 @@ If startup fails, inspect platform/container logs, image-pull errors, startup co
 
 **Official teaching and practice:** [classic runtime configuration](https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/3-configure-runtime), [app settings and Key Vault references](https://learn.microsoft.com/en-us/training/modules/deploy-containers-azure-app-service/4-configure-settings), and [the sidecar pattern and configuration-model comparison](https://learn.microsoft.com/en-us/training/modules/deploy-sidecar-azure-app-service/2-choose-sidecar-pattern) accompany the [local classic module](assets/official-learn/deploy-containers-azure-app-service.html), [local sidecar module](assets/official-learn/deploy-sidecar-azure-app-service.html), and [official App Service lab](assets/official-learn/lab-deploy-containers-azure-app-service.html). Use the current classic/sidecar product links above when an older training example conflicts with the selected hosting model.
 
-**References:** C-APP, C-SIDECAR, S-VAULT.
+**References:** [C-APP](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container), [C-SIDECAR](https://learn.microsoft.com/en-us/azure/app-service/configure-sidecar), [S-VAULT](https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-python).
 
 ### 2.3 Container Apps environments, revisions, and KEDA - C4, C5
 
@@ -1483,7 +1483,7 @@ Settings have two scopes. **Revision-scoped** settings belong to a saved version
 
 The environment-variable **reference** to a secret belongs to the revision's container template; the named secret's **value** belongs to application configuration. This distinction explains why changing an image creates a new version while rotating the referenced secret value does not.
 
-**Read the deployment template from outside inward.** In the YAML taught in W2 and the official deployment module, `properties.configuration` describes app-wide access/registry/secret behavior. `properties.template.containers` describes what each replica runs: image, CPU/memory, and environment values or `secretRef` names. `properties.template.scale` describes how many replicas that revision may need. Indentation determines which object owns a setting; placing a field under a plausible-looking but wrong parent does not configure the intended behavior. Inspect the applied resource, new revision, and running logs, not just whether a YAML file looks readable.
+**Read the deployment template from outside inward.** In the YAML taught in [W2](03-lab-workbook.md#w2-read-an-actual-container-apps-event-scale-configuration) and the official deployment module, `properties.configuration` describes app-wide access/registry/secret behavior. `properties.template.containers` describes what each replica runs: image, CPU/memory, and environment values or `secretRef` names. `properties.template.scale` describes how many replicas that revision may need. Indentation determines which object owns a setting; placing a field under a plausible-looking but wrong parent does not configure the intended behavior. Inspect the applied resource, new revision, and running logs, not just whether a YAML file looks readable.
 
 An environment variable such as a database host is a string passed into the new process. A secret reference resolves a named secret into that variable; it does not give the process permission to the database or ensure the name resolves. Similarly, declaring a private registry is not the same as granting its pulling identity access. These distinctions connect template review to the failure layers in 2.5.
 
@@ -1494,7 +1494,7 @@ Start with healthy revision `r1`, running image `v1`. Change the image to `v2`: 
 
 Now update the named secret `db-password`. That changes the application-level secret, not the immutable revision template. Existing processes do not automatically reread an environment variable. Restart the affected revisions, or deploy a suitable new revision, following the selected secret mechanism's behavior. Changing the environment-variable reference itself is a template change and creates a revision.
 
-**Common mistake:** moving traffic back to `r1` restores its image/template, not yesterday's application-wide secret value. A rollback needs compatible database and secret/configuration changes too. W2 provides the full YAML nesting for this distinction.
+**Common mistake:** moving traffic back to `r1` restores its image/template, not yesterday's application-wide secret value. A rollback needs compatible database and secret/configuration changes too. [W2](03-lab-workbook.md#w2-read-an-actual-container-apps-event-scale-configuration) provides the full YAML nesting for this distinction.
 
 </details>
 
@@ -1516,7 +1516,7 @@ Scale-to-zero requires a rule that can reactivate the app from an external signa
 
 **Relate Python concurrency to replica count:** if each worker process can open a connection pool of 10 database connections, four replicas can collectively attempt roughly 40 connections before accounting for other processes/apps. Increasing replicas is not a substitute for bounded concurrency, sensible connection reuse, and retry handling. Queue processing also needs duplicate-safe behavior: a restarted worker may see a delivery again. Keep durable progress/results outside the replica so replacement does not erase the only evidence of completed work.
 
-W2 shows the actual `configuration`/`template` nesting, a Service Bus scaler's queue metadata, and the difference between scaler identity and the worker's SDK access.
+[W2](03-lab-workbook.md#w2-read-an-actual-container-apps-event-scale-configuration) shows the actual `configuration`/`template` nesting, a Service Bus scaler's queue metadata, and the difference between scaler identity and the worker's SDK access.
 
 **Dynamic sessions: a related official course topic, not an extra asserted blueprint objective.** The [official dynamic sessions module](https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/) teaches a different execution need: running generated or user-supplied code without putting it inside the trusted API process. A normal app replica serves the application; it is not automatically a separate sandbox for each user. A **session pool** manages ready isolated execution environments and capacity. A **session** is one allocated temporary execution environment, using Hyper-V isolation from other sessions and the host. Do not confuse this explicitly stronger session boundary with the general Linux shared-kernel explanation above.
 
@@ -1542,7 +1542,7 @@ W2 shows the actual `configuration`/`template` nesting, a Service Bus scaler's q
 
 **Dynamic-session grounding:** [choose a pool](https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/2-choose-dynamic-session-pool), [secure configuration](https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/3-configure-secure-session-pool), [execute code and exchange files](https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/4-execute-code-exchange-files), and [lifecycle/failures](https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/5-manage-lifecycle-failures) are retained in the [local official module](assets/official-learn/dynamic-sessions-azure-container-apps.html) with the [local lab](assets/official-learn/lab-dynamic-sessions-azure-container-apps.html). Current product checks: [revisions](https://learn.microsoft.com/en-us/azure/container-apps/revisions), [scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-app), [session isolation/types](https://learn.microsoft.com/en-us/azure/container-apps/sessions), and [session API, authentication, and lifecycle](https://learn.microsoft.com/en-us/azure/container-apps/sessions-usage). Limits, region availability, API versions, and billing are deliberately not fixed from an older course example.
 
-**References:** C-REV, C-SCALE, C-TROUBLE.
+**References:** [C-REV](https://learn.microsoft.com/en-us/azure/container-apps/revisions), [C-SCALE](https://learn.microsoft.com/en-us/azure/container-apps/scale-app), [C-TROUBLE](https://learn.microsoft.com/en-us/azure/container-apps/troubleshooting).
 
 ### 2.4 AKS manifests and application management - C6
 
@@ -1599,7 +1599,7 @@ Image-pull permission belongs to the identity used for pulling images, which is 
 
 **Official teaching and practice:** [Deployment manifest walkthrough](https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/2-create-deployment-manifests), [Service types and ports](https://learn.microsoft.com/en-us/training/modules/deploy-apps-azure-kubernetes-service/3-expose-applications), [ConfigMaps](https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/2-define-configmaps), [Secrets](https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/3-implement-secrets), and [PVC-to-mount walkthrough](https://learn.microsoft.com/en-us/training/modules/configure-apps-azure-kubernetes-service/4-persistent-storage) are retained in the [local deployment](assets/official-learn/deploy-apps-azure-kubernetes-service.html) and [configuration](assets/official-learn/configure-apps-azure-kubernetes-service.html) modules. Use the [official deployment lab](assets/official-learn/lab-deploy-apps-azure-kubernetes-service.html) and [configuration/storage lab](assets/official-learn/lab-configure-apps-azure-kubernetes-service.html) for the corresponding complete manifests.
 
-**References:** C-MANIFEST, C-SERVICE, C-AKS.
+**References:** [C-MANIFEST](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [C-SERVICE](https://kubernetes.io/docs/concepts/services-networking/service/), [C-AKS](https://learn.microsoft.com/en-us/azure/aks/troubleshooting).
 
 ### 2.5 Diagnose end-to-end connectivity - C7
 
@@ -1735,7 +1735,7 @@ For example, two different models can both output 1,536 numbers while assigning 
 
 **Official course reading:** [store and retrieve embeddings](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/2-store-retrieve-embeddings), [run semantic retrieval](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/5-run-vector-similarity-search-semantic-retrieval), and [index and query Redis vectors](https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/2-index-query-vector-data).
 
-**References:** D-COSMOS-VECTOR, D-PGVECTOR, D-REDIS-VECTOR.
+**References:** [D-COSMOS-VECTOR](https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search), [D-PGVECTOR](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector), [D-REDIS-VECTOR](https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity).
 
 ### 3.2 Cosmos DB for NoSQL - D1-D4
 
@@ -1831,11 +1831,11 @@ For writes A -> B -> C, seeing A -> B while temporarily missing C illustrates an
 **Account default versus a read override:** the traditional `ConsistencyLevel` override lets a read use a weaker level than the account default; it does not upgrade a weaker account to strong consistency. Do not assume the Python examples gain stronger guarantees merely by changing a request option.
 
 !!! note
-    Microsoft also documents a separate **Preview** feature, `ReadConsistencyStrategy`, for supported .NET and Java SDK versions in **Direct** connection mode. It can request stronger reads than the account default. This is not the traditional override and is not a Python feature to copy into W3. See [manage consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-manage-consistency) for the SDK/version and mode requirements. Keep this qualification separate from the five consistency-level definitions.
+    Microsoft also documents a separate **Preview** feature, `ReadConsistencyStrategy`, for supported .NET and Java SDK versions in **Direct** connection mode. It can request stronger reads than the account default. This is not the traditional override and is not a Python feature to copy into [W3](03-lab-workbook.md#w3-cosmos-sdk-write-point-read-filtered-vector-query-and-ru-accounting). See [manage consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-manage-consistency) for the SDK/version and mode requirements. Keep this qualification separate from the five consistency-level definitions.
 
 **Indexes serve different questions:** a **scalar** index helps find ordinary property values, such as a tenant or status. A **composite** index combines multiple properties for supported filter/order patterns; ordering by several properties can require a matching one. A vector index supports similarity search. Creating one kind does not automatically satisfy a query needing another. Keep the specific filter and sort paths in view when changing indexing policy.
 
-SDK queries are lazy and paged. Constructing an iterator is not the same as executing the full query. A page/continuation boundary is not necessarily a business batch boundary, and a final response's RU header is not automatically the sum of all requests. W3 demonstrates writes, parameterized vector retrieval, and per-response RU accumulation.
+SDK queries are lazy and paged. Constructing an iterator is not the same as executing the full query. A page/continuation boundary is not necessarily a business batch boundary, and a final response's RU header is not automatically the sum of all requests. [W3](03-lab-workbook.md#w3-cosmos-sdk-write-point-read-filtered-vector-query-and-ru-accounting) demonstrates writes, parameterized vector retrieval, and per-response RU accumulation.
 
 429s can indicate insufficient throughput or uneven partition pressure. Unlimited immediate retries worsen the problem. Honor SDK backoff and investigate request distribution.
 
@@ -1930,7 +1930,7 @@ A **replay** is processing previously delivered work again. To protect a derived
 !!! note
     **Python caveat:** the processor library is documented for .NET/Java, not Python. For Python, study the pull model with your own continuation/checkpoint management or use the Azure Functions Cosmos DB trigger, which manages processor integration for you. Recognize the processor concepts even when your implementation language uses a different entry point.
 
-For the Functions alternative, configure the supported retry policy and plan for exhausted retries or failures that will not recover automatically. An uncaught exception is not proof of indefinite replay. W7 explains who owns trigger processing. **W12 implements** a bounded retry decorator, a durable Blob journal that records pending batches, and a PostgreSQL projection that checks source versions before applying updates. It recovers unfinished batches and compares against the source to repair gaps when an outage prevented journal writes. A retained, versioned **tombstone** records that an item was deleted; it lets the handler reject an older replay instead of recreating deleted content.
+For the Functions alternative, configure the supported retry policy and plan for exhausted retries or failures that will not recover automatically. An uncaught exception is not proof of indefinite replay. [W7](03-lab-workbook.md#w7-actual-python-functions-bindings-and-retry-ownership) explains who owns trigger processing. **[W12](03-lab-workbook.md#w12-durable-change-projection-retry-exhaustion-and-reconciliation) implements** a bounded retry decorator, a durable Blob journal that records pending batches, and a PostgreSQL projection that checks source versions before applying updates. It recovers unfinished batches and compares against the source to repair gaps when an outage prevented journal writes. A retained, versioned **tombstone** records that an item was deleted; it lets the handler reject an older replay instead of recreating deleted content.
 
 The default/latest-version feed concerns inserts and updates, not a complete audit trail of every intermediate version or a universal delete stream. All-versions-and-deletes support has separate prerequisites/status. Do not assume every deletion will invalidate a cache through the default mode.
 
@@ -1940,7 +1940,7 @@ The default/latest-version feed concerns inserts and updates, not a complete aud
 
 **Official course reading:** [refresh embeddings with the change feed](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/5-change-feed-trigger-embedding-refresh). Read the processor's delivery guarantee separately from successful business effects: one source change is not a promise of exactly one external write.
 
-**References:** D-COSMOS-PY, D-COST, D-CONSISTENCY, D-CONSISTENCY-CONFIG, D-COSMOS-VECTOR, D-FEED, D-PULL, I-FUNC-FEED, I-RETRIES.
+**References:** [D-COSMOS-PY](https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/quickstart-python), [D-COST](https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes), [D-CONSISTENCY](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels), [D-CONSISTENCY-CONFIG](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-manage-consistency), [D-COSMOS-VECTOR](https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search), [D-FEED](https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed-processor), [D-PULL](https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed-pull-model), [I-FUNC-FEED](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger), [I-RETRIES](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-error-pages).
 
 ### 3.3 Azure Database for PostgreSQL and pgvector - D5-D10
 
@@ -2050,11 +2050,11 @@ For example, the index may find ten promising vectors, then the tenant filter re
 
 **Index maintenance follows data maintenance.** Updating a vector updates the index representation, but it does not create the new embedding for changed text. Keep text, model marker, source version, and embedding coherent. Normal PostgreSQL maintenance such as `VACUUM` and `ANALYZE` addresses dead row versions and planner statistics; it is not a substitute for re-embedding incompatible data. Review rebuild needs after major data-distribution changes, especially IVFFlat's grouping, and budget build resources instead of assuming indexing is free background work.
 
-**Run the tuning exercise:** W14 contains the complete 12,000-row/30-query generator and exact-versus-HNSW/IVFFlat recall@10 and p50/p95 benchmark. It checks the actual plan, includes a 1%-selective tenant, prints exact result IDs, and supplies annotated scan/filter/buffer interpretation. A lower latency with poor authorized-result recall is not a successful optimization.
+**Run the tuning exercise:** [W14](03-lab-workbook.md#w14-reproducible-vector-recall-latency-and-plan-experiments) contains the complete 12,000-row/30-query generator and exact-versus-HNSW/IVFFlat recall@10 and p50/p95 benchmark. It checks the actual plan, includes a 1%-selective tenant, prints exact result IDs, and supplies annotated scan/filter/buffer interpretation. A lower latency with poor authorized-result recall is not a successful optimization.
 
 **Azure PostgreSQL DiskANN is a separate extension, `pg_diskann`, not a pgvector index alias.** It provides another graph-based ANN option on supported servers. Allowlist `vector` and `pg_diskann`, enable both in the target database, then create `USING diskann (embedding vector_cosine_ops)` for a cosine query. Inspect installed versions and the plan.
 
-Its query search-list setting, `diskann.l_value_is`, trades search work against recall; build settings `max_neighbors`/`l_value_ib` change graph/build resources. Iterative ordering and optional **product quantization** have separate version/capability constraints. Product quantization compresses vector portions into compact codes; this can reduce resource use but introduces approximation. **Reranking** recalculates distances for retrieved candidates using a more precise representation. It can improve their order, but cannot recover a relevant vector that never entered the candidate set. Current product quantization documentation marks it Preview. Do not copy Azure-only extension syntax into an ordinary local pgvector image or infer one universal dimension limit across types/versions. W14 explains the controlled comparison and reranking boundary.
+Its query search-list setting, `diskann.l_value_is`, trades search work against recall; build settings `max_neighbors`/`l_value_ib` change graph/build resources. Iterative ordering and optional **product quantization** have separate version/capability constraints. Product quantization compresses vector portions into compact codes; this can reduce resource use but introduces approximation. **Reranking** recalculates distances for retrieved candidates using a more precise representation. It can improve their order, but cannot recover a relevant vector that never entered the candidate set. Current product quantization documentation marks it Preview. Do not copy Azure-only extension syntax into an ordinary local pgvector image or infer one universal dimension limit across types/versions. [W14](03-lab-workbook.md#w14-reproducible-vector-recall-latency-and-plan-experiments) explains the controlled comparison and reranking boundary.
 
 **Official course reading:** [manage embedding/index lifecycle](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/4-manage-index-lifecycle-embedding-updates), [choose vector indexes](https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/3-choose-configure-vector-indexes), and [optimize data layout](https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/4-optimize-data-layout). The [official optimization lab](https://microsoftlearning.github.io/mslearn-azure-ai/instructions/azure-database-postgresql/03-optimize-vector-search.html) supplies another workload for examining plans. For Azure-specific behavior, the [DiskANN article](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgdiskann) documents Preview product quantization starting with `pg_diskann` v0.6; this is not a promise about every installed extension.
 
@@ -2111,7 +2111,7 @@ COMMIT;
 
 This PostgreSQL example sets a two-second statement timeout only for that transaction. It does not set a permanent option on every connection. It also does not make every session feature compatible with transaction pooling.
 
-Test the actual driver/PgBouncer combination before deployment, including automatic statement preparation. Modern protocol-level support can be enabled in suitable configurations; neither "all prepared statements always work" nor "all prepared statements must always be disabled" is a safe universal rule. See D-POOL and D-POOL-COMPAT for the version/configuration-specific feature matrix.
+Test the actual driver/PgBouncer combination before deployment, including automatic statement preparation. Modern protocol-level support can be enabled in suitable configurations; neither "all prepared statements always work" nor "all prepared statements must always be disabled" is a safe universal rule. See [D-POOL](https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer) and [D-POOL-COMPAT](https://www.pgbouncer.org/features.html) for the version/configuration-specific feature matrix.
 
 </details>
 
@@ -2129,15 +2129,15 @@ Estimate raw vector payload as `rows * dimensions * bytes_per_element`. One mill
 
 **Pagination for ordinary records needs a stable order.** A conversation-history endpoint should not fetch every message into Python and then slice the list. SQL `LIMIT` bounds the returned page; a large `OFFSET` can still require scanning and discarding many earlier rows. **Keyset pagination** continues after a last-seen ordered key, such as `(created_at, message_id)`, with a matching comparison and order. The unique tie-breaker prevents equal timestamps from making the boundary ambiguous. Bind the cursor values and retain tenant/access filters. Concurrent changes still require an explicit consistency policy; this ordinary ordered-row technique is not automatically a stable paging protocol for changing ANN rankings.
 
-W4 supplies a real Python parameterized query with vector adaptation and a bounded pool. Know which values are parameters, which names are schema identifiers, when a transaction commits/rolls back, and when a borrowed connection returns to the pool.
+[W4](03-lab-workbook.md#w4-postgresql-parameterized-retrieval-and-bounded-pooling) supplies a real Python parameterized query with vector adaptation and a bounded pool. Know which values are parameters, which names are schema identifiers, when a transaction commits/rolls back, and when a borrowed connection returns to the pool.
 
-W14 supplies the next step: inspect the Azure server/SKUs, correlate plans with memory/I/O/connection metrics over one load interval, review price and restart/storage-growth implications, then change one justified resource and repeat the same workload. More resources do not repair an operator-class mismatch, stale statistics, or an unbounded pool.
+[W14](03-lab-workbook.md#w14-reproducible-vector-recall-latency-and-plan-experiments) supplies the next step: inspect the Azure server/SKUs, correlate plans with memory/I/O/connection metrics over one load interval, review price and restart/storage-growth implications, then change one justified resource and repeat the same workload. More resources do not repair an operator-class mismatch, stale statistics, or an unbounded pool.
 
 **PostgreSQL reasoning checkpoint.** A global HNSW search is fast, but an authorized 1%-tenant query returns two rows when ten relevant tenant rows exist. Would adding a read replica or deleting the tenant filter solve it? **Neither is the first correctness fix.** Keep the filter, compare with exact results over that tenant, inspect candidate filtering and the plan, and evaluate more search effort/iterative scans or an exact small-scope strategy. A replica distributes queries, not the missing candidate search; removing the filter leaks data.
 
 **Official course reading:** [tune pgvector resources](https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/2-tune-postgresql-pgvector), [scale read-heavy workloads](https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/5-scale-high-volume-workloads), and [optimize connections](https://learn.microsoft.com/en-us/training/modules/optimize-vector-search-azure-database-postgresql/6-connection-optimization).
 
-**References:** D-PG-PATH, D-PGVECTOR, D-PG-TUNE, D-PG-UPSTREAM, D-PG-DISKANN, D-PG-CLI, D-POOL.
+**References:** [D-PG-PATH](https://learn.microsoft.com/en-us/training/paths/develop-ai-solutions-azure-database-postgresql/), [D-PGVECTOR](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector), [D-PG-TUNE](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-optimize-performance-pgvector), [D-PG-UPSTREAM](https://github.com/pgvector/pgvector), [D-PG-DISKANN](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgdiskann), [D-PG-CLI](https://learn.microsoft.com/en-us/cli/azure/postgres/flexible-server?view=azure-cli-latest), [D-POOL](https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer).
 
 ### 3.4 Azure Managed Redis - D11, D12
 
@@ -2200,7 +2200,7 @@ Use namespaced keys such as tenant/document/version, not one global key for diff
 Use atomic expiry where appropriate, for example `SET key value EX seconds`, rather than a failure-prone gap between setting a value and attaching its expiry. A **cache stampede** happens when many requests miss together and all fetch from the source at once. TTL **jitter** adds small random differences to expiry times so many keys do not expire together; controlling concurrent fills addresses requests competing to refill the same key.
 
 !!! important
-    Invalidation has concurrency limits. A reader can fetch an old source value, a writer can commit and delete the cache key, then that reader can repopulate the old value. Deleting after commit alone does not prove linearizable freshness. Versioned keys/validated versions, coordinated writes, or bypassing the cache for strict reads are options depending on the requirement. W5 demonstrates the race locally and explains the guarantees a proposed repair must have.
+    Invalidation has concurrency limits. A reader can fetch an old source value, a writer can commit and delete the cache key, then that reader can repopulate the old value. Deleting after commit alone does not prove linearizable freshness. Versioned keys/validated versions, coordinated writes, or bypassing the cache for strict reads are options depending on the requirement. [W5](03-lab-workbook.md#w5-reproduce-cache-invalidations-concurrency-trap-locally) demonstrates the race locally and explains the guarantees a proposed repair must have.
 
 In that race, the source is correct and the delete succeeded, yet a later cache read can still return the old value. **Versioned keys** include a source version in the key; readers also need a trustworthy way to select the current version. Merely adding a timestamp to a key is not a complete freshness protocol. Match the strategy to whether brief stale reads are acceptable or reads must reflect completed writes.
 
@@ -2272,7 +2272,7 @@ Memory sizing must include vector payload, metadata, index structure, and headro
 
 **Official course reading:** [vector types and index strategy](https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/3-vector-types-index-strategy), [hash versus JSON design](https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/4-optimize-redis-data-structure), and [current Managed Redis availability and prerequisites](https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity).
 
-**References:** D-REDIS-PY, D-REDIS-VECTOR, D-REDIS-MEMORY.
+**References:** [D-REDIS-PY](https://learn.microsoft.com/en-us/azure/redis/python-get-started), [D-REDIS-VECTOR](https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity), [D-REDIS-MEMORY](https://learn.microsoft.com/en-us/azure/redis/tutorial-agent-memory).
 
 ### 3.5 Choose a data service from requirements
 
@@ -2375,7 +2375,7 @@ Sessions do not remove retries or make external side effects exactly once. Prese
 
 Service Bus subscription filters evaluate **message properties, not the body**. For example, put `documentType = "manual"` in application properties if a subscription should select manuals. A correlation filter handles equality matches efficiently; SQL filters express more complex supported conditions. SQL-like syntax here filters message properties; it does not query your application database. Multiple matching no-action rules combine as OR: matching any one can admit the message. A new subscription's default true rule admits all messages, so remove/replace it when introducing a restrictive filter or the new restriction will appear ineffective. This is distinct from Event Grid subscription filtering.
 
-Deferred messages are retrieved explicitly using their sequence numbers. A DLQ is a separate subqueue of the queue/subscription, not merely a property queried on normal receive. W6 shows sender/receiver methods, lock renewal, explicit validation dead-lettering, and selecting that subqueue.
+Deferred messages are retrieved explicitly using their sequence numbers. A DLQ is a separate subqueue of the queue/subscription, not merely a property queried on normal receive. [W6](03-lab-workbook.md#w6-service-bus-send-validate-renew-settle-and-inspect-dlq) shows sender/receiver methods, lock renewal, explicit validation dead-lettering, and selecting that subqueue.
 
 **Why defer rather than abandon?** Suppose version 8 arrives before a required prerequisite has been applied. Abandon makes it immediately eligible for another unsuccessful delivery. Deferral holds it for a later explicit receive once the prerequisite is ready. Save its broker sequence number durably so the application can find it; a value stored only in worker memory is lost on restart. Deferral is not a built-in timer or automatic dependency scheduler.
 
@@ -2383,7 +2383,7 @@ Deferred messages are retrieved explicitly using their sequence numbers. A DLQ i
 
 **Checkpoint — explain the two records:** A worker commits document 17/version 8 and then loses its lock. Should the next delivery re-index blindly, disappear because duplicate detection is enabled, or consult the durable operation record? Consult the record: lock loss makes broker ownership uncertain, not the database commit nonexistent. Duplicate detection concerns sending, whereas this is redelivery. A completed matching operation can be safely recognized and settled; an incomplete claim requires recovery, not an unconditional skip.
 
-**References:** I-BUS, I-BUS-PY, I-BUS-SDK, I-BUS-FILTER, I-BUS-SESSIONS.
+**References:** [I-BUS](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement), [I-BUS-PY](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-python-how-to-use-queues), [I-BUS-SDK](https://learn.microsoft.com/en-us/python/api/overview/azure/servicebus-readme?view=azure-python), [I-BUS-FILTER](https://learn.microsoft.com/en-us/azure/service-bus-messaging/topic-filters), [I-BUS-SESSIONS](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions).
 
 ### 4.2 Event Grid - I2
 
@@ -2426,11 +2426,11 @@ With pull delivery, receiving temporarily locks an event. A successful consumer 
 
 **Checkpoint — two different acknowledgements:** The publisher's `send()` succeeds, but the document notification never reaches a user. Does this prove Event Grid lost it? No. Inspect matching subscription, delivery mode, delivery outcome, handler's durable handoff, and client delivery separately. Publishing success stops at ingestion. If a push handler returned success before durably saving its work, Event Grid may have fulfilled its delivery contract while the application still lost processing.
 
-W8 gives a concrete custom-event publisher and filter configuration. Distinguish publishing permissions, subscription management permissions, and handler/dead-letter destination permissions.
+[W8](03-lab-workbook.md#w8-custom-event-grid-publishing-and-filtering) gives a concrete custom-event publisher and filter configuration. Distinguish publishing permissions, subscription management permissions, and handler/dead-letter destination permissions.
 
 **Sources and scope:** [push delivery and retry](https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry) describes bounded delivery, nonretryable errors, and dead-letter behavior for that delivery model. The [pull delivery overview](https://learn.microsoft.com/en-us/azure/event-grid/pull-delivery-overview) documents receive locks and acknowledgement/release/reject operations scoped to an individual subscription. Read the local course/lab alongside them rather than treating every Event Grid endpoint as interchangeable.
 
-**References:** I-EVENT, I-FILTER, I-EVENT-PY, I-VALIDATE, I-VALIDATE-CLASSIC.
+**References:** [I-EVENT](https://learn.microsoft.com/en-us/azure/event-grid/delivery-and-retry), [I-FILTER](https://learn.microsoft.com/en-us/azure/event-grid/event-filtering), [I-EVENT-PY](https://learn.microsoft.com/en-us/python/api/overview/azure/eventgrid-readme?view=azure-python), [I-VALIDATE](https://learn.microsoft.com/en-us/azure/event-grid/end-point-validation-cloud-events-schema), [I-VALIDATE-CLASSIC](https://learn.microsoft.com/en-us/azure/event-grid/end-point-validation-event-grid-events-schema).
 
 ### 4.3 Azure Functions - I3, I4
 
@@ -2463,7 +2463,7 @@ The decorator registers `health` as a GET route. `AuthLevel.FUNCTION` requires a
 
 **Read a binding configuration in order:** identify the target queue/container, whether data is read or written, and which setting name supplies connection information. That setting name is a lookup key, not the secret itself. Identity-based connection settings use their documented prefixes/fields; a plain endpoint string is not automatically an equivalent connection. Do not hard-code a connection string into a decorator.
 
-<mark class="study-highlight">An output binding can perform its send after your handler returns, so a `try` around assigning its output may not catch the actual send failure.</mark> Where the handler must observe a service call's outcome, use an explicit awaited SDK operation or supported synchronous call as appropriate. That still does not make the send and a separate database update one transaction. W7 explains this ownership boundary.
+<mark class="study-highlight">An output binding can perform its send after your handler returns, so a `try` around assigning its output may not catch the actual send failure.</mark> Where the handler must observe a service call's outcome, use an explicit awaited SDK operation or supported synchronous call as appropriate. That still does not make the send and a separate database update one transaction. [W7](03-lab-workbook.md#w7-actual-python-functions-bindings-and-retry-ownership) explains this ownership boundary.
 
 **Follow the failure beyond `return`:** an HTTP-triggered function sets a Service Bus output, constructs an accepted response, and returns control to the host. Constructing that response is not proof the client received it or that the binding successfully sent. A later binding failure is an invocation/host failure outside the handler's assignment-level `try`. Inspect host telemetry and the binding error, not only the last successful application log line.
 
@@ -2480,7 +2480,7 @@ Before deploying, validate the Python/runtime/hosting-plan combination, publish 
 
 An `async def` handler calling a blocking synchronous SDK still blocks its event loop. Use an asynchronous SDK and `await` for the relevant I/O, or the appropriate synchronous execution model. Declaring async alone is not a throughput optimization.
 
-`host.json` configures the Functions host/extensions; `requirements.txt` declares Python dependencies; local/cloud app settings provide environment and binding connections. W7 includes an HTTP-to-Service Bus output binding, identity-setting prefix, and Cosmos DB trigger with a precreated lease container.
+`host.json` configures the Functions host/extensions; `requirements.txt` declares Python dependencies; local/cloud app settings provide environment and binding connections. [W7](03-lab-workbook.md#w7-actual-python-functions-bindings-and-retry-ownership) includes an HTTP-to-Service Bus output binding, identity-setting prefix, and Cosmos DB trigger with a precreated lease container.
 
 **Course extension — Durable Functions: remember workflow progress across restarts.** This and the next two extensions restore concepts in the [official integration learning path](https://learn.microsoft.com/en-us/training/paths/integrate-backend-services-ai-solutions/); they are course coverage, not newly asserted explicit I1–I4 blueprint bullets. A normal invocation can keep variables while it runs, but those variables alone cannot remember a two-hour approval wait after a host restart. **Durable Functions** adds persisted workflow history and scheduling.
 
@@ -2540,7 +2540,7 @@ First correlate the stable document/operation/version with the accepted request,
 
 <mark class="study-highlight">Retries depend on trigger and extension behavior; an HTTP error, Service Bus redelivery, and Event Grid retry are different mechanisms.</mark> For each boundary, identify who retries, how long they try, what survives exhaustion, and whether work may already have committed. Now that the execution path is clear, the next chapter follows its identity, settings, and diagnostic evidence.
 
-**References:** I-FUNCTIONS, I-BINDINGS, I-FUNC-OUTPUT, I-FUNC-FEED.
+**References:** [I-FUNCTIONS](https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python), [I-BINDINGS](https://learn.microsoft.com/en-us/azure/azure-functions/functions-triggers-bindings), [I-FUNC-OUTPUT](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-service-bus-output), [I-FUNC-FEED](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger).
 
 ## 5. Secure, monitor, and troubleshoot
 
@@ -2582,7 +2582,7 @@ Examples to recognize: **Key Vault Secrets User** reads secret contents in the v
 
 **Make the smallest diagnostic check:** compare the deployed identity's principal/object ID with the identity on the role assignment, the target vault, and the assignment scope. Use safe SDK diagnostic information and service audit records; do not print bearer tokens. A credential-unavailable error points toward credential selection/host setup; an authentication rejection can involve token validity, tenant, or audience; a 403 can involve authorization or service network rules. A DNS failure or connection timeout may occur before the service evaluates any token. Read the error code and request ID rather than granting broader roles based only on the HTTP number. Allow documented propagation time after a correct role change, then retry the same operation as the same caller.
 
-**Reference:** F-IDENTITY.
+**Reference:** [F-IDENTITY](https://learn.microsoft.com/en-us/azure/developer/python/sdk/authentication/overview).
 
 **Official reading alongside this explanation:** [managed identity lifecycle](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview), [Python credential acquisition](https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme?view=azure-python), and the original [Key Vault SDK retrieval unit](https://learn.microsoft.com/en-us/training/modules/manage-app-secrets-key-vault/3-retrieve-secrets-sdk). The [local official module](assets/official-learn/manage-app-secrets-key-vault.html) keeps the training source separate from this teaching.
 
@@ -2622,7 +2622,7 @@ with SecretClient(
 
 <mark class="study-highlight">Follow the transition: prepare a new accepted credential, publish its vault version, make consumers reload it, verify that real calls succeed, and only then retire the old credential where the system supports this overlap.</mark> If the target permits only one password at a time, that overlap sequence may not be available; design the supported transition and recovery instead of assuming every service has two active credentials.
 
-W13 implements this coordination as a persistent local simulator: inject crashes between stages, resume in a new process, and verify old credentials cannot be retired until consumers use the new credential successfully. Its two-credential overlap is a capability requirement, not a feature of every service. Real rotation needs authorized service/vault operations, durable job ownership, duplicate-notification handling, consumer verification, and explicit mismatch recovery; it is not one transaction across Azure services.
+[W13](03-lab-workbook.md#w13-recoverable-rotation-with-overlapping-synthetic-credentials) implements this coordination as a persistent local simulator: inject crashes between stages, resume in a new process, and verify old credentials cannot be retired until consumers use the new credential successfully. Its two-credential overlap is a capability requirement, not a feature of every service. Real rotation needs authorized service/vault operations, durable job ownership, duplicate-notification handling, consumer verification, and explicit mismatch recovery; it is not one transaction across Azure services.
 
 Identity and token-based authentication can eliminate some secrets, but not every external system supports them.
 
@@ -2638,7 +2638,7 @@ Current App Service documentation says versionless references are cached/refetch
 
 **Diagnose “rotation broke sign-in”:** first establish whether the vault read fails or the downstream service rejects a successfully retrieved value. A vault 403 calls for identity, authorization-model, scope, and network evidence. A successful read followed by a database authentication error points toward a mismatched backing credential or a consumer retaining an older value. Compare safe secret version identifiers and refresh timestamps across instances, not secret contents. If only some instances fail, investigate mixed refresh state before rotating yet again. Verify recovery with a real permitted downstream operation, then test that retirement of the old credential did not strand another consumer.
 
-**References:** S-VAULT, S-ROTATE, S-KV-REF.
+**References:** [S-VAULT](https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-python), [S-ROTATE](https://learn.microsoft.com/en-us/azure/key-vault/secrets/tutorial-rotation), [S-KV-REF](https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references).
 
 **Official reading alongside this explanation:** [secret versioning and rotation](https://learn.microsoft.com/en-us/training/modules/manage-app-secrets-key-vault/4-handle-versioning-rotation), [caching strategies](https://learn.microsoft.com/en-us/training/modules/manage-app-secrets-key-vault/5-implement-caching-strategies), the [local official lab](assets/official-learn/lab-manage-app-secrets-key-vault.html), and [App Service reference identity and refresh behavior](https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references). The platform's cache guarantee belongs to that last integration, not to all secret consumers.
 
@@ -2652,9 +2652,9 @@ App Configuration gives several application instances one managed place to read 
 
 **Labels** distinguish variants of the same key, such as test and production values for `retrieval:k`. A **selector** determines which keys and labels the client loads. An **overlay** applies one selected set over another: if an unlabeled default is 5 and the later selected production value is 8, production sees 8. A label does not automatically identify the environment; configure that selection deliberately. Avoid selecting an overly broad set that accidentally overlays production with the wrong values.
 
-An overlay commonly loads unlabeled defaults first and then environment-labeled values for the same keys. Selector order matters. <mark class="study-highlight">A Key Vault reference also requires secret-resolution configuration and the resolver identity's vault access; App Configuration read permission alone cannot fetch the referenced secret.</mark> See W9 for selectors and a repeatable refresh example.
+An overlay commonly loads unlabeled defaults first and then environment-labeled values for the same keys. Selector order matters. <mark class="study-highlight">A Key Vault reference also requires secret-resolution configuration and the resolver identity's vault access; App Configuration read permission alone cannot fetch the referenced secret.</mark> See [W9](03-lab-workbook.md#w9-app-configuration-defaults-labels-and-repeated-refresh) for selectors and a repeatable refresh example.
 
-**Predict the loaded result before debugging:** imagine defaults `retrieval:k = 5` and `retrieval:timeout = 3`, with only `retrieval:k = 8` under the `Production` label. Loading defaults then `Production` gives `k = 8` and timeout `3`; the missing labeled timeout does not erase the selected default. Reversing precedence can restore `k = 5` unintentionally. Key and label spelling matter: watching `sentinel` is not watching `Sentinel`, and the watched label must match the publisher's. The short example below demonstrates refresh, not an explicit production overlay; W9 adds the selectors. Do not infer a production label from the endpoint or deployment name.
+**Predict the loaded result before debugging:** imagine defaults `retrieval:k = 5` and `retrieval:timeout = 3`, with only `retrieval:k = 8` under the `Production` label. Loading defaults then `Production` gives `k = 8` and timeout `3`; the missing labeled timeout does not erase the selected default. Reversing precedence can restore `k = 5` unintentionally. Key and label spelling matter: watching `sentinel` is not watching `Sentinel`, and the watched label must match the publisher's. The short example below demonstrates refresh, not an explicit production overlay; [W9](03-lab-workbook.md#w9-app-configuration-defaults-labels-and-repeated-refresh) adds the selectors. Do not infer a production label from the endpoint or deployment name.
 
 Dynamic configuration is not automatically pushed into every Python variable. Configure a refresh policy and invoke the provider's refresh mechanism:
 
@@ -2689,7 +2689,7 @@ For example, publish related retrieval settings first, then change `sentinel` to
 
 **Diagnose “the new limit never appears”:** check the stored key/label and selected overlay first; then confirm the sentinel changed after the values and the correct process invokes an eligible refresh. Finally compare the provider's current safe value with the Python variable/client actually used by the request. This progression separates a wrong selection from a stale local copy. For a Key Vault reference failure, inspect both the App Configuration read and the separate vault resolution: success at the first is not success at the second.
 
-**References:** S-CONFIG, S-REFRESH.
+**References:** [S-CONFIG](https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-python-provider), [S-REFRESH](https://learn.microsoft.com/en-us/azure/azure-app-configuration/enable-dynamic-configuration-python).
 
 **Official reading alongside this explanation:** [labels and feature flags](https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/3-organize-labels-feature-flags), [Key Vault references](https://learn.microsoft.com/en-us/training/modules/manage-app-settings-app-config/4-reference-key-vault-secrets), the [local official module](assets/official-learn/manage-app-settings-app-config.html) and [lab](assets/official-learn/lab-manage-app-settings-app-config.html), [Python refresh lifecycle](https://learn.microsoft.com/en-us/azure/azure-app-configuration/enable-dynamic-configuration-python), and [Python feature evaluation semantics](https://learn.microsoft.com/en-us/azure/azure-app-configuration/feature-management-python-reference).
 
@@ -2735,7 +2735,7 @@ An instrumented library or your own code creates the spans. The SDK's **provider
 
 Sampling is another reason a span may not appear. If a hypothetical policy retains only 10 of 100 request spans, counting those stored spans returns 10, not the original 100. Sampling behavior and weights depend on the configured pipeline; use suitable metrics or documented sampling-aware aggregation rather than guessing a multiplier. Keeping every error is not guaranteed merely because sampling is enabled.
 
-**Common mistake:** adding a business field such as `order_id` to two unrelated spans helps search for both but does not connect their trace parents. Propagate the tracing context as well. W10 supplies the runnable local producer/consumer example and shows the actual trace and parent IDs.
+**Common mistake:** adding a business field such as `order_id` to two unrelated spans helps search for both but does not connect their trace parents. Propagate the tracing context as well. [W10](03-lab-workbook.md#w10-real-local-trace-propagation-and-kql-metric-aggregates) supplies the runnable local producer/consumer example and shows the actual trace and parent IDs.
 
 </details>
 
@@ -2772,11 +2772,11 @@ For asynchronous workers, propagate/extract context in message properties using 
 
 Sampling and ingestion delay affect what is visible. Duplicate instrumentation/export pipelines can duplicate telemetry. Missing spans can mean broken propagation, sampling, unsupported instrumentation, exporter configuration, or network/auth problems.
 
-**Diagnose absence in pipeline order:** first verify the operation actually ran and the span ended. In the existing local W10 path, inspect the captured trace/parent IDs; a no-op provider produces no exported record. If local spans exist but nothing arrives remotely, check the selected destination, exporter diagnostics, endpoint reachability, authentication where configured, and the query time/resource scope. If both services have spans but different trace IDs, inspect inject/extract and any message-property transformation between them. <mark class="study-highlight">If only a subset is missing, examine sampling and instrumentation support before adding another exporter.</mark> Let the supported shutdown/flush lifecycle finish when testing short-lived processes; abruptly killing a process can discard buffered telemetry.
+**Diagnose absence in pipeline order:** first verify the operation actually ran and the span ended. In the existing local [W10](03-lab-workbook.md#w10-real-local-trace-propagation-and-kql-metric-aggregates) path, inspect the captured trace/parent IDs; a no-op provider produces no exported record. If local spans exist but nothing arrives remotely, check the selected destination, exporter diagnostics, endpoint reachability, authentication where configured, and the query time/resource scope. If both services have spans but different trace IDs, inspect inject/extract and any message-property transformation between them. <mark class="study-highlight">If only a subset is missing, examine sampling and instrumentation support before adding another exporter.</mark> Let the supported shutdown/flush lifecycle finish when testing short-lived processes; abruptly killing a process can discard buffered telemetry.
 
-W10 demonstrates a local producer/consumer trace with real inject/extract calls, a service resource name, and a captured error. It also distinguishes a propagated parent context from a user/business identifier and shows why a no-op tracing API alone exports nothing.
+[W10](03-lab-workbook.md#w10-real-local-trace-propagation-and-kql-metric-aggregates) demonstrates a local producer/consumer trace with real inject/extract calls, a service resource name, and a captured error. It also distinguishes a propagated parent context from a user/business identifier and shows why a no-op tracing API alone exports nothing.
 
-**References:** S-OTEL, S-OTEL-PY, S-PROPAGATION.
+**References:** [S-OTEL](https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable?tabs=python), [S-OTEL-PY](https://learn.microsoft.com/en-us/python/api/overview/azure/monitor-opentelemetry-readme?view=azure-python), [S-PROPAGATION](https://opentelemetry.io/docs/languages/python/propagation/).
 
 **Official reading alongside this explanation:** [spans and traces](https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/4-configure-spans-traces), [export pipeline](https://learn.microsoft.com/en-us/training/modules/instrument-app-opentelemetry/5-export-telemetry-azure-monitor), the [local official module](assets/official-learn/instrument-app-opentelemetry.html) and [lab](assets/official-learn/lab-instrument-app-opentelemetry.html). Those training examples use the supported `azure-monitor-opentelemetry` path; the current enablement guide above governs the new-adoption recommendation. These are alternative setup paths, not consecutive initialization steps.
 
@@ -2867,7 +2867,7 @@ A **left-semi join**, written `join kind=leftsemi`, answers a different question
 
 Log-based metric analysis requires the relevant metrics/telemetry to have been exported or collected into queryable tables. Not every Azure platform metric appears automatically in `AppRequests`.
 
-Use **AppMetrics** for collected application metric aggregates, with fields such as `Sum`, `ItemCount`, `Min`, and `Max`; use **AzureMetrics** for supported exported platform metrics, with fields such as `MetricName`, `Total`, `Average`, and `Count`. <mark class="study-highlight">Do not calculate an average of unequal-sized aggregate averages when `sum(Sum) / sum(ItemCount)` is the required mean.</mark> W10 includes actual metric queries and a synthetic weighted example with known output.
+Use **AppMetrics** for collected application metric aggregates, with fields such as `Sum`, `ItemCount`, `Min`, and `Max`; use **AzureMetrics** for supported exported platform metrics, with fields such as `MetricName`, `Total`, `Average`, and `Count`. <mark class="study-highlight">Do not calculate an average of unequal-sized aggregate averages when `sum(Sum) / sum(ItemCount)` is the required mean.</mark> [W10](03-lab-workbook.md#w10-real-local-trace-propagation-and-kql-metric-aggregates) includes actual metric queries and a synthetic weighted example with known output.
 
 **Why weighting matters:** suppose one group represents one observation with sum 100, and another represents nine observations with sum 2,700. Their means are 100 and 300. Averaging those two means gives 200, but the combined mean is `(100 + 2700) / (1 + 9) = 280`. The larger group must contribute more weight. Check units as well: a duration in milliseconds is not interchangeable with seconds. Missing groups can mean collection/export gaps, not necessarily no activity.
 
@@ -2877,7 +2877,7 @@ Use **AppMetrics** for collected application metric aggregates, with fields such
 
 **From screen to action:** an **alert rule** evaluates a signal on a schedule against a condition; an **action group** defines notification/action destinations. Neither is the workbook or the repair itself. A log-search alert needs the correct query scope, lookback window, evaluation frequency, and a condition matching its output—“number of result rows” is not automatically the numeric failure-rate column. A metric alert uses a metric signal rather than assuming every number must come from KQL. Choose meaningful minimum traffic and persistence where supported: one failed request out of one has a 100% rate but different operational significance from thousands of failures. Test the signal and notification route, and document who responds. Evaluate no-data separately; silence can mean a broken collection pipeline.
 
-**References:** S-KQL, S-SCHEMA, S-APPMETRICS, S-AZUREMETRICS.
+**References:** [S-KQL](https://learn.microsoft.com/en-us/kusto/query/tutorials/learn-common-operators), [S-SCHEMA](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/apprequests), [S-APPMETRICS](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/appmetrics), [S-AZUREMETRICS](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azuremetrics).
 
 **Official reading alongside this explanation:** [basic KQL](https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/2-write-basic-kql-queries), [dashboards](https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/4-build-dashboards-app-telemetry), [workbooks](https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/5-create-workbooks-interactive-analysis), [alerts](https://learn.microsoft.com/en-us/training/modules/analyze-telemetry-logs-metrics/6-set-alerts-app-failures-anomalies), the [local official module](assets/official-learn/analyze-telemetry-logs-metrics.html) and [lab](assets/official-learn/lab-analyze-telemetry-logs-metrics.html), and the [AppMetrics](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/appmetrics) / [AzureMetrics](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azuremetrics) schema references. The local lab's resource-context names must be translated deliberately when using the workspace-schema examples here.
 

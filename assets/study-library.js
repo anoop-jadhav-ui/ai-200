@@ -38,12 +38,13 @@
     return { ...state, bookmarks: [...bookmarks.values()], positions: Object.fromEntries(positions.values()), lastPage };
   }
 
-  function decodeState(raw, pages) {
+  function decodeState(raw, pages, retiredPages = {}) {
     if (raw === null) return emptyState();
     let value;
     try { value = JSON.parse(raw); }
     catch (error) { throw new SavedDataError("Saved reading data is not valid JSON.", { cause: error }); }
     const readingPages = new Set(pages.filter((page) => page.kind === "reading").map((page) => page.path));
+    for (const page of Object.keys(retiredPages)) readingPages.add(page);
     const point = (entry) => entry && sectionId(entry.section) && labelText(entry.label);
     const bookmarksValid = Array.isArray(value?.bookmarks)
       && value.bookmarks.every((entry) => point(entry) && readingPages.has(entry.page) && timestamp(entry.createdAt));
@@ -101,7 +102,6 @@
   const closeIcon = actionIcon('<path d="m6 6 12 12M18 6 6 18"/>');
   const removeIcon = actionIcon('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>');
   const upIcon = actionIcon('<path d="m6 10 6-6 6 6M12 4v16"/>');
-  const nextIcon = actionIcon('<path d="M4 12h16m-6-6 6 6-6 6"/>');
   const historyIcon = actionIcon('<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>');
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
@@ -363,15 +363,6 @@
       if (!issue) bookmark(current, event.currentTarget);
     });
   }
-  const homeResume = config.kind === "home" ? document.createElement("section") : null;
-  if (homeResume) {
-    homeResume.className = "continue-reading";
-    homeResume.hidden = true;
-    homeResume.innerHTML = `<div><span class="section-pill">YOUR READING</span><h2>Continue where you left off</h2><p></p></div><div class="hero-actions"><a class="ui-button ui-primary" data-continue-reading>${nextIcon}<span>Continue reading</span></a><button type="button" class="ui-button" data-open-saved>${icon}<span>Open Saved</span></button></div>`;
-    article.querySelector("h1").after(homeResume);
-    homeResume.querySelector("[data-open-saved]").addEventListener("click", () => libraryButton.click());
-  }
-
   function storageFailure(error) {
     if (!(error instanceof SavedDataError) && !(error instanceof DOMException)) {
       console.error("Unexpected reading-storage failure", error);
@@ -387,7 +378,7 @@
 
   function refresh() {
     try {
-      const previous = decodeState(localStorage.getItem(KEY), config.pages);
+      const previous = decodeState(localStorage.getItem(KEY), config.pages, config.retiredPages);
       const next = deduplicateState(previous, config.guideSections);
       const currentPosition = state.positions[config.current]
         || (reading && current && positionFor(state, { page: config.current, section: current.section }, config.guideSections));
@@ -402,7 +393,7 @@
 
   function persist(change, reset = false) {
     try {
-      const previous = reset ? emptyState() : decodeState(localStorage.getItem(KEY), config.pages);
+      const previous = reset ? emptyState() : decodeState(localStorage.getItem(KEY), config.pages, config.retiredPages);
       const next = deduplicateState(change(deduplicateState(previous, config.guideSections)), config.guideSections);
       localStorage.setItem(KEY, JSON.stringify(next));
       state = next;
@@ -418,13 +409,16 @@
   }
 
   function savedLink(entry, resume) {
-    const link = document.createElement("a");
-    link.href = readingHref(entry, resume, config.guideSections);
+    const retired = Object.hasOwn(config.retiredPages || {}, entry.page);
+    const link = document.createElement(retired ? "span" : "a");
+    if (!retired) link.href = readingHref(entry, resume, config.guideSections);
     link.className = "saved-section-link";
     const label = document.createElement("strong");
     label.textContent = savedLabel(entry);
     const page = document.createElement("span");
-    page.textContent = pageLabels.get(entry.page);
+    page.textContent = retired
+      ? `${config.retiredPages[entry.page]} - page removed${entry.page === "08-worked-implementation-examples.html" ? "; required code is now in Labs" : ""}`
+      : pageLabels.get(entry.page);
     link.append(label);
     if (page.textContent !== label.textContent) link.append(page);
     return link;
@@ -505,14 +499,6 @@
     }
     const currentLabel = tools?.querySelector(".reading-current");
     if (currentLabel && current) currentLabel.textContent = current.label;
-    if (homeResume) {
-      const position = state.positions[state.lastPage];
-      homeResume.hidden = !position;
-      if (position) {
-        homeResume.querySelector("p").textContent = `${pageLabels.get(state.lastPage)} / ${savedLabel({ page: state.lastPage, ...position })}`;
-        homeResume.querySelector("[data-continue-reading]").href = readingHref({ page: state.lastPage, ...position }, true, config.guideSections);
-      }
-    }
     if (dialog.open) renderSaved();
   }
 
@@ -545,7 +531,7 @@
     }
   });
 
-  const visibleRecords = () => records.filter((entry) => entry.element.getClientRects().length > 0);
+  const visibleRecords = () => records.filter((entry) => entry.element.checkVisibility());
   const scrollOffset = () => header.offsetHeight + (tools?.offsetHeight || 0) + 24;
   function capture() {
     if (!reading || restoring || dialog.open || header.dataset.menuOpen || issue) return;
@@ -589,6 +575,10 @@
     const requested = new URLSearchParams(location.search).get("resume") === "1";
     const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
     if (!interacted && !back && position && (!hash || (requested && hash === position.section))) {
+      const saved = records.find((entry) => entry.section === position.section);
+      for (let node = saved?.element.parentElement; node; node = node.parentElement) {
+        if (node.tagName === "DETAILS") node.open = true;
+      }
       const visible = visibleRecords();
       const index = visible.findIndex((entry) => entry.section === position.section);
       if (index >= 0) {

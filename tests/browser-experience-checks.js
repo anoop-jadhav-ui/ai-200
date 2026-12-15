@@ -128,8 +128,142 @@ window.runAI200ExperienceChecks = async function () {
     return frame;
   }
 
+  async function checkLegacyExamAttempts() {
+    const versions = [
+      "77c1b057297a05968c40e679019eb8cf8dea7f0a5ee805f8e02ededc0caf616c",
+      "3d733f23fcfef1b606db2b36d59fc04961598c6655952436f9008d8ece81910c",
+      "3b6d7d295413e128f177c9cea176ddf1931da3c851f375749b4d441835e25b36",
+      "ca3b8617ea0ff450e113cd735a27a4634bb61ba426f0c44165c6604bedb78282",
+    ];
+    for (const [index, file] of files.entries()) {
+      const html = await load(file);
+      const article = new DOMParser().parseFromString(html, "text/html").querySelector("article");
+      const source = article.querySelector("template[data-exam-source]").content;
+      const heading = [...source.querySelectorAll("h3")].find((node) => /^(Q|S)\d/.test(node.textContent));
+      const id = heading.textContent.match(/^(?:Q|S)(\d+(?:\.\d+)?)/)[1];
+      const row = [...source.querySelectorAll("tr")].find((item) => item.cells[0]?.textContent.trim() === id);
+      const selected = row.cells[1].textContent.trim().split(", ");
+      const key = `ai200.practice.v1:${file.replace(".html", "")}`;
+      const active = { schema: 1, bankVersion: versions[index], attemptId: "pre-cleanup-attempt",
+        status: "active", startedAt: 1000, submittedAt: null, index: 0,
+        answers: { [id]: selected }, flagged: [id] };
+      for (const status of ["active", "submitted", "incompatible"]) {
+        const saved = status === "submitted" ? { ...active, status, submittedAt: 2000 }
+          : status === "incompatible" ? { ...active, bankVersion: "0".repeat(64) } : active;
+        const snapshot = JSON.stringify(saved);
+        const frame = await mount(html, { width: 390, seed: [key, snapshot] });
+        try {
+          const doc = frame.contentDocument, root = doc.querySelector("article");
+          if (status === "active") {
+            const resume = root.querySelector('[data-action="resume"]');
+            assert(resume, `${file}: a previously published active attempt cannot resume`);
+            resume.click();
+            assert(root.querySelector(".exam-question").id === heading.id
+              && [...root.querySelectorAll("input:checked")].map((input) => input.value).join() === selected.join()
+              && root.querySelector('[data-action="flag"]').textContent.includes("Unflag question"),
+            `${file}: legacy selections, question position, or flags were lost`);
+          } else if (status === "submitted") {
+            assert(root.dataset.examView === "results" && !root.querySelector("input")
+              && root.querySelector(".exam-score strong").textContent === `1 / ${article.dataset.examCount}`,
+            `${file}: previously submitted results cannot be restored`);
+          } else {
+            assert(!root.querySelector('[data-action="resume"]')
+              && root.querySelector("[data-storage-message]").textContent.includes("incompatible"),
+            `${file}: an unknown question-bank version was accepted`);
+          }
+          assert(frame.contentWindow.__store.get(key) === snapshot && !frame.contentWindow.__errors.length,
+            `${file}: reading an old attempt overwrote saved data or raised errors`);
+        } finally { frame.remove(); }
+      }
+    }
+  }
+  await checkLegacyExamAttempts();
+
+  async function checkLabImplementations() {
+    const html = await load("03-lab-workbook.html");
+    for (const width of [320, 1440]) {
+      const frame = await mount(html, { width });
+      try {
+        const doc = frame.contentDocument, win = frame.contentWindow;
+        const implementations = [...doc.querySelectorAll("details")]
+          .filter((detail) => detail.querySelector(":scope > summary")?.textContent.startsWith("Implementation W"));
+        assert(implementations.length === 14 && implementations.every((detail) => !detail.open),
+          "Required lab implementations are missing or expanded by default");
+        const worker = doc.getElementById("w11-a-continuous-worker-with-a-shared-transactional-ledger");
+        assert(worker && !worker.closest("details").open, "Worker implementation is not initially collapsed");
+        const summary = worker.closest("details").querySelector("summary");
+        win.scrollTo(0, summary.getBoundingClientRect().top + win.scrollY
+          - doc.querySelector(".site-header").offsetHeight - doc.querySelector(".reading-tools").offsetHeight - 24);
+        await new Promise((resolve) => win.setTimeout(resolve, 350));
+        const saved = JSON.parse(win.__store.get(readingKey)).positions["03-lab-workbook.html"];
+        assert(doc.getElementById(saved.section).checkVisibility()
+          && !/^W\d+/.test(doc.querySelector(".reading-current").textContent),
+        "A collapsed implementation became the current or saved reading section");
+        win.location.hash = worker.id;
+        await tick(); await tick();
+        assert(worker.closest("details").open && worker.checkVisibility()
+          && worker.closest("details").querySelector("[data-copy-code]"),
+        "A direct implementation link did not reveal its heading and usable code controls");
+        assert(doc.documentElement.scrollWidth <= width && win.__errors.length === 0,
+          "Expanded implementation overflows or raises browser errors");
+      } finally { frame.remove(); }
+      const section = "w11-a-continuous-worker-with-a-shared-transactional-ledger";
+      const state = { schema: 1, bookmarks: [], lastPage: "03-lab-workbook.html",
+        positions: { "03-lab-workbook.html": { section, label: "Worker implementation",
+          fraction: 0, atTop: false, updatedAt: 1 } } };
+      const resumed = await mount(html, { width, seed: [readingKey, JSON.stringify(state)] });
+      try {
+        await tick(); await tick();
+        assert(resumed.contentDocument.getElementById(section).closest("details").open
+          && resumed.contentDocument.querySelector(".study-notice").hidden,
+        "Automatic resume did not reveal the saved implementation quietly");
+      } finally { resumed.remove(); }
+    }
+  }
+  await checkLabImplementations();
+
+  async function checkRetiredSavedPages() {
+    const html = await load("02-study-guide.html");
+    const config = JSON.parse(new DOMParser().parseFromString(html, "text/html")
+      .getElementById("study-library-data").textContent);
+    for (const width of [320, 1280]) {
+      const retained = { page: "03-lab-workbook.html", section: "l0-build-the-developer-foundation",
+        label: "Lab workbook", createdAt: 1 };
+      const entries = [retained, ...Object.entries(config.retiredPages).map(([page, label]) =>
+        ({ page, label, section: "saved-section", createdAt: 2 }))];
+      const state = { schema: 1, bookmarks: entries, positions: Object.fromEntries(entries.map((entry) =>
+        [entry.page, { section: entry.section, label: entry.label, fraction: .4, atTop: false, updatedAt: entry.createdAt }])),
+      lastPage: entries.at(-1).page };
+      const snapshot = JSON.stringify(state);
+      const frame = await mount(html, { width, seeds: [[readingKey, snapshot], ["ai200.practice.v1:untouched", "existing attempt"]] });
+      try {
+        const doc = frame.contentDocument, win = frame.contentWindow;
+        doc.querySelector(".study-library-toggle").click();
+        const dialog = doc.querySelector(".study-saved-dialog");
+        assert(dialog.querySelector(".saved-issue").hidden && win.__store.get(readingKey) === snapshot,
+          "Removed pages damaged or silently rewrote the saved library");
+        assert(dialog.querySelectorAll(".saved-section-link:not(a)").length === 12
+          && [...dialog.querySelectorAll(".saved-section-link:not(a)")].every((item) => item.textContent.includes("page removed")),
+        "Removed pages must remain explicitly unavailable, not dead links");
+        assert([...dialog.querySelectorAll("a")].every((link) => !Object.hasOwn(config.retiredPages, link.getAttribute("href").split("?")[0])),
+          "Saved still navigates to a removed page");
+        for (const row of [...dialog.querySelectorAll(".saved-entry")]) {
+          if (row.querySelector(".saved-section-link:not(a)")) row.querySelector(".saved-remove").click();
+        }
+        const saved = JSON.parse(win.__store.get(readingKey));
+        assert(saved.bookmarks.length === 1 && saved.bookmarks[0].page === retained.page
+          && Object.keys(saved.positions).length === 1 && saved.lastPage === retained.page
+          && win.__store.get("ai200.practice.v1:untouched") === "existing attempt",
+        "Removing retired entries changed retained reading data or exam attempts");
+        assert(dialog.scrollWidth <= dialog.clientWidth + 1 && win.__errors.length === 0,
+          "Retired saved entries overflow or raise browser errors");
+      } finally { frame.remove(); }
+    }
+  }
+  await checkRetiredSavedPages();
+
   async function checkTheme() {
-    const home = await load("overview.html");
+    const home = await load("02-study-guide.html");
     const probedHome = home.replace(/(<script\b[^>]*src="assets\/theme\.js[^"]*"[^>]*><\/script>)/,
       '$1<script>window.__themeBeforeStyles = document.documentElement.dataset.theme ?? null;</script>');
     assert(probedHome !== home, "Theme restoration script is missing");
@@ -214,7 +348,7 @@ window.runAI200ExperienceChecks = async function () {
           "Theme switch cannot save the opposite mode");
       } finally { frame.remove(); }
     }
-    for (const html of [probedHome, await load("01-topic-based-plan.html")]) {
+    for (const html of [probedHome, await load("guide-46-a-reusable-troubleshooting-method.html")]) {
       const frame = await mount(html, { width: 390, seeds: saved });
       try {
         assert(frame.contentDocument.documentElement.dataset.theme === "light" && palette(frame) === palettes.light,
@@ -428,7 +562,7 @@ window.runAI200ExperienceChecks = async function () {
 
   async function checkPrintedDiagrams() {
     let compact = 0, full = 0;
-    for (const file of ["01-topic-based-plan.html", "08-worked-implementation-examples.html"]) {
+    for (const file of ["guide-46-a-reusable-troubleshooting-method.html", "03-lab-workbook.html"]) {
       const html = await load(file);
       for (const width of [640, 900]) {
         for (const percent of ["100", "200"]) {
@@ -1186,9 +1320,8 @@ window.runAI200ExperienceChecks = async function () {
     } finally { fallback.remove(); }
   }
   const responsiveFiles = [
-    "overview.html", "01-topic-based-plan.html", "02-study-guide.html", "03-lab-workbook.html",
-    "06-revision-and-readiness.html", "07-reference-library.html", "08-worked-implementation-examples.html",
-    "10-review-findings.html", "12-exam-center.html", "02-study-guide-full.html", ...files,
+    "02-study-guide.html", "03-lab-workbook.html",
+    "12-exam-center.html", "02-study-guide-full.html", ...files,
     ...learningConfig.lessons.map((lesson) => lesson.path),
   ];
   const typography = await checkTypography(responsiveFiles);
@@ -1728,11 +1861,12 @@ window.runAI200ExperienceChecks = async function () {
       assert(doc.querySelector('h4[id^="p4-"]').getBoundingClientRect().top < 300,
         "Automatic resume overrode an explicit section link");
     } finally { anchoredReading.remove(); }
-    const readingHome = await mount(await load("overview.html"), { width: 320, seed: [readingKey, readingSnapshot] });
+    const readingHome = await mount(await load("02-study-guide.html"), { width: 320, seed: [readingKey, readingSnapshot] });
     try {
-      const card = readingHome.contentDocument.querySelector(".continue-reading");
-      assert(card.checkVisibility() && card.querySelector("a").getAttribute("href") === `${guideName}?resume=1#${pointHeading}`,
-        "Overview does not offer the saved reading position");
+      const doc = readingHome.contentDocument;
+      doc.querySelector(".study-library-toggle").click();
+      assert(doc.querySelector(".saved-history-row a").getAttribute("href") === `${guideName}?resume=1#${pointHeading}`,
+        "Saved does not offer the saved reading position");
     } finally { readingHome.remove(); }
     const removable = JSON.parse(readingSnapshot);
     removable.positions["03-lab-workbook.html"] = {
@@ -1745,7 +1879,7 @@ window.runAI200ExperienceChecks = async function () {
       [themeKey, "light"],
     ];
     let removedSnapshot;
-    const removalHome = await mount(await load("overview.html"), {
+    const removalHome = await mount(await load("02-study-guide.html"), {
       width: 320, seeds: [[readingKey, JSON.stringify(removable)], ...protectedSaves],
     });
     try {
@@ -1775,20 +1909,20 @@ window.runAI200ExperienceChecks = async function () {
       let next = JSON.parse(win.__store.get(readingKey));
       assert(!next.positions[guideName] && next.lastPage === "03-lab-workbook.html"
         && JSON.stringify(next.bookmarks) === JSON.stringify(removable.bookmarks)
-        && doc.querySelector("[data-continue-reading]").getAttribute("href").startsWith("03-lab-workbook.html"),
+        && historyRow("03-lab-workbook.html"),
       "Removing the latest reading item lost bookmarks or did not select the next resume item");
       assert(doc.activeElement.matches(".saved-remove") && dialog.querySelector("[data-saved-status]").textContent.includes("Removed"),
         "Removing an item lost keyboard focus or its accessible confirmation");
-      next.positions["01-topic-based-plan.html"] = { ...removable.positions["03-lab-workbook.html"], updatedAt: 2 };
+      next.positions["guide-46-a-reusable-troubleshooting-method.html"] = { ...removable.positions["03-lab-workbook.html"], updatedAt: 2 };
       win.__store.set(readingKey, JSON.stringify(next));
       historyRow("03-lab-workbook.html").querySelector(".saved-remove").click();
       next = JSON.parse(win.__store.get(readingKey));
-      assert(next.positions["01-topic-based-plan.html"] && next.lastPage === "01-topic-based-plan.html",
+      assert(next.positions["guide-46-a-reusable-troubleshooting-method.html"] && next.lastPage === "guide-46-a-reusable-troubleshooting-method.html",
         "History removal overwrote another tab's newer item");
-      historyRow("01-topic-based-plan.html").querySelector(".saved-remove").click();
+      historyRow("guide-46-a-reusable-troubleshooting-method.html").querySelector(".saved-remove").click();
       next = JSON.parse(win.__store.get(readingKey));
       assert(next.lastPage === null && Object.keys(next.positions).length === 0
-        && doc.querySelector(".continue-reading").hidden, "Removing all history left a stale Continue reading item");
+        && !dialog.querySelector(".saved-history-row"), "Removing all history left a stale saved reading item");
       const count = next.bookmarks.length;
       dialog.querySelector(".saved-bookmark-row .saved-remove").click();
       next = JSON.parse(win.__store.get(readingKey));
@@ -1798,10 +1932,11 @@ window.runAI200ExperienceChecks = async function () {
       assert(dialog.scrollWidth <= dialog.clientWidth + 1, "Saved removal controls overflow on small phones");
       removedSnapshot = win.__store.get(readingKey);
     } finally { removalHome.remove(); }
-    const removedHome = await mount(await load("overview.html"), { seed: [readingKey, removedSnapshot] });
+    const removedHome = await mount(await load("02-study-guide.html"), { seed: [readingKey, removedSnapshot] });
     try {
-      assert(removedHome.contentDocument.querySelector(".continue-reading").hidden,
-        "Reloading the overview restored removed reading history");
+      const doc = removedHome.contentDocument;
+      doc.querySelector(".study-library-toggle").click();
+      assert(!doc.querySelector(".saved-history-row"), "Reloading restored removed reading history");
     } finally { removedHome.remove(); }
     const numberedLesson = learningConfig.lessons.find((entry) => entry.id === "11-azure-container-registry-and-acr-tasks-c1-c2");
     const numberedEntries = [
@@ -1810,29 +1945,26 @@ window.runAI200ExperienceChecks = async function () {
       { page: "guide-46-a-reusable-troubleshooting-method.html", section: "46-a-reusable-troubleshooting-method",
         label: "4.6 A reusable troubleshooting method", prefix: "5.6 " },
       { page: guideName, section: "0-developer-foundation", label: "0. Developer foundation", prefix: "1. " },
-      { page: "01-topic-based-plan.html", section: "stage-0-bridge-from-fundamentals-to-developer-skills",
-        label: "Stage 0 - Bridge from fundamentals to developer skills", prefix: "Stage 1 - " },
     ];
     const numberedReading = JSON.stringify({
       schema: 1,
       bookmarks: numberedEntries.map(({ page, section, label }, index) => ({ page, section, label, createdAt: index })),
       positions: Object.fromEntries(numberedEntries.map(({ page, section, label }, index) =>
         [page, { section, label, fraction: .42, atTop: false, updatedAt: index }])),
-      lastPage: "01-topic-based-plan.html",
+      lastPage: "guide-46-a-reusable-troubleshooting-method.html",
     });
     const numberedLearning = JSON.stringify({
       schema: 1, completed: [numberedLesson.id], lastLesson: numberedLesson.id, highlights: true,
     });
-    const numberedHome = await mount(await load("overview.html"), {
+    const numberedHome = await mount(await load("02-study-guide.html"), {
       width: 390, seeds: [[readingKey, numberedReading], [learningKey, numberedLearning],
         ...protectedSaves.filter(([key]) => key !== learningKey)],
     });
     try {
       const doc = numberedHome.contentDocument;
       const win = numberedHome.contentWindow;
-      assert(doc.querySelector(".continue-reading p").textContent.includes("Stage 1 - ")
-        && doc.querySelector("[data-overall-progress]").textContent.includes("1 of 36"),
-      "Renumbering did not refresh Continue reading or retain existing lesson completion");
+      assert(doc.querySelector("[data-overall-progress]").textContent.includes("1 of 36"),
+        "Renumbering did not retain existing lesson completion");
       doc.querySelector(".study-library-toggle").click();
       const dialog = doc.querySelector(".study-saved-dialog");
       for (const [selector, resume] of [[".saved-bookmark-row", false], [".saved-history-row", true]]) {
@@ -1872,7 +2004,7 @@ window.runAI200ExperienceChecks = async function () {
       },
       lastPage: oldGuide,
     });
-    const duplicates = await mount(await load("overview.html"), {
+    const duplicates = await mount(await load("02-study-guide.html"), {
       width: 320, storage: "write-denied", seeds: [[readingKey, duplicateReading], ...protectedSaves],
     });
     try {
@@ -2400,7 +2532,10 @@ window.runAI200ExperienceChecks = async function () {
     readingBookmarks: "add, toggle, remove, and cross-tab updates",
     savedItemRemoval: "independent bookmark/history removal, next resume selection, retained focus, visible failures and no immediate recapture",
     savedUniqueness: "automatic legacy/full/lesson duplicate cleanup, newest-position retention, independent sections, concurrent aliases and visible migration failures",
-    readingResume: "fractional position, overview link, and explicit-anchor priority",
+    readingResume: "fractional position, Saved links, and explicit-anchor priority",
+    legacyExamAttempts: "all four pre-cleanup banks retain active answers/flags and locked submitted scores; unknown versions remain rejected",
+    retiredPages: "unavailable saved records remain removable without corrupting retained bookmarks, history, or exams",
+    labImplementations: "required code starts collapsed and direct implementation links reveal it on mobile and desktop",
     quietResume: "restores reading without an automatic banner; actionable error notices remain",
     readingStorage: "visible failures and confirmed recovery without changing exam attempts",
     learningProgress: "explicit reversible completion, chapter/overall totals, continuation, reload and cross-tab updates",

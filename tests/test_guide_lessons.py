@@ -1,4 +1,3 @@
-from hashlib import sha256
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -84,6 +83,21 @@ class GuideLessonsTests(unittest.TestCase):
                                if lesson["group"] == group["id"])
         self.assertEqual(rebuilt, self.body)
 
+    def test_dashboard_chapters_do_not_repeat_overviews_or_diagrams(self):
+        parsed = SourceHTML()
+        parsed.feed((ROOT / "02-study-guide.html").read_text(encoding="utf-8"))
+        chapters = [node for node in parsed.root.walk()
+                    if "guide-group" in node.attrs.get("class", "").split()]
+        self.assertTrue(chapters)
+        for chapter in chapters:
+            with self.subTest(chapter=chapter.attrs["data-learning-group"]):
+                self.assertFalse(any(node.tag in {"details", "figure", "img", "pre"}
+                                     for node in chapter.walk()))
+        legacy = next(node for node in parsed.root.walk()
+                      if node.attrs.get("id") == "python-and-api-fluency")
+        self.assertEqual(legacy.tag, "ol")
+        self.assertIn("lesson-list", legacy.attrs["class"].split())
+
     def test_support_routes_are_visible_after_both_progress_tracks(self):
         parsed = SourceHTML()
         parsed.feed((ROOT / "02-study-guide.html").read_text(encoding="utf-8"))
@@ -93,7 +107,7 @@ class GuideLessonsTests(unittest.TestCase):
         last_track_end = max(nodes.index(node) for track in tracks for node in track.walk())
         collapsed_nodes = {node for detail in nodes if detail.tag == "details"
                            for node in detail.walk()}
-        for destination in ["08-worked-implementation-examples.html", "03-lab-workbook.html", "12-exam-center.html"]:
+        for destination in ["03-lab-workbook.html", "12-exam-center.html"]:
             with self.subTest(destination=destination):
                 self.assertTrue(any(
                     node.tag == "a" and node.attrs.get("href") == destination
@@ -176,22 +190,14 @@ class GuideLessonsTests(unittest.TestCase):
         titles = {lesson["path"]: lesson["title"] for lesson in self.plan["lessons"]}
         self.assertTrue(titles["guide-11-azure-container-registry-and-acr-tasks-c1-c2.html"].startswith("2.1 "))
         self.assertTrue(titles["guide-46-a-reusable-troubleshooting-method.html"].startswith("5.6 "))
-        guide = (ROOT / "02-study-guide.md").read_text(encoding="utf-8")
-        plan = (ROOT / "01-topic-based-plan.md").read_text(encoding="utf-8")
-        sections = set(re.findall(r"^### (\d+\.\d+) ", guide, re.M))
-        references = re.findall(r"^\| \[ \] \| [CDIS]\d+ \| .*? \| (\d+\.\d+) \|", plan, re.M)
-        self.assertTrue(references)
-        self.assertTrue(set(references).issubset(sections))
-        self.assertEqual(re.findall(r"^## Stage (\d+) ", plan, re.M), [str(number) for number in range(1, 8)])
 
     def test_renumbering_keeps_legacy_anchors_and_contents_links(self):
         cases = [
             ("02-study-guide.md", "1. Developer foundation", "0-developer-foundation"),
             ("02-study-guide.md", "2.1 Azure Container Registry and ACR Tasks - C1, C2", "11-azure-container-registry-and-acr-tasks-c1-c2"),
             ("02-study-guide.md", "5.6 A reusable troubleshooting method", "46-a-reusable-troubleshooting-method"),
-            ("01-topic-based-plan.md", "Stage 1 - Bridge from fundamentals to developer skills", "stage-0-bridge-from-fundamentals-to-developer-skills"),
-            ("01-topic-based-plan.md", "Stage 7 - End-to-end synthesis and examination", "stage-6-end-to-end-synthesis-and-examination"),
             ("03-lab-workbook.md", "1. A separate numbered heading", "1-a-separate-numbered-heading"),
+            ("03-lab-workbook.md", "Implementation code", "worked-implementation-companion"),
         ]
         for source, title, section in cases:
             with self.subTest(source=source, title=title):
@@ -199,12 +205,51 @@ class GuideLessonsTests(unittest.TestCase):
                 self.assertIn(f'id="{section}">{title}</h2>', html)
                 self.assertIn(f'href="#{section}">{title}</a>', toc)
 
-    def test_citation_renumbering_preserves_attempts_but_answer_changes_do_not(self):
-        old = "| 1.1 | C | Correct answer. | Guide 1.1-1.2; Guide 4.2; Guide 2.1/2.4 |\r\n"
-        current = "| 1.1 | C | Correct answer. | Guide 2.1-2.2; Guide 5.2; Guide 3.1/3.4 |\r\n"
-        self.assertEqual(exam_version(current), sha256(old.encode("utf-8")).hexdigest())
-        self.assertNotEqual(exam_version(current.replace("| C |", "| B |")), exam_version(current))
-        self.assertNotEqual(exam_version(current.replace("Correct answer.", "Changed rationale.")), exam_version(current))
+    def test_exam_versions_ignore_navigation_and_remediation_but_not_question_changes(self):
+        old = (
+            "# Paper\n\n[References](07-reference-library.md)\n\n### Q1\n\n"
+            "Choose a service.\n\nA. First  \nB. Second  \nC. Third  \nD. Fourth\n\n"
+            "## Answers\n\n| Q | Answer | Objective | Explanation | Read |\n"
+            "|---|---|---|---|---|\n"
+            "| 1 | C | C1 | Correct answer. | Guide 1.1-1.2; [C-ACR](07-reference-library.md#c-acr) |\n"
+        )
+        current = old.replace("[References](07-reference-library.md)", "[Labs](03-lab-workbook.md)")
+        current = current.replace("Guide 1.1-1.2", "Guide 2.1-2.2").replace(
+            "(07-reference-library.md#c-acr)", "(https://learn.microsoft.com/en-us/azure/container-registry/)")
+        current = current.replace("Correct answer.", "[Correct answer.](03-lab-workbook.md)")
+        self.assertEqual(exam_version(current), exam_version(old))
+        for before, after in [
+            ("| C |", "| B |"), ("Correct answer.", "Changed rationale."),
+            ("Choose a service.", "Choose a different service."), ("A. First", "A. Changed"),
+            ("### Q1", "### Q1 - Choose TWO"), ("| C1 |", "| D1 |"),
+        ]:
+            with self.subTest(change=before):
+                self.assertNotEqual(exam_version(current.replace(before, after)), exam_version(current))
+
+    def test_published_exams_preserve_pre_cleanup_saved_attempt_versions(self):
+        previous = {
+            "04-practice-exam-a": "77c1b057297a05968c40e679019eb8cf8dea7f0a5ee805f8e02ededc0caf616c",
+            "05-practice-exam-b": "3d733f23fcfef1b606db2b36d59fc04961598c6655952436f9008d8ece81910c",
+            "09-practice-exam-c": "3b6d7d295413e128f177c9cea176ddf1931da3c851f375749b4d441835e25b36",
+            "11-service-and-integration-scenarios": "ca3b8617ea0ff450e113cd735a27a4634bb61ba426f0c44165c6604bedb78282",
+        }
+        for name, version in previous.items():
+            with self.subTest(paper=name):
+                source = (ROOT / f"{name}.md").read_text(encoding="utf-8")
+                self.assertEqual(exam_version(source), version)
+                self.assertIn(f'data-exam-version="{version}"', (ROOT / f"{name}.html").read_text(encoding="utf-8"))
+                self.assertNotEqual(exam_version(source.replace("| 1 |", "| 999 |").replace("| 1.1 |", "| 999.1 |")), version)
+
+    def test_exam_versions_include_shared_and_case_context(self):
+        for name, heading in [
+            ("05-practice-exam-b.md", "### Shared scenario for Q10-Q15"),
+            ("11-service-and-integration-scenarios.md", "## Case 1 - A release crosses image, runtime, and secret boundaries"),
+        ]:
+            with self.subTest(paper=name):
+                source = (ROOT / name).read_text(encoding="utf-8")
+                changed = source.replace(heading + "\n", heading + "\n\nA changed architecture constraint.\n", 1)
+                self.assertNotEqual(source, changed)
+                self.assertNotEqual(exam_version(source), exam_version(changed))
 
     def test_callouts_stay_in_their_lessons_without_overloading_the_page(self):
         counts = []
@@ -230,7 +275,7 @@ class GuideLessonsTests(unittest.TestCase):
 
     def test_callouts_preserve_rich_text_and_use_static_accessible_labels(self):
         source = "\n\n".join(
-            f"!!! {kind}\n    Keep **{kind} guidance** with `code` and [references](07-reference-library.md)."
+            f"!!! {kind}\n    Keep **{kind} guidance** with `code` and [labs](03-lab-workbook.md)."
             for kind in ("note", "tip", "important", "warning")
         ) + "\n\n> An ordinary quotation.\n"
         html, _ = render_content("02-study-guide.md", source)
@@ -242,7 +287,7 @@ class GuideLessonsTests(unittest.TestCase):
         self.assertEqual(html.count('aria-hidden="true"'), 4)
         self.assertEqual(html.count("</svg>"), 4)
         self.assertIn('<code>code</code>', html)
-        self.assertIn('href="07-reference-library.html"', html)
+        self.assertIn('href="03-lab-workbook.html"', html)
         self.assertIn("<blockquote>", html)
         self.assertNotIn('role="alert"', html)
         self.assertNotIn('aria-live=', html)

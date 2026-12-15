@@ -6,6 +6,7 @@ import re
 from urllib.parse import unquote, urlsplit
 import xml.etree.ElementTree as ET
 from source_lessons import load_sources
+from build_study_html import RETIRED_PAGES
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
@@ -20,10 +21,6 @@ PRIMARY_LINKS = [
 FOOTER_LINKS = [
     ("#page-top", "Back to top ↑"),
 ]
-CONTEXTUAL_PAGES = {
-    "08-worked-implementation-examples.html", "06-revision-and-readiness.html",
-    "overview.html", "01-topic-based-plan.html", "07-reference-library.html", "10-review-findings.html",
-}
 
 
 class InspectPage(HTMLParser):
@@ -236,6 +233,9 @@ def main():
     manifest = json.loads((ARTIFACTS / "html-conversion-manifest.json").read_text(encoding="utf-8"))
     pages = {}
     errors = []
+    for retired in RETIRED_PAGES:
+        if (ROOT / retired).exists():
+            errors.append(f"{retired}: retired supplemental page must not be published")
     summary = {"pages": 0, "preserved_code_blocks": 0, "table_rows": 0,
                "paper_questions": 0, "case_questions": 0, "collapsed_answer_keys": 0,
                "top_navigation_pages": 0, "contents_sidebars": 0, "interactive_exams": 0,
@@ -262,7 +262,7 @@ def main():
         if page.stack:
             errors.append(f"{output_name}: unclosed tags {page.stack}")
         errors.extend(f"{output_name}: {error}" for error in page.navigation_errors(output_name))
-        if page.current_pages != int(output_name not in CONTEXTUAL_PAGES) or page.article_count != 1:
+        if page.current_pages != 1 or page.article_count != 1:
             errors.append(f"{output_name}: invalid page/navigation structure")
         if page.top_navigation != 1 or page.contents_sidebars != 1:
             errors.append(f"{output_name}: missing top navigation or collapsible contents sidebar")

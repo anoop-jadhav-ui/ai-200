@@ -99,10 +99,7 @@ def dashboard_body(plan):
                 else group["heading"].replace("<h2", "<h3").replace("</h2>", "</h3>")
             )
             group_id = "azure-foundations" if azure_foundations else group["id"]
-            intro = (
-                '<details class="guide-context"><summary>Chapter overview and prerequisites</summary>'
-                f'{group["intro"]}</details>' if group["intro"].strip() and not azure_foundations else ""
-            )
+            lesson_anchor = ' id="python-and-api-fluency"' if track == "python" and group["id"] == "foundation" else ""
             entries = "".join(
                 '<li class="lesson-card">'
                 f'<a href="{lesson["path"]}"><span class="lesson-number">Lesson {plan["lessons"].index(lesson) + 1}</span>'
@@ -113,7 +110,7 @@ def dashboard_body(plan):
                 f'<section class="guide-group" data-learning-group="{group_id}">'
                 f'{heading}<p data-group-progress>0 of {len(lessons)} lessons marked complete</p>'
                 f'<progress max="{len(lessons)}" value="0" aria-label="{escape(plain(heading), quote=True)} completion" hidden></progress>'
-                f'{intro}<ol class="lesson-list">{entries}</ol></section>'
+                f'<ol class="lesson-list"{lesson_anchor}>{entries}</ol></section>'
             )
         tracks.append(
             f'<details class="guide-track" data-learning-track="{track}">'
@@ -133,8 +130,7 @@ def dashboard_body(plan):
         'Read the official lesson, open extra explanations when needed, and try its example or lab. '
         'Mark complete when you can explain and apply the idea. Progress stays in this browser.</p>'
         '</details>' + "".join(tracks) +
-        '<p>Practise with the <a href="08-worked-implementation-examples.html">worked implementation examples</a> '
-        'or <a href="03-lab-workbook.html">hands-on labs</a>. '
+        '<p>Practise with the <a href="03-lab-workbook.html">hands-on labs and their implementation code</a>. '
         'Check your understanding in the <a href="12-exam-center.html">Exam Center</a>.</p>'
         '<p><a href="02-study-guide-full.html">Open the full guide for reference or printing</a>. '
         'All explanations, diagrams, code, and checkpoint solutions remain available.</p>'

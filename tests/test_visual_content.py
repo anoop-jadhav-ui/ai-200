@@ -49,7 +49,7 @@ class VisualTeachingTests(unittest.TestCase):
 
     def test_all_labs_and_worked_examples_have_visual_maps(self):
         labs = self.assert_section_visuals("03-lab-workbook.md", r"L\d+ - ")
-        examples = self.assert_section_visuals("08-worked-implementation-examples.md", r"W\d+ - ")
+        examples = self.assert_section_visuals("03-lab-workbook.md", r"W\d+ - ")
         self.assertEqual(len(labs), 13)
         self.assertEqual(len(examples), 14)
 
