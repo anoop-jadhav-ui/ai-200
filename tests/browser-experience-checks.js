@@ -351,6 +351,97 @@ window.runAI200ExperienceChecks = async function () {
   }
   await checkTextSize();
 
+  async function checkEnlargedReadingControls() {
+    const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
+    for (const [width, height] of [[320, 568], [390, 640]]) {
+      for (const percent of ["125", "200"]) {
+        const frame = await mount(html, { width, height, seed: [textSizeKey, percent] });
+        try {
+          const doc = frame.contentDocument, win = frame.contentWindow;
+          const paragraphs = [...doc.querySelectorAll(".official-unit p")]
+            .filter((element) => element.textContent.trim().length > 60 && element.textContent.trim().length < 350);
+          const select = (element) => {
+            const range = doc.createRange();
+            range.selectNodeContents(element);
+            win.getSelection().removeAllRanges();
+            win.getSelection().addRange(range);
+            doc.dispatchEvent(new win.Event("selectionchange"));
+          };
+          select(paragraphs[0]);
+          doc.querySelector("[data-save-personal]").click();
+          assert(doc.querySelector("[data-personal-count]").textContent === "1",
+            "Reading-space regression requires a saved highlight count");
+          const paragraph = paragraphs[1];
+          const header = doc.querySelector(".site-header");
+          doc.documentElement.style.scrollBehavior = "auto";
+          win.scrollTo({ top: win.scrollY + paragraph.getBoundingClientRect().top - header.getBoundingClientRect().height - 16,
+            behavior: "instant" });
+          await tick();
+          select(paragraph);
+          const tools = doc.querySelector(".reading-tools").getBoundingClientRect();
+          const save = doc.querySelector("[data-personal-selection]");
+          const bar = save.getBoundingClientRect();
+          const visibleTop = Math.max(0, header.getBoundingClientRect().bottom, tools.bottom);
+          const lineHeight = parseFloat(win.getComputedStyle(paragraph).lineHeight);
+          assert(!save.hidden && !doc.querySelector("[data-save-personal]").disabled
+            && bar.top - visibleTop >= lineHeight * 4
+            && paragraph.getBoundingClientRect().top >= visibleTop - 1
+            && paragraph.getBoundingClientRect().top + lineHeight <= bar.top,
+          `${width}px at ${percent}%: pinned controls obscure the selected passage`);
+          assert(bar.left >= 0 && bar.right <= width && bar.bottom <= height
+            && doc.documentElement.scrollWidth <= width, "Enlarged selection controls leave the viewport");
+          doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          for (const size of ["100", "87.5"]) {
+            win.__store.set(textSizeKey, size);
+            win.dispatchEvent(new win.StorageEvent("storage", { key: textSizeKey }));
+            assert(win.getComputedStyle(doc.querySelector(".reading-tools")).position === "sticky",
+              "Default or reduced text lost its sticky reading controls");
+          }
+          assert(win.__errors.length === 0, `Enlarged reading controls raised errors: ${win.__errors.join("; ")}`);
+        } finally { frame.remove(); }
+      }
+    }
+  }
+  await checkEnlargedReadingControls();
+
+  async function checkPrintedDiagrams() {
+    let compact = 0, full = 0;
+    for (const file of ["01-topic-based-plan.html", "08-worked-implementation-examples.html"]) {
+      const html = await load(file);
+      for (const width of [640, 900]) {
+        for (const percent of ["100", "200"]) {
+          const frame = await mount(html, { width, seed: [textSizeKey, percent] });
+          try {
+            const doc = frame.contentDocument, win = frame.contentWindow;
+            for (const sheet of doc.styleSheets) {
+              for (const rule of sheet.cssRules) if (rule.media?.mediaText === "print") rule.media.mediaText = "all";
+            }
+            const fullDiagram = doc.querySelector(".study-diagram").cloneNode(true);
+            fullDiagram.classList.remove("diagram-compact");
+            doc.querySelector("article").append(fullDiagram);
+            const images = [...doc.querySelectorAll(".study-diagram img")];
+            assert(images.length > 0, `${file}: print regression has no diagrams`);
+            for (const image of images) {
+              revealAncestors(image);
+              await image.decode();
+              const viewport = image.closest(".diagram-scroll"), bounds = image.getBoundingClientRect();
+              const available = viewport.getBoundingClientRect();
+              assert(bounds.width > 0 && bounds.left >= available.left - 1 && bounds.right <= available.right + 1
+                && viewport.scrollWidth <= viewport.clientWidth + 1
+                && Math.abs(bounds.height / bounds.width - image.naturalHeight / image.naturalWidth) < .01,
+              `${file}: ${width}px print at ${percent}% clips or distorts a diagram`);
+              if (image.closest(".diagram-compact")) compact += 1;
+              else full += 1;
+            }
+            assert(win.__errors.length === 0, `${file}: print diagram errors: ${win.__errors.join("; ")}`);
+          } finally { frame.remove(); }
+        }
+      }
+    }
+    assert(compact > 0 && full > 0, "Print regression must cover compact and full diagrams");
+  }
+  await checkPrintedDiagrams();
+
   async function checkSourceDetails() {
     const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
     for (const width of [320, 390, 1280]) {
@@ -2297,6 +2388,8 @@ window.runAI200ExperienceChecks = async function () {
     printHighlights: "light paper and readable highlights with a dark system theme",
     themePreference: "early light/dark restoration, system default, reload/navigation, cached history restoration, cross-tab updates, isolated saved data and visible storage failures",
     textSizePreference: "More-menu controls, bounded sizes, reset, early restoration, mobile/desktop access, cross-tab and cached-page updates, touch targets, and visible storage recovery",
+    enlargedReadingControls: "Selected passages retain four visible lines on small phones with a saved count and the Save highlight bar",
+    printedDiagrams: "Compact and full-size diagrams fit print containers at default and enlarged screen text sizes",
     learningRecovery: "visible storage failures and confirmed isolated reset",
     legacyGuide: "mapped Saved links, selected/removable bookmarks, fractional resume and dashboard preservation",
     noScriptAnswerKeys: "inert and hidden", resumeWithStaleHash: "saved cursor retained",
