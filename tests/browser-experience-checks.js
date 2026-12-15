@@ -1,6 +1,6 @@
 window.runAI200ExperienceChecks = async function (options) {
   "use strict";
-  const { headersOnly = false } = options || {};
+  const { headersOnly = false, annotationsOnly = false, completionOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -132,6 +132,59 @@ window.runAI200ExperienceChecks = async function (options) {
   if (headersOnly) {
     await checkTextSize();
     return { headerScaling: "desktop and mobile, all ten text sizes, aligned settings and coherent navigation rows" };
+  }
+  if (annotationsOnly) {
+    await checkAnnotations();
+    return { personalHighlights: "all lessons, dialog access, legacy saves, touch selection, and isolated recovery" };
+  }
+  if (completionOnly) {
+    await checkCompletionBadges();
+    return { completionBadges: "green checked chips, light/dark/system themes, phone/tablet/desktop, enlarged text, and reversible completion" };
+  }
+
+  async function checkCompletionBadges() {
+    const html = await load("02-study-guide.html");
+    const config = JSON.parse(new DOMParser().parseFromString(html, "text/html").querySelector("#guide-learning-data").textContent);
+    const first = config.lessons[0];
+    const state = { schema: 1, completed: [first.id], lastLesson: first.id, highlights: true };
+    for (const systemDark of [false, true]) {
+      const frame = await mount(html, { width: 320, systemDark, seed: [learningKey, JSON.stringify(state)] });
+      try {
+        const doc = frame.contentDocument, win = frame.contentWindow;
+        const badge = doc.querySelector(`[data-lesson-badge="${first.id}"]`);
+        revealAncestors(badge);
+        assert(!badge.hidden && [...doc.querySelectorAll("[data-lesson-badge]")].every((item) => item === badge || item.hidden),
+          "Unfinished lesson cards should not display status badges");
+        for (const theme of ["light", "dark", null]) {
+          if (theme) doc.documentElement.dataset.theme = theme;
+          else delete doc.documentElement.dataset.theme;
+          const style = win.getComputedStyle(badge);
+          const [red, green, blue] = colorChannels(style.backgroundColor);
+          assert(green > red && green > blue && contrastRatio(style.color, style.backgroundColor) >= 4.5,
+            `Completed badge must be green with readable text in ${theme || "system"} mode`);
+          assert(win.getComputedStyle(badge, "::before").content.includes("\u2713")
+            && badge.textContent === "Complete", "Completed badge lost its checkmark or explicit status");
+          for (const width of [320, 390, 768, 1280]) {
+            frame.style.width = `${width}px`;
+            for (const size of ["16px", "32px"]) {
+              doc.documentElement.style.fontSize = size;
+              const bounds = badge.getBoundingClientRect(), card = badge.closest("a").getBoundingClientRect();
+              assert(bounds.left >= card.left && bounds.right <= card.right && doc.documentElement.scrollWidth <= width,
+                `Completed badge overflows at ${width}px and ${size} text`);
+            }
+          }
+        }
+        win.__store.set(learningKey, JSON.stringify({ ...state, completed: [] }));
+        win.dispatchEvent(new win.StorageEvent("storage", { key: learningKey }));
+        assert(badge.hidden && !badge.checkVisibility() && badge.textContent === "" && badge.dataset.complete === "false"
+          && win.getComputedStyle(badge, "::before").content === "none",
+        "Reversing completion must remove the status badge");
+        win.__store.set(learningKey, JSON.stringify(state));
+        win.dispatchEvent(new win.StorageEvent("storage", { key: learningKey }));
+        assert(!badge.hidden && badge.textContent === "Complete" && badge.dataset.complete === "true",
+          "Completing the lesson again fails to restore its achievement badge");
+      } finally { frame.remove(); }
+    }
   }
 
   async function checkLegacyExamAttempts() {
@@ -1074,30 +1127,37 @@ window.runAI200ExperienceChecks = async function (options) {
     };
     const review = (doc) => {
       doc.defaultView.getSelection().removeAllRanges();
-      const trigger = [...doc.querySelectorAll("mark.personal-highlight")].find((mark) => !mark.closest("a"))
-        || doc.querySelector("[data-personal-review-stale]");
+      const trigger = doc.querySelector("[data-highlight-review]");
       assert(trigger?.checkVisibility(), "Saved quotes have no accessible review entry");
       trigger.click();
     };
     const frame = await mount(html, { width: 390 });
     let snapshot;
-    let highlightsOff;
+    const highlightsOff = JSON.stringify({ schema: 1, completed: [], lastLesson: null, highlights: false });
     try {
       const doc = frame.contentDocument;
       const win = frame.contentWindow;
-      assert(!doc.querySelector("[data-annotation-pilot] .bookmarkable-heading, dialog .bookmarkable-heading"),
+      assert(!doc.querySelector("[data-annotation-tools] .bookmarkable-heading, dialog .bookmarkable-heading"),
         "Annotation controls are incorrectly offered as bookmarkable reading sections");
-      const tools = doc.querySelector("[data-annotation-pilot]");
-      assert(tools.checkVisibility() && !tools.querySelector("details, button")
-        && doc.querySelector("[data-highlight-toggle] [data-personal-count]")?.hidden
-        && doc.querySelector("[data-highlight-toggle]").getAttribute("aria-label") === "Highlights",
+      const tools = doc.querySelector("[data-annotation-tools]");
+      assert(tools.classList.contains("visually-hidden") && !doc.querySelector(".annotation-tools, #annotation-tools-title")
+        && doc.querySelector("[data-highlight-review] [data-personal-count]")?.hidden
+        && doc.querySelector("[data-highlight-review]").getAttribute("aria-label") === "Highlights",
       "Empty highlights should not show a count chip or extra annotation controls");
+      review(doc);
+      assert(doc.querySelector("[data-personal-dialog]").open
+        && doc.querySelector("[data-personal-dialog] .annotation-help #personal-highlight-help").checkVisibility()
+        && doc.querySelector("[data-personal-empty]").checkVisibility(),
+      "Highlights must open the review dialog even before the first saved passage");
       for (const width of [320, 390, 594, 768, 1280]) {
         frame.style.width = `${width}px`;
-        assert(tools.getBoundingClientRect().height <= 220 && tools.scrollWidth <= tools.clientWidth + 1
+        const help = doc.querySelector(".annotation-help");
+        const modal = doc.querySelector("[data-personal-dialog]");
+        assert(help.scrollWidth <= help.clientWidth + 1 && modal.scrollWidth <= modal.clientWidth + 1
           && doc.documentElement.scrollWidth <= width,
-        "Annotation instructions are not compact or overflow their width");
+        "Highlight help overflows the modal or its viewport");
       }
+      doc.querySelector("[data-close-personal]").click();
       frame.style.width = "390px";
       const originalText = [...doc.querySelectorAll(".official-unit")].map((unit) => unit.textContent);
       const originalCode = [...doc.querySelectorAll("pre code")].map((code) => code.textContent);
@@ -1107,6 +1167,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const selectionBar = doc.querySelector("[data-personal-selection]");
       assert(selectionBar.querySelectorAll("button").length === 1
         && selectionBar.querySelector("button").textContent === "Save highlight"
+        && selectionBar.querySelector('button svg.action-icon[aria-hidden="true"][focusable="false"]')
         && [...selectionBar.children].filter((element) => element.checkVisibility()).length === 1
         && !selectionBar.querySelector("[data-personal-preview], [data-cancel-personal]"),
       "Valid selections should show only one Save highlight button");
@@ -1160,24 +1221,13 @@ window.runAI200ExperienceChecks = async function (options) {
       assert(JSON.parse(win.__store.get(key)).highlights.length === 2, "Keyboard saving a guide-overlapping mark failed");
       assert(doc.querySelector("[data-personal-count]").textContent === "2"
         && !doc.querySelector("[data-personal-count]").hidden, "Toolbar highlight count is stale or hidden after saving");
-      doc.querySelector("[data-highlight-toggle]").click();
-      assert(doc.documentElement.classList.contains("highlights-off")
-        && !tools.checkVisibility()
-        && doc.querySelectorAll("mark.personal-highlight").length >= 2
-        && win.getComputedStyle(doc.querySelector("mark.personal-highlight")).backgroundColor === "rgba(0, 0, 0, 0)"
-        && [...doc.querySelectorAll("[data-guide-callout]")].every((box) => box.checkVisibility()),
-      "Highlights off should hide the panel and personal styling, but retain warnings and saved marks");
       const savedHighlights = win.__store.get(key);
-      highlightsOff = win.__store.get(learningKey);
-      select(frame, paragraph);
-      doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "H", altKey: true, shiftKey: true, bubbles: true }));
-      assert(doc.querySelector("[data-personal-selection]").hidden && win.__store.get(key) === savedHighlights
-        && !doc.querySelector("[data-personal-dialog]").open,
-      "Highlights off should disable selection actions without deleting saved data");
-      win.getSelection().removeAllRanges();
-      doc.querySelector("[data-highlight-toggle]").click();
-      assert(tools.checkVisibility() && win.__store.get(key) === savedHighlights,
-        "Turning highlights back on fails to restore tools or changes saved highlights");
+      review(doc);
+      assert(doc.querySelector("[data-personal-dialog]").open
+        && !doc.querySelector("[data-highlight-review]").hasAttribute("aria-pressed")
+        && win.__store.get(key) === savedHighlights,
+      "Highlights should open saved passages without toggling visibility or modifying them");
+      doc.querySelector("[data-close-personal]").click();
       for (const theme of ["light", "dark"]) {
         doc.documentElement.dataset.theme = theme;
         const markStyle = win.getComputedStyle(doc.querySelector("mark.personal-highlight"));
@@ -1232,8 +1282,7 @@ window.runAI200ExperienceChecks = async function (options) {
       select(frame, third);
       doc.querySelector("[data-save-personal]").click();
       win.__storageMode = "ok";
-      doc.querySelector("[data-highlight-toggle]").click();
-      assert(!tools.checkVisibility() && doc.querySelector("[data-personal-issue]").checkVisibility()
+      assert(doc.querySelector("[data-personal-issue]").checkVisibility()
         && doc.querySelector("[data-personal-retry]").checkVisibility()
         && JSON.parse(win.__store.get(key)).highlights.length === 2,
       "Failed highlight write is hidden or claims to have saved");
@@ -1242,7 +1291,6 @@ window.runAI200ExperienceChecks = async function (options) {
         "Failed-save recovery link targets hidden annotation tools");
       doc.querySelector("[data-personal-retry]").click();
       assert(!doc.querySelector("[data-personal-issue]").checkVisibility(), "Recovered storage leaves an error panel visible");
-      doc.querySelector("[data-highlight-toggle]").click();
       select(frame, third);
       doc.querySelector("[data-save-personal]").click();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 3, "Highlight storage did not recover");
@@ -1267,9 +1315,9 @@ window.runAI200ExperienceChecks = async function (options) {
       const doc = restored.contentDocument;
       assert(doc.querySelector("mark.personal-highlight") && doc.querySelector("[data-personal-count]").textContent === "3",
         "Saved personal marks did not survive a reload");
-      assert(!doc.querySelector("[data-annotation-pilot]").checkVisibility(),
-        "Annotation tools ignore the saved Highlights-off preference on reload");
-      doc.querySelector("[data-highlight-toggle]").click();
+      assert(doc.querySelector("[data-highlight-review]").checkVisibility()
+        && !doc.documentElement.classList.contains("highlights-off"),
+        "A retired Highlights-off preference must not hide annotation tools or marks");
       doc.documentElement.style.fontSize = "32px";
       review(doc);
       const dialog = doc.querySelector("[data-personal-dialog]");
@@ -1334,11 +1382,68 @@ window.runAI200ExperienceChecks = async function (options) {
     const noScripts = await mount(html, { width: 320, noScripts: true });
     try {
       const doc = noScripts.contentDocument;
-      assert(doc.querySelector("[data-personal-controls]").hidden
+      assert(doc.querySelector("[data-highlight-review]").hidden && doc.querySelector("[data-personal-selection]").hidden
         && [...doc.querySelectorAll("[data-guide-callout]")].every((box) => box.checkVisibility())
         && doc.querySelector(".official-unit mark.study-highlight"),
       "Static study annotations require JavaScript");
     } finally { noScripts.remove(); }
+    const functionsHTML = await load("guide-33-azure-functions-i3-i4.html");
+    const tablet = await mount(functionsHTML, { width: 1024, seeds: [[key, snapshot], [learningKey, highlightsOff]] });
+    let functionsSnapshot;
+    const functionsKey = "ai200.annotations.v1:33-azure-functions-i3-i4";
+    try {
+      const doc = tablet.contentDocument, win = tablet.contentWindow;
+      const paragraphs = [...doc.querySelectorAll(".official-unit p")].filter((item) => item.textContent.length > 50);
+      const range = doc.createRange();
+      range.setStart(paragraphs[0].firstChild, 0);
+      range.setEndAfter(paragraphs[1]);
+      const selection = win.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      doc.dispatchEvent(new win.Event("selectionchange"));
+      assert(!doc.querySelector("[data-personal-selection]").hidden
+        && doc.querySelector("[data-save-personal]").disabled
+        && doc.querySelector(".annotation-feedback").textContent.includes("one paragraph"),
+      "A selection spanning paragraphs fails silently instead of explaining the supported boundary");
+      select(tablet, paragraphs[0]);
+      doc.dispatchEvent(new win.Event("touchend", { bubbles: true }));
+      await tick();
+      const save = doc.querySelector("[data-save-personal]");
+      assert(!save.disabled && save.checkVisibility(), "Tablet selection outside ACR has no usable Save highlight action");
+      const down = new win.PointerEvent("pointerdown", { pointerType: "touch", bubbles: true, cancelable: true });
+      save.dispatchEvent(down);
+      assert(!down.defaultPrevented, "Touch saving cancels the native tap/click interaction");
+      selection.removeAllRanges();
+      doc.dispatchEvent(new win.Event("selectionchange"));
+      save.dispatchEvent(new win.PointerEvent("pointerup", { pointerType: "touch", bubbles: true }));
+      await tick();
+      assert(!save.disabled && save.checkVisibility(), "A touch tap clears the pending quote before its click");
+      save.click();
+      functionsSnapshot = win.__store.get(functionsKey);
+      assert(JSON.parse(functionsSnapshot).highlights.length === 1 && win.__store.get(key) === snapshot
+        && doc.querySelector("[data-personal-count]").textContent === "1",
+      "Saving in another lesson overwrites ACR highlights or fails to update the lesson count");
+      review(doc);
+      assert(doc.querySelector("[data-personal-dialog]").open
+        && doc.querySelectorAll("[data-personal-entry]").length === 1
+        && !doc.documentElement.classList.contains("highlights-off"),
+      "Tablet Highlights fails to open the saved list or restores the removed visibility setting");
+      doc.querySelector("[data-close-personal]").click();
+      await waitForContents(win, () => doc.activeElement === doc.querySelector("[data-highlight-review]"),
+        "Closing the dialog does not return focus to Highlights");
+      assert(win.__errors.length === 0, `Tablet highlight errors: ${win.__errors.join("; ")}`);
+    } finally { tablet.remove(); }
+    const otherReload = await mount(functionsHTML, {
+      seeds: [[key, snapshot], [functionsKey, functionsSnapshot], [learningKey, "{broken"]],
+    });
+    try {
+      const doc = otherReload.contentDocument;
+      assert(doc.querySelector("[data-personal-count]").textContent === "1"
+        && doc.querySelector("mark.personal-highlight"), "The other lesson's saved highlights do not survive reload");
+      review(doc);
+      assert(doc.querySelector("[data-personal-dialog]").open,
+        "Unavailable completion storage incorrectly disables the independent highlight library");
+    } finally { otherReload.remove(); }
   }
   await checkAnnotations();
   const entry = new DOMParser().parseFromString(await load("index.html"), "text/html");
@@ -1746,7 +1851,7 @@ window.runAI200ExperienceChecks = async function (options) {
           const tools = root.querySelector(".lesson-tools");
           const style = frame.contentWindow.getComputedStyle(tools);
           assert(tools && tools.contains(doc.querySelector(".bookmark-current"))
-            && tools.contains(doc.querySelector("[data-highlight-toggle]"))
+            && tools.contains(doc.querySelector("[data-highlight-review]"))
             && doc.querySelectorAll(".reading-tools").length === 1
             && doc.querySelectorAll(".bookmark-current").length === 1,
           "Lesson actions are not consolidated into a single toolbar");
@@ -2217,11 +2322,12 @@ window.runAI200ExperienceChecks = async function (options) {
       const doc = frame.contentDocument;
       const win = frame.contentWindow;
       const complete = doc.querySelector("[data-complete-lesson]");
-      const highlight = doc.querySelector("[data-highlight-toggle]");
+      const highlight = doc.querySelector("[data-highlight-review]");
       const code = doc.querySelector("pre code").textContent;
       const mark = doc.querySelector("mark.study-highlight");
-      assert(highlight.textContent === "Highlights" && highlight.getAttribute("aria-pressed") === "true",
-        "Highlight toggle must have a stable label and expose its enabled state");
+      assert(highlight.textContent === "Highlights" && !highlight.hasAttribute("aria-pressed")
+        && highlight.getAttribute("aria-haspopup") === "dialog",
+        "Highlights must be a dialog action, not a visibility toggle");
       assert(mark && mark.closest(".official-unit") && mark.checkVisibility()
         && !doc.querySelector(".lesson-annotations").open
         && win.getComputedStyle(mark).backgroundColor !== "rgba(0, 0, 0, 0)",
@@ -2257,7 +2363,7 @@ window.runAI200ExperienceChecks = async function (options) {
             const token = (name) => tokens.getPropertyValue(`--${name}`).trim();
             for (const name of Array.from(tokens).filter((name) => name.startsWith("--"))) {
               const color = tokens.getPropertyValue(name).trim();
-              if (/^(?:#[\da-f]{6}$|rgb\(|color\(srgb)/i.test(color)) assertWarm(color, name);
+              if (!name.startsWith("--completion-") && /^(?:#[\da-f]{6}$|rgb\(|color\(srgb)/i.test(color)) assertWarm(color, name);
             }
             for (const [foreground, background] of [
               ["muted", "soft"], ["accent", "surface"], ["accent", "accent-soft"],
@@ -2312,11 +2418,12 @@ window.runAI200ExperienceChecks = async function (options) {
       win.dispatchEvent(new win.Event("pagehide"));
       assert(JSON.parse(win.__store.get(learningKey)).completed.length === 0, "Reading automatically completed a lesson");
       highlight.click();
-      assert(doc.documentElement.classList.contains("highlights-off")
-        && highlight.textContent === "Highlights" && highlight.getAttribute("aria-pressed") === "false"
-        && win.getComputedStyle(mark).backgroundColor === "rgba(0, 0, 0, 0)"
+      assert(doc.querySelector("[data-personal-dialog]").open
+        && highlight.textContent === "Highlights" && !highlight.hasAttribute("aria-pressed")
+        && win.getComputedStyle(mark).backgroundColor !== "rgba(0, 0, 0, 0)"
         && doc.querySelector("pre code").textContent === code && highlight.querySelector('svg[aria-hidden="true"]'),
-      "Highlight toggle changed code, removed its icon, or left the highlighter active");
+      "Opening Highlights changed code, removed its icon, or hid the highlighter");
+      doc.querySelector("[data-close-personal]").click();
       complete.click();
       assert(JSON.parse(win.__store.get(learningKey)).completed.includes(first.id)
         && complete.getAttribute("aria-pressed") === "true"
@@ -2335,11 +2442,11 @@ window.runAI200ExperienceChecks = async function (options) {
     const reloaded = await mount(firstHTML, { seed: [learningKey, snapshot] });
     try {
       const doc = reloaded.contentDocument;
-      assert(doc.documentElement.classList.contains("highlights-off")
-        && doc.querySelector("[data-highlight-toggle]").textContent === "Highlights"
-        && doc.querySelector("[data-highlight-toggle]").getAttribute("aria-pressed") === "false"
+      assert(!doc.documentElement.classList.contains("highlights-off")
+        && doc.querySelector("[data-highlight-review]").textContent === "Highlights"
+        && !doc.querySelector("[data-highlight-review]").hasAttribute("aria-pressed")
         && doc.querySelector("[data-complete-lesson]").getAttribute("aria-pressed") === "true",
-      "Reload lost completion or the highlighting preference");
+      "Reload lost completion or incorrectly restored the retired highlighting toggle");
       doc.querySelector("[data-complete-lesson]").click();
       assert(JSON.parse(reloaded.contentWindow.__store.get(learningKey)).completed.length === 0, "Completion cannot be reversed");
     } finally { reloaded.remove(); }
@@ -2351,7 +2458,7 @@ window.runAI200ExperienceChecks = async function (options) {
         && doc.querySelector('[data-learning-track="azure"] [data-group-progress]').textContent.includes("0 of 20")
         && doc.querySelector("[data-continue-learning]").getAttribute("href") === second.path,
       "Dashboard totals or continue-learning destination disagree");
-      assert(doc.querySelector(`[data-lesson-badge="${first.id}"]`).textContent === "Marked complete", "Lesson card omitted completion");
+      assert(doc.querySelector(`[data-lesson-badge="${first.id}"]`).textContent === "Complete", "Lesson card omitted completion");
       const azure = learningConfig.lessons.find((lesson) => lesson.id === "relational-and-container-basics");
       const updated = { ...JSON.parse(snapshot), completed: [azure.id] };
       dashboard.contentWindow.__store.set(learningKey, JSON.stringify(updated));
@@ -2508,6 +2615,7 @@ window.runAI200ExperienceChecks = async function (options) {
     } finally { noScript.remove(); }
   }
   await checkLearning();
+  await checkCompletionBadges();
   for (const noScripts of [false, true]) {
     const anchored = await mount(await load("guide-relational-and-container-basics.html"), {
       width: 320, noScripts, hash: "relational-database-basics",
@@ -2623,8 +2731,8 @@ window.runAI200ExperienceChecks = async function (options) {
     quietResume: "restores reading without an automatic banner; actionable error notices remain",
     readingStorage: "visible failures and confirmed recovery without changing exam attempts",
     learningProgress: "explicit reversible completion, chapter/overall totals, continuation, reload and cross-tab updates",
-    learningHighlights: "curated marks and persistent toggle without code changes",
-    personalAnnotations: "ACR-only selection, reload, review, removal and undo, changed-text safety, cross-tab refresh and explicit storage recovery",
+    learningHighlights: "always-visible curated marks without code changes",
+    personalAnnotations: "per-lesson selection and saved-count dialog, touch saving, legacy ACR saves, removal and undo, changed-text safety, cross-tab refresh and explicit storage recovery",
     visualRefinement: "compact mobile lesson chrome, wider reading column, light/dark text contrast and reduced motion",
     paletteContrasts,
     printHighlights: "light paper and readable highlights with a dark system theme",

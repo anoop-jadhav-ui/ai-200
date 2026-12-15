@@ -1,6 +1,6 @@
 from html import escape, unescape
 import re
-from study_annotations import PILOT_ID, annotation_tools
+from study_annotations import annotation_tools
 
 
 H2_TO_H4 = re.compile(r'<h([234]) id="([^"]+)">(.*?)</h\1>', re.S)
@@ -67,11 +67,11 @@ def lesson_body(lesson):
         title + closing +
         '<p class="lesson-progress" data-learning-status role="status">Enable JavaScript to save completion.</p>'
         '<section class="lesson-status" data-lesson-controls aria-label="Lesson tools">'
-        '<button type="button" class="ui-button" data-highlight-toggle hidden aria-pressed="true" '
-        'aria-describedby="highlight-help" title="Show or hide guide-selected key points, not personal text selections.">Highlights</button>'
-        '<span class="visually-hidden" id="highlight-help">Show or hide guide-selected key points in the official reading '
-        'and extra explanations. This does not save personal text selections.</span>'
-        '</section>' + (annotation_tools() if lesson["id"] == PILOT_ID else "") + content +
+        '<button type="button" class="ui-button" data-highlight-review hidden aria-haspopup="dialog" '
+        'aria-controls="personal-highlights" aria-describedby="highlight-help" title="Open your saved highlights for this lesson">Highlights</button>'
+        '<span class="visually-hidden" id="highlight-help">Open your saved highlights for this lesson to review, '
+        'find, or remove them. Guide-selected key points always remain visible.</span>'
+        '</section>' + annotation_tools(lesson["id"]) + content +
         '<section class="lesson-finish" aria-label="Complete this lesson">'
         '<h2>Ready to move on?</h2>'
         '<p>Explain the key idea without notes and try the example or related lab before marking complete. '
@@ -103,19 +103,19 @@ def dashboard_body(plan):
             entries = "".join(
                 '<li class="lesson-card">'
                 f'<a href="{lesson["path"]}"><span class="lesson-number">Lesson {plan["lessons"].index(lesson) + 1}</span>'
-                f'<strong>{escape(lesson["title"])}</strong><span data-lesson-badge="{lesson["id"]}">Not marked complete</span></a>'
+                f'<strong>{escape(lesson["title"])}</strong><span data-lesson-badge="{lesson["id"]}" hidden></span></a>'
                 '</li>' for lesson in lessons
             )
             chapters.append(
                 f'<section class="guide-group" data-learning-group="{group_id}">'
-                f'{heading}<p data-group-progress>0 of {len(lessons)} lessons marked complete</p>'
+                f'{heading}<p data-group-progress>0 of {len(lessons)} lessons complete</p>'
                 f'<progress max="{len(lessons)}" value="0" aria-label="{escape(plain(heading), quote=True)} completion" hidden></progress>'
                 f'<ol class="lesson-list"{lesson_anchor}>{entries}</ol></section>'
             )
         tracks.append(
             f'<details class="guide-track" data-learning-track="{track}">'
             f'<summary><h2 id="{track}"><span>{label}</span>'
-            f'<span data-group-progress>0 of {len(track_lessons)} lessons marked complete</span>'
+            f'<span data-group-progress>0 of {len(track_lessons)} lessons complete</span>'
             f'<progress max="{len(track_lessons)}" value="0" aria-label="{label} completion" hidden></progress>'
             f'</h2></summary>{"".join(chapters)}</details>'
         )
@@ -147,7 +147,7 @@ def learning_panel():
         '<p class="learning-issue" role="alert" hidden></p>'
         '<button type="button" class="ui-button" data-learning-retry hidden>Retry progress storage</button>'
         '<button type="button" class="ui-button" data-learning-reset hidden>Reset damaged progress</button>'
-        '<div data-learning-confirm hidden><p>Delete lesson completion and highlighting preferences in this browser? '
+        '<div data-learning-confirm hidden><p>Delete lesson completion in this browser? '
         'Bookmarks and exam attempts will not be changed.</p>'
         '<button type="button" data-learning-confirm-reset>Delete learning progress</button>'
         '<button type="button" data-learning-cancel-reset>Cancel</button></div>'

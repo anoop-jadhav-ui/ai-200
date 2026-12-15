@@ -24,7 +24,7 @@ Lesson completion, highlights, bookmarks, reading positions, preferences, and ex
 
 Exam-attempt compatibility follows the questions, shared scenarios, answer keys, objectives, and explanations, not navigation or remediation links. The unchanged question banks retain their previously published version IDs, so existing active attempts and submitted results remain available.
 
-Guide-selected highlights can be toggled in every lesson. Personal text highlighting remains a pilot only in **2.1 Azure Container Registry and ACR Tasks**. Select prose and choose Save highlight; tap an existing mark to review or remove it. Highlights do not sync or appear in shared URLs.
+Guide-selected highlights always stay visible. In every lesson, select prose within one paragraph, list item, or table cell and choose Save highlight; on touch screens, hold and drag to select. Highlights opens the lesson's saved-highlight dialog, also available by tapping a personal mark. Usage help stays inside that dialog, not in the study material. Its counter shows saved personal highlights for that lesson. Existing ACR highlights are retained. Highlights do not sync or appear in shared URLs.
 
 Code panels retain language labels, line numbers, and Copy controls. Bash and PowerShell tabs are alternatives: choose the shell appropriate to your computer. Microsoft Learn source/license details and lab implementations use native collapsed disclosures, usable without JavaScript.
 
@@ -33,6 +33,8 @@ Code panels retain language labels, line numbers, and Copy controls. Bash and Po
 Edit Markdown and the shared assets, then regenerate the checked-in root HTML. `README.md` is deliberately excluded from app generation. Do not edit generated HTML or `dist` manually.
 
 Edit `assets/lesson-notes.md` for the lessons' **Extra explanation, diagrams, and practice** sections. It does not update the main guide source (`02-study-guide.md`), full-guide export, Labs, or pinned Microsoft Learn teaching. Keep lesson headings and anchors aligned with the main guide. Diagrams prefixed `notes-` are exclusive to these additional sections; existing shared diagrams remain unchanged.
+
+Compare each addition with the official teaching already shown above it. Add a useful worked example, failure diagnosis, decision tradeoff, or deeper explanation in plain language; do not rephrase the same definition or repeat an existing diagram or procedure. Practice should apply the concept to a new situation, not ask the learner to repeat the paragraph they just read. Briefly refer back to earlier steps when needed rather than copying them.
 
 Install the authoring requirements in a Python virtual environment, then use the sequence for your shell:
 

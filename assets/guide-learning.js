@@ -80,7 +80,7 @@
     storage.innerHTML = `<p class="learning-issue" role="alert" hidden></p>
       <button type="button" class="ui-button" data-learning-retry hidden>Retry progress storage</button>
       <button type="button" class="ui-button" data-learning-reset hidden>Reset damaged progress</button>
-      <div data-learning-confirm hidden><p>Delete lesson completion and highlighting preferences in this browser?
+      <div data-learning-confirm hidden><p>Delete lesson completion in this browser?
       Bookmarks and exam attempts will not be changed.</p>
       <button type="button" data-learning-confirm-reset>Delete learning progress</button>
       <button type="button" data-learning-cancel-reset>Cancel</button></div>`;
@@ -91,7 +91,7 @@
   let issue = "";
   let corrupt = false;
   const complete = document.querySelector("[data-complete-lesson]");
-  const highlight = document.querySelector("[data-highlight-toggle]");
+  const highlight = document.querySelector("[data-highlight-review]");
   function decorateControl(control, path) {
     if (!control) return;
     const label = document.createElement("span");
@@ -104,14 +104,12 @@
   decorateControl(highlight, "m9 11 8-8 4 4-8 8m-4-4 4 4-3 3H6v-4zM3 21h9");
   for (const panel of panels) decorateControl(panel.querySelector("[data-continue-learning]"), "M4 12h16m-6-6 6 6-6 6");
   if (complete) complete.hidden = false;
-  if (highlight) highlight.hidden = false;
 
   function render() {
-    document.documentElement.classList.toggle("highlights-off", !state.highlights);
     for (const panel of panels) {
       const status = panel.querySelector("[data-overall-progress]");
       if (status) status.textContent = issue ? "Saved progress is unavailable. Use the recovery controls below."
-        : `${state.completed.length} of ${config.lessons.length} lessons marked complete (${Math.round(state.completed.length / config.lessons.length * 100)}%).`;
+        : `${state.completed.length} of ${config.lessons.length} lessons complete (${Math.round(state.completed.length / config.lessons.length * 100)}%).`;
       const progress = panel.querySelector("progress");
       if (progress) {
         progress.hidden = Boolean(issue);
@@ -133,14 +131,15 @@
       const lessons = config.lessons.filter((lesson) => members.has(lesson.id));
       const count = lessons.filter((lesson) => state.completed.includes(lesson.id)).length;
       group.querySelector("[data-group-progress]").textContent = issue ? "Progress unavailable until storage is recovered."
-        : `${count} of ${lessons.length} lessons marked complete (${Math.round(count / lessons.length * 100)}%).`;
+        : `${count} of ${lessons.length} lessons complete (${Math.round(count / lessons.length * 100)}%).`;
       group.querySelector("progress").hidden = Boolean(issue);
       group.querySelector("progress").value = count;
     }
     for (const badge of document.querySelectorAll("[data-lesson-badge]")) {
       const done = state.completed.includes(badge.dataset.lessonBadge);
-      badge.textContent = issue ? "Completion unavailable" : done ? "Marked complete" : "Not marked complete";
-      badge.dataset.complete = String(done);
+      badge.textContent = issue ? "Completion unavailable" : done ? "Complete" : "";
+      badge.hidden = !issue && !done;
+      badge.dataset.complete = String(!issue && done);
     }
     if (current) {
       const done = state.completed.includes(current.id);
@@ -151,10 +150,6 @@
       complete.querySelector("[data-learning-label]").textContent = done ? "Mark incomplete" : "Mark complete";
       complete.setAttribute("aria-pressed", String(done));
       complete.disabled = Boolean(issue);
-    }
-    if (highlight) {
-      highlight.setAttribute("aria-pressed", String(state.highlights));
-      highlight.disabled = Boolean(issue);
     }
   }
 
@@ -195,9 +190,6 @@
 
   complete?.addEventListener("click", () => {
     persist((previous) => setComplete(previous, current.id, !previous.completed.includes(current.id)));
-  });
-  highlight?.addEventListener("click", () => {
-    persist((previous) => ({ ...previous, highlights: !previous.highlights }));
   });
   for (const panel of panels) {
     panel.querySelector("[data-learning-retry]").addEventListener("click", () => persist((previous) => previous));

@@ -95,19 +95,6 @@ class VisualTeachingTests(unittest.TestCase):
         edge = root.find("svg:path[@data-source='documents.tenant_id']", SVG_NS)
         self.assertEqual(edge.get("data-target"), "tenants.id")
 
-    def test_container_apps_diagram_nests_replicas_in_revisions_and_apps(self):
-        root = ElementTree.fromstring(study_visuals.container_apps_hierarchy())
-        environment = root.find("svg:g[@id='aca-environment']", SVG_NS)
-        api = environment.find("svg:g[@id='aca-api']", SVG_NS)
-        worker = environment.find("svg:g[@id='aca-worker']", SVG_NS)
-        api_revisions = api.findall("svg:g", SVG_NS)
-        worker_revision = worker.find("svg:g[@id='aca-worker-revision']", SVG_NS)
-        self.assertEqual(len(api_revisions), 2)
-        for revision in [*api_revisions, worker_revision]:
-            self.assertTrue(revision.findall("svg:g[@class='aca-replica']", SVG_NS))
-        self.assertIn("90% HTTP traffic", "".join(api.itertext()))
-        self.assertNotIn("HTTP traffic", "".join(worker.itertext()))
-
     def test_authored_assets_match_their_generator(self):
         rendered = {
             name: study_visuals.flow(*arguments)

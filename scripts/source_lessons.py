@@ -377,9 +377,7 @@ def compose_sources(plan, root, code_renderer, html_transform):
                 + (study_aid(index, source["url"]) if lesson["id"] == PILOT_ID else "")
             )
         lesson["body"] = (
-            heading[0] + '<p class="source-first-label">Source-first lesson · Read the official instruction below, '
-            'then open our extra explanations if helpful.</p>'
-            f'<p class="source-scope">{escape(mapping["note"])}</p>' + "".join(primary)
+            heading[0] + "".join(primary)
             + '<details class="lesson-annotations"><summary>Extra explanation, diagrams, and practice</summary>'
             '<p class="annotations-label">Our extra explanations · Annotated examples, diagrams, and practice.</p>'
             + lesson["body"][heading.end():] + '</details>'

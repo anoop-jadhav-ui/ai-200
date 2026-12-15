@@ -131,7 +131,8 @@ class GuideLessonsTests(unittest.TestCase):
                 page = (ROOT / lesson["path"]).read_text(encoding="utf-8")
                 body = re.search(r'<article class="study-article"[^>]*>(.*?)</article>', page, re.S)[1]
                 primary, notes = body.split('<details class="lesson-annotations">', 1)
-                self.assertIn("Source-first lesson", primary)
+                self.assertNotIn("Source-first lesson", primary)
+                self.assertNotIn('class="source-scope"', primary)
                 self.assertNotIn('class="study-diagram', primary)
                 self.assertIn("<summary>Extra explanation, diagrams, and practice</summary>", notes)
                 self.assertNotRegex(body, r'<details class="lesson-annotations"[^>]*\bopen\b')
@@ -143,11 +144,12 @@ class GuideLessonsTests(unittest.TestCase):
                 units = [node for node in parsed.root.walk()
                          if "official-unit" in node.attrs.get("class", "").split()]
                 for source, unit in zip(mappings[lesson["path"]]["sources"], units):
+                    self.assertIn(f'href="{source["url"]}"', primary)
                     self.assertIn(f'data-source-sha256="{source["sha256"]}"', primary)
                     self.assertIn(f'data-source-fragment="{source["fragment"]}"', primary)
                     self.assertEqual(instruction(unit), instruction(validate_source(ROOT, source)))
                 self.assertEqual(len(units), len(mappings[lesson["path"]]["sources"]))
-                self.assertIn("Source-first lesson", lesson["body"])
+                self.assertNotIn("Source-first lesson", lesson["body"])
 
     def test_practice_reasoning_stays_inside_closed_native_disclosures(self):
         answers = []
@@ -239,7 +241,8 @@ class GuideLessonsTests(unittest.TestCase):
                 page = (ROOT / lesson["path"]).read_text(encoding="utf-8")
                 self.assertIn(f'<h1 id="{lesson["id"]}"', page)
                 self.assertIn('data-complete-lesson', page)
-                self.assertIn('data-highlight-toggle', page)
+                self.assertIn('data-highlight-review', page)
+                self.assertNotIn('data-highlight-toggle', page)
                 self.assertIn('assets/guide-learning.js', page)
                 parsed = CodeAndHighlights()
                 parsed.feed(page)
@@ -250,7 +253,7 @@ class GuideLessonsTests(unittest.TestCase):
                     r'<section class="lesson-(?:status|finish)".*?</section>|<p class="lesson-progress".*?</p>',
                     "", teaching, flags=re.S,
                 )
-                teaching = teaching.replace(annotation_tools(), "")
+                teaching = teaching.replace(annotation_tools(lesson["id"]), "")
                 rendered_content, original_content = CodeAndHighlights(), CodeAndHighlights()
                 rendered_content.feed(teaching)
                 original_content.feed(lesson["body"])
@@ -343,14 +346,19 @@ class GuideLessonsTests(unittest.TestCase):
             self.assertNotRegex(lesson["body"], r'</div>\s*<div class="admonition ')
         self.assertGreater(sum(counts), 0)
 
-    def test_personal_annotation_pilot_does_not_spread_to_other_lessons(self):
+    def test_every_lesson_has_its_own_personal_highlight_tools_and_dialog(self):
         for lesson in self.plan["lessons"]:
-            page = (ROOT / lesson["path"]).read_text(encoding="utf-8")
-            pilot = lesson["id"] == PILOT_ID
-            self.assertEqual('data-annotation-pilot' in page, pilot)
-            self.assertEqual('src="assets/study-annotations.js' in page, pilot)
-            if pilot:
+            with self.subTest(lesson=lesson["id"]):
+                page = (ROOT / lesson["path"]).read_text(encoding="utf-8")
+                self.assertIn(f'data-annotation-lesson="{lesson["id"]}"', page)
+                self.assertIn('src="assets/study-annotations.js', page)
+                self.assertIn('href="assets/study-annotations.css', page)
+                self.assertIn('aria-controls="personal-highlights"', page)
                 self.assertIn('data-personal-confirm-reset', page)
+                self.assertNotIn('id="annotation-tools-title"', page)
+                dialog = re.search(r'<dialog\b[^>]*data-personal-dialog[^>]*>(.*?)</dialog>', page, re.S)[1]
+                self.assertIn('class="annotation-help"', dialog)
+                self.assertNotIn('id="personal-highlight-help"', page.replace(dialog, ""))
                 self.assertNotIn('data-contents-target="personal-dialog-title"', page)
                 self.assertNotIn('data-contents-target="annotation-tools-title"', page)
 

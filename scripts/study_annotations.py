@@ -4,37 +4,32 @@ from html import escape
 PILOT_ID = "11-azure-container-registry-and-acr-tasks-c1-c2"
 
 
-def annotation_tools():
-    return """
-<section class="annotation-tools" data-annotation-pilot aria-labelledby="annotation-tools-title">
-  <h2 id="annotation-tools-title">Study annotations</h2>
-  <p data-personal-noscript>Personal highlights require JavaScript. The lesson, guide highlights, and warnings remain readable without it.</p>
-  <div data-personal-controls hidden>
-    <p class="annotation-instructions" id="personal-highlight-help">Select text, then <strong>Save highlight</strong>.
-    On mobile, hold and drag. Tap a mark to manage it.</p>
-    <p class="annotation-legend"><strong>Yellow</strong>: guide. <strong>Rose underline</strong>: yours.
-    Browser-only; clearing site data removes saved highlights.</p>
-    <p class="visually-hidden" data-personal-status role="status" aria-live="polite"></p>
-  </div>
-</section>
+def annotation_tools(lesson_id):
+    return f"""
+<p class="visually-hidden" data-annotation-tools data-annotation-lesson="{escape(lesson_id, quote=True)}" data-personal-status role="status" aria-live="polite"></p>
     <div class="annotation-issue" id="personal-highlight-storage" tabindex="-1" data-personal-issue hidden>
       <p data-personal-error role="alert"></p>
       <button type="button" class="ui-button" data-personal-review-stale hidden>Review unmatched saved quotes</button>
       <button type="button" class="ui-button" data-personal-retry>Retry highlight storage</button>
       <button type="button" class="ui-button" data-personal-reset hidden>Reset damaged highlights</button>
       <div data-personal-confirm hidden>
-        <p>Delete personal highlights for this ACR lesson in this browser? Lesson completion, bookmarks, and exams will not change.</p>
-        <button type="button" class="ui-button" data-personal-confirm-reset>Delete ACR highlights</button>
+        <p>Delete personal highlights for this lesson in this browser? Lesson completion, bookmarks, and exams will not change.</p>
+        <button type="button" class="ui-button" data-personal-confirm-reset>Delete lesson highlights</button>
         <button type="button" class="ui-button" data-personal-cancel-reset>Cancel</button>
       </div>
     </div>
 <div class="selection-actions" data-personal-selection hidden role="region" aria-label="Highlight selected text">
-  <button type="button" class="ui-button ui-primary" data-save-personal aria-keyshortcuts="Alt+Shift+H">Save highlight</button>
+  <button type="button" class="ui-button ui-primary" data-save-personal aria-keyshortcuts="Alt+Shift+H"><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 8-8 4 4-8 8m-4-4 4 4-3 3H6v-4zM3 21h9"/></svg><span>Save highlight</span></button>
 </div>
-<dialog class="personal-dialog" data-personal-dialog aria-labelledby="personal-dialog-title">
-  <header><h2 id="personal-dialog-title" tabindex="-1">My ACR highlights</h2>
+<dialog class="personal-dialog" id="personal-highlights" data-personal-dialog aria-labelledby="personal-dialog-title">
+  <header><h2 id="personal-dialog-title" tabindex="-1">My highlights</h2>
     <button type="button" class="icon-button" data-close-personal aria-label="Close highlights" title="Close highlights" autofocus><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
-  <p>Saved in this browser. Removing a highlight leaves the lesson unchanged.</p>
+  <aside class="annotation-help" aria-label="Highlighting help">
+    <p id="personal-highlight-help">Select text within one paragraph, then <strong>Save highlight</strong>.
+    On touch screens, hold and drag.</p>
+    <p><strong>Yellow</strong>: guide. <strong>Rose underline</strong>: yours.
+    Browser-only; clearing site data removes saved highlights.</p>
+  </aside>
   <p data-personal-empty>No personal highlights yet. Select a passage in this lesson to save your first one.</p>
   <ul data-personal-list></ul>
   <p data-personal-dialog-status role="status" aria-live="polite"></p>

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const KEY = "ai200.annotations.v1:11-azure-container-registry-and-acr-tasks-c1-c2";
+  const storageKey = (lesson) => `ai200.annotations.v1:${lesson}`;
   class AnnotationDataError extends Error {}
   const emptyState = () => ({ schema: 1, highlights: [] });
 
@@ -59,28 +59,26 @@
 
   const matchesPassage = (item, text) => item.context === text && text.slice(item.start, item.end) === item.quote;
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { KEY, emptyState, decodeState, addHighlight, matchesPassage, AnnotationDataError };
+    module.exports = { storageKey, emptyState, decodeState, addHighlight, matchesPassage, AnnotationDataError };
   }
   if (typeof document === "undefined") return;
-  const tools = document.querySelector("[data-annotation-pilot]");
+  const tools = document.querySelector("[data-annotation-tools]");
   if (!tools) return;
+  const KEY = storageKey(tools.dataset.annotationLesson);
   const article = tools.closest("article");
   const dialog = article.querySelector("[data-personal-dialog]");
   const list = dialog.querySelector("[data-personal-list]");
   const selectionBar = article.querySelector("[data-personal-selection]");
   const saveButton = selectionBar.querySelector("[data-save-personal]");
-  const highlightButton = article.querySelector("[data-highlight-toggle]");
+  const highlightButton = article.querySelector("[data-highlight-review]");
   const count = document.createElement("span");
   count.dataset.personalCount = "";
   count.className = "personal-highlight-count";
   count.setAttribute("aria-hidden", "true");
   highlightButton.append(count);
-  highlightButton.title = "Show or hide annotations and highlights";
-  document.getElementById("highlight-help").textContent =
-    "Show or hide study annotations, guide key points, and personal highlights. The count is your saved highlights in this lesson.";
   const undoButton = dialog.querySelector("[data-personal-undo]");
   const issuePanel = article.querySelector("[data-personal-issue]");
-  const status = tools.querySelector("[data-personal-status]");
+  const status = tools;
   const dialogStatus = dialog.querySelector("[data-personal-dialog-status]");
   const selectionFeedback = document.createElement("p");
   selectionFeedback.className = "annotation-feedback";
@@ -128,12 +126,12 @@
 
   let state = emptyState();
   let candidate = null;
+  let usingSelectionBar = false;
   let issue = "";
   let damagedRaw;
   let corrupt = false;
   let removed = null;
   let returnFocus = highlightButton;
-  const highlightsEnabled = () => !document.documentElement.classList.contains("highlights-off");
   function announce(message) {
     status.textContent = message;
     dialogStatus.textContent = message;
@@ -193,7 +191,7 @@
     const focusedId = document.activeElement?.closest("[data-personal-entry]")?.dataset.personalEntry;
     list.replaceChildren();
     dialog.querySelector("[data-personal-empty]").hidden = Boolean(state.highlights.length) || Boolean(issue);
-    count.textContent = issue ? "?" : String(state.highlights.length);
+    count.textContent = issue ? "?" : state.highlights.length ? String(state.highlights.length) : "";
     count.hidden = !issue && state.highlights.length === 0;
     highlightButton.setAttribute("aria-label", issue ? "Highlights, saved count unavailable"
       : state.highlights.length ? `Highlights, ${state.highlights.length} saved` : "Highlights");
@@ -306,12 +304,7 @@
   }
 
   function captureSelection() {
-    if (!highlightsEnabled()) {
-      candidate = null;
-      selectionBar.hidden = true;
-      return;
-    }
-    if (dialog.open) return;
+    if (dialog.open || usingSelectionBar) return;
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
       if (!selectionBar.contains(document.activeElement)) {
@@ -328,8 +321,14 @@
       selectionBar.hidden = true;
     };
     const block = elements.get(element.closest(blockSelector));
-    if (!block || !block.element.contains(range.endContainer)) {
+    if (!block) {
       unsupported();
+      return;
+    }
+    if (!block.element.contains(range.endContainer)) {
+      unsupported();
+      selectionFeedback.textContent = "Select text within one paragraph, list item, or table cell to save a highlight.";
+      selectionBar.hidden = false;
       return;
     }
     const content = model(block);
@@ -355,7 +354,7 @@
   }
 
   function saveSelection() {
-    if (!highlightsEnabled()) { announce("Turn Highlights on before saving a selection."); return; }
+    usingSelectionBar = false;
     if (!candidate) { announce("Select text in one paragraph, list item, or table cell first."); return; }
     const block = blocks.get(candidate.block);
     if (!block || !matchesPassage(candidate, model(block).text)) {
@@ -374,6 +373,7 @@
   function openReview(trigger, selectedId = null) {
     returnFocus = trigger;
     candidate = null;
+    usingSelectionBar = false;
     selectionBar.hidden = true;
     dialogStatus.textContent = "";
     refresh();
@@ -381,6 +381,7 @@
     const selected = [...list.children].find((row) => row.dataset.personalEntry === selectedId);
     selected?.querySelector("button:not(:disabled)")?.focus();
   }
+  highlightButton.addEventListener("click", () => openReview(highlightButton));
   issuePanel.querySelector("[data-personal-review-stale]").addEventListener("click", (event) => openReview(event.currentTarget));
   dialog.querySelector("[data-close-personal]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
@@ -388,24 +389,44 @@
   });
   saveButton.addEventListener("click", saveSelection);
   selectionBar.addEventListener("pointerdown", (event) => {
-    if (event.target.closest("button")) event.preventDefault();
+    if (!event.target.closest("button, a")) return;
+    usingSelectionBar = true;
+    if (event.pointerType === "mouse") event.preventDefault();
   });
+  document.addEventListener("pointerdown", (event) => {
+    if (!selectionBar.contains(event.target)) usingSelectionBar = false;
+  });
+  selectionBar.addEventListener("click", (event) => {
+    if (event.target.closest("a")) usingSelectionBar = false;
+  });
+  const finishSelection = () => {
+    setTimeout(() => {
+      captureSelection();
+    }, 0);
+  };
+  document.addEventListener("pointerup", finishSelection);
+  document.addEventListener("pointercancel", () => {
+    usingSelectionBar = false;
+    finishSelection();
+  });
+  document.addEventListener("touchend", finishSelection, { passive: true });
   document.addEventListener("selectionchange", captureSelection);
   document.addEventListener("keydown", (event) => {
-    if (event.altKey && event.shiftKey && event.key.toLowerCase() === "h" && highlightsEnabled()
+    if (event.altKey && event.shiftKey && event.key.toLowerCase() === "h"
       && !document.querySelector("dialog[open]")) {
       event.preventDefault();
       saveSelection();
     }
     if (event.key === "Escape" && !selectionBar.hidden) {
       candidate = null;
+      usingSelectionBar = false;
       selectionBar.hidden = true;
       window.getSelection()?.removeAllRanges();
     }
   });
   article.addEventListener("click", (event) => {
     const mark = event.target.closest("mark[data-personal-id]");
-    if (mark && highlightsEnabled() && !mark.closest("a") && window.getSelection()?.isCollapsed) {
+    if (mark && !mark.closest("a") && window.getSelection()?.isCollapsed) {
       const block = mark.closest("[data-personal-block]");
       block.tabIndex = -1;
       openReview(block, mark.dataset.personalId);
@@ -434,7 +455,7 @@
       undoButton.hidden = true;
       issuePanel.querySelector("[data-personal-confirm]").hidden = true;
       refresh();
-      announce("Personal highlights for this ACR lesson were reset. Other saved study data was not changed.");
+      announce("Personal highlights for this lesson were reset. Other saved study data was not changed.");
       highlightButton.focus();
     } catch (error) { failure(error, damagedRaw); }
   });
@@ -450,14 +471,6 @@
     if (event.key === KEY || event.key === null) refresh();
   });
   window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
-  new MutationObserver(() => {
-    if (!highlightsEnabled()) {
-      candidate = null;
-      selectionBar.hidden = true;
-      if (dialog.open) dialog.close();
-    }
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  tools.querySelector("[data-personal-controls]").hidden = false;
-  tools.querySelector("[data-personal-noscript]").hidden = true;
+  highlightButton.hidden = false;
   refresh();
 }());

@@ -303,7 +303,7 @@
   const libraryButton = document.querySelector(".study-library-toggle");
   const reading = config.kind === "reading" && !config.guideHub;
   const records = reading ? [...article.querySelectorAll("h1[id], h2[id], h3[id], h4[id]")]
-    .filter((element) => !element.closest("dialog, [data-annotation-pilot]"))
+    .filter((element) => !element.closest("dialog, [data-annotation-tools]"))
     .map((element) => ({ element, section: element.id, label: element.textContent.replace(/\s+/g, " ").trim() })) : [];
   let current = records[0];
   let state = emptyState();
@@ -362,7 +362,7 @@
     if (lessonTools) {
       tools = lessonTools;
       tools.classList.add("reading-tools", "lesson-tools");
-      actions.append(tools.querySelector("[data-highlight-toggle]"));
+      actions.append(tools.querySelector("[data-highlight-review]"));
     } else {
       tools = document.createElement("div");
       tools.className = "reading-tools";

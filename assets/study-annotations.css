@@ -1,15 +1,11 @@
-.annotation-tools {
-  display: block;
-  margin: 1rem 0;
-  padding: .625rem .75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+.annotation-help {
+  margin: .75rem 0;
+  padding: .75rem;
+  border-left: 3px solid var(--border);
   background: var(--soft);
 }
-.highlights-off .annotation-tools { display: none; }
-.study-article .annotation-tools h2 { margin: 0 0 .5rem; padding: 0; border: 0; font-size: 1rem; line-height: 1.4; }
-.annotation-tools .annotation-instructions { margin: 0; font-size: 1rem; line-height: 1.55; }
-.annotation-tools .annotation-legend { margin: .375rem 0 0; color: var(--muted); font-size: .875rem; line-height: 1.55; }
+.personal-dialog .annotation-help p { margin: 0; font-size: .875rem; line-height: 1.55; }
+.personal-dialog .annotation-help p + p { margin-top: .375rem; color: var(--muted); }
 .personal-highlight-count {
   display: inline-flex;
   align-items: center;
@@ -26,7 +22,7 @@
   line-height: 1.5;
 }
 .annotation-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.annotation-tools .ui-button, .annotation-issue .ui-button, .selection-actions .ui-button, .personal-dialog .ui-button {
+.annotation-issue .ui-button, .selection-actions .ui-button, .personal-dialog .ui-button {
   min-height: var(--control-size);
   font-size: 1rem;
 }
@@ -44,9 +40,6 @@ mark.personal-highlight {
   -webkit-box-decoration-break: clone;
   cursor: pointer;
 }
-.highlights-off mark.personal-highlight { background: transparent; color: inherit; border: 0; cursor: inherit; }
-.highlights-off .selection-actions { display: none; }
-.highlights-off .personal-block-target { outline: none; }
 .personal-block-target { outline: 2px solid var(--accent); outline-offset: .25rem; }
 [data-personal-block] { scroll-margin-top: calc(var(--site-header-height) + 5rem); }
 .selection-actions {
@@ -100,10 +93,10 @@ mark.personal-highlight {
 .personal-dialog [data-missing-passage] { color: var(--muted); font-size: .875rem; }
 body:has(.personal-dialog[open]) { overflow: hidden; }
 @media screen and (max-width: 699px) {
-  .reading-tools [data-highlight-toggle]:has([data-personal-count]) .action-icon { display: none; }
+  .reading-tools [data-highlight-review]:has([data-personal-count]) .action-icon { display: none; }
   .annotation-actions > .ui-button { padding: .5rem .625rem; }
 }
 @media print {
-  .annotation-tools, .annotation-issue, .selection-actions, .personal-dialog { display: none !important; }
+  .annotation-issue, .selection-actions, .personal-dialog { display: none !important; }
   mark.personal-highlight { background: #f2dedc; color: #402a29; border-color: #802c40; }
 }

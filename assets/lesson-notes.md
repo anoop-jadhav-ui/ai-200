@@ -49,35 +49,27 @@ Use Python **3.12 or later** for this local lesson. A version that runs these ex
 
 **Local exercise prerequisites:** use Python **3.12 or later**. Our foundation examples run locally with the standard library only: no Azure account, paid service, or third-party package is required. The selected official SDK examples have their own package/runtime prerequisites.
 
-An **interpreter** is the program that reads and executes Python code. Your `.py` file is the instructions; the interpreter does the work. A **module** is an importable unit, often one `.py` file. A **package** groups modules. <mark class="study-highlight">A **virtual environment** gives a project its own interpreter entry point and installed-package directory</mark>; it does not create a virtual machine or isolate the operating system.
-
-**Why separate environments exist.** Imagine two applications that need different versions of the same database library. Installing everything into one shared Python installation makes a change for one application a possible breaking change for the other. An environment gives each project a separate place for its dependencies, while still using a base Python installation. If you have used a project-specific JavaScript dependency folder, the motivation is familiar, but Python adds an important question: **which interpreter is running this file?** The terminal, editor, notebook, and test runner can each select a different interpreter.
+An **interpreter** runs your Python code. <mark class="study-highlight">A virtual environment does not create a virtual machine or isolate the operating system.</mark> The terminal, editor, notebook, and test runner can each select a different interpreter, even when they open the same source file.
 
 An **import** makes a module and its names available to your code; installing a distribution makes library files available to an environment. Those are different operations. `pip` is an installer, not the program that executes your application. <mark class="study-highlight">Running `python -m pip` asks that particular Python to execute its pip module, linking the installation command to the intended interpreter.</mark> A bare `pip` command can accidentally refer to another installation.
 
-Create a new, disposable exercise folder. Choose a different name if this one already exists. Shell examples offer **Bash** (Linux, macOS, or WSL) first and **PowerShell** (Windows) alongside it; the web pages show them as tabs. Bash uses `python3` to create the environment and `.venv/bin/python` afterward. PowerShell keeps the Windows interpreter path; do not mix the two path conventions.
+Create and enter a new, disposable exercise folder named `python-api-study`, or choose a fresh name if it exists. Follow the official environment-creation steps above once, inside that folder, using Python 3.12 or later and the name `.venv`. Then check which interpreter and pip you will actually use:
 
 ```bash
-mkdir python-api-study &&
-cd python-api-study &&
-python3 --version &&
-python3 -m venv .venv &&
+.venv/bin/python --version &&
 .venv/bin/python -c "import sys; print(sys.executable)" &&
 .venv/bin/python -m pip --version
 ```
 
 ```powershell
-New-Item -ItemType Directory -Path .\python-api-study
-Set-Location .\python-api-study
-python --version
-python -m venv .venv
+.\.venv\Scripts\python.exe --version
 .\.venv\Scripts\python.exe -c "import sys; print(sys.executable)"
 .\.venv\Scripts\python.exe -m pip --version
 ```
 
-**Walk through the commands.** The input is a working Python installation, not an Azure account. The first two commands create and enter the exercise folder; the version command confirms the Python chosen by the shell. `python3 -m venv .venv` (Bash) or `python -m venv .venv` (PowerShell) then asks that interpreter to create the environment. The `-c` option executes the short Python statement inside the quotation marks: import the standard `sys` module and print the running interpreter's executable path. Finally, `-m pip --version` identifies pip and its installation location; it does not install anything.
+Choose **Bash** on Linux, macOS, or WSL, or **PowerShell** on Windows; do not mix their path conventions. These checks do not install anything. `-c` runs the quoted Python statement; `sys.executable` reports the interpreter running it. Compare that path with the interpreter selected in your editor, notebook, or test runner.
 
-The printed executable should end with your exercise folder's `/.venv/bin/python` on Linux/macOS/WSL or `\.venv\Scripts\python.exe` on Windows. The pip output should point inside the same environment. Using the full environment interpreter path avoids activation-policy problems and accidentally running a globally installed Python. **Activation is a shell convenience that changes command lookup**, not a requirement for using the environment. The Bash `&&` sequence stops if a command fails; in the PowerShell example, check each result and stop if creation fails rather than continuing with a missing environment. If your Linux installation reports that `venv` is unavailable, install your distribution's Python venv support before continuing.
+The executable should end with your exercise folder's `/.venv/bin/python` on Linux/macOS/WSL or `\.venv\Scripts\python.exe` on Windows; pip's location should be inside the same environment. Full interpreter paths avoid activation-policy problems and accidental use of a global Python. **Activation changes shell command lookup; it is not required to use the environment.** The Bash `&&` sequence stops on failure; in PowerShell, check each result before continuing. If environment creation reports that `venv` is unavailable on Linux, install your distribution's Python venv support first.
 
 The standard library ships with Python: `json`, `os`, `asyncio`, `sqlite3`, and the HTTP modules below need **no pip installation**. Later, `.venv/bin/python -m pip install azure-identity` (Bash) or `.\.venv\Scripts\python.exe -m pip install azure-identity` (PowerShell) installs an external distribution into this environment, not every Python on the machine. Distribution names and import names can differ: `azure-identity` is installed, but `azure.identity` is imported. You do not need that external package for this local foundation.
 
@@ -103,11 +95,11 @@ First compare `sys.executable` in the two places. If the editor uses a different
 
 ![Nested values: select a list item by position, then a dictionary field by key, then use its value.](assets/diagrams/py-values.svg)
 
-Python values have **types**, which determine the operations a value supports. A **string** holds text, an **integer** holds a whole number, a **float** represents a number that can have a fractional part, and a **Boolean** is `True` or `False`. Thus `"5"` is text, `5` is an integer, and `0.5` is a float. `"5" + "2"` joins text to produce `"52"`; `int("5") + 2` converts the first value and produces `7`. Converting `"five"` to an integer raises `ValueError` rather than guessing. Variables are names referring to values; a variable name such as `score` does not force its value to be numeric.
+For an API limit, `"5" + "2"` produces `"52"`, while `int("5") + 2` produces `7`. Converting `"five"` raises `ValueError`. A value that looks numeric on screen may still be text; validate or convert the documented representation before using it in a calculation.
 
-This matters when an API returns document scores or configuration supplies a result limit: values that look like numbers on screen may still be strings. Check the type before comparing, calculating, or using the value as a limit. `None` is a specific Python value commonly used to represent no value. It is not the text `"None"`, and a field containing `None` is not the same as a field that does not exist.
+`None` commonly represents no value. It is not the text `"None"`, and a field containing it is not the same as a missing field.
 
-<mark class="study-highlight">A **dictionary** maps keys to values; a **list** is an ordered collection.</mark> Think of a dictionary as one document's named fields and a list as the ordered set of result cards you might render in a UI. JSON objects commonly become dictionaries and JSON arrays commonly become lists:
+The next example combines the lists and dictionaries taught above: one list holds result cards, and each card has named fields. JSON objects commonly become dictionaries and JSON arrays commonly become lists:
 
 ```python
 documents = [
@@ -161,9 +153,7 @@ The results are `"not supplied"`, `None`, and `""`, respectively. The default ap
 
 #### P3. Functions, arguments, modules, and methods
 
-![Function calls: arguments enter named parameters, the function runs, and its return value goes back to the caller.](assets/diagrams/py-functions.svg)
-
-A **function** names a reusable operation, such as selecting document IDs above a score. A **parameter** is a named input in the definition; an **argument** is the actual value supplied when calling it. <mark class="study-highlight">Parameters receive inputs; `return` gives its result to the caller. `print` displays something but does not replace a return value</mark>:
+Apply the function basics above to document filtering. Here the `*` makes the score threshold **keyword-only**, preventing an unexplained positional number in the call:
 
 ```python
 def select_ids(rows: list[dict], *, minimum_score: float = 0.8) -> list[str]:
@@ -178,9 +168,9 @@ print(select_ids(sample, minimum_score=0.3))
 
 Expected output: `['d1']` and `['d1', 'd2']`. `rows` can be passed **positionally**, meaning its position matches the parameter's position. The `*` makes `minimum_score` **keyword-only**: supply its name, as in the second call. `select_ids(sample, 0.3)` is invalid and raises `TypeError` before the function body runs. This design makes a call easier to read when several options might otherwise be mistaken for one another. The default is used only when the argument is omitted; explicitly passing `None` does not request the default.
 
-**Scope explains where names are available.** A function call has its own local names, including its parameters. `rows` and `minimum_score` are meaningful inside this function, not automatically in the caller. Passing a list does not copy it: both the caller and the parameter can refer to the same mutable object. This particular helper only reads its input and builds a new result. A helper that modified a dictionary inside `rows` would change the caller's document too. Prefer explicit inputs and returned results over changing a global variable, which creates a hidden dependency between calls.
+**Local names do not guarantee independent data.** Passing a list does not copy it: the caller and `rows` refer to the same object. This helper only reads it and builds a new result. A helper that modified a dictionary inside `rows` would change the caller's document too.
 
-A `return` ends that function call immediately. If execution reaches the end without a `return` value, Python returns `None`. If you change the helper to print its result instead of returning it, a caller cannot use the printed text as a list; assigning the call's result would store `None`. In UI terms, rendering a value to the console and supplying data to another component are different responsibilities.
+Try replacing this helper's `return` with `print`. The matching IDs appear on screen, but `selected = select_ids(sample)` stores `None`, not that list. This is how a helper can look successful in console output yet fail when another component needs its result.
 
 <mark class="study-highlight">Annotations such as `float` and `-> list[str]` communicate intent to readers and development tools; Python does not automatically validate incoming JSON against them.</mark> The annotation `list[dict]` also does not specify which keys a dictionary must contain. If a score is `"high"` rather than numeric, this function can fail during comparison despite its annotations. Validate external data at the boundary, then let small helpers work with trusted shapes.
 
@@ -188,17 +178,7 @@ A `return` ends that function call immediately. If execution reaches the end wit
 
 `from urllib.request import Request` imports a particular name. A **class** defines a kind of object and its behavior; an **object**, also called an instance, is a particular value of that kind. In `Request(...)`, you construct an object describing one HTTP request. In `response.read()`, you call a **method**, an operation attached to an object. In a class definition, `self` refers to the current instance; Python supplies it when a caller invokes an instance method. These patterns appear throughout a **software development kit (SDK)**, a library for using a service from code. You do not need to invent a class for every helper.
 
-Put reusable definitions in a module, for example `foundation_client.py`. Another file in the same folder can use `from foundation_client import request_json`. Guard script-only execution:
-
-```python
-def main():
-    print("Script entry point")
-
-if __name__ == "__main__":
-    main()
-```
-
-**Follow the entry-point decision.** Running this file directly gives its special `__name__` variable the value `"__main__"`, so the condition calls `main` and prints `Script entry point`. Importing the file gives it its module name instead; the definition is created but the guarded call is skipped. Importing still executes other top-level statements, so place script-only work under the guard. This prevents a test or importing module from unexpectedly starting a server, making API calls, or provisioning resources.
+P12 puts reusable definitions in `foundation_client.py`, imported with `from foundation_client import request_json`. Use the entry-point guard shown in the official module example above for script-only work. Importing still runs unguarded top-level statements: a test importing the HTTP helper must not unexpectedly start a server, make API calls, or provision resources.
 
 **Check your understanding.** Predict `select_ids(sample, 0.3)` and `select_ids(sample, minimum_score=0.3)`. Explain whether adding type hints changes either outcome.
 
@@ -265,7 +245,7 @@ Parsing succeeded: neither a network failure nor invalid JSON is established. Th
 
 ![Configuration decision: stop clearly for missing or invalid required settings; use only values that pass validation.](assets/diagrams/py-config.svg)
 
-**Configuration** is the set of values that tells the same code where and how to run. For example, a test deployment and production deployment use different service URLs. An **endpoint** is the address at which a service accepts requests; a **credential** helps prove who may call it. Application code should not contain a production endpoint or credentials as a convenient fallback. A missing test setting must not silently redirect a learning script to production.
+A missing test setting must not silently redirect a learning script to production. Require the intended service address, or **endpoint**, rather than embedding a production address or credential as a fallback.
 
 An **environment variable** is a named setting made available to a process by its environment, often by its parent shell or hosting platform. It is not a Python variable, although Python can read it and assign its value to one. <mark class="study-highlight">Environment variables arrive as **strings**, not integers or Booleans</mark>. Reading a value, parsing its representation, and validating its meaning are separate steps:
 
@@ -313,9 +293,9 @@ Managed identity/token credentials are preferable where the service supports the
 
 ![Failure classification: code, input, network, and HTTP failures need different handling and safe diagnostic evidence.](assets/diagrams/py-errors.svg)
 
-An **exception** interrupts normal execution when an operation cannot complete. For example, converting `"five"` to an integer fails instead of producing a result. An exception is not just text to print: it changes which statements execute next. Python looks for a matching handler in the current call and then in its callers. Without one, the operation terminates with an error.
-
 A **traceback** shows the calls leading to the failure. Each listed frame identifies a file, line, and function involved in the call chain. Read the final exception type/message to identify the failure category, then inspect the relevant entries in your own code and the values/contract at that boundary. A line inside a library can be where an invalid input is discovered, not where your application made the original mistake. <mark class="study-highlight">Do not replace every failure with `None`, `[]`, or `"success"`</mark>: that hides broken configuration and unavailable dependencies. An empty document search should mean "no matches," not "the database could not be contacted."
+
+The input-validation pattern above can give callers a clearer message **without losing the original cause**:
 
 ```python
 def parse_limit(raw: str) -> int:
@@ -330,9 +310,7 @@ def parse_limit(raw: str) -> int:
 print(parse_limit("5"))
 ```
 
-**Trace the success and failure branches.** The input `"5"` is text. `int(raw)` produces integer `5`, so the `except` block is skipped. The range check passes, `return` supplies the integer, and the outer print displays `5`. With `"five"`, conversion raises `ValueError`; the assignment never completes and Python jumps to the matching handler. That handler raises a clearer error, so the range check and return do not run. `from error` explicitly preserves the original conversion failure as the cause.
-
-With `"0"`, conversion succeeds and the handler is skipped, but the later range check raises its own `ValueError`. With `None`, `int(None)` raises `TypeError`, which this `except ValueError` does not catch. These distinctions explain why the same function can fail along different paths. Its annotation communicates the intended string input; it does not prevent an incorrect caller from supplying `None`.
+Expected output is `5`. Now call `parse_limit("five")`: `raise ... from error` adds the limit-specific message and preserves the conversion failure in the exception chain. Compare it with `"0"`, which fails the later range check without that chained cause. Passing `None` raises an uncaught `TypeError`; the string annotation does not validate callers. Use these differences to find the failed step rather than treating every rejected input as the same error.
 
 **Choose a boundary that can make a decision.** This helper can explain a conversion failure but cannot decide whether a user should retry a form or whether a server should refuse to start. Its caller owns that policy. Catch only exceptions you can handle at that boundary: show an input correction, translate to an appropriate API error, release a resource, or let the failure propagate. Keep a `try` block focused so that a handler intended for one conversion does not accidentally disguise an unrelated bug from many lines later.
 
@@ -368,7 +346,7 @@ The UI can no longer distinguish a successful search with no matches from a fail
 
 <mark class="study-highlight">Resources such as files, sockets, and connection pools need deliberate cleanup.</mark> A Python value can refer to something outside ordinary program memory: an open operating-system file, a network connection, or a database session. A **socket** is a network communication endpoint; leaving many open can exhaust the process's resources. A **connection pool** keeps reusable service connections so each operation does not need to create everything again.
 
-A **context manager** implements enter/exit behavior. The `with` statement uses that behavior to give a supported resource a clear lifetime, including when an operation fails. Think of setting up a subscription and ensuring teardown when its owning component ends, rather than hoping unused resources disappear soon enough. Start with a file so the cleanup is easy to observe.
+Extend the official file example with two observable checks: create without overwriting an existing file, then distinguish **closing** from **deleting** it.
 
 ```python
 from pathlib import Path
@@ -440,7 +418,7 @@ Expected output: `created`, `fetch starts`, `d1`, `['d2']`, then `[]`. A functio
 
 `list(results)` forces consumption and loads all returned items into memory; it is not free pagination. A UI that needs twenty result cards should not automatically materialize an entire large result set merely to display the first twenty. Conversely, stopping after the first item does not necessarily mean only one item was fetched or billed: an SDK may already have retrieved a whole page, and some clients may prefetch. Item consumption, page requests, memory use, and service billing are different boundaries.
 
-**Follow the service's continuation contract.** An API may return a page plus a **continuation token**, a value telling the service where a later request should resume, for example `{"items": [...], "next_cursor": "second-page"}`. Request the next page using that token until the documented completion signal, here `null`. <mark class="study-highlight">An empty `items` list need not mean completion if a next token is present.</mark> Treat tokens as **opaque**: do not infer an offset or modify their contents. URL-encode them with a query-parameter helper, not string concatenation.
+**Do not mix pagination contracts.** The official SQL generator stops when `fetchall()` returns no rows and advances a numeric offset. Our local API instead returns `{"items": [...], "next_cursor": "second-page"}`: follow that token until `null`. <mark class="study-highlight">An empty `items` list need not mean completion if a next token is present.</mark> Treat tokens as **opaque**: do not infer an offset or modify their contents. URL-encode them with a query-parameter helper, not string concatenation.
 
 Keep the query and other required request context consistent when following a token, according to the service's rules. A token is not automatically an authorization credential or a permanent bookmark, and it may expire. Avoid exposing token contents unnecessarily. Page-size options may be hints or maximums rather than a promise that every page has that many items; consult the particular API.
 
@@ -565,11 +543,11 @@ The result list stays `['A', 'B', 'C']`; this deliberately yielding three-task e
 
 | Method | Typical purpose | Important qualification |
 |---|---|---|
-| `GET` | Retrieve a representation | Defined as safe/idempotent; do not design business writes into a GET |
-| `POST` | Create or execute an operation | Not inherently idempotent; repetitions may create duplicate effects |
-| `PUT` | Create/replace the representation at a known target | Idempotent intended effect, not necessarily identical responses each time |
-| `PATCH` | Partially modify a resource | Idempotency depends on the patch operation; "increment" can repeat an effect |
-| `DELETE` | Remove the target resource | Idempotent intended effect; a repeated delete can return 404 after initial success |
+| `GET` | Read a document | Defined as safe/idempotent; do not design business writes into a GET |
+| `POST` | Submit a new order | Repetition may create a second order unless the service prevents it |
+| `PUT` | Set a document's complete representation | Repeating the same replacement has the same intended effect, not necessarily the same response |
+| `PATCH` | Increment a document's view count | Repetition can increment again; retry safety depends on the patch operation |
+| `DELETE` | Delete a document | Repetition can return 404 after initial success without changing the intended final state |
 
 <mark class="study-highlight">**Idempotent** means repeating the same operation has the same intended server-state effect as doing it once.</mark> It does not mean every response is identical, the network cannot fail, or authorization can be skipped.
 
@@ -619,8 +597,6 @@ For a token-authenticated service, a caller obtains a token for the intended ser
 A **principal** is the user or application identity being granted access. The token's **audience** identifies the service it is meant for. Think of these as separate questions: "Who is calling?" and "Which service should accept this proof?" **Data-plane** permissions allow operations on contents, such as reading a document. **Management-plane** permissions allow resource administration, such as changing the database account's configuration. A deployed app needs the former even when its developer already has the latter.
 
 **Trace a realistic deployment.** Your local script may use a signed-in developer account. The same code deployed to an Azure app may use that app's managed identity: an identity Azure manages for the workload, avoiding an application secret in your code. Granting the developer data access does not grant the workload access. Equally, seeing a database account in the portal does not prove that the workload can query its contents. Check the actual caller, the service's required data permission, and the scope at which that permission is assigned. Start with the narrow operation/resource needed; a broad administrative role is not a sensible default repair.
-
-An Azure **token credential object**, such as `DefaultAzureCredential`, is not itself a static token string. The service client uses it to acquire/refresh suitable tokens. <mark class="study-highlight">Local developer authentication and a deployed managed identity can select different principals. A successful local request does not prove the deployed principal has access.</mark> A role for managing a resource does not necessarily authorize reading its data.
 
 **Reason from a failed call.** If the deployed app receives 403 while the local script succeeds, record which principal each environment actually selected and compare the relevant role/scope and service restrictions. Repeating your own developer sign-in does not assign the deployed identity a role. If the app instead cannot resolve the private endpoint name, no role assignment fixes that DNS path. If token acquisition fails before the data request, distinguish that failure from a response returned by the target data service. Record safe credential-source/principal metadata where supported, never bearer tokens or secret values.
 
@@ -1071,9 +1047,7 @@ An SDK packages a service contract into Python clients, request builders, paging
 
 Do not confuse a package's **sync client**, **async client**, **database client**, and **container/collection proxy**. Read the actual method signature: names such as `query`, `query_items`, and `execute` are not interchangeable. Bindings and SDK calls are also different: a Functions output binding may perform its send after your handler returns.
 
-**Two things SQL needs from you.** The statement describes an operation, such as selecting IDs for one tenant. Parameter values supply the data that operation should use. Keeping them separate prevents a value containing quote marks or SQL-looking text from becoming executable query structure. A SQL parameter is not the same thing as an HTTP query parameter: one is interpreted by a database driver/query engine, and the other is part of a URL contract.
-
-Here is a **complete, local, in-memory SQL example**:
+Apply the parameter binding shown above in a **complete, local, in-memory SQL example**. A SQL parameter is supplied to the database driver; it is not an HTTP query parameter in a URL:
 
 ```python
 import sqlite3
@@ -1162,11 +1136,7 @@ For example, if the client says "connection refused," first check that your serv
 
 #### P16. Foundation check with worked solutions
 
-![Learning loop: see the visual, read the full details, build and diagnose, then explain and apply without notes.](assets/diagrams/study-loop.svg)
-
 Try these without opening the solution. They are a teaching checkpoint, **not additional items in the 138-question exam bank**.
-
-Use the questions to explain a chain of cause and effect, not just name a term. For a retry question, say what the server may already have done, what the client knows, and what would make another attempt safe. If an answer is unclear, return to that lesson and run its small example before continuing to Azure services.
 
 **Upstream exercise formatting note.** The imported pytest exercise's `TestAdminCommand` snippet prints its methods without the class indentation. Indent those method definitions under the class and their bodies one level further before running that exercise. That formatting problem is separate from the intentional `admin_command` missing-return bug the exercise teaches you to detect. Later snippets are additions/replacements, not necessarily complete files. Original Microsoft source text/code remains unchanged; the local tests below avoid that formatting ambiguity.
 
@@ -1281,23 +1251,7 @@ This lesson covers two separate prerequisites. A relational database answers "ho
 
 ![Relational example: documents refer to tenants through tenant_id; a join matches the related rows.](assets/diagrams/notes-relational-data.svg)
 
-A **relational database** stores related records in tables. A table has named columns; each row is one record. For example, a `tenants` table describes customers, while a `documents` table records which customer's documents the app may retrieve.
-
-**Why two tables rather than repeating everything?** If every document stored the team's name and billing details, a rename could leave inconsistent copies. Instead, put the team in `tenants` once and store its identifier in each document. A **tenant** here means one customer/team whose data the application separates from others. This is a data-model choice, not a claim that every tenant needs a separate database or Azure subscription.
-
-| Term | Plain-language meaning | Example |
-|---|---|---|
-| `SELECT` | Choose which columns to return | Return a document's title, not every column |
-| `WHERE` | Keep only rows that match a condition | Keep documents belonging to the authorized tenant |
-| `JOIN` | Match rows from two tables using related values | Match each document's `tenant_id` to a tenant's `id` |
-| `ORDER BY` | Put the matching rows in a specified order | Highest document ID first |
-| `LIMIT` | Return at most this many rows | Return the first two rows after sorting |
-| Constraint | A rule the database enforces when data changes | A primary key is unique; a foreign key requires a matching parent row |
-| Index | An extra lookup structure that can reduce search work | Look up a tenant's documents without checking every document |
-| Transaction | A group of changes that commits together or rolls back | Save an order and its payment record together, or save neither |
-| Query plan | The database's chosen steps for answering a query | Read the whole table, or use an index and then sort |
-
-An index accelerates some reads but costs storage, write work, and maintenance. Like a book's index, it gives the database another route to a value instead of reading every row. Each data change may also need to update that structure. A **primary key** identifies one row; a **foreign key** links a row to a row in another table. Neither replaces the application's authorization checks.
+Apply the relational model above to the document portal: `tenants` holds teams and `documents.tenant_id` records ownership. A **tenant** here is a customer/team whose data the application separates from others, not necessarily a separate database or Azure subscription. The runnable example uses SQLite's `LIMIT 2` to return at most two rows after sorting; SQL dialects differ from the T-SQL examples above.
 
 **Keys, relationships, and joins do different jobs.** `tenants.id` is unique, so `tenant-a` names one team. `documents.id` identifies one document, while `documents.tenant_id` may repeat: one team can own many documents. That is a **one-to-many relationship**. <mark class="study-highlight">A foreign-key constraint rejects a child value with no matching parent; it does not automatically return the parent's columns.</mark> A join performs that matching when reading. Joining on a nonunique value such as a display name can duplicate matches or combine unrelated teams. Join on the intended keys, not on text that merely looks similar.
 
@@ -1368,17 +1322,13 @@ The index changes how rows are found, not which rows the query is authorized to 
 
 #### Container basics
 
-![Container lifecycle: build an image from application files, then create independent containers from that image.](assets/diagrams/container-lifecycle.svg)
-
-<mark class="study-highlight">An image is a packaged template. A container is an isolated instance created from an image; when started, it runs the application's process or processes.</mark> A container can also be stopped. An image **tag** is a movable name; a **digest** identifies specific content.
-
-**From a Python process to a container:** the image packages the application and its runtime dependencies so a host can start the intended process. A **Dockerfile** is the recipe used to build that image. Starting two containers from it creates two separate instances of that package, not two different source versions. The **container runtime** is the software that creates and manages those instances.
+A tag can move to another image, as the official `latest` example shows; a **digest** identifies specific content. Record the deployed digest when investigating whether two replicas really use the same release.
 
 **Separate the five objects:** source files are what you edit; a Dockerfile describes packaging steps; an image is the packaged result; a container is an instance with its own runtime state; a process is the executing program inside it. Changing a local `.py` file does not change an already-built image or a running cloud container. For a normal release, rebuild the image, publish it, and tell the host to run that release. A runtime mount can deliberately replace files, but it is a separate configuration, not automatic source synchronization.
 
-For the Linux examples in this guide, the containers share the kernel of their Linux host rather than each booting a full operating system. On a Windows development machine, Docker Desktop can provide that Linux host in a virtual machine. Windows containers also have different isolation modes; "all containers share the physical machine's kernel" is not a universal rule.
+The kernel-sharing explanation above describes the Linux examples here. With Docker Desktop on Windows, the Linux host can be a virtual machine. Windows containers also have different isolation modes; do not generalize this to "all containers share the physical machine's kernel."
 
-An image's layers do not change when a container writes a file: the container has its own writable layer. That layer is lost when the container is removed and replaced. A persistent volume or external storage can keep data beyond that container's lifetime. Stopping a local Docker container is not the same as deleting it, and cloud hosts may replace instances during restarts or scaling. <mark class="study-highlight">Store important application data in a deliberately configured persistent store, not an ordinary local path.</mark>
+Stopping a local container is not the same as removing it. Cloud restarts or scaling may replace instances, so a file that survived one local stop/start is not evidence of durable storage. <mark class="study-highlight">Store important application data in a deliberately configured persistent store, not an ordinary local path.</mark>
 
 **Apply that distinction to the portal:** Python can write a temporary extracted-text file while processing an upload. Another replica does not automatically see it, and a replacement container cannot recover it from the image. Save the original upload and accepted result to an external store; keep the ownership row in the database. Package installed libraries into the image, rather than installing them by hand inside one running replica and expecting the next replica to inherit them.
 
@@ -1386,7 +1336,7 @@ A **port** identifies a listener within a machine's network address, such as 876
 
 <mark class="study-highlight">`EXPOSE` in a Dockerfile documents a port; it does not publish that port or make the application listen on it.</mark> Configure the listener and the host's routing separately.
 
-**Read port mappings from the outside inward.** If the application listens on container port 8000 and a local mapping publishes host port 8765 to container port 8000, the browser uses the host's port 8765. The Python server still listens on 8000 inside the container. `localhost` means the current network namespace, not "whichever machine has my API": a browser's localhost, the container's localhost, and a remote server's localhost are different contexts. App Service sidecars intentionally share a network namespace; do not generalize that to unrelated containers or separate Container Apps.
+`localhost` means the current network namespace, not "whichever machine has my API": a browser's localhost, the container's localhost, and a remote server's localhost are different contexts. A port mapping does not change that meaning. App Service sidecars intentionally share a network namespace; do not generalize that to unrelated containers or separate Container Apps.
 
 **What keeps it running?** For a normal foreground web container, the startup command must launch the server and keep the main process alive. A syntax error, missing module, or required setting can make it exit; a command that starts a background task and exits can also end the container without serving requests. Check the process output and exit reason before treating every startup failure as a network problem. Also match image operating system and CPU architecture to the host: a Linux package is not made into a Windows image by changing a tag.
 
@@ -1411,24 +1361,7 @@ The port number matches, but the process accepts only loopback traffic. Configur
 
 ### 2.1 Azure Container Registry and ACR Tasks - C1, C2
 
-![Release gate: build and test before publishing; record the tested image's digest for a separate deployment.](assets/diagrams/acr-gate.svg)
-
-**Azure Container Registry (ACR)** stores container images and other **OCI artifacts**: packages following the Open Container Initiative's format. Think of the registry as a private image library. A **repository**, such as `study-api`, groups related images. A **tag**, such as `v1`, names a version. A **manifest** describes an image and the layers that make it up; its digest identifies its content.
-
-**Follow one release:** you have tested a document API on your laptop. Building packages it into an image; pushing makes that image available in ACR; a cloud host pulls it before starting a container. ACR stores the package, but does not keep your API running. These six operations do different jobs:
-
-| Operation | What happens | What does not happen |
-|---|---|---|
-| Build | Read a Dockerfile and its source files to create an image, locally or through ACR Tasks | A local Docker build does not automatically upload the image |
-| Push | Upload a local image's layers and manifest to a registry | It does not start or update an application |
-| Pull | Download an image from a registry to the machine or host that needs it | It does not rebuild the image or start a container |
-| Import | Ask ACR to copy an existing image from a source registry into the destination ACR | It does not require building the image or first downloading it to your laptop |
-| Retag | Give an existing image another name/tag without rebuilding its contents | A local `docker tag` does not publish that tag; a later push does |
-| Delete | Remove a registry tag or image content, depending on the operation chosen | Removing one tag is not the same as deleting the manifest and its associated tags |
-
-An image name such as `studyregistry.azurecr.io/study-api:v1` contains the registry login server, repository, and tag. An image reference ending in `@sha256:...` uses a digest instead of a movable tag.
-
-**A digest is a content fingerprint, not a verdict.** <mark class="study-highlight">It lets you identify the exact published manifest; it does not prove that the code passed tests, has no vulnerabilities, or is authorized for production.</mark> Record the test result alongside the image reference. Reusing an existing layer during push/pull is normal: registries and clients transfer missing content rather than uploading every byte again.
+**A digest is a content fingerprint, not a verdict.** <mark class="study-highlight">It identifies the published manifest; it does not prove that tests passed, vulnerabilities are absent, or production use is approved.</mark> Record the test result alongside the image reference.
 
 <details>
 <summary>Worked example: build locally, name the image, push, and pull</summary>
@@ -1457,19 +1390,17 @@ docker pull "${server}/study-api:v1"
 
 The build produces a local image. Tagging adds the registry-qualified name and normally prints no output. Pushing reports the uploaded image's digest. Pulling then retrieves or verifies that registry image; already-present layers can be reused. No application has been deployed by these commands.
 
-**Walk the command boundaries:** `az acr show` reads the registry's Azure resource configuration, and `--query loginServer --output tsv` returns just the hostname for later commands. An empty/failed result is a reason to stop, not build a malformed image name. `az acr login` authenticates the local Docker client to that registry; it does not assign roles or configure a cloud host. The final `.` in `docker build` selects the current directory as the build context, and `-t` gives the result a local name. Running from the wrong directory can omit the Dockerfile or required Python files.
+Before building, check that `az acr show` returned a hostname; stop on an empty or failed result. Run from the directory containing the Dockerfile and required Python files. `az acr login` authenticates your local Docker client, not the cloud host that will later pull the image.
 
-`docker tag` adds a second local name to the same image, including the registry destination. The PowerShell `${server}` syntax makes the variable boundary explicit. `docker push` publishes that destination name; `docker pull` asks the registry for it again. A successful pull on your laptop tests your access and the image reference, not the managed identity or private network of App Service/Container Apps/AKS. Compare the returned digest with the intended release when verifying what the host will run.
+The PowerShell `${server}` syntax makes the variable boundary explicit. A successful laptop pull tests your access, not the runtime's identity or private network. Compare the host's configured image reference with the digest you published.
 
-For comparison, `az acr build --registry REGISTRY_NAME --image study-api:v1 .` sends the build context to ACR Tasks and, on success, pushes its result by default. It combines work that the local example performs separately.
+The official quick-build example combines building and pushing in Azure; this local exercise keeps those steps separate so you can inspect what each completed.
 
 **Import example:** `az acr import --name DESTINATION_REGISTRY --source SOURCE_SERVER/study-api:v1 --image study-api:imported` copies an existing source image into a destination repository/tag. Replace the uppercase placeholders. A private source can need additional authorization and network configuration; an existing source image is required.
 
-**Retag example:** after pulling the image, `docker tag REGISTRY_SERVER/study-api:v1 REGISTRY_SERVER/study-api:tested` adds a local alias. Push `REGISTRY_SERVER/study-api:tested` to publish that alias. Both tags can point to the same manifest digest; a new name does not imply new application code.
-
 **Deletion safety:** `az acr repository untag --name REGISTRY_NAME --image study-api:tested` removes only that tag. It does not remove the manifest or its layers. In contrast, `az acr repository delete` can remove a manifest and every tag pointing to it. Do not practise manifest deletion on an image needed for deployment or rollback. Deleting a registry image does not instantly stop an already-running container, but a later restart or scale-out may fail to pull it.
 
-**Choose the operation by where the bytes already are.** Source changes require a build. An existing image on your machine needs a destination tag and push. An existing image in another registry may need import rather than a rebuild. A second release label for identical content needs retagging, not recompilation. Before cleanup, identify all tags sharing the manifest and every deployment/rollback reference depending on it. A digest-pinned deployment still needs the registry content to remain available for future pulls.
+Before cleanup, check every deployment and rollback reference, including digest-pinned releases: they still need the registry content for future pulls. The `tested` name above is illustrative; use an existing disposable tag if trying the untag operation.
 
 **Check your understanding:** your local build succeeds, but a new cloud host cannot find `study-api:v1`. Which evidence should you collect first: the local build log, the exact image reference in the destination registry, or the host's listening port? Explain what each can prove.
 
@@ -1482,25 +1413,13 @@ Check whether the exact hostname/repository/tag configured on the host exists in
 
 </details>
 
-Prefer meaningful release tags that you do not overwrite, such as a build identifier, and use digests where reproducing exactly the same image is required. <mark class="study-highlight">A tag named `build-42` is still movable unless your release process or registry controls prevent changes.</mark> Reusing `latest` makes rollback and audit harder: it does not identify a fixed release. <mark class="study-highlight">Do not assume changing a registry tag automatically updates all running consumers.</mark> A **rollback** means restoring a known working release; record its digest so the name cannot silently point to newer contents.
+<mark class="study-highlight">A tag named `build-42` is still movable unless your release process or registry controls prevent changes.</mark> "Unique" describes how you use the tag, not a special tag type. Changing a registry tag also does not automatically update every running consumer; rollout is a separate host operation.
 
 An image should contain application code and dependencies, not environment-specific secrets. A **base image** provides the starting runtime and filesystem. A **non-root** runtime uses a less-privileged operating-system account where feasible; it is not the Azure identity used for database access. A `.dockerignore` excludes credentials and unnecessary files from the **build context**, the files made available to the builder. Multi-stage builds use separate build steps so compilers and other build-only tools do not have to remain in the final runtime image. Together these choices reduce image size and unnecessary exposure.
 
-**ACR Tasks** move builds and containerized workflow steps into Azure:
+**A trigger is not a successful release.** A reusable task stores the recipe; a run is one execution with its own status, logs, and outputs. Inspect the run and its failed steps rather than treating "trigger received" as "release ready."
 
-| Requirement | Relevant capability |
-|---|---|
-| Build from a source directory without a local Docker daemon | Quick build, for example `az acr build` |
-| Rebuild after a source commit | Source-triggered task |
-| Rebuild when a tracked base image changes | Base-image update trigger |
-| Periodic rebuild/maintenance | Scheduled task |
-| Build, run tests in a container, then push | Multi-step task |
-
-ACR Tasks build/run workflow steps; they are not a replacement for a long-running application host. <mark class="study-highlight">Rebuilding an image and rolling out that image are separate operations.</mark>
-
-**Task definition versus task run:** a reusable task stores the recipe, source, and trigger configuration. A **run** is one execution of that recipe with its own status, logs, and outputs. A source event, tracked base-image event, schedule, or manual invocation starts a run; it is not itself proof of a successful build. Follow the run from queued to execution to its final result, then inspect each failed step rather than treating "trigger received" as "release ready." A quick build is useful for one-off packaging; use a reusable triggered task when the workflow must recur.
-
-**Read the build/test/push workflow as a dependency graph.** In [W1](03-lab-workbook.md#w1-acr-build-container-test-and-conditional-push), a step's `id` gives it a name, and a later step's `when` identifies earlier steps it must wait for. The build must finish before the test container can use its image; the push must depend on successful testing. A test process must exit nonzero when assertions fail, or the orchestrator has no failure signal. A workflow with an unconditional or parallel push could publish before tests finish. The quick-build command above pushes on success by default; it is not, by itself, the gated multi-step workflow.
+**Check where the test sits relative to publication.** The short multi-step example in the official reading pushes before running `pytest`: it can detect a failure after publication. If your policy forbids publishing an untested candidate, use [W1's test-before-push workflow](03-lab-workbook.md#w1-acr-build-container-test-and-conditional-push). Check that push waits for the test step, the test exits nonzero on failure, and errors are not ignored. A successful quick build alone is not that gate.
 
 For the document API, a test run should exercise the image's Python imports and a representative authorized request, not just confirm that Docker created layers. A base-image rebuild can pick up patched runtime content, but it still needs testing: changed Python/native-library behavior can break the application. After a successful run, record the output digest, deploy it through the chosen host, and verify that host separately. A cancelled/failed run is not a deployment rollback; already-completed external actions are not automatically undone.
 
@@ -1515,10 +1434,6 @@ For the document API, a test run should exercise the image's Python imports and 
 **Read the permissions table:** role-based access control (**RBAC**) grants permissions through assigned roles. Attribute-based access control (**ABAC**) can additionally restrict access using conditions, such as the repository name. The registry's selected mode determines which roles it honors; knowing an older role name is not enough.
 
 Listing the registry's repository catalog is a separate permission in ABAC mode. A host pulling the known image `study-api@sha256:...` does not necessarily need to list every repository. Do not grant catalog listing merely to solve a known-image pull unless the actual workflow requires it. Tasks also need their own appropriate data access in this mode. This explains why an old role assignment can stop working after a permissions-mode change.
-
-See [W1](03-lab-workbook.md#w1-acr-build-container-test-and-conditional-push) for a **build -> run a test container -> push only after success** task, including `id`/`when` dependencies. A trigger initiates a task; step dependencies determine when a step may run inside that task.
-
-**Troubleshooting order:** image/repository/tag exists -> runtime identity -> role scope -> registry network access -> image architecture -> container startup.
 
 **Match evidence to action:** `manifest unknown` suggests a wrong/missing reference; compare the exact hostname, repository, tag/digest, and run's published output. An authorization denial suggests the actual pulling identity, its role, scope, and registry permissions mode. DNS failures or connection timeouts suggest the registry's network path instead. A Python import traceback occurs later, after image access; changing registry roles cannot install a missing dependency. In ABAC mode, permission to administer the registry resource does not automatically grant access to its repository content.
 
@@ -1541,11 +1456,7 @@ See [W1](03-lab-workbook.md#w1-acr-build-container-test-and-conditional-push) fo
 
 ### 2.2 Containerized Azure App Service - C3
 
-![App Service startup path: registry access, image pull, process startup, and HTTP routing each have their own failure conditions.](assets/diagrams/appservice-start.svg)
-
 Choose App Service for a web/API workload that fits its managed hosting model and does not require direct Kubernetes control. An **app** is the deployed website/API, with its own code, hostname, and settings. An **App Service plan** supplies the machines that run one or more apps. <mark class="study-highlight">The plan is the compute/billing boundary: its tier, machine size, and instance count determine the hosting capacity you pay for.</mark>
-
-Here, **managed hosting** means Azure runs the hosting infrastructure while you supply the application and its settings. You still need to choose capacity, provide a working image, and investigate application failures. An **instance** is one of the plan's running compute instances; the next example shows why sharing a plan also means sharing capacity.
 
 **Scale up** means choosing more capable machines or a higher tier. **Scale out** means adding instances. In the usual dedicated-plan model, apps in one plan share its CPU and memory and normally scale with it. Separate plans provide separate capacity and scaling boundaries; they also have separate costs. Sharing a plan is not the same as giving every app its own reserved machine.
 
@@ -1558,68 +1469,19 @@ If `design-api` consumes most of the CPU, `admin-ui` can slow down too. Scaling 
 
 Stopping or deleting only an app does not necessarily remove the paid plan. For a disposable lab, review the plan as well as the app during cleanup. Exact prices and available features vary by tier and region.
 
-**Check:** two apps in the same dedicated plan show high CPU at the same time. Would you inspect shared plan capacity, scale only the busier app by adding a setting, or move both apps immediately? Choose the first investigation and explain the capacity boundary.
-
-<details>
-<summary>Answer and reasoning</summary>
-
-Inspect shared plan capacity and each app's contribution. Under the ordinary arrangement described here, both apps share the plan's CPU/memory and normally scale with it; an app setting does not create independent compute. Separate plans may be appropriate after measuring contention, but moving both apps before identifying the cause adds cost and changes the environment without proving which resource was constrained.
-
 </details>
-
-</details>
-
-**Connect the image to the host:** configure the registry/image reference and the identity or credentials used to pull it. Then configure the port where the process listens and the settings it needs. App settings become environment variables in the container; they do not rewrite the image. A Key Vault reference tells the platform where to retrieve a secret instead of storing its literal value in the app setting, but the app identity still needs permission and network access to the vault.
-
-**Follow startup in order:** the platform authenticates to the registry, pulls the image, starts its configured command, passes runtime configuration, and routes requests to the listening web process. A startup override must be valid for the image and not accidentally replace the intended Python server with a short-lived command. A missing `DATABASE_URL` can crash a correctly pulled image before HTTP becomes available. Conversely, successful Python startup does not prove that a Key Vault reference resolved or that a database call is authorized.
-
-!!! note
-    Port configuration is hosting-model dependent. Classic custom-container guidance may use `WEBSITES_PORT`; sidecar-enabled apps use their container target-port settings. In the sidecar model, only the main container receives external traffic; supporting containers are reached through `localhost:<port>`. Do not apply a classic setting blindly to the sidecar model. Compare [classic custom containers](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container) with [sidecar-enabled apps](https://learn.microsoft.com/en-us/azure/app-service/configure-sidecar).
-
-**Identify the configuration model before changing settings.** Classic Linux custom containers typically identify the image through `LinuxFxVersion=DOCKER|<image-details>`. Sidecar-enabled custom-container apps use `LinuxFxVersion=sitecontainers`, with each container represented by a `Microsoft.Web/sites/sitecontainers` resource. The distinction is observable configuration, not just a choice of terminology. Moving to sidecars means using that model's container resources rather than pasting additional settings into a classic recipe.
-
-| Concern | Classic custom-container path | Sidecar-enabled path |
-|---|---|---|
-| Image and registry authentication | Classic container/site configuration, with classic registry settings where applicable | Per-container image and authentication properties on `sitecontainers` |
-| Public HTTP target | Classic port guidance, including `WEBSITES_PORT` for a nondefault container listener | Main-container target-port configuration; `isMain: true` identifies the public entry container |
-| Supporting process | Do not assume sidecar routing exists just because a second image is named | `isMain: false` containers support the main app through shared localhost networking |
-| Environment variables | App settings supply runtime values | App settings are shared; per-container environment-variable configuration can override values |
-| Files | Apply classic storage defaults and explicitly configured mounts | Distinguish the default `/home` volume from additional non-persistent shared sidecar mounts |
-
-<mark class="study-highlight">The classic `DOCKER_REGISTRY_SERVER_URL`, `DOCKER_REGISTRY_SERVER_USERNAME`, `DOCKER_REGISTRY_SERVER_PASSWORD`, and `WEBSITES_PORT` app settings do **not** configure the sidecar-enabled model.</mark> In that model, read the main container's target-port resource configuration. The sidecar **Port** field described in the current portal guidance is metadata, not a second externally routed listener. Do not confuse that field with the main container's public routing target.
-
-**A concrete sidecar decision:** the document API may call a trusted local helper that converts a document or serves a small model. The public request reaches the main Python API; the API calls `localhost:<helper-port>`; the helper returns a result; the API applies its normal response and authorization rules. A localhost call avoids a separate network endpoint, but it is not a separate tenant/security boundary. Sidecars share the app's network namespace and resources, and app settings can expose shared secrets. Use only trusted images. Two processes cannot bind the same address/port, and the main app should handle a helper that is still starting or has failed.
-
-<mark class="study-highlight">If the helper needs to scale or be deployed independently, or must not share the main app's configuration/security exposure, a separate service is a more appropriate boundary.</mark> Do not size the plan for Python alone when a model helper also needs substantial memory. Local helper connectivity proves nothing about the app's outbound route to PostgreSQL or ACR.
 
 **Authentication has several targets.** Registry authentication lets the platform fetch an image. Inbound application authentication identifies the person/client calling the API. A managed identity used by Python or a Key Vault reference accesses a dependency. Success at one boundary does not grant the others. <mark class="study-highlight">Also distinguish incoming private access from **VNet integration**, which supplies an outbound path to resources in a virtual network; integrating outbound networking is not, by itself, a rule that makes the public site private.</mark>
 
-Do not treat a container's writable local filesystem as durable shared application storage. A file written to one instance's temporary disk can disappear when that instance is replaced; another instance is not guaranteed to see it.
-
-**Persistent** means data survives the relevant app restarts or instance replacement. **Shared** means multiple instances can access the same backing storage. A **mount** makes external storage appear at a directory inside the container; writing to that directory writes to the attached storage, not merely to the container's temporary disk.
-
 !!! warning
-    The table below describes classic custom containers, not sidecar-enabled apps. Microsoft's [sidecar storage guidance](https://learn.microsoft.com/en-us/azure/app-service/configure-sidecar#add-volume-mounts) says the default `/home` volume is mounted to all containers unless disabled. Its additional sidecar volume mounts share **non-persistent** files between containers. Sharing files between containers is not, by itself, evidence that those files survive replacement.
+    Sidecars are course-extension material, not a separately named exam objective. Check hosting-plan support before using them.
 
-| Location in a classic Linux custom container | Suitable use | Important boundary |
-|---|---|---|
-| Ordinary local paths, such as `/tmp` | Temporary downloads and rebuildable working files | Do not depend on these files surviving or appearing on another instance |
-| App Service's `/home` with persistent app storage enabled | Files that should survive restarts and be shared across the app's instances | Classic Linux custom containers disable this storage by default; enabling it consumes plan storage quota |
-| A configured Azure Storage mount, such as an Azure Files share mounted at `/data` | Explicitly managed shared files | The mount needs its own correct access/network configuration; a directory named `/data` alone is not a mount |
-| A database or object store accessed through its API | Application records or uploaded documents | Use the store's authorization and concurrency model; a shared directory is not a database transaction |
+    The exercise below is for classic Linux custom containers. Sidecar-enabled apps have different storage defaults: the default `/home` volume and additional sidecar mounts are not interchangeable. The latter share **non-persistent** files between containers. Check the [current sidecar storage guidance](https://learn.microsoft.com/en-us/azure/app-service/configure-sidecar#add-volume-mounts) for that model.
 
 <details>
 <summary>Try persistence safely in the classic Linux custom-container lab</summary>
 
-Use only L3's existing disposable **classic Linux custom-container app**. You need a healthy running container, permission to access its SCM/Kudu endpoint, and network access to that endpoint. The L2/L3 Python image supplies Python and a shell. Replace `STUDY_RG` and `STUDY_APP` with your resource group and app. First enable the documented storage setting:
-
-```bash
-az webapp config appsettings set --resource-group STUDY_RG --name STUDY_APP --settings WEBSITES_ENABLE_APP_SERVICE_STORAGE=true
-```
-
-```powershell
-az webapp config appsettings set --resource-group STUDY_RG --name STUDY_APP --settings WEBSITES_ENABLE_APP_SERVICE_STORAGE=true
-```
+Use only L3's existing disposable **classic Linux custom-container app**. You need a healthy running container, permission to access its SCM/Kudu endpoint, and network access to that endpoint. The L2/L3 Python image supplies Python and a shell. Replace `STUDY_RG` and `STUDY_APP` with your resource group and app. Enable `/home` persistence with the official runtime example above (`WEBSITES_ENABLE_APP_SERVICE_STORAGE=true`), then confirm the setting was applied. This can restart the app.
 
 Wait for the setting to take effect and the app to become healthy. Follow the [current supported container-access instructions](https://learn.microsoft.com/en-us/azure/app-service/configure-linux-open-ssh-session): the newer portal terminal is **Development Tools -> SSH -> Go**. Alternatively, the documented preview CLI route requires Azure CLI 2.90.0 or later and opens an interactive shell:
 
@@ -1662,15 +1524,11 @@ The read should print the same marker; cleanup normally prints nothing. A missin
 
 **Optional sharing extension:** only if the disposable plan already has multiple instances, use `az webapp list-instances --resource-group STUDY_RG --name STUDY_APP --output table` and the documented `az webapp exec ... --instance YOUR_INSTANCE_ID --shell /bin/sh` option. Write a fresh marker on one selected instance, read it on a different identified instance, then clean it up. Reconnecting without recording distinct instance IDs does not establish sharing; do not scale out merely to complete the basic persistence check.
 
-**Read exactly what the command changes:** it writes an app setting on the named existing app. It does not rebuild the image, create a database, or make every directory persistent. Configuration changes can restart the app, so allow it to become healthy before testing. First confirm the setting was applied; then test a file under the intended mounted path. If it disappears, inspect the effective model, setting, path, and backing mount rather than concluding that all App Service storage is temporary.
-
 Keep application binaries in the image rather than relying on files baked into a mount point: mounted contents can hide image contents at that path. Do not write real secrets or personal files for this exercise. Shared storage also does not prevent two processes from overwriting each other's files.
 
 This example is for the classic Linux custom-container path, not the sidecar configuration model. Windows containers use `C:\home` and different defaults. Check [C-APP](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container) and [C-SIDECAR](https://learn.microsoft.com/en-us/azure/app-service/configure-sidecar) for your selected model; identify the actual backing store rather than memorizing one directory name for every host.
 
 </details>
-
-If startup fails, inspect platform/container logs, image-pull errors, startup command, missing settings, listening port, and startup time. For example, an image-pull denial occurs before Python starts; a missing required environment variable can stop Python after the pull succeeds. A healthy process listening on the wrong port can still be unreachable. Increasing a timeout will not fix a wrong port.
 
 **Checkpoint — separate the boundaries:** the main API responds, but its localhost helper call gets "connection refused." Which evidence should come first?
 
@@ -1691,93 +1549,37 @@ If startup fails, inspect platform/container logs, image-pull errors, startup co
 
 ### 2.3 Container Apps environments, revisions, and KEDA - C4, C5
 
-![Container Apps hierarchy: an environment contains apps; each app has revisions with replicas, and a revision's scale rule adjusts its replica count.](assets/diagrams/notes-aca-concepts.svg)
-
-<mark class="study-highlight">Container Apps provides managed container execution and scaling without exposing a full cluster administration model.</mark> An **environment** groups apps with shared infrastructure/networking characteristics. For example, the document API and a background document-processing worker can be separate apps in one environment. You configure their containers and scale rules without administering the machines as a Kubernetes cluster.
-
-**Use the hierarchy to ask the right question:** environment is the shared hosting/networking context; app is the deployable service; revision is one version of that app's template; replica is one running copy of that revision. One environment can contain an API app and a worker app. The API can have two active revisions during a canary, each with its own replicas. A replica is not a customer, a release, or a separately configured environment.
-
-Separate environment networking from app **ingress**, the route by which incoming requests reach it. An environment can have its own virtual network/access configuration; an app can use external/internal ingress or no ingress. The API may need an incoming HTTP route, while a worker that only reads a queue does not need a public HTTP endpoint. Both still need outbound access to their dependencies. Correct access roles cannot repair a private DNS name resolving incorrectly or a blocked outbound path. Do not turn on public access before establishing which layer is failing.
-
-**Walk an HTTP call:** the caller reaches the environment's allowed ingress path and the app hostname; app routing chooses an eligible revision according to its traffic configuration; traffic reaches a ready replica at the configured target port; Python handles the request and opens any required outbound dependency connection. External ingress is still constrained by environment networking, and ingress alone is not user authentication. For a queue worker, the work arrives through the worker's outbound receive operation instead; enabling HTTP ingress is unnecessary just to let it read a queue.
-
-A **revision** saves a version of the container image and other versioned settings. That saved template is **immutable**: a change to it creates a new revision instead of editing the old one. A **replica** is a running instance of a revision. For example, revision `r2` can run three replicas of the same image to handle more work. Creating more replicas changes capacity, not the application version.
-
-Settings have two scopes. **Revision-scoped** settings belong to a saved version: changing them creates a new revision. **Application-scoped** settings belong to the app across revisions: changing them does not by itself create a new revision.
-
-| Setting | Resource-template location | Effect of a change |
-|---|---|---|
-| Container image, environment variables, CPU/memory, scale rules | `properties.template` | Creates a new revision with those settings |
-| Ingress, traffic weights, revision mode, registry credentials | `properties.configuration` | Updates application-wide configuration without creating a revision |
-| Secret definitions/values | `properties.configuration.secrets` | Does not create a revision; restart an existing revision that must load the changed secret |
-
-The environment-variable **reference** to a secret belongs to the revision's container template; the named secret's **value** belongs to application configuration. This distinction explains why changing an image creates a new version while rotating the referenced secret value does not.
-
-**Read the deployment template from outside inward.** In the YAML taught in [W2](03-lab-workbook.md#w2-read-an-actual-container-apps-event-scale-configuration) and the official deployment module, `properties.configuration` describes app-wide access/registry/secret behavior. `properties.template.containers` describes what each replica runs: image, CPU/memory, and environment values or `secretRef` names. `properties.template.scale` describes how many replicas that revision may need. Indentation determines which object owns a setting; placing a field under a plausible-looking but wrong parent does not configure the intended behavior. Inspect the applied resource, new revision, and running logs, not just whether a YAML file looks readable.
-
-An environment variable such as a database host is a string passed into the new process. A secret reference resolves a named secret into that variable; it does not give the process permission to the database or ensure the name resolves. Similarly, declaring a private registry is not the same as granting its pulling identity access. These distinctions connect template review to the failure layers in 2.5.
+A secret reference supplies a value, not permission to the database or a working network route. Likewise, a queue worker needs outbound access to its queue, not public HTTP ingress. When a deployment fails, identify which of those requirements is missing before changing access.
 
 <details>
 <summary>Example: distinguish a release, a traffic change, and a secret update</summary>
 
 Start with healthy revision `r1`, running image `v1`. Change the image to `v2`: the platform creates revision `r2`. In multiple-revision mode, changing HTTP traffic from 100% `r1` to 90% `r1` / 10% `r2` changes application configuration; it does not create `r3`.
 
-Now update the named secret `db-password`. That changes the application-level secret, not the immutable revision template. Existing processes do not automatically reread an environment variable. Restart the affected revisions, or deploy a suitable new revision, following the selected secret mechanism's behavior. Changing the environment-variable reference itself is a template change and creates a revision.
+Now update a directly stored Container Apps secret named `db-password`. Restart affected revisions, or deploy a suitable new revision, to load that value. Do not apply this manual-refresh rule to every secret mechanism: versionless Key Vault references have automatic retrieval/restart behavior, described in the official secret-rotation excerpt above. Changing the environment-variable reference itself changes the template and creates a revision.
 
-**Common mistake:** moving traffic back to `r1` restores its image/template, not yesterday's application-wide secret value. A rollback needs compatible database and secret/configuration changes too. [W2](03-lab-workbook.md#w2-read-an-actual-container-apps-event-scale-configuration) provides the full YAML nesting for this distinction.
+**Common mistake:** moving traffic back to `r1` selects its image/template, not yesterday's application-wide secret value or database schema. Check that the old code works with today's credentials and schema before calling the rollback complete. [W2](03-lab-workbook.md#w2-read-an-actual-container-apps-event-scale-configuration) provides the full YAML nesting.
 
 </details>
 
-In single-revision mode, the platform manages the active revision transition. Multiple-revision mode enables HTTP traffic splitting and **canary** releases: send a small share of requests to the new revision, check its behavior, then increase that share. Keep an older healthy revision available when planning a rollback. <mark class="study-highlight">Sending traffic back does not undo a database schema change or another external effect performed by the newer code.</mark>
+**Active does not guarantee ready replicas.** An active revision can be scaled to zero while awaiting a supported activation signal. Check active status, readiness, replica count, and traffic assignment separately.
 
-**Active does not always mean running replicas.** An active revision can be scaled to zero and await a supported activation signal; an inactive revision is not simply an idle copy ready to receive ordinary traffic. Restarting a revision replaces its running processes without selecting a new image/template. Scaling to zero retains the active revision and its rules; deactivating a revision changes which version can participate. Verify image, active status, readiness, replica count, and traffic assignment separately before calling a release complete.
-
-**Kubernetes Event-driven Autoscaling (KEDA)** supplies event-driven scaling capabilities used by Container Apps. Container Apps scale rules can respond to HTTP concurrency or supported event sources such as Service Bus queue length. A **scaler** observes a signal and helps determine the number of replicas. For a queue worker, a growing backlog signals more pending work; adding replicas can let more workers process it.
-
-A useful queue-backed scale rule must identify the queue and namespace, supply supported authentication, and specify a threshold plus minimum/maximum replicas. The threshold is the configured work target, not a promise that every message will finish within a particular time. Measure worker duration and downstream capacity as well.
-
-**Reason through a scale decision:** suppose a queue has 60 waiting documents and the target is about 10 messages per replica, with maximum four replicas. A simple backlog/target estimate suggests six, but the configured maximum bounds the desired scale to four. This is a planning model, not an exact instantaneous count: polling, activation, cooldown, processing rate, and platform transitions affect what you observe. A queue target is not a worker batch-size instruction. HTTP concurrency likewise counts work in progress, not the number of registered users or total requests per day.
+**Work a bounded scale decision:** a queue has 60 waiting documents, a target of 10 messages per replica, and a maximum of four replicas. The backlog/target estimate suggests six, but the maximum caps scale at four. If backlog still grows with four healthy busy workers, measure processing time and downstream capacity before raising that cap; the threshold cannot promise a completion time. Polling, startup, and cooldown also mean this estimate is not an instantaneous replica count.
 
 <mark class="study-highlight">Scaling a worker and authorizing the worker to receive messages are separate concerns.</mark> Even a scaler that can read queue metrics does not prove that the application has the permissions it needs.
 
-Scale-to-zero requires a rule that can reactivate the app from an external signal. CPU/memory alone are not suitable for waking a completely stopped workload. The current scaling guidance calls for single-revision mode with non-HTTP event scale rules; use multiple-revision traffic splitting for a separate HTTP canary exercise.
-
-<mark class="study-highlight">Set maximum replicas to protect downstream systems, not just to maximize throughput.</mark> More consumers can overwhelm a database or exhaust its connection limit. Minimum one replica can reduce cold-start exposure but adds idle cost.
+The [current scaling guidance](https://learn.microsoft.com/en-us/azure/container-apps/scale-app) calls for single-revision mode with non-HTTP event scale rules. Do not copy the multiple-revision HTTP canary setup into the queue-worker exercise.
 
 **Relate Python concurrency to replica count:** if each worker process can open a connection pool of 10 database connections, four replicas can collectively attempt roughly 40 connections before accounting for other processes/apps. Increasing replicas is not a substitute for bounded concurrency, sensible connection reuse, and retry handling. Queue processing also needs duplicate-safe behavior: a restarted worker may see a delivery again. Keep durable progress/results outside the replica so replacement does not erase the only evidence of completed work.
 
 [W2](03-lab-workbook.md#w2-read-an-actual-container-apps-event-scale-configuration) shows the actual `configuration`/`template` nesting, a Service Bus scaler's queue metadata, and the difference between scaler identity and the worker's SDK access.
 
-**Dynamic sessions: a related official course topic, not an extra asserted blueprint objective.** The [official dynamic sessions module](https://learn.microsoft.com/en-us/training/modules/dynamic-sessions-azure-container-apps/) teaches a different execution need: running generated or user-supplied code without putting it inside the trusted API process. A normal app replica serves the application; it is not automatically a separate sandbox for each user. A **session pool** manages ready isolated execution environments and capacity. A **session** is one allocated temporary execution environment, using Hyper-V isolation from other sessions and the host. Do not confuse this explicitly stronger session boundary with the general Linux shared-kernel explanation above.
-
-**Choose the pool type by runtime ownership.** A built-in code-interpreter pool supplies a managed runtime and execution/file APIs; you need not build the interpreter image. A custom-container pool runs your supplied image when a proprietary converter or native dependency is required. The latter requires a working target listener and suitable startup/health configuration. Pool capacity bounds concurrent sessions; ready custom-container instances can reduce allocation latency but retain compute. Neither pool type makes an uploaded result durable or makes arbitrary generated code appropriate to execute.
-
-**Follow one authorized conversation end to end:**
-
-1. The user signs into the document portal. The backend checks the user may analyze that tenant's document, then loads only the authorized input.
-2. The backend creates an unpredictable, server-controlled session identifier and stores its association with that user/conversation. The user must not be allowed to submit another conversation's identifier.
-3. The backend obtains a Microsoft Entra bearer token for audience `https://dynamicsessions.io`; Azure Identity uses scope `https://dynamicsessions.io/.default` when requesting it. Its identity needs the **Azure ContainerApps Session Executor** role scoped to the intended pool. This is pool API access, not an ACR pull role.
-4. It calls the pool management endpoint with the `identifier` query parameter. A new identifier causes allocation; an existing live identifier routes back to the same session. For the built-in interpreter, upload the required file, request execution, inspect the returned execution result, and download the output using the documented API.
-5. After policy checks, persist the accepted result in the application's durable store and associate it with the tenant's document row. Return the result through the authorized API, not by exposing pool credentials.
-
-**The identifier is routing state, not authentication.** Reuse it for related operations that need the same temporary files and interpreter variables, but do not share it between unrelated tenants. A valid pool token can address sessions within its authorized pool, so your backend's user-to-session mapping is part of tenant isolation. The sandbox protects other sessions; it does not stop code within one session from reading that session's own files/environment. Do not upload the API's secrets into it. Default-denied outbound networking limits exposure; enable egress only for a justified dependency and remember that this is a pool-level choice.
-
-**Lifecycle changes the application contract.** Under the timed lifecycle, requests refresh the session's idle cooldown; after sufficient inactivity it is destroyed with its temporary files/state. A later call with the same identifier may allocate a fresh empty environment, not restore the old files. Re-upload durable inputs and initialize state as required. Explicitly delete a supported interpreter session when the workflow ends, after in-flight work is finished; record whether cleanup succeeded. A longer cooldown trades more retained state/capacity for conversational convenience and is not durable retention.
-
-**Separate three failure types.** A pool API 401/403 calls for token audience/expiry, caller identity, executor role, and pool-scope evidence. A successful HTTP exchange containing a Python exception calls for examining the execution result/code/input: the transport worked even though the submitted program failed. A timeout does not prove execution stopped, and a missing temporary file may indicate session expiry rather than a broken upload API. Use bounded retries only when repetition is safe; avoid rerunning a side-effecting operation simply because its response was lost. Keep raw tokens, sensitive code, documents, and session identifiers out of exposed logs.
-
-**Checkpoint — version, capacity, or routing?** Start with revision `r1`. You change its image, the scaler later adds replicas of the resulting revision, then you change HTTP traffic weights. Which operations create a new revision, and why? Choose the explanation that fits the configuration scopes:
-
-- **A.** All three create revisions because each changes the running service.
-- **B.** The image change and replica-count change create revisions; traffic weights do not.
-- **C.** The image change creates a revision; automatic replica scaling and traffic-weight changes do not.
+**Checkpoint: a rollback fixed the API, but not the conversation.** A new API revision writes a database change and creates an analysis file in a dynamic session. You later send traffic back to the old revision. After a long idle period, the returning user can call the API but cannot open the analysis file. Which state did the traffic rollback restore, and what must you investigate separately?
 
 <details>
 <summary>Answer and reasoning</summary>
 
-**C.** Changing the image changes the saved template and creates `r2`. Scaling the replicas of `r2` changes running capacity, not its template; traffic weights are application-scoped. A treats every runtime change as a release. B confuses the scaler changing the current count with editing the revision-scoped scale configuration: changing a scale rule does create a revision.
-
-**Transfer:** a dynamic-session follow-up cannot find yesterday's file although the API revision is unchanged. The session has its own temporary lifecycle, independent of the API release. Recover from durable input and reinitialize the session as needed; rolling back the API image does not restore expired session files.
+Traffic rollback selects the old API template; it reverses neither the database change nor session expiry. First check whether the analysis was saved in durable application storage. If only temporary state is missing, recover authorized input/results and reinitialize the session; do not blindly rerun work with external side effects. Check the old API's compatibility with the current database separately. A healthy API revision is not evidence that either external state was restored.
 
 </details>
 
@@ -1791,50 +1593,23 @@ Scale-to-zero requires a rule that can reactivate the app from an external signa
 
 ![Probe comparison: startup allows initialization; readiness controls traffic eligibility; liveness can restart an unhealthy container.](assets/diagrams/aks-probes.svg)
 
-![AKS request path: client through optional ingress and a Service to the application pod.](assets/diagrams/aks-routing.svg)
+**Deleting a pod is not a lasting scale-down.** A Deployment that wants two replicas will try to replace the deleted pod. If the replacement cannot pull its image or be scheduled, inspect status/events: the desired count still exists even though it has not been reached. <mark class="study-highlight">Applying YAML successfully means the API accepted a resource definition; it does not prove the application is healthy.</mark>
 
-<mark class="study-highlight">Choose AKS when the scenario requires Kubernetes APIs, custom controllers, or cluster-level control.</mark> That control comes with operational responsibilities beyond Container Apps.
-
-**Build the mental model:** Azure Kubernetes Service (**AKS**) hosts a Kubernetes **cluster**, a group of machines called **nodes** that run workloads. Kubernetes takes a description of the desired state and works to maintain it. A **manifest** is that description, usually written in YAML. A **controller** watches resources and acts when actual state differs from desired state; a Deployment's controller can replace a failed pod.
-
-**Desired state is a continuing instruction, not a one-time script.** If the Deployment says two replicas and one pod disappears, Kubernetes attempts to restore two. Deleting that pod does not tell the Deployment to stop wanting it. If the cluster cannot pull the image or schedule the replacement, the desired state still exists, but actual state has not converged. The difference is visible in Deployment status and pod events. <mark class="study-highlight">Applying YAML successfully means the API accepted a resource definition; it does not prove the application is healthy.</mark>
-
-For the document API, you describe the image and desired number of replicas rather than manually starting a container on each node. A **pod** groups one or more containers that run together. Pods can be replaced, so callers should not depend on one pod's address. The resources below describe the application and give it a stable access path:
-
-| Resource | Purpose | Common mistake |
-|---|---|---|
-| Deployment | Desired replicas and rolling updates for pods | Selector does not match pod-template labels |
-| Pod | Unit of scheduled containers | Treating a pod IP or local file as permanent |
-| Service | Stable access to selected pods | Selector or `targetPort` is wrong |
-| ConfigMap | Nonsecret application configuration | Putting secrets in it |
-| Secret | Kubernetes secret object | Assuming base64 encoding alone is encryption/security |
-| Namespace | Logical scope for resources | Diagnosing the wrong namespace |
-
-**Two more objects complete the route and storage story:** an **Ingress** declares HTTP/HTTPS host/path routing implemented by an ingress controller. A **PersistentVolumeClaim (PVC)** requests storage with particular capacity/access characteristics; it is not itself the stored file. A **PersistentVolume (PV)** represents backing storage, and a **StorageClass** describes how storage can be provisioned. The pod mounts the claim so a replacement can use the appropriate external volume, subject to that storage's access and placement rules.
-
-**Read the official Deployment manifest field by field.** `apiVersion` selects the Kubernetes API schema; `kind: Deployment` selects the resource type. `metadata.name` and its namespace identify the object. `spec.replicas` is the desired pod count. `spec.selector.matchLabels` identifies the pods managed by the Deployment, while `spec.template.metadata.labels` labels the pods it creates; those values must agree. `spec.template.spec.containers` supplies the image, command/configuration, resources, and probes for each container. Changing the pod template initiates a rollout, rather than editing the image inside an existing pod.
-
-The container's `containerPort` documents the intended listener for the workload; it does not launch Python, open a public port, or override the application's actual binding. A successful rollout needs the image to exist, the pull identity to be authorized, enough schedulable capacity, valid configuration, and passing health checks. Inspect the resulting resources after applying the lab manifest instead of assuming that syntactically valid YAML guarantees those conditions.
-
-**Connect the resources:** a Deployment's pod template attaches **labels**, key/value markers such as `app: study-api`. A Service's **selector** matches those labels to find the intended pods. Its `port` is the port callers use; `targetPort` is the destination port in the pod. For example, a Service can accept port 80 and forward to an API listening on 8000. Mismatched labels can leave it with no selected endpoints even while pods are running.
-
-**Choose the exposure deliberately:** a `ClusterIP` Service provides an internal cluster address; a `LoadBalancer` Service requests external load-balancer integration according to its configuration. An Ingress can share an HTTP entry point across routing rules, normally with internal Services as its backends. These are not interchangeable names for the same object. A stable Service lets clients avoid tracking replacement pod IPs; ready endpoint records connect that stable name to the current eligible pods.
-
-**Ingress** defines incoming HTTP/HTTPS routing, such as sending `/documents` on your hostname to the API's Service. An **ingress controller** implements those rules; creating an Ingress object alone does not provide that running controller or make every Service public. The path is client -> controller/routing -> Service -> ready pod -> listening process. This explains why checking only a pod's status cannot prove that the public route works.
+The manifest does not reconfigure a listener inside your image. `containerPort: 8000` will not make Python bind to 8000 or publish a public endpoint. Likewise, an Ingress resource needs a running ingress controller to implement its rules; creating the object alone does not install one.
 
 **Follow one document request:** DNS directs the portal's API hostname to the ingress entry address. TLS and the controller's host/path rule admit the request and select the `study-api` Service. The Service's selector and ready EndpointSlice entries identify eligible pods, and port routing reaches Python on 8000. Python validates the caller, derives the tenant, runs the bound SQL query, and formats the result. The database call has a separate outbound DNS/network/authentication path. An ingress-generated 404 before Python logs the request is a different failure from Python returning an authorized "document not found" result.
 
-**Requests** tell the scheduler how much CPU/memory a container asks to reserve for placement; **limits** constrain runtime resource usage. A pod can remain Pending if no eligible node has enough available capacity for its requests. Requests that are too low can instead cause too much work to be packed together. Exceeding a memory limit can result in an **out-of-memory (OOM)** kill. Reaching a CPU limit may slow the process through throttling rather than terminate it.
+**Do not diagnose CPU and memory limits as the same failure.** Memory exhaustion can cause an out-of-memory (OOM) kill; hitting a CPU limit can throttle the process instead. For slow requests without restarts, compare CPU throttling and dependency latency rather than assuming an OOM event.
 
 A **probe** is a configured health check. <mark class="study-highlight">A readiness probe controls eligibility to receive traffic: an API still loading its required state should not receive requests yet.</mark> A liveness probe can restart a stuck container. A startup probe allows slow initialization before liveness/readiness checks take over. Choose a check that answers the intended question; restarting every replica because a shared database is briefly unavailable can make an outage worse. A pod being Running does not mean it is Ready or reachable.
 
-A ConfigMap supplies nonsecret settings; a Secret carries sensitive configuration through the supported Kubernetes mechanism. <mark class="study-highlight">Base64 is reversible encoding, not encryption.</mark> Apply appropriate access control and secret-protection configuration rather than assuming the object name makes its contents safe. A Namespace groups resources within the cluster, so include the intended namespace when inspecting or changing them.
+<mark class="study-highlight">Base64 is reversible encoding, not encryption.</mark> A Secret manifest containing encoded credentials is still sensitive; do not commit it or assume its object type makes it safe to share.
 
-**How configuration reaches Python:** the pod template can populate environment variables with `configMapKeyRef` or `secretKeyRef`, or mount configuration as files. The name and key must exist in the intended namespace, or startup may fail before the program runs. Python reads environment values from its process; changing the underlying object does not rewrite an already-running process's environment. Plan a rollout/restart when those values must refresh. File mounts have their own update behavior, and the application still has to reload changed content. Do not assume every configuration delivery method refreshes identically.
+When a configuration update appears ineffective, check how Python receives it. The official ConfigMap example distinguishes environment variables from mounted files: restarting refreshes process environment values, while a file update still requires the application to reread it. Verify the referenced name/key and namespace before changing code or exposing secret values in diagnostics.
 
-**How a PVC reaches the filesystem:** the pod declares a volume using `persistentVolumeClaim.claimName`; the container's `volumeMounts` maps that named volume to a path such as `/data`. The official storage example connects all three names: claim, pod volume, and mount. A Pending claim can leave the pod waiting because no compatible volume/provisioning path exists. Inspect claim events, StorageClass, requested size/access mode, and any zone/attachment constraints. A local directory with the same path does not satisfy a claim.
+For a Pending PVC, inspect claim events, StorageClass, requested size/access mode, and zone/attachment constraints. A directory named `/data` does not prove the claim is mounted there; compare the applied pod volume and mount with the official storage example.
 
-Use the storage access mode that matches the workload. `ReadWriteOnce` ordinarily means read-write attachment by one node, not a general guarantee of one writer process. Shared access across nodes needs a supporting storage option/access mode, such as an appropriate Azure Files configuration; a typical Azure Disk example should not be assumed to provide that. Persistence across pod replacement is also not a backup or a guarantee of retention after PVC deletion: reclaim policy and cleanup decisions matter. Two replicas writing the same file still need concurrency control, even on genuinely shared storage.
+`ReadWriteOnce` means read-write access from one node, not a guarantee of one writer process. Even genuinely shared storage needs concurrency control when two replicas write the same file. Persistence across pod replacement is also not a backup or a promise of retention after PVC deletion: inspect the reclaim policy before cleanup.
 
 Image-pull permission belongs to the identity used for pulling images, which is not necessarily the application's workload identity used to call data services.
 
@@ -1859,71 +1634,27 @@ If the API then works but replacement loses its only uploaded file, inspect the 
 
 ### 2.5 Diagnose end-to-end connectivity - C7
 
-![Connectivity ladder: trace DNS and routing, TCP and TLS, ingress and Service routing, then application and dependency access.](assets/diagrams/container-connectivity.svg)
+**Compare the failing caller, not just your laptop.** The same hostname may resolve differently inside a private cluster. Record caller location, hostname/path, time, and whether every request fails. Intermittent failure can follow one replica or a canary traffic share; group evidence by pod/revision instead of treating one successful request as proof that all instances work. Use safe correlation identifiers, not tokens or document contents.
 
-<mark class="study-highlight">Follow the request path rather than randomly restarting components</mark>:
-
-**Client -> DNS -> network/TLS -> ingress -> service/routing -> ready endpoint -> container port -> process -> dependency.**
-
-**Make the path testable:** DNS turns a hostname into an address. The network must allow the connection; TLS must establish a trusted protected connection where used. Routing must then reach a ready application endpoint. Finally, that application must be able to call its database or queue. A successful response from the API's own health route does not necessarily test its database permissions.
-
-**Start by describing the failed observation precisely:** caller location, hostname/path, time, status/error, intended release, and whether all requests or only some fail. A request from a developer laptop and one from a private cluster may resolve the same hostname differently. A single healthy replica can hide another failing one, and a canary can make only a percentage of requests fail. Use safe correlation identifiers and revision/pod information to connect a client symptom to platform and Python logs without exposing tokens or document contents.
-
-Read-only Kubernetes commands worth recognizing follow. Use an existing configured cluster context and the lab namespace; **context** selects which cluster/account `kubectl` addresses. `get` lists current state, `describe` includes detailed state and recent events, and `logs` reads container output. `--previous` asks for the previous container instance's logs, which can explain a crash that has already restarted. EndpointSlices show the endpoints available behind a Service.
-
-```bash
-kubectl get deployments,pods,services -n ai200-lab
-kubectl describe pod YOUR_POD_NAME -n ai200-lab
-kubectl logs YOUR_POD_NAME -n ai200-lab
-kubectl logs YOUR_POD_NAME -n ai200-lab --previous
-kubectl get events -n ai200-lab --sort-by=.metadata.creationTimestamp
-kubectl get endpointslices -n ai200-lab
-```
+Use the official pod, Service, and EndpointSlice inspection commands above for current state. For a container that has restarted, compare current/previous logs and the event timeline. These read-only commands require an existing authorized cluster context and the lab namespace; replace `YOUR_POD_NAME` with the failing pod:
 
 ```powershell
-kubectl get deployments,pods,services -n ai200-lab
-kubectl describe pod YOUR_POD_NAME -n ai200-lab
 kubectl logs YOUR_POD_NAME -n ai200-lab
 kubectl logs YOUR_POD_NAME -n ai200-lab --previous
 kubectl get events -n ai200-lab --sort-by=.metadata.creationTimestamp
-kubectl get endpointslices -n ai200-lab
 ```
 
-**Read the sequence rather than collecting logs blindly.** The first command compares Deployment desired/available replicas, pod readiness/restart counts, and Service exposure. A Deployment's existence alone is not success. Select one failing pod and use `describe` for scheduling, image-pull, volume, and probe events. Use current logs for the current process; if it has restarted, `--previous` may contain the traceback just lost from the current log. It can legitimately report no previous container when none is retained. For a multi-container pod, select the intended container with the command's `-c` option.
+`--previous` may contain the traceback from the container instance that exited; it can report no previous container when none is retained. For a multi-container pod, add `-c CONTAINER_NAME`. Events give a recent timeline, not a permanent audit history, so collect the original failure evidence promptly. Captured logs can contain sensitive application output; handle them safely.
 
-The sorted events give a recent timeline, not a permanent audit history; repeated retries can obscure the original failure. EndpointSlices answer which addresses/ports and readiness conditions are available behind a Service. Match their Service association and actual ready pod labels rather than counting every slice in the namespace. No ready endpoints localizes the problem before Python's request handler, but does not alone say whether the cause is selector mismatch, startup, or readiness. The next useful evidence distinguishes those alternatives.
-
-| Symptom | First useful evidence |
-|---|---|
-| `ImagePullBackOff` | Pod events; image name/tag, permissions, registry connectivity |
-| `CrashLoopBackOff` | Current/previous logs; startup/configuration/exit status |
-| Pending | Scheduler events; capacity, requests, affinity, volumes |
-| Running but no traffic | Readiness, Service selectors/endpoints, target port, ingress |
-| Container Apps revision unhealthy | Revision system logs, console logs, probes, port |
-| Slow requests after scale-out | Dependency latency, connection pool usage, throttling |
-
-For example, `ImagePullBackOff` means Kubernetes is waiting before retrying an image pull: inspect events before changing Python code. A Service with no ready endpoints instead suggests label selection or readiness checks. Once traffic reaches the process, a database 403 points to a different boundary again.
-
-**Use a ladder of evidence, not one universal fix:**
-
-| Boundary | Observation that narrows it | Next action justified by that evidence |
-|---|---|---|
-| DNS | The name fails to resolve, or resolves to an unexpected public/private address from the actual caller | Check the hostname, resolver, private DNS links, and caller network; a role assignment cannot repair name resolution |
-| Connection/TLS | Name resolves but connection times out/refuses, or certificate validation fails | Compare allowed routes/firewall/listener first; inspect certificate hostname/trust/expiry for TLS errors rather than disabling validation |
-| HTTP entry | An ingress/proxy responds but the expected handler has no matching request log | Inspect hostname/path rules, main-container target port, controller/ingress logs, and revision traffic configuration |
-| Ready endpoint | Service selects no eligible pod, or revision probes fail | Compare selectors, readiness, probe path/port, and startup time; correct the failing check or application rather than bypassing readiness |
-| Process | Python logs a missing setting, import error, or handler exception | Correct image/runtime configuration or code and release it; a broader firewall will not fix a traceback |
-| Dependency | API receives the request but its database/queue/storage call fails | Test that outbound hostname/path and identity; inspect provider errors, connection-pool exhaustion, and throttling |
+No ready endpoints does not prove a selector mismatch: matching pods can be unready. Inspect the selected Service's EndpointSlice addresses, ports, and readiness conditions, then compare actual pod labels and probe results. Do not count unrelated slices in the namespace or disable readiness to make the count look healthy.
 
 <mark class="study-highlight">An HTTP 401 usually points toward authentication, a 403 toward an authorization/policy decision, and a proxy 502/503 toward backend/routing/availability problems, but codes are evidence, not proof of origin.</mark> Determine which component generated the response. A database may report authentication through its own protocol exception rather than HTTP; preserve the real provider error instead of forcing every dependency failure into an HTTP category.
 
 **Work one incident through the ladder:** after a release, the public API returns 503. DNS resolves and TLS completes, so they are not the first suspects. The ingress/controller reports no ready upstream. The Service has no ready endpoints; pod labels match the selector, but readiness fails on port 8000. Python's startup log says the new server listens on 8080. Restore a consistent intended listener/target/probe configuration through a corrected template or a known-good release. Verify readiness, then endpoints, then the external request, and finally one authorized database-backed operation. Restarting everything or granting database Owner would not address the observed mismatch.
 
-**Test from the right position.** A supported in-cluster request to the Service can separate Service/pod behavior from external ingress; <mark class="study-highlight">a short-lived `kubectl port-forward` to an existing pod can test that pod without proving the public ingress or normal Service path.</mark> These are diagnostic comparisons, not alternate production routes. Use tools already available in the lab/container and do not assume every minimal image includes a shell, `curl`, or DNS utilities. For App Service and Container Apps, use the corresponding platform/system and container console logs to distinguish pre-process image/startup failures from application logs.
+**Be precise about what port-forward bypasses.** <mark class="study-highlight">A successful `kubectl port-forward` tests a selected pod, not the public ingress, normal Service data path, or every replica.</mark> Even `port-forward service/...` selects a pod behind that Service; it is not an end-to-end Service routing test. Compare with a normal authorized in-cluster request to the Service, then the external route. See the [Kubernetes port-forward walkthrough](https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/). Use available lab tools; minimal images may lack a shell, `curl`, or DNS utilities. These checks are diagnostics, not alternate production routes.
 
 **Close the evidence loop after a fix:** check the intended image/revision, healthy replicas, correct ready endpoints, external route, and a representative authenticated request with the right tenant result. <mark class="study-highlight">Recheck that unauthorized users still cannot read another tenant's document.</mark> If latency appeared only after scale-out, compare database connections/throttling before adding more replicas. "Health endpoint returns 200" proves only the dependencies that endpoint actually tests.
-
-Replace `YOUR_POD_NAME` with the actual pod name in either shell. These commands inspect resources but may display sensitive application output, so handle captured logs safely.
 
 **Checkpoint — what did the test bypass?** A request through `kubectl port-forward` to one pod succeeds while the public hostname fails. Which conclusion is justified?
 
@@ -1954,25 +1685,17 @@ Do not start by widening firewalls or granting broad roles. First distinguish ne
 
 ### 3.1 Embeddings, similarity, and retrieval
 
-![Parallel retrieval paths: ingestion stores scoped compatible embeddings; retrieval authorizes scope, embeds the query, and performs filtered search.](assets/diagrams/retrieval-lanes.svg)
-
 ![Synthetic 2D vector geometry: query is 1,0; A is 0.8,0.6; B is 0,1; C is -1,0. Their cosine distances are 0.2, 1, and 2, respectively.](assets/diagrams/vector-geometry.svg)
 
-An **embedding** is a list of numbers produced by a model to represent an input, such as a paragraph or a question. That list is a **vector**; its **dimensions** are the number of entries. A model might produce hundreds or thousands of numbers for each input. The numbers are learned features, not a readable summary or a list of named facts.
-
-**Follow a document-search example:** a user asks "How can I reset my password?" A relevant paragraph may say "Change a forgotten sign-in password" without using exactly the same words. An embedding model aims to give related meanings nearby positions in its **vector space**, the numerical space defined by that model. Search compares the question's vector with stored paragraph vectors to find useful candidates. Nearby means "similar according to this model and metric," not "proved correct" or "authorized for this user."
+**Follow a document-search example:** a user asks "How can I reset my password?" A relevant paragraph may say "Change a forgotten sign-in password." A nearby vector is a candidate match, not proof that the paragraph is correct or authorized for this user. The coordinates are learned features, not a readable list of facts.
 
 <mark class="study-highlight">A vector index accelerates finding neighbors; it does not create embeddings or generate an answer.</mark> Keep the jobs separate: the model creates the numbers, the database searches them, and an optional language model writes an answer from the retrieved text.
 
 **A Python value is not a model call.** A list such as `[0.2, -0.1, 0.7]` illustrates the representation, but typing three numbers does not produce a meaningful embedding. In a real application, an embedding API accepts text and returns a numerical sequence. The application extracts that sequence from the response, checks its length against the chosen storage contract, and stores it with the original passage. A chat/completion deployment and an embedding deployment have different jobs; substituting the name of a chat model does not make it an embedding API. The three-dimensional literals later in this chapter teach database mechanics, not language understanding.
 
-The ingestion pipeline is usually **parse -> chunk -> embed -> store text/vector/metadata**. The query pipeline is **authorize -> embed query -> retrieve filtered candidates -> assemble context -> optionally generate -> cite sources**.
-
-**Read those pipelines as work:** during **ingestion**, extract text from a source document (**parse**), divide it into usable passages (**chunk**), and create an embedding for each passage. Store the original passage beside the vector and **metadata**, such as tenant, document ID, source location, and model version. During retrieval, establish what the caller may access, embed the question, and find matching passages within that allowed scope. **Context** is the selected text supplied to answer generation. Source metadata lets the application cite the original document; the vector alone cannot provide a reliable citation.
-
 **Trace a complete retrieval.** Document `password-help`, source version 7, becomes passages `chunk-1` and `chunk-2`, each carrying `tenant-a`, source location, and the embedding contract. A signed-in caller asks a question. The API validates identity and determines allowed tenant/document scope on the server; it does not accept a replacement scope just because the JSON request contains one. It embeds the question with the compatible model, searches within that scope, and receives passage text, identifiers, and distances. It then supplies selected authorized passages to answer generation and uses their source locations for citations. If no suitable authorized passage remains, "not found in the available sources" is safer than silently searching another tenant.
 
-**Chunking changes what a match means.** A passage containing only "follow these steps" may lose the section title that explains which password is being reset. A passage containing an entire manual may dilute the relevant instruction and waste the answer model's input budget. Preserve enough surrounding meaning, headings, and source metadata to make the retrieved text useful by itself. Evaluate chunk size and any overlap using actual questions. More overlap can preserve context but creates extra vectors, duplicate-looking results, embedding work, and storage.
+**Check a chunk in isolation.** A passage containing only "follow these steps" may lose the heading that distinguishes an account password from a device PIN. Retrieve it with a real question and check whether the passage and its source metadata still identify the right procedure. Use that failure to adjust chunk boundaries rather than simply making every chunk larger.
 
 Keep the embedding model/version, dimensions, preprocessing, and distance metric consistent. <mark class="study-highlight">Two vectors can have equal lengths yet come from incompatible embedding spaces.</mark> A model change generally requires a controlled re-embedding/index migration, not merely changing one environment variable.
 
@@ -1980,18 +1703,13 @@ For example, two different models can both output 1,536 numbers while assigning 
 
 **Make migration observable.** Build a new embedding generation beside the old one, track which source version each vector represents, test the new generation, and switch reads only when its required content is ready. Merely updating the dimension declaration can produce insertion errors; keeping the same dimensions while mixing models can be worse because the query succeeds but ranks meaningless comparisons. If a source passage changes while embeddings refresh asynchronously, keep its content/version and embedding/version relationship explicit rather than presenting an old vector as if it represented the new text.
 
-| Metric | Interpretation | Watch out for |
-|---|---|---|
-| Cosine similarity | Directional similarity; larger is more similar | Distinguish similarity from cosine distance |
-| Cosine distance | Commonly `1 - cosine similarity`; smaller is nearer | Do not sort descending when you want closest |
-| L2/Euclidean distance | Geometric distance; smaller is nearer | Magnitude and normalization affect ranking |
-| Inner product | Dot-product affinity under the model's conventions | Some databases expose negative inner product for ascending index order |
+**Check whether the returned score is a distance or a similarity.** The Cosmos storage reading above describes larger-is-better cosine similarity, while the pgvector reading describes smaller-is-better cosine distance. Do not copy a threshold or sort direction between them based on the label "score." Check the actual operation's contract and verify it with known vectors; the example below uses cosine distance, commonly `1 - cosine similarity`.
 
 **Read the small diagram:** the synthetic query is `[1, 0]`. Vector A points mostly the same way, B points at a right angle, and C points the opposite way. Their cosine distances are 0.2, 1, and 2, so ascending distance puts A first. These two-dimensional numbers illustrate arithmetic only; real embedding coordinates do not usually correspond to visible concepts such as "password" and "billing." **Normalization** rescales a vector, commonly to length one; changing it can affect metrics that depend on vector magnitude.
 
 **A score is not a probability.** <mark class="study-highlight">Cosine distance 0.2 does not mean an answer is "80% correct."</mark> It describes this comparison under this metric. Thresholds must be evaluated for the model, content, and questions being used; a threshold copied from another system is not a reliability guarantee. A nonzero vector is needed for a meaningful cosine comparison because a zero vector has no direction.
 
-**Exact search** compares all relevant vectors to identify the nearest ones for the chosen metric. It gives a baseline for checking a faster method. **Approximate nearest-neighbor (ANN) search** avoids some comparisons and may miss some exact neighbors in exchange for less search work. **Quantization** stores numbers in a more compact, less precise form; that approximation can also change rankings. It is separate from the model creating the embedding.
+Use the exact search taught above as a baseline for approximate nearest-neighbor (ANN) search. Keep two sources of approximation separate: ANN can skip candidates, while **quantization** stores numbers with less precision and can change their distances. Neither changes how the embedding model originally created the vector.
 
 **Measure the tradeoff:** `k` is the requested number of results. If exact search finds ten nearest IDs and ANN returns eight of those IDs, recall@10 is 8/10, or 0.8. This measures agreement with exact search, not whether all ten passages truly answer the question. Also evaluate relevance with representative questions. **p95 latency** is the duration at or below which 95% of measured queries finish; **throughput** is work completed per unit of time. Measure these alongside memory and cost under comparable conditions. A fast query returning unauthorized documents or irrelevant chunks is not a successful retrieval system.
 
@@ -2017,49 +1735,19 @@ For example, two different models can both output 1,536 numbers while assigning 
 
 #### Data model, SDK, and partition-aware queries
 
-![Cosmos DB hierarchy: account, database, container, item; a point read requires both item ID and partition key.](assets/diagrams/cosmos-model.svg)
-
-Cosmos DB for NoSQL stores JSON-like **items**, rather than requiring every record to follow one relational table schema. An **account** holds service-level configuration; it contains **databases**; a database contains **containers**; a container holds items. Here, `chunks` is a data container, not a running Docker container.
-
-A **partition key** tells Cosmos DB how to group and distribute items. With the path `/tenantId`, all items with the value `tenant-a` belong to the same **logical partition**. Cosmos DB places logical partitions on underlying physical partitions. Supplying the key helps route an operation to the relevant data instead of asking multiple partitions to search.
-
 **Path, value, and ID are different.** `/tenantId` names where the key is found inside an item. `tenant-a` is one item's value at that path. `chunk-1` is the item's required string `id`. Another tenant can also have `chunk-1`, because the `(partition-key value, id)` pair identifies the item. Different item shapes are allowed, but your application still needs a reliable contract for fields it depends on: an absent or differently spelled tenant field cannot be wished into the intended routing value.
 
 A **cross-partition query** needs work from multiple partitions, often because the required scope spans several key values. It can be necessary; it is not automatically a mistake. The important distinction is deliberate scope: do not fan out across every tenant when the authorized request needs only one.
-
-<mark class="study-highlight">A point read identifies an item by both its ID and partition-key value</mark>; `id` alone is not a global lookup mechanism. To fetch chunk `chunk-1` for tenant A, supply both `chunk-1` and `tenant-a`. A query is different: it asks the service to evaluate conditions and may return several items.
 
 **Choose the operation from what you know.** An API route with an authorized tenant and exact chunk ID can do a point read. A route asking "find all chunks belonging to document 17" needs a query unless the data model supplies another direct lookup. Even `SELECT ... WHERE c.id = @id` is still a query, not the SDK's point-read operation. A not-found response to a point read may mean the supplied ID/key pair does not exist; verify the partition value as well as the ID before concluding that data was deleted.
 
 **Why key choice matters:** grouping by tenant makes many tenant-scoped reads straightforward, but one extremely busy tenant can concentrate demand in a **hot partition** while other partitions have spare capacity. Consider how both data size and requests spread over key values, including service limits on logical partitions. A partition boundary is not an authorization boundary: the application must still validate which tenant the caller may access.
 
-Illustrative Python against an existing container partitioned by `/tenantId`. It needs `azure-cosmos`, `azure-identity`, `COSMOS_ENDPOINT`, network access, and an authorized Cosmos DB data-plane identity. The named database/container and item must already exist; obtaining their client objects does not create them.
+Use the official SDK setup above for these checks. In a tenant query, parameter binding safely supplies the tenant value, `WHERE` restricts eligible items, and `partition_key` routes the request. <mark class="study-highlight">None of those steps authorizes the caller.</mark> Establish the allowed tenant on the server.
 
-```python
-import os
-from azure.cosmos import CosmosClient
-from azure.identity import DefaultAzureCredential
+**If no rows come back,** check the selected resource, actual key path/value, and item shape without removing the access filter. An empty result can be valid. Consume the full iterator before judging query cost.
 
-with CosmosClient(
-    os.environ["COSMOS_ENDPOINT"],
-    credential=DefaultAzureCredential(),
-) as client:
-    container = client.get_database_client("ai200").get_container_client("chunks")
-    item = container.read_item(item="chunk-1", partition_key="tenant-a")
-    results = container.query_items(
-        query="SELECT c.id, c.text FROM c WHERE c.tenantId = @tenant",
-        parameters=[{"name": "@tenant", "value": "tenant-a"}],
-        partition_key="tenant-a",
-    )
-    for row in results:
-        print(row["id"])
-```
-
-**Purpose:** `read_item` fetches the known ID/key pair into `item`. In the query, `c` aliases an item and `SELECT c.id, c.text` is a **projection** choosing two fields. Binding `@tenant` supplies a value safely; the `WHERE` condition filters eligible items, while `partition_key` routes the request. Neither binding nor routing authorizes the caller: the application must establish tenant A's permitted scope.
-
-**Expected result:** the loop consumes dictionaries and prints their synthetic IDs, not the point-read item or passage text. Zero IDs can be a valid empty result; check the tenant, selected resource, and item shape without removing the access filter. Iteration can fetch multiple pages, so measure the whole logical query's cost.
-
-**Failure boundaries:** missing `COSMOS_ENDPOINT` raises `KeyError` locally; obtaining a credential does not prove Cosmos data-role access. Resource-client handles select existing resources rather than provisioning them. The `with` block manages this script's client lifetime; reuse an appropriately managed client in a long-running API. Do not dump production documents or credentials during diagnosis.
+**If the operation fails,** separate missing local configuration such as `COSMOS_ENDPOINT`, network reachability, and Cosmos data-plane permissions. Obtaining a credential or a container-client handle proves neither access nor resource existence. Reuse an appropriately managed client in a long-running API; do not dump production documents or credentials during diagnosis.
 
 **Official course reading and exercise:** [explore the NoSQL model](https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/2-explore-cosmos-db-nosql), [use the SDK](https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/3-implement-cosmos-db-sdk), [query items](https://learn.microsoft.com/en-us/training/modules/build-query-azure-cosmos-db/4-query-cosmos-db-nosql), and [build a RAG document store](https://microsoftlearning.github.io/mslearn-azure-ai/instructions/cosmosdb/01-build-rag-document-store.html). The official document-store lab uses `/documentId`; this chapter uses `/tenantId` to illustrate tenant routing. Read the actual container definition before supplying a key—these are alternative teaching models, not interchangeable key paths.
 
@@ -2067,40 +1755,15 @@ with CosmosClient(
 
 ![Request-charge accounting: consume every page and sum its reported RU, including pages that contain no items but have a continuation token.](assets/diagrams/cosmos-ru.svg)
 
-![Consistency comparison: strong, bounded staleness, session, consistent prefix, and eventual provide different read guarantees.](assets/diagrams/cosmos-consistency.svg)
-
-A **request unit (RU)** measures normalized resource work needed for database operations, including CPU, memory, and I/O. It is not a count of returned documents: different reads, writes, and queries can consume different numbers of RUs. In a throughput-based configuration, **RU/s** is the rate of that work made available each second. Request charge is what an operation consumed; provisioned throughput is the available rate. Serverless capacity/billing has a different model, so do not equate every RU measurement with a configured RU/s allocation.
-
-For example, a query that returns one matching chunk may still inspect many candidates and consume more work than a point read for a known chunk. If demand exceeds available throughput on the relevant partition, requests can be throttled with HTTP 429. Optimize the operation before buying more throughput:
-
-1. Use a point read when ID and partition key are known.
-2. Route a query to the relevant partition when appropriate.
-3. Filter on indexed properties and project only needed fields.
-4. Review indexing policy; indexing every large property increases write cost.
-5. Inspect query metrics, RU charges, throttling, and hot partition behavior.
-6. Increase throughput only when justified by the measured workload.
+**Keep charge and capacity separate.** A request's RU charge measures work consumed; provisioned RU/s is an available rate, not a charge per returned document. Serverless uses a different capacity/billing model. A one-row query can still inspect many candidates, so its result count alone does not explain its cost.
 
 **Measure one whole request.** Suppose a synthetic search consumes three service responses charged 3.2, 2.4, and 0.8 RU. Its measured response-charge total is 6.4 RU, even if the middle page contains no items. An empty page can still carry a continuation token and is not proof that iteration is finished. Record charge through the supported SDK response hook/diagnostics while consuming the query; do not repeatedly sample only the client's last response and assume it is a running total. Compare the same data, parameters, consistency, and number of consumed pages before and after tuning. Also inspect throttling/retry diagnostics so user-visible time is not hidden behind a small-looking final response.
 
 **Why indexing changes both sides of the bill.** An index is another maintained representation of stored fields. A write that changes indexed values must maintain it; a read can then avoid inspecting as much source data. Removing every index may reduce write work but force scans for real queries. Conversely, scalar-indexing every embedding element adds work without replacing the dedicated vector index. Keep filters and sort fields indexed for the operations you actually run, remove unnecessary paths carefully, and measure writes as well as reads. Smaller result projections reduce returned data, but do not by themselves prove that candidate-search work fell proportionally.
 
-**Consistency answers "which version might I read?"** Cosmos DB keeps copies, called **replicas**, of data. After an update, read guarantees determine how a caller may observe those copies. Suppose the API saves a corrected paragraph, then immediately reads it back. Must that same user see the correction? Must every other reader also see it immediately? Those are different requirements.
+**A signed-in session is not a Cosmos session token.** Suppose one API instance saves a corrected paragraph and another handles the next read. The second client's requests do not automatically inherit the first client's consistency context just because the browser user is the same. Preserve the supported session context when required. A session token carries consistency information, not authorization.
 
-The five levels are **strong, bounded staleness, session, consistent prefix, eventual**. **Read-your-writes** means your session can read a version at least as recent as its own completed write. Session consistency provides this and related session-scoped guarantees when the relevant session context/token is preserved; it is not globally strong consistency. A session token carries the context needed for that guarantee, not authorization to read the item. Strong/bounded-staleness reads can have higher RU costs than weaker levels. Choose a level that meets correctness requirements, not simply the cheapest one.
-
-**Session context** is the consistency information carried between related database requests, not simply a user's signed-in browser session. The SDK manages session tokens for its client; an unrelated new client does not automatically inherit those tokens. If an API writes through one client and a later read goes through another process, preserve the required supported session context rather than assuming "same user" supplies it.
-
-**Linearizability**, the term used for strong consistency below, means operations behave as though they occurred in one sequence respecting real-time completion within the guarantee's scope. A read after a completed write sees that write or a later one. This is stronger than "copies eventually agree," but it does not turn a multi-step application workflow into a transaction.
-
-| Level | Requirement it addresses | What not to assume |
-|---|---|---|
-| Strong | Read the latest committed version under the service's linearizability guarantee | It is not an unlimited, zero-latency guarantee across arbitrary application operations |
-| Bounded staleness | Bound replication lag by configured versions/time under documented topology rules | Ordered but indefinitely stale reads are not sufficient |
-| Session | Session-scoped read-your-writes and related guarantees with the relevant session context | Another independent client automatically has your latest session token |
-| Consistent prefix | Reads observe an ordered prefix of writes | A configured maximum age or latest-write guarantee |
-| Eventual | Replicas converge when there are no new writes | An immediate bound on staleness or read-your-writes |
-
-For writes A -> B -> C, seeing A -> B while temporarily missing C illustrates an ordered prefix; seeing C before its preceding sequence is not that guarantee. <mark class="study-highlight">Consistency does not create an atomic business transaction spanning unrelated partitions/services.</mark>
+Strong consistency's **linearizability** means a read after a completed write sees that write or a later one within the guarantee's scope. <mark class="study-highlight">It does not make a multi-step workflow across partitions or services one atomic transaction.</mark>
 
 **Fresh source data does not mean a fresh search projection.** <mark class="study-highlight">Even a correctly consistent read of an updated source item cannot make an asynchronous embedding worker finish sooner.</mark> Investigate separately: was the source write committed, did the read preserve its required consistency context, has the derived embedding caught up, and is an old answer still cached? Changing account consistency cannot repair a worker backlog or stale Redis value.
 
@@ -2108,8 +1771,6 @@ For writes A -> B -> C, seeing A -> B while temporarily missing C illustrates an
 
 !!! note
     Microsoft also documents a separate **Preview** feature, `ReadConsistencyStrategy`, for supported .NET and Java SDK versions in **Direct** connection mode. It can request stronger reads than the account default. This is not the traditional override and is not a Python feature to copy into [W3](03-lab-workbook.md#w3-cosmos-sdk-write-point-read-filtered-vector-query-and-ru-accounting). See [manage consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-manage-consistency) for the SDK/version and mode requirements. Keep this qualification separate from the five consistency-level definitions.
-
-**Indexes serve different questions:** a **scalar** index helps find ordinary property values, such as a tenant or status. A **composite** index combines multiple properties for supported filter/order patterns; ordering by several properties can require a matching one. A vector index supports similarity search. Creating one kind does not automatically satisfy a query needing another. Keep the specific filter and sort paths in view when changing indexing policy.
 
 SDK queries are lazy and paged. Constructing an iterator is not the same as executing the full query. A page/continuation boundary is not necessarily a business batch boundary, and a final response's RU header is not automatically the sum of all requests. [W3](03-lab-workbook.md#w3-cosmos-sdk-write-point-read-filtered-vector-query-and-ru-accounting) demonstrates writes, parameterized vector retrieval, and per-response RU accumulation.
 
@@ -2119,67 +1780,17 @@ SDK queries are lazy and paged. Constructing an iterator is not the same as exec
 
 #### Vector policy versus index policy
 
-![Vector-policy comparison: the vector contract defines representation and similarity; the index policy defines the search structure.](assets/diagrams/vector-policy-index.svg)
+**Diagnose the policies from the field outward.** In the official setup above, check that the stored field, embedding-policy path, and vector-index path agree. Then compare actual type, dimensions, and metric with the model's output. <mark class="study-highlight">An embedding policy validates the representation; it does not call a model or populate the field.</mark> Excluding embedding elements from ordinary scalar indexing does not delete the vector or replace its dedicated vector index.
 
-<mark class="study-highlight">The vector embedding policy states vector path, type, dimension count, and distance function. The vector index policy states how that path is indexed.</mark> They must agree with the stored vectors.
+**Two uses of "consistent" are unrelated.** `"indexingMode": "consistent"` concerns index maintenance, not the account's strong/session/eventual read guarantee. Changing it is not a fix for a stale source read.
 
-The embedding policy is the **data contract**: "the `embedding` field contains three float32 numbers, compared using cosine distance." Here, `float32` means a four-byte floating-point representation. The index policy is the **search arrangement**: "build this kind of lookup structure for that field." Despite its name, the embedding policy does not call a model or fill the field for you. Your application must supply compatible vectors.
-
-For a tiny three-dimensional mechanics exercise:
-
-```json
-{
-  "vectorEmbeddings": [
-    {
-      "path": "/embedding",
-      "dataType": "float32",
-      "dimensions": 3,
-      "distanceFunction": "cosine"
-    }
-  ]
-}
-```
-
-The corresponding `indexing_policy` can include:
-
-```json
-{
-  "indexingMode": "consistent",
-  "automatic": true,
-  "includedPaths": [{"path": "/*"}],
-  "excludedPaths": [{"path": "/embedding/*"}],
-  "vectorIndexes": [{"path": "/embedding", "type": "flat"}]
-}
-```
-
-These are two separate container-creation arguments, not two complete deployment templates. The ordinary indexing policy excludes the individual embedding elements from scalar indexing and separately declares the vector index. This avoids treating every number as an ordinary searchable property; it does not discard the vector. Check current API/SDK requirements before changing an existing container.
-
-**Read the policies together.** The item field is named `embedding`, so both policies point at `/embedding`; a field named `vector` would require corresponding path changes. The first object describes each stored vector's numerical contract. The second keeps general scalar indexing through `/*`, makes the more specific scalar-array exclusion, and adds a `flat` vector index on the field. Its `"indexingMode": "consistent"` describes index maintenance; it is not the account's strong/session/eventual read-consistency choice.
-
-Query shape:
-
-```sql
-SELECT TOP 5 c.id, c.text, VectorDistance(c.embedding, @queryVector) AS score
-FROM c
-WHERE c.tenantId = @tenant
-ORDER BY VectorDistance(c.embedding, @queryVector)
-```
-
-`@queryVector` supplies the question's embedding, while `@tenant` supplies the authorized tenant. `VectorDistance` calculates distance and `ORDER BY` puts nearer matches first; the alias `score` here names a distance, not a larger-is-better similarity. Pass both parameters through the SDK; pass the partition key when it matches the query scope. Keep `TOP N` bounded.
+When reusing the official `VectorDistance` query, keep the authorized tenant filter, bound parameters, matching partition scope, and bounded `TOP N`. Check the actual score contract before choosing sort direction or thresholds; naming a column `score` does not make it a larger-is-better similarity.
 
 **Trace one returned row.** A result with `id = chunk-1`, passage text, and a cosine distance of 0.2 is a candidate from the permitted scope, not an answer already verified as true. Five is an upper bound; fewer rows may exist or qualify. Check source/model versions and relevance before treating the passage as useful grounding. A dimension/path mismatch suggests a data-contract problem; high RU despite correct answers suggests a plan/index/scope problem. These need different fixes.
 
-Current documented index distinctions:
+**Do not benchmark index selection with a handful of rows.** The official index unit explains the 1,000-vector minimum for effective quantizedFlat/diskANN indexing and the scan fallback below it. A tiny dataset can test query mechanics, not establish production recall, latency, or RU savings. Verify current dimension limits and minimum-data requirements for the actual index before drawing conclusions.
 
-| Index | Characteristic | Current documented caution |
-|---|---|---|
-| `flat` | Exact brute-force over unquantized vectors | Up to 505 dimensions |
-| `quantizedFlat` | Exhaustive search over compressed vectors | Quantization can change recall; up to 4096 dimensions |
-| `diskANN` | Approximate nearest neighbors | Recall/latency/RU tradeoff; up to 4096 dimensions |
-
-Current documentation says quantizedFlat/diskANN need at least 1,000 indexed vectors for quantization; smaller datasets fall back to a scan. A tiny teaching dataset is therefore not a useful performance benchmark. Verify live limits rather than treating this table as permanent.
-
-**Full-text and hybrid search answer another retrieval need.** A question containing a rare error code or product identifier may need lexical evidence as well as semantic meaning. **Full-text search** analyzes text into searchable terms and can score term matches; it is not simply another name for a vector or a scalar equality index. **Hybrid search** combines lexical and vector rankings. The course's [metadata and hybrid retrieval unit](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/4-combine-vector-metadata-filtering) and the [current hybrid-search article](https://learn.microsoft.com/en-us/azure/cosmos-db/gen-ai/hybrid-search) describe a full-text policy and index alongside the vector policy and index.
+**When a rare error code matters,** use the hybrid approach from the course's [metadata and hybrid retrieval unit](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-cosmos-db/4-combine-vector-metadata-filtering) and the [current hybrid-search article](https://learn.microsoft.com/en-us/azure/cosmos-db/gen-ai/hybrid-search), but distinguish a good text match from required identifier equality.
 
 **Follow a hybrid request without confusing scores.** For "password reset error E123", generate the compatible query vector and supply suitable lexical search terms. Keep the authorized tenant condition. Cosmos DB supports `ORDER BY RANK RRF(...)` combining `VectorDistance(...)` and `FullTextScore(...)`: **reciprocal rank fusion (RRF)** merges positions in ranked results rather than pretending that a vector distance and a text score share one numerical scale. Optional weights change the influence of those ranking components. They do not make results more authorized, guarantee literal code equality, or turn the final rank into a probability. If exact identifier equality is required, model and filter that identifier explicitly.
 
@@ -2191,11 +1802,7 @@ Current documentation says quantizedFlat/diskANN need at least 1,000 indexed vec
 
 ![Change-feed replay window: a durable effect may commit before its checkpoint; a crash between them can repeat the effect.](assets/diagrams/changefeed-replay.svg)
 
-The **change feed** lets a consumer read changes to items so other parts of the application can catch up. For example, changing a source paragraph can trigger a new embedding, an update to a search copy, or removal of a stale cached answer. A **projection** is a derived representation of source data, such as a search table containing selected fields.
-
-The processor architecture is **monitored container + lease container + compute instances + change handler/delegate**. The monitored container holds the source items. Your handler is the code that processes changes; compute instances run it. The separate **lease container** records work ownership and **checkpoints**, saved progress positions. Leases let instances share partition-range work rather than each processing every change independently.
-
-A **lease** is a renewable claim to a portion of that work. If an instance stops maintaining its ownership, the processor can assign the work to another instance. The checkpoint tells that successor where recorded progress reached; it does not prove that no earlier change will be delivered again. Ownership, saved progress, and duplicate-safe processing therefore have different jobs.
+The official change-feed setup can refresh a **projection**, a derived search copy of the source data. Its lease/checkpoint state records ownership and progress, not proof that each external effect happened exactly once.
 
 Delivery is **at least once**: the same change can be delivered again. Make the handler **idempotent**, so processing the same logical update again does not repeat an unwanted effect. <mark class="study-highlight">Save progress only after the **durable side effect**, a change that survives process failure, succeeds.</mark> For example, if the search-table update commits and the process crashes before its checkpoint is saved, the next run can receive that update again. Checkpointing first has the opposite risk: a crash can leave missing work marked as complete.
 
@@ -2229,19 +1836,11 @@ The default/latest-version feed concerns inserts and updates, not a complete aud
 
 #### Schema and secure client access
 
-![PostgreSQL path: define constraints and vector types, connect securely, bind query values, then finish the transaction and return the connection.](assets/diagrams/postgres-contract.svg)
-
-Use PostgreSQL when relational integrity, joins, transactions, and SQL access belong alongside the vectors. A useful chunk table contains a stable chunk ID, tenant/document ID, text, embedding, source metadata, timestamps, and an embedding model/version marker.
-
-Here, **schema** means the tables, columns, types, and rules defining stored data. A stable chunk ID lets an update replace the intended passage rather than create an unrelated duplicate. Relational **integrity** means the database enforces declared rules, such as a chunk belonging to a valid parent document.
-
-**Translate the relational words into records.** A **row** is one stored record; a **column** is one named, typed attribute shared by the table's rows. A `documents` row can describe one uploaded file, while many `chunks` rows describe its passages. A **primary key** identifies a row uniquely; a **foreign key** can require each chunk's parent document to exist. A **join** combines related rows, for example attaching the document title to matching chunks. For tenant-scoped relationships, design keys and joins so a chunk cannot accidentally refer to another tenant's document merely because both use the same local ID.
+**Test the relationship across tenants.** Suppose tenants A and B both have document 17. A chunk's foreign key and joins must identify the intended tenant/document pair, not just document 17. Otherwise valid-looking local IDs can connect one tenant's passage to another tenant's document. Check this boundary when adapting the official schema.
 
 **Schema also has a PostgreSQL-specific meaning.** A database can contain named namespaces called schemas, such as `public`; each can contain tables and other objects. Thus "design the data schema" describes the structure and rules, while `public.ai200_chunks` identifies a table inside a namespace. Selecting a database or namespace does not create row-level tenant authorization; that still needs a deliberate application/database policy.
 
-Use suitable column types and constraints. Store frequently filtered fields such as tenant ID as typed columns where appropriate; avoid placing everything in unindexed JSON. A **B-tree** is an ordered lookup structure commonly used for equality/range searches on ordinary values. It can help find a tenant's rows, while a vector index helps find nearby embeddings. They solve different access patterns.
-
-**Flexible metadata does not require abandoning structure.** **JSONB** stores parsed JSON in a form PostgreSQL can query and index. It is useful for optional attributes such as source tags or model-specific annotations that vary between records. `metadata -> 'source'` returns a JSON value, whereas `metadata ->> 'source'` returns text. Store central invariants—tenant, stable identity, required relationships, useful typed dates—as proper columns when that suits their use. If a JSONB path is queried frequently, choose an appropriate expression/JSONB index from evidence rather than assuming JSON automatically makes every nested lookup fast.
+**Keep important rules enforceable.** Use typed columns and constraints for tenant identity, required relationships, and dates when appropriate; reserve flexible JSONB for attributes that genuinely vary. If a frequently queried JSONB path is slow, inspect its expression and index rather than assuming every nested lookup is indexed automatically.
 
 **A transaction groups changes into one commit or rollback.** Suppose ingestion must insert a document and its chunks together. If chunk insertion fails, rolling back the database transaction avoids leaving half of that database update committed. `COMMIT` makes the transaction's changes durable under the database's configured guarantees; `ROLLBACK` cancels its uncommitted changes. <mark class="study-highlight">This does not make a remote embedding API or Redis write part of the same PostgreSQL transaction.</mark> Usually obtain slow external results before opening a short transaction, then verify the source version and save the related database changes together. Long open transactions hold resources and can impair other work.
 
@@ -2255,72 +1854,23 @@ In Python, `psycopg` is a PostgreSQL driver; the `pgvector` adapter can register
 
 #### Extension and query syntax
 
-![pgvector metric pairs: cosine uses vector_cosine_ops, L2 uses vector_l2_ops, and negative inner product uses vector_ip_ops with their matching operators.](assets/diagrams/pgvector-operators.svg)
+**If the official extension setup fails, check both levels.** Azure server configuration must allowlist the extension, and the target database must enable `vector`. Permission at server level does not enable every database. `CREATE EXTENSION IF NOT EXISTS vector` tolerates an already-installed extension; it does not upgrade its version or make later table creation safe to rerun.
 
-An **extension** adds capabilities to PostgreSQL. pgvector adds vector types, distance operators, and supported vector indexes. In Azure PostgreSQL, **allowlist** the extension in server configuration first, meaning permit its use, and then run `CREATE EXTENSION vector` in each database that needs it. Permission to use an extension at server level does not automatically enable it in every database. The SQL extension name is **vector**, not `pgvector`.
-
-Three-dimensional teaching schema:
-
-```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-
-CREATE TABLE ai200_chunks (
-    tenant_id text NOT NULL,
-    chunk_id text NOT NULL,
-    content text NOT NULL,
-    embedding vector(3) NOT NULL,
-    PRIMARY KEY (tenant_id, chunk_id)
-);
-```
-
-`vector(3)` requires a three-element vector. The combined primary key makes `(tenant_id, chunk_id)` unique, so two tenants can each have a chunk named `chunk-1` without sharing a row. Its automatically created B-tree index begins with `tenant_id` and can support ordinary tenant filtering; it is distinct from the ANN vector index introduced below. This toy dimension count is not a production embedding recommendation.
-
-**Read the declaration before inserting data.** `text` accepts textual values; `NOT NULL` rejects a missing SQL value, but does not by itself reject an empty string. The primary key enforces both uniqueness and non-null key fields. `IF NOT EXISTS` makes the extension statement tolerate an already-installed extension; it does not upgrade its version or make the later `CREATE TABLE` universally safe to rerun. Add another index only when measured access patterns justify its maintenance cost.
-
-```sql
-SELECT chunk_id, content, embedding <=> '[1,0,0]'::vector AS distance
-FROM ai200_chunks
-WHERE tenant_id = 'tenant-a'
-ORDER BY embedding <=> '[1,0,0]'::vector
-LIMIT 5;
-```
-
-Use parameter binding for tenant/vector values in application code. The literal above is for explaining SQL interactively.
-
-**Read the search:** `<=>` calculates cosine distance from the stored embedding to the query vector. `AS distance` gives the returned column a readable name. The tenant condition restricts eligible rows, ascending `ORDER BY` puts the smallest distances first, and `LIMIT 5` requests at most five results. A matching vector index can change how the database finds candidates, not the need for the tenant condition.
+**Check constraints against bad inputs.** `NOT NULL` rejects SQL null, not an empty string. A combined tenant/chunk key prevents duplicate pairs, while a tenant-leading ordinary index and an ANN vector index serve different access patterns. Keep bound tenant/vector values and the authorized filter when adapting the official query.
 
 **Work out an expected result.** With query `[1,0,0]`, a stored vector `[1,0,0]` has cosine distance 0, `[0,1,0]` has distance 1, and `[-1,0,0]` has distance 2. If all three belong to tenant A, that is their ascending order. If the distance-0 row belongs only to tenant B, it must not appear in A's result. `LIMIT 5` does not demand five rows when fewer qualify. Equal distances do not establish a stable order between tied rows, so do not infer a permanent pagination order from distance alone.
 
-| Operator | Meaning | Matching common operator class |
-|---|---|---|
-| `<->` | L2 distance | `vector_l2_ops` |
-| `<=>` | Cosine distance | `vector_cosine_ops` |
-| `<#>` | Negative inner product | `vector_ip_ops` |
-
 <mark class="study-highlight">An index with the wrong operator class does not automatically accelerate another distance metric.</mark> Keep the nearest-neighbor distance expression directly in ascending `ORDER BY` with `LIMIT` when expecting an index-compatible query.
 
-An **operator class** tells the index how to compare values for a particular metric. Pair cosine queries (`<=>`) with `vector_cosine_ops`; do not assume any index on the embedding column can answer every distance order efficiently. The **query planner** chooses the access steps, so check the plan rather than inferring use from index existence.
+For a slow query, compare its distance operator with the index's operator class using the official mapping above, then inspect the chosen plan. Index existence alone is not evidence that the query uses it.
 
 **Why negative inner product looks unusual.** A dot product of 0.9 is a better maximum-inner-product match than 0.4. `<#>` exposes their negatives, -0.9 and -0.4, so ascending order still places the preferred match first. Do not negate it again inside the nearest-neighbor `ORDER BY` merely to make the displayed number familiar; that changes the expression the index must support. If an application displays a transformed similarity, distinguish its presentation from the index-compatible search order.
 
-**Official course reading and exercise:** [store and query pgvector embeddings](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector), [fast vector similarity search](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/3-perform-fast-vector-similarity-search), and [implement product vector search](https://microsoftlearning.github.io/mslearn-azure-ai/instructions/azure-database-postgresql/02-implement-vector-search.html). That lab uses 384-dimensional product vectors; our three-element SQL is only a smaller arithmetic illustration.
+**Official course reading and exercise:** [store and query pgvector embeddings](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/2-store-query-embeddings-pgvector), [fast vector similarity search](https://learn.microsoft.com/en-us/training/modules/implement-vector-search-azure-database-postgresql/3-perform-fast-vector-similarity-search), and [implement product vector search](https://microsoftlearning.github.io/mslearn-azure-ai/instructions/azure-database-postgresql/02-implement-vector-search.html). That lab uses 384-dimensional product vectors; the three-element vectors here illustrate arithmetic only.
 
 #### Index tradeoffs and filtered retrieval
 
-![Search-structure comparison: exact evaluation, HNSW graph traversal, and IVFFlat list probing; schematic, not a measured performance comparison.](assets/diagrams/index-structures.svg)
-
-As the dataset grows, comparing every embedding may become too much work. ANN indexes organize vectors so a query explores promising candidates first. The following statement builds one such structure; it does not generate embeddings or change the distance operator in your query.
-
-```sql
-CREATE INDEX ai200_chunks_embedding_hnsw
-ON ai200_chunks USING hnsw (embedding vector_cosine_ops);
-```
-
-**Hierarchical Navigable Small World (HNSW)** connects vectors in a graph, a network of points and links. Search follows links toward nearby candidates instead of comparing every row. It generally has a strong speed/recall tradeoff but costs build time and memory. It does not need IVFFlat-style training data.
-
-**IVFFlat** groups vectors into lists around representative centers. The "inverted file" organization narrows search to selected lists; "Flat" means vectors within those lists are compared without vector quantization. It is typically cheaper to build and lighter on memory, but needs representative data when its groups are built. If the dataset's distribution changes substantially, those groups may no longer fit it well.
-
-**Search effort is a separate choice:** `hnsw.ef_search` controls the candidate search effort, while `ivfflat.probes` controls how many lists a query probes. Searching more broadly can improve recall but adds work/latency. For example, searching only one list may overlook a close vector just across a group boundary. Increase one relevant setting, compare against exact results, and measure. Settings and newer **iterative scans**, which can continue searching for more candidates, depend on installed extension versions.
+Use the HNSW/IVFFlat setup and tradeoffs above; the additional question here is whether the index finds enough matches *inside the authorized scope*. Vary the relevant search setting (`hnsw.ef_search` or `ivfflat.probes`) against an exact baseline rather than changing both at once. Newer **iterative scans** can continue searching for candidates, but support depends on the installed extension version.
 
 !!! important
     A metadata `WHERE` clause does not mean every ANN plan will efficiently search only authorized rows first. <mark class="study-highlight">With selective filters, ANN candidate retrieval can return too few matching rows.</mark> Investigate query plans, candidate/search settings, supported iterative scans, partial indexes, partitioning, or exact search for small filtered sets. Never remove the access filter just to obtain k results.
@@ -2355,42 +1905,22 @@ Its query search-list setting, `diskann.l_value_is`, trades search work against 
 
 Do not assume more vCores fix a wrong query plan or a connection leak.
 
-A **vCore** is a unit of compute capacity. More CPU helps only if CPU is the relevant limit. The **working set** is the data/index portion the workload repeatedly needs; if it does not fit available memory, repeated storage reads may dominate. A **connection leak** means code fails to return or close connections, eventually exhausting the limit. These produce different symptoms and need different corrections.
-
-PostgreSQL connection setup is not free. A function/worker fleet creating one new connection per operation can overwhelm the server. Use a bounded application pool and/or supported PgBouncer. Built-in PgBouncer is documented for General Purpose and Memory Optimized tiers; do not assume the cheapest Burstable option includes it.
+**Distinguish a leak from a slow working set.** If borrowed connections never return, increasing their limit only postpones exhaustion. If they return normally but queries repeatedly read index/data pages from storage, inspect memory and I/O evidence. More CPU alone may fix neither.
 
 **Check the actual pooling endpoint.** The [current Azure PgBouncer article](https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer) documents port 6432 and configuration through server parameters. Connecting to the same host on ordinary PostgreSQL port 5432 does not by itself send traffic through built-in PgBouncer. Inspect the resource's enabled setting, pooling mode, and prepared-statement configuration rather than inferring them from a tutorial's defaults.
-
-An **application pool** lets code borrow and return a limited number of client connections instead of opening one for every request. **PgBouncer** sits between those clients and PostgreSQL and can reuse a smaller set of server connections. These are related but separate layers; keeping many client connections open does not necessarily mean PgBouncer keeps the same number of database sessions assigned.
 
 **Follow one Python request through a pool.** A request waits for a slot within a bounded timeout, borrows a connection, executes a parameterized query in the driver's intended transaction scope, consumes its results, then commits or rolls back and returns the connection. A cursor is the handle for executing SQL and reading returned rows; closing a cursor is not the same as finishing its transaction. Context-manager behavior differs by object: a pool's connection context returns the connection, while a standalone connection's lifetime has its own rules. Know the actual driver's contract instead of assuming every `with` means the same cleanup.
 
 **Bounded does not mean unlimited waiting.** When all pool slots are busy, additional requests queue or time out; increasing HTTP workers does not create database capacity. Keep transactions short, release connections before slow model calls where possible, and bound upstream concurrency. For Entra authentication, ensure newly opened physical connections can acquire fresh tokens; recreating the whole pool for each query defeats reuse, while storing one startup token forever can break later connection creation.
 
-In **session pooling**, a client keeps one server connection for its connected session. In **transaction pooling**, it keeps one only until its transaction ends. The next transaction can use another server session. A transaction's statements stay together, but state intended to survive *between* transactions becomes unsafe to assume.
-
-| Session-dependent behavior | Why transaction pooling needs care |
-|---|---|
-| Setting a session option with `SET` and expecting it on later transactions | The next transaction can use a different backend; use a supported transaction-local setting when appropriate |
-| Keeping a temporary table for later transactions | The next transaction may not use the session holding that table; a transaction-local, `ON COMMIT DROP` table has a different lifetime |
-| `LISTEN` notifications or session-level advisory locks | These require session continuity; do not assume transaction pooling preserves that continuity |
-| Prepared statements created by the driver | Protocol-level prepared-statement support depends on PgBouncer version/configuration and driver behavior; it is not the same as SQL `PREPARE` across transactions |
+Apply the official pooling modes to the state your code actually keeps. In transaction mode, the next transaction can use a different backend even through the same client connection.
 
 <details>
 <summary>Follow two transactions through the pool</summary>
 
 Request A borrows a client connection. PgBouncer assigns server session 7 for `BEGIN ... COMMIT`. At commit, session 7 returns to the server pool. The same client connection's next transaction may use session 12.
 
-That is useful because session 7 can now serve another waiting client. It also explains why "I configured this session earlier" is not a reliable promise about the next transaction. A supported transaction-local setting keeps its intended lifetime explicit:
-
-```sql
-BEGIN;
-SET LOCAL statement_timeout = '2s';
-SELECT 1;
-COMMIT;
-```
-
-This PostgreSQL example sets a two-second statement timeout only for that transaction. It does not set a permanent option on every connection. It also does not make every session feature compatible with transaction pooling.
+Session 7 can now serve another client, but a temporary table or setting that A left there is not a reliable dependency for its next transaction on session 12. Use the supported transaction-local settings shown above when their lifetime fits the operation. Features such as `LISTEN` and session-level advisory locks still need session continuity.
 
 Test the actual driver/PgBouncer combination before deployment, including automatic statement preparation. Modern protocol-level support can be enabled in suitable configurations; neither "all prepared statements always work" nor "all prepared statements must always be disabled" is a safe universal rule. See [D-POOL](https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer) and [D-POOL-COMPAT](https://www.pgbouncer.org/features.html) for the version/configuration-specific feature matrix.
 
@@ -2406,7 +1936,7 @@ Estimate raw vector payload as `rows * dimensions * bytes_per_element`. One mill
 
 **Memory settings are not one shared allowance.** `shared_buffers` caches database pages; `work_mem` can be used by individual sort/hash operations, with several operations and sessions active at once; `maintenance_work_mem` serves maintenance work such as applicable index builds. Setting every worker's memory allowance to the server's spare RAM can oversubscribe memory badly. Change settings from measured plans and concurrency, not a universal percentage copied out of a teaching example.
 
-**Read replicas scale reads, not writes.** Here a replica means another **database server**, not one of the application replicas in the pool arithmetic above. PostgreSQL read replicas apply changes streamed asynchronously from the primary and handle read queries. Route writes to the primary. A new search sent immediately to a replica can miss a just-committed chunk because replication is behind; route a read requiring immediate primary visibility accordingly and monitor lag. Replicas may relieve read contention, but do not remove the primary's write bottleneck or automatically fix the plan of one slow query. Each has its own resource, connection, and cost budget.
+**A missing new chunk may be replica lag, not ANN recall.** Check whether the queried database replica has received the source commit before tuning search. Route writes to the primary and reads requiring immediate primary visibility accordingly. Database replicas are separate servers, not the application replicas counted in the pool example; each needs its own resource, connection, and cost budget.
 
 **Pagination for ordinary records needs a stable order.** A conversation-history endpoint should not fetch every message into Python and then slice the list. SQL `LIMIT` bounds the returned page; a large `OFFSET` can still require scanning and discarding many earlier rows. **Keyset pagination** continues after a last-seen ordered key, such as `(created_at, message_id)`, with a matching comparison and order. The unique tie-breaker prevents equal timestamps from making the boundary ambiguous. Bind the cursor values and retain tenant/access filters. Concurrent changes still require an explicit consistency policy; this ordinary ordered-row technique is not automatically a stable paging protocol for changing ANN rankings.
 
@@ -2429,63 +1959,21 @@ Keep the filter and compare with exact results over the same tenant and source s
 
 ### 3.4 Azure Managed Redis - D11, D12
 
-![Cache-aside read paths: cache hits bypass the database; misses read the authoritative source.](assets/diagrams/cache-aside.svg)
-
 #### Cache operations and correctness
 
 ![Cache race timeline: a reader fetches v1, a writer commits v2 and invalidates, then the reader repopulates stale v1.](assets/diagrams/cache-race.svg)
 
-![Redis TTL comparison: minus two means missing, minus one means no expiry, and nonnegative values are remaining seconds.](assets/diagrams/redis-ttl.svg)
-
-Redis stores values under **keys**, such as `ai200:tenant-a:document-17`. A string key holds one value; a **hash** holds several named fields under one key, similar to a small dictionary. Commands are the operations sent to Redis; a Python client exposes methods that send those commands.
-
-**Why put a cache in front of a database?** Repeatedly reading the same document can be unnecessary work. A **cache** keeps a reusable copy so a later request may avoid the slower or more expensive source read. The **authoritative source** remains the record your application trusts as the truth; decide explicitly if Redis is a rebuildable copy or has a different responsibility. A fast answer is not useful if it belongs to another tenant or is too old for the operation.
-
-| Command | What it does | Example |
-|---|---|---|
-| `SET` | Store or replace a string value | `SET ai200:demo:title "Introduction" EX 60` also expires it after 60 seconds |
-| `GET` | Read a string value | `GET ai200:demo:title` returns the text, or a missing-value reply if absent |
-| `DEL` | Remove the specified key if present | `DEL ai200:demo:title` returns the number of keys removed |
-| `EXPIRE` | Attach/change a key's expiry | `EXPIRE ai200:demo:title 30` expires an existing key in 30 seconds; it does not create a missing key |
-| `TTL` | Inspect the remaining expiry in seconds | `TTL ai200:demo:title` distinguishes an expiring key, a persistent key, and a missing key |
-| `HSET` / `HGET` | Write/read a named field inside a hash | `HSET ai200:demo:doc title "Introduction"` then `HGET ai200:demo:doc title` |
+**Decide what Redis owns before choosing a fallback.** Is it a rebuildable copy, or does it hold state that cannot simply be fetched again? The authoritative source is the record the application trusts as truth. A fast answer is not useful if it belongs to another tenant or is too old for the operation.
 
 A **missing key** has no stored value. An **empty string** is a value that exists but contains zero characters. With a decoded Python client, `None` represents a missing string key and `""` represents an existing empty string. Test `value is None`, not just `if not value`, when that distinction matters. <mark class="study-highlight">A cache miss is not a service error.</mark>
 
-<details>
-<summary>Read a Redis transcript: missing, empty, expired, and hash values</summary>
-
-These are Redis commands, not Bash/PowerShell commands or Python statements. Enter them into `redis-cli` connected to the disposable local Redis instance from L10. Use only these demonstration keys.
-
-```text
-SET ai200:demo:empty ""
-GET ai200:demo:empty
-GET ai200:demo:missing
-SET ai200:demo:short "hello" EX 60
-TTL ai200:demo:short
-EXPIRE ai200:demo:short 30
-HSET ai200:demo:doc title "Introduction" tenant "tenant-a"
-HGET ai200:demo:doc title
-DEL ai200:demo:empty ai200:demo:short ai200:demo:doc
-```
-
-On a fresh run, the first `SET` returns `OK`; its `GET` returns `""`. The missing key returns `(nil)`, not `""`. The second `SET` returns `OK`; an immediate `TTL` is between 0 and 60, depending on elapsed time. `EXPIRE` returns 1 if that key still exists, or 0 if it has already expired. The fresh `HSET` creates two fields and returns 2; `HGET` returns `"Introduction"`. `DEL` reports how many of the named keys still existed, so its result can change if the short-lived key has expired.
-
-A hash is not a JSON document automatically, and `GET` is not the right command for reading a hash field. Use the command matching the stored type; otherwise Redis can report a wrong-type error. Python uses methods such as `cache.get(key)`, `cache.set(key, value, ex=60)`, and `cache.hget(key, "title")`. Binary vector values need the binary-safe client handling shown in L10 rather than the decoded text client below.
-
-</details>
-
-**Time-to-live (TTL)** is how long a key may remain before expiry. `TTL` returns remaining seconds, **-1** for an existing key without expiry, and **-2** for a missing key. Overwriting a value with ordinary `SET` normally removes the old expiry unless a relevant option preserves/replaces it. `SET ... EX ...` assigns value and expiry **atomically**, in one operation without a failure gap between those two steps.
-
-**Cache-aside:** read cache -> on miss read source -> populate with a suitable TTL. On a committed source update, invalidate or update the relevant cache entry according to the design. TTL limits staleness; it does not make cache/source updates atomic.
-
-For example, the first authorized read of document 17 finds no cached value, fetches the database row, and stores a copy for 60 seconds. A second read can use that copy. If the source changes, **invalidation** removes the old cached entry so a later read fetches again. Even a short TTL permits stale reads before expiry; strict operations may need to bypass the cache. With concurrent fills, age also depends on which source version was fetched and when, as the race below shows.
+**Check an overwrite as well as the first fill.** Ordinary `SET` normally removes an existing expiry unless an option preserves or replaces it. Use value-plus-expiry operations such as `SET ... EX ...` where appropriate to avoid a crash between storing a value and attaching its TTL. This atomic Redis operation still does not make the source write and cache update one transaction.
 
 Use namespaced keys such as tenant/document/version, not one global key for different users. Semantic-cache keys/search filters must account for tenant/access policy, model version, and relevant request settings. <mark class="study-highlight">Similar prompts are not necessarily authorized to share an answer.</mark>
 
 **Trace both the cache and authority.** A cache hit for `tenant-a:document-17` avoids a source read only after the API establishes that this caller may access that document. On a miss, the API reads the authorized source, serializes the needed result, stores it with expiry, and returns it. If the source says "not found," decide whether a short-lived negative result is appropriate; do not confuse that with a Redis timeout. Permission-sensitive misses and answers must not be shared across users whose document scopes differ.
 
-Use atomic expiry where appropriate, for example `SET key value EX seconds`, rather than a failure-prone gap between setting a value and attaching its expiry. A **cache stampede** happens when many requests miss together and all fetch from the source at once. TTL **jitter** adds small random differences to expiry times so many keys do not expire together; controlling concurrent fills addresses requests competing to refill the same key.
+**Protect the source during refills.** A cache stampede sends many simultaneous misses to the database. TTL **jitter** spreads expirations across different keys; bounding concurrent fills limits requests racing to refill the same key. They address different causes of load.
 
 !!! important
     Invalidation has concurrency limits. A reader can fetch an old source value, a writer can commit and delete the cache key, then that reader can repopulate the old value. Deleting after commit alone does not prove linearizable freshness. Versioned keys/validated versions, coordinated writes, or bypassing the cache for strict reads are options depending on the requirement. [W5](03-lab-workbook.md#w5-reproduce-cache-invalidations-concurrency-trap-locally) demonstrates the race locally and explains the guarantees a proposed repair must have.
@@ -2498,39 +1986,13 @@ Expiry is policy-based removal; **eviction** is removal under memory pressure ac
 
 **Degrade deliberately on cache failure.** If Redis is only an optimization, a bounded fallback to the authoritative database may preserve service—but many simultaneous fallbacks can overload that database. Use short timeouts, limited concurrency, and separate hit/miss/error metrics. If Redis owns irreplaceable state instead, "just ignore the error" is not an acceptable fallback. Decide the role and recovery design before the incident.
 
-Managed Redis Python connection fragment:
+**Harden the official connection example for its actual use.** Use the resource's endpoint/port, TLS, and the Redis-scoped credential provider shown above. Entra authentication also requires the principal to be authorized as a Redis user; subscription visibility alone is not enough. Keep binary vector operations binary-safe rather than using decoded text responses.
 
-```python
-import os
-import redis
-from redis_entraid.cred_provider import create_from_default_azure_credential
-
-provider = create_from_default_azure_credential(
-    ("https://redis.azure.com/.default",),
-)
-
-with redis.Redis(
-    host=os.environ["REDIS_HOST"],
-    port=10000,
-    ssl=True,
-    credential_provider=provider,
-    decode_responses=True,
-    socket_connect_timeout=5,
-    socket_timeout=5,
-) as cache:
-    cache.set("ai200:tenant-a:demo", "synthetic-value", ex=60)
-    assert cache.get("ai200:tenant-a:demo") == "synthetic-value"
-```
-
-Use the port/endpoint supplied by the actual resource. Entra authentication also requires the principal to be authorized as a Redis user; subscription visibility alone is not enough. This text-only example uses decoded responses; binary vector storage needs binary-safe handling.
-
-**Read the Python connection as a contract.** The provider obtains credentials for the Redis resource scope; `ssl=True` requests TLS. `socket_connect_timeout` bounds connection establishment and `socket_timeout` bounds socket operations, not the entire application workflow including every retry. `decode_responses=True` converts text replies into Python strings, which is why the equality assertion compares two strings. `set(..., ex=60)` sends a value and expiry together. A successful assertion proves this demonstration round trip, not a durable write to the authoritative database or a freshness protocol. A long-running service should reuse an appropriately managed Redis client/pool instead of constructing one per key operation.
+Set connection and socket timeouts deliberately: `socket_connect_timeout` bounds connection establishment and `socket_timeout` bounds socket operations, not the whole workflow including retries. Reuse an appropriately managed client/pool in a long-running service. A successful `SET`/`GET` round trip proves neither a durable authoritative-source write nor a cache freshness guarantee.
 
 **Official course reading and exercise:** [client-library practices](https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/3-client-libraries-best-practices), [data operations and expiry](https://learn.microsoft.com/en-us/training/modules/implement-data-operations-azure-managed-redis/4-implement-data-operations), and [practice hashes, TTL, and deletion](https://microsoftlearning.github.io/mslearn-azure-ai/instructions/azure-managed-redis/01-amr-data-operations.html).
 
-**Redis also carries events in the official course.** The [event-messaging module](https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/) teaches two different communication patterns. This is course context, not a newly invented D11/D12 blueprint bullet. **Pub/Sub** broadcasts a message on a named channel to subscribers listening at that time. A disconnected subscriber misses it; it does not receive a backlog merely by reconnecting. Use this for a live status hint when the dashboard can reload authoritative state, not as the only record that a document still needs processing.
-
-**Streams retain work that consumers can revisit.** `XADD` appends an entry with an entry ID and field/value data. A **consumer group** tracks one logical application's progress and distributes entries among its workers; another group can independently consume the same stream for another purpose. `XREADGROUP` delivers entries to workers and records outstanding work in the group's **pending entries list**. The worker performs the durable effect and then calls `XACK` for that entry. Acknowledgment records completion for the group; it does not itself delete the entry from the stream.
+**Apply the official event patterns to document processing.** The [event-messaging module](https://learn.microsoft.com/en-us/training/modules/implement-event-messaging-azure-managed-redis/) is course context, not a new D11/D12 blueprint bullet. A dashboard can use Pub/Sub for live hints if it reloads authoritative state after reconnecting. A document-processing task needs recoverable work instead. With Streams, `XACK` records group completion; it does not itself delete the retained entry or prove an exactly-once external effect.
 
 **Trace an acknowledgment failure.** Worker A reads an "embed document 17 version 9" entry. If it crashes before committing the projection, the entry remains pending. If it commits but crashes before `XACK`, the entry is also pending—but the effect already happened. A recovery worker must safely handle both cases, using the document/version identity to avoid duplicate or stale effects. Workers reading only new entries with `>` do not automatically recover another worker's old pending work. Use pending inspection such as `XPENDING` and a deliberate idle-entry reclaim path such as `XCLAIM` in the supported client/service. Choose the idle threshold carefully: claiming a legitimately slow worker's entry can cause concurrent processing.
 
@@ -2540,19 +2002,13 @@ Use the port/endpoint supplied by the actual resource. Entra authentication also
 
 #### Vector indexing and similarity search
 
-![Redis vector representations: store hash vectors as bytes or JSON vectors as numeric arrays; supply binary query parameters and authorized metadata filters.](assets/diagrams/notes-redis-vectors.svg)
+**Use the official Hash/JSON examples to check a representation mismatch.** Hash vectors use binary values; JSON vector fields use numeric arrays, although the vector query parameter is binary. JSON text in an ordinary string is not a Redis JSON document. A printed string such as `"[1, 0, 0]"` is not a binary vector buffer. For three `FLOAT32` coordinates, expect 12 raw bytes before storage/index overhead.
 
-**RediSearch** supplies indexing/search capabilities over supported Redis hashes or JSON documents, including vector fields and ordinary metadata. Storing a vector makes it retrievable by key; creating a search index makes supported similarity queries possible. Define a vector schema specifying algorithm, numeric type, dimensions, and distance metric. <mark class="study-highlight">Merely storing an array does not create a vector index.</mark>
-
-**Choose a storage representation, then match the schema.** A hash is a flat mapping: fields might hold tenant, source ID, passage text, and an embedding encoded as a binary float32 blob. JSON storage can keep nested source metadata and an embedding as a numeric JSON array; index paths use JSONPath expressions such as `$.embedding`. JSON text placed in an ordinary Redis string is not automatically a Redis JSON document, and neither representation automatically becomes searchable without the corresponding search schema and matching key prefix.
-
-**Do not turn every representation into bytes indiscriminately.** For a hash vector, the stored binary blob must match the declared type and length; for JSON storage, the stored field is a numeric array. The vector query still supplies the binary query parameter required by the search operation. A decoded text connection suitable for `GET` of a title can try to decode arbitrary vector bytes as text and fail. Keep binary vector operations binary-safe. Hashes suit simple flat metadata with compact vectors; JSON suits nested structures and path-level updates but has its own storage/processing overhead. Measure the actual representation and index, not just raw vector size.
-
-**FLAT** is exact; **HNSW** is approximate, using the graph approach introduced in PostgreSQL. Query top-k nearest vectors with metadata filters derived from the caller's authorized scope. A **buffer** is the binary byte representation supplied to the vector operation, not a printed string such as `"[1, 0, 0]"`. Ensure stored/query buffers match the declared numeric type and dimensions. For a `FLOAT32` vector of dimension d, the raw payload contains 4d bytes: three elements need 12 bytes before any surrounding storage/index overhead.
+<mark class="study-highlight">A successful key lookup does not prove search indexing succeeded.</mark> Keep the caller's authorized metadata scope while diagnosing the difference.
 
 **Trace a Redis vector miss.** The application stores a passage under the index's configured key prefix, in the declared hash/JSON form, with its tenant metadata and compatible embedding. A search binds the encoded query vector and applies the authorized tenant filter before returning text, source identifiers, and distance. If key lookup works but search does not, check the index prefix, document type, field/path names, metadata schema, and indexing errors before changing similarity settings. A float64 buffer sent to a float32 schema can have the wrong byte length even when Python reports the expected number of coordinates. The [official vector lab](https://microsoftlearning.github.io/mslearn-azure-ai/instructions/azure-managed-redis/03-amr-vector-storage.html) uses eight-value teaching vectors; its dimension count must match its schema, not this chapter's three-value arithmetic examples.
 
-Current Managed Redis documentation says to enable **RediSearch at creation**, select a supported in-memory tier, and use a supported clustering policy. Flash Optimized and OSS clustering are not supported for RediSearch in the checked article. You cannot add the module to an existing instance afterward. Verify these deployment constraints before paying for a cache.
+**Check provisioning before diagnosing vectors.** Revisit the official prerequisites above for RediSearch-at-creation and supported in-memory tiers. The checked current article supports EnterpriseCluster or NoCluster, not OSSCluster; Flash Optimized is unsupported. An incompatible existing instance cannot be repaired merely by adding an index or changing the query.
 
 Memory sizing must include vector payload, metadata, index structure, and headroom. Eviction/expiry can change retrieval contents. Decide what is authoritative and what can be rebuilt; do not treat an expiring cache as an unquestioned permanent record.
 
@@ -2571,19 +2027,7 @@ A dashboard can receive live Pub/Sub hints and reload its authoritative status a
 
 ### 3.5 Choose a data service from requirements
 
-![Data-service comparison: choose Cosmos DB, PostgreSQL, or Managed Redis from application contracts, not merely their ability to store vectors.](assets/diagrams/data-service-choice.svg)
-
-Start with what the application must guarantee, then ask which service supports it naturally. For the same document-search app, a relational source of truth, a partitioned JSON store, and a rebuildable answer cache have different jobs even if all can hold vectors. The table gives starting candidates, not measured performance rankings or a requirement to use all three.
-
-| Requirement | Strong starting candidate | Still check |
-|---|---|---|
-| Operational JSON data and embeddings, partitioned scale | Cosmos DB for NoSQL | Partition design, RUs, index/policy constraints |
-| Relational data, transactions/joins, SQL, vectors | PostgreSQL with supported vector extension | Query plan, memory/I/O, pools, extension version |
-| Very low-latency cache/session/semantic lookup | Azure Managed Redis | Memory, expiry, durability needs, RediSearch prerequisites |
-
-<mark class="study-highlight">No service wins every workload.</mark> The exam-relevant skill is connecting a requirement to a capability and recognizing its operational costs.
-
-**Work a choice from requirements, not a product list.** If an agent must keep conversations, messages, and task checkpoints related through transactions, PostgreSQL is a natural starting point; adding vector retrieval there can avoid a second copy. If an application already stores operational JSON by a well-distributed partition key and needs semantic retrieval beside those items, Cosmos DB is a natural candidate. If repeated authorized reads or semantic responses are expensive and acceptable staleness is defined, Redis may add a rebuildable acceleration layer. <mark class="study-highlight">Using all three adds synchronization, authorization, operating cost, and recovery obligations; it is not inherently a more complete design.</mark>
+**Work a choice from the current application, not a product list.** If PostgreSQL already holds related conversations, messages, and task checkpoints, adding supported vector retrieval there may avoid a second copy. If well-partitioned operational JSON already lives in Cosmos DB, test retrieval beside those items before introducing another store. Add Redis only for a measured acceleration need with an agreed freshness policy. <mark class="study-highlight">Using all three adds synchronization, authorization, operating cost, and recovery obligations; it is not inherently a more complete design.</mark>
 
 **Distinguish three clocks.** <mark class="study-highlight">Source commit, search/index/projection readiness, and cache expiry are different events.</mark> A write can be durable before its asynchronous embedding is ready; a search can be current while an old answer remains cached. For each boundary, name the source version, who advances progress, how duplicates are handled, and how the application exposes or tolerates lag. This makes "the answer is stale" an investigation with evidence rather than a guess that every problem needs a stronger consistency setting or bigger server.
 
@@ -2608,30 +2052,11 @@ Throughout this chapter, distinguish three things: a **request** asks a particul
 
 ### 4.1 Service Bus - I1
 
-![Broker topology: queue workers compete for messages; independent topic subscriptions each receive matching messages.](assets/diagrams/broker-topology.svg)
+Use the queue/topic and settlement rules from the official reading to follow a harder case: the database update succeeds, but the worker cannot confirm message completion.
 
-![Service Bus settlement choices: complete, abandon, defer, and dead-letter have different effects under a temporary PeekLock.](assets/diagrams/servicebus-settlement.svg)
+**Choose identifiers for different jobs:** document `17`, source version `8`, and operation `document-17-v8-index` identify the intended update. Keep that operation key when retrying. Use the correlation ID to find the upload, send, worker, and database evidence; it does not prevent duplicate work. If the message carries a storage reference, the worker still needs permission to read it.
 
-<mark class="study-highlight">Use a **queue** for competing consumers processing work. Use a **topic with subscriptions** when independent consumer groups each need their own copy.</mark> Workers on the same subscription compete for its messages; they do not each receive a separate broadcast copy.
-
-**Follow one work item:** the API accepts a document upload and sends a message saying "process document 17." Service Bus is the **broker**, the service holding and delivering that message. A **producer** sends it; a **consumer** or worker receives it. A queue lets one available worker handle the item while others handle different items. If an indexing system and an audit system each need the notification independently, give them separate topic subscriptions.
-
-The message body carries the application data. **Application properties** carry metadata used for routing or processing. A **message ID** identifies the message; a **correlation ID** links related work for diagnostics; **content type** describes the body's encoding. A **session ID** groups related ordered messages, and **time-to-live (TTL)** limits how long the message is eligible to remain available. These fields do not by themselves guarantee one business update.
-
-**Read the message as a contract:** for this example the body identifies document `17`, source version `8`, and its stored location; it need not contain the whole PDF. The worker must be authorized to read that location. Set a stable logical operation identifier such as `document-17-v8-index` when a send is retried. Put `documentType = "manual"` in application properties for subscription routing. Use the correlation ID to find the upload request, send attempt, worker invocation, and database update in telemetry. Correlation helps investigation; it is not a lock or deduplication rule.
-
-**Receiving is not completing:** in PeekLock mode, a worker gets temporary exclusive access to process a message. **Settlement** is telling the broker what should happen next. If the worker crashes without successfully completing the message, it may become available again. Choose the action according to the processing outcome:
-
-| Receive/settlement choice | Effect |
-|---|---|
-| PeekLock | Temporarily locks the received message; settle after processing |
-| Receive-and-delete | Removes during transfer; failure can lose work |
-| Complete | Successful processing; remove message |
-| Abandon | Release for another delivery |
-| Defer | Set aside for later explicit retrieval, not normal immediate redelivery |
-| Dead-letter | Move unprocessable work to the DLQ with diagnostic reason |
-
-<mark class="study-highlight">Lock duration and message TTL are different.</mark> A long-running processor may need **lock renewal** to keep its temporary processing ownership; giving the message a long TTL does not renew that lock. **Prefetch** receives messages into a local buffer before the worker is ready to process them. Their locks can already be counting down there, so excessive prefetch can cause expiry before work begins.
+**A lock can expire before processing starts:** prefetched messages wait in a local buffer while their locks count down. A longer message TTL does not extend those locks. When settlement fails under load, inspect time spent waiting in that buffer as well as time spent in the handler.
 
 !!! important
     <mark class="study-highlight">Process a durable business side effect, then complete. Even then, if completion fails after the side effect succeeded, the message can return.</mark> Use stable operation IDs and an idempotency strategy. <mark class="study-highlight">Broker duplicate detection concerns duplicate sends within its configured window; it does not remove all consumer replay scenarios.</mark>
@@ -2652,7 +2077,7 @@ A claim alone is not evidence that the business effect finished. If a worker rec
 
 **Make replay safe for changing documents:** a **monotonic per-document version** increases with each source change, for example 7 -> 8 -> 9 for document 17. It need not increase by exactly one, but it must reliably order that document's changes. Record the applied version and condition the update so an older retry cannot replace a newer state. A message for version 8 arriving after version 9 is then recognizable as stale. Use a source-defined ordered version; a timestamp or opaque ETag is not automatically such a counter. Deduplicating an operation and rejecting an older document version solve related but different problems.
 
-Repeated failures/abandonment or lock expiry can reach the maximum delivery count and move the message to its **dead-letter queue (DLQ)**. This holds work requiring separate attention instead of repeated normal delivery. Inspect reason and data, repair the cause, and deliberately **replay**, meaning deliver/process the work again, or dispose of it. Do not blindly loop every DLQ message back into a broken handler. Replay still needs the same operation-ID and version safeguards.
+After repairing a DLQ item's cause, replay it with the same business-operation and version safeguards. Moving it back to the queue does not repair malformed input or a broken dependency.
 
 A minimal processing design should distinguish permanent validation errors from transient dependency failures. Do not catch every exception, complete the message, and report success.
 
@@ -2671,15 +2096,11 @@ Valid JSON can still contain invalid business data: a list instead of a dictiona
 
 #### Ordering, subscription filters, and replay
 
-![Service Bus reliability map: sessions order within a session, rules filter message properties, subscriptions form independent streams, and repaired messages can be replayed.](assets/diagrams/servicebus-routing.svg)
+**Test ordering at the database, not just at receive:** if a session handler starts version 8 and version 9 updates concurrently, version 8 can finish last. Keep ordered work ordered inside the handler and retain the conditional version check described above. A Service Bus session is not a Cosmos DB consistency session or a PostgreSQL connection.
 
-When related messages require ordered processing, use a **session**, a broker-managed group of related messages. Enable sessions on the queue/subscription and set `SessionId` to represent the ordered stream, such as a document ID. A session receiver holds the session lock, so it can process that stream in order; different sessions can run concurrently. This is a Service Bus ordering concept, not the Cosmos DB consistency session/token or a PostgreSQL connection session.
+**A filter that appears ineffective:** a subscription intended for manuals still receives invoices. Compare the message's application properties with all subscription rules, including the default true rule. A correct restrictive rule cannot cancel another rule that admits the message. Changing the JSON body alone will not change a property-based match.
 
-Sessions do not remove retries or make external side effects exactly once. Preserve ordering in the handler as well; do not start a document's ordered steps concurrently and assume they finish in order. Even with sessions, handle replay and source versions deliberately when a message can represent older data.
-
-Service Bus subscription filters evaluate **message properties, not the body**. For example, put `documentType = "manual"` in application properties if a subscription should select manuals. A correlation filter handles equality matches efficiently; SQL filters express more complex supported conditions. SQL-like syntax here filters message properties; it does not query your application database. Multiple matching no-action rules combine as OR: matching any one can admit the message. A new subscription's default true rule admits all messages, so remove/replace it when introducing a restrictive filter or the new restriction will appear ineffective. This is distinct from Event Grid subscription filtering.
-
-Deferred messages are retrieved explicitly using their sequence numbers. A DLQ is a separate subqueue of the queue/subscription, not merely a property queried on normal receive. [W6](03-lab-workbook.md#w6-service-bus-send-validate-renew-settle-and-inspect-dlq) shows sender/receiver methods, lock renewal, explicit validation dead-lettering, and selecting that subqueue.
+Use the receive, renewal, and DLQ methods already shown in the official reading or [W6](03-lab-workbook.md#w6-service-bus-send-validate-renew-settle-and-inspect-dlq); the replay decisions below build on that setup.
 
 **Why defer rather than abandon?** Suppose version 8 arrives before a required prerequisite has been applied. Abandon makes it immediately eligible for another unsuccessful delivery. Deferral holds it for a later explicit receive once the prerequisite is ready. Save its broker sequence number durably so the application can find it; a value stored only in worker memory is lost on restart. Deferral is not a built-in timer or automatic dependency scheduler.
 
@@ -2706,17 +2127,7 @@ A confuses duplicate **sends** within a configured detection window with consume
 
 **Choose the delivery path before following the diagram.** With **push**, Event Grid calls a configured handler, which responds to acknowledge delivery. With **namespace pull**, the consumer initiates receives and explicitly acknowledges, releases, or rejects events using delivery lock tokens. The local [Event Grid course module](https://learn.microsoft.com/en-us/training/modules/event-driven-workflows-event-grid/) and [official lab](https://microsoftlearning.github.io/mslearn-azure-ai/instructions/integrate-services/02-eventgrid-publish-receive-events.html) use a Standard namespace, a CloudEvents topic, and separate filtered **pull subscriptions**. That lab does not need a publicly reachable webhook or its validation handshake; do not apply a custom-topic webhook recipe to it.
 
-![Event Grid delivery paths: push invokes a handler that responds; namespace pull consumers receive locked events and acknowledge, release, or reject them.](assets/diagrams/notes-eventgrid-delivery.svg)
-
-Event Grid routes notifications that something happened, such as a new document becoming available. <mark class="study-highlight">An event producer publishes to a topic; subscriptions select events and route them to handlers.</mark>
-
-An **event** describes a fact that happened; a **handler** is the code responding to it. For example, a "document created" notification can start indexing without the uploader calling the indexing worker directly. The publisher does not thereby know that indexing finished. Compared with a Service Bus work queue, focus here on distributing a notification to interested handlers, not on treating every event as an ordered command stream.
-
-Use event-type filters for kinds of events, subject prefix/suffix filters for resource paths, and advanced filters for supported data/metadata fields. Apply filters at the subscription rather than forcing every handler to receive everything.
-
-For a custom publisher, know the chosen event **schema**, the required structure of the event. An **envelope** is the surrounding metadata identifying the event and its source; `data` contains the event's application payload. Event Grid events and CloudEvents use different envelope fields. A CloudEvent typically includes `specversion`, `id`, `source`, `type`, and `data`; an Event Grid schema event has its documented topic/subject/eventType/dataVersion structure. Use the SDK type appropriate to the endpoint/schema. Renaming a payload field is not enough to convert between their delivery contracts.
-
-**Read the envelope before the payload:** a CloudEvent for document 17 might have `type` identifying `DocumentIndexed`, `source` identifying the publishing application, `subject` identifying document 17, and `data` carrying version 8 and a result reference. CloudEvents identifies distinct events by the combination of `source` and `id`; two unrelated publishers need not share one global ID allocator. `subject` is not an authorization grant. A handler still checks whether the referenced resource and tenant are allowed. Event Grid schema uses `eventType` where CloudEvents uses `type`; accept the actual configured delivery format, including its batching/content-type contract.
+**Scope deduplication and access separately:** CloudEvents identifies an event by `source` plus `id`; two publishers need not share a global ID allocator. For document 17/version 8, retain that event identity when checking repeated delivery, and separately check whether the handler may access the referenced document and tenant. A matching `subject` filter is not authorization.
 
 **Continue the document trace:** after the worker durably changes `Processing -> Indexed`, it publishes the fact. If indexing and publishing must survive a crash between them, persist a notification/outbox record with the state update and dispatch it later. Otherwise the document can be correctly indexed without anyone learning about it.
 
@@ -2725,17 +2136,11 @@ For a custom publisher, know the chosen event **schema**, the required structure
 3. Under push delivery, Event Grid invokes the destination. The handler validates the event, checks operation/version state, and commits its effect or a durable work handoff.
 4. A successful response acknowledges delivery. <mark class="study-highlight">A handler that acknowledges and only then starts unrecorded in-memory work risks losing that work on restart.</mark> Conversely, if it commits but the acknowledgement is lost, Event Grid can deliver again. Make that repeated delivery safe.
 
-**Push delivery** means Event Grid calls the configured destination instead of the consumer polling for work. <mark class="study-highlight">It is at least once and has no ordering guarantee: a handler can see an event twice or see a later update before an earlier one.</mark> Deduplicate using stable event IDs/operation IDs within their documented uniqueness scope, and use source version checks where appropriate so an older notification cannot overwrite newer document state.
+Apply the official retry and validation rules to the failed boundary: an unauthorized webhook needs an access/configuration fix, not more attempts. The cited push policy treats webhook 400/401/403/413 as nonretryable. Check dead-letter destination access too; a configured destination that cannot accept writes is not a reliable recovery path.
 
-Retry policy has limits such as event TTL and maximum attempts; reaching either stops retrying. TTL limits elapsed event lifetime, while attempt count limits delivery tries. Not every 4xx is retried. The checked push-delivery article lists webhook 400/401/403/413 as nonretryable. A permanently unauthorized endpoint needs a permission/configuration fix, not a larger retry count.
+Use the official handshake example for the configured schema rather than copying it here. A CloudEvents OPTIONS exchange and an Event Grid schema validation event are setup traffic, not documents to index. Successful validation still does not authorize later business deliveries. Out-of-order or repeated business events need the operation/version checks from the Service Bus example.
 
-Configure supported dead-letter storage if event loss on exhausted/nonretryable delivery is unacceptable. Its permissions and availability also matter.
-
-For a **custom webhook**, an HTTP endpoint Event Grid calls, setup also needs endpoint validation. This **handshake** lets the receiver confirm that it agrees to receive events. Under Event Grid schema, handle the documented subscription-validation exchange. CloudEvents uses its documented HTTP OPTIONS-based abuse-protection handshake instead. Managed handlers such as a correctly configured Event Grid-triggered Function can handle integration details for you. Validation demonstrates willingness to receive; it does not replace authentication/authorization of actual event deliveries.
-
-**Do not confuse setup with an ordinary event request:** in Event Grid schema's synchronous validation flow, a validation event provides `data.validationCode`; the endpoint returns that value under `validationResponse` in the required successful response. It must not treat that validation event as a document to index. CloudEvents validation follows its HTTP OPTIONS header exchange instead of this JSON echo. A server that only handles POST business events can therefore fail subscription setup before any business event arrives.
-
-**Read the namespace pull lab:** event definitions supply `type`, `source`, `subject`, and `data`; publishing adds an ID and timestamp, creates `CloudEvent` objects, and calls the publisher's `send()`. `namespace_topic` chooses the namespace topic; `DefaultAzureCredential` supplies an identity, which still needs the appropriate sender/receiver data roles. The flagged subscription matches `com.contoso.ai.ContentFlagged`, the approved subscription matches `com.contoso.ai.ContentApproved`, and the all-events subscription has no restrictive filter. Seeing a flagged event on the audit subscription as well is intended fan-out, not accidental duplicate processing on one subscription.
+**Interpret the namespace pull lab's output:** a flagged event appearing on both the flagged and all-events audit subscriptions is intended fan-out, not duplicate delivery within one subscription. Compare subscription identity as well as event identity before diagnosing duplicates. Publishing and receiving also need their respective data roles; a successful publisher login does not test the receiver.
 
 With pull delivery, receiving temporarily locks an event. A successful consumer **acknowledges** it using its delivery lock token; **release** makes it eligible for another attempt; **reject** ends normal delivery, subject to the configured dead-letter policy. Lock expiry can also permit redelivery. <mark class="study-highlight">These are Event Grid pull operations, not Service Bus `complete_message` calls and not webhook HTTP status codes.</mark> The lab's configured receive lock, maximum delivery count, and TTL belong to that pull subscription; the push retry article's schedule does not configure them.
 
@@ -2768,30 +2173,12 @@ Acknowledgement is still not proof of the handler's business effect or client de
 
 ![Function send ownership: output bindings may send after a handler returns, while an explicit awaited SDK send exposes its outcome inside the handler.](assets/diagrams/functions-ownership.svg)
 
-<mark class="study-highlight">A function has exactly **one trigger**. It can have zero or more input/output bindings.</mark> A trigger initiates execution; an output binding writes data as part of the function's binding behavior.
-
-Azure Functions runs your handler when something happens, such as an HTTP request arriving or a message becoming available. A **binding** is a configured connection between the function and another resource: an input binding supplies data; an output binding writes or sends it. The trigger answers "when should this run?" while a binding answers "what data should be connected?" An SDK call instead makes that service interaction explicit in your code.
-
-For Python, understand the recommended v2 **decorator** model: lines such as `@app.route(...)` register trigger/binding configuration for the Python function. Decorators are different from **type annotations**, such as `req: func.HttpRequest`, which describe expected types. Distinguish the v2 model from older `function.json` examples. A typical project has `function_app.py`, `host.json`, `requirements.txt`, and local configuration in `local.settings.json`. The **host** is the runtime process that discovers functions, listens for triggers, and manages execution. Local settings are not automatically your cloud app settings and must not be committed with secrets. See Microsoft's [Python programming-model reference](https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python#programming-model).
+Use the HTTP handler and binding setup from the official reading. Two Python details help when debugging registration: `@app.route(...)` registers a handler when the module loads; `req: func.HttpRequest` describes a parameter type but does not validate its body or authenticate its caller. An import or decorator failure can prevent discovery before any request reaches your code. See the [programming-model reference](https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python#programming-model).
 
 !!! note
     **Do not mix version systems:** Python programming model v2 is not Azure Functions runtime v2. Runtime version, Python language version, programming model, and binding extension/bundle version are separate compatibility choices.
 
-Complete small HTTP function file. This is a Functions application file, not a standalone standard-library server: run it within a compatible Functions project with Azure Functions Core Tools for local hosting and `azure-functions` declared as a dependency.
-
-```python
-import azure.functions as func
-
-app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
-
-@app.route(route="health", methods=["GET"])
-def health(req: func.HttpRequest) -> func.HttpResponse:
-    return func.HttpResponse('{"status":"ok"}', mimetype="application/json")
-```
-
-The decorator registers `health` as a GET route. `AuthLevel.FUNCTION` requires a function key under the deployed host's applicable behavior; it does not identify an individual user. Function-key authorization is not the same as Microsoft Entra user authentication. Use an identity-based design when the scenario requires a user's identity or **claims**, validated statements such as tenant membership. Local Core Tools normally does not enforce HTTP authorization unless configured to do so; a keyless local call is not proof of deployed access policy.
-
-**Walk through this file as Python:** importing `azure.functions` gives the alias `func`; `FunctionApp(...)` constructs the registration object. Import-time evaluation of `@app.route(...)` registers a handler; it does not immediately call `health`. Later, the host matches the incoming method/path, applies its access policy, creates an `HttpRequest`, and invokes `health(req)`. `req: func.HttpRequest` and `-> func.HttpResponse` are annotations, not runtime authentication or body validation. The returned object has JSON text and the JSON MIME type; its default successful status is 200. It checks neither a database nor a queue, so `{"status":"ok"}` proves this route can respond, not that indexing dependencies are healthy.
+**What a local health response proves:** a route returning `{"status":"ok"}` without calling dependencies proves only that the route responds. It does not test the queue or database. Local Core Tools normally does not enforce HTTP authorization unless configured to do so, so a keyless local response is not evidence that deployed access is correct. A deployed function key also does not identify an individual user or establish tenant/document permissions.
 
 **Read a binding configuration in order:** identify the target queue/container, whether data is read or written, and which setting name supplies connection information. That setting name is a lookup key, not the secret itself. Identity-based connection settings use their documented prefixes/fields; a plain endpoint string is not automatically an equivalent connection. Do not hard-code a connection string into a decorator.
 
@@ -2803,16 +2190,9 @@ For HTTP, there is no general Functions policy that automatically replays the cl
 
 Before deploying, validate the Python/runtime/hosting-plan combination, publish required dependencies, configure cloud app settings, grant data-plane permissions, configure storage requirements for that hosting model, and verify network access. **Function indexing** is the host discovering/registering your functions, not building a database search index. If a function is not discovered because an import or decorator fails, diagnose that startup failure before changing business logic.
 
-| Hosting choice | Study-level decision to recognize |
-|---|---|
-| Consumption/Flex Consumption options | Event-driven execution/scaling; check Python, networking, deployment, timeout, and cold-start behavior for the actual plan |
-| Premium | Prewarmed capacity and richer hosting capabilities when justified by workload requirements/cost |
-| Dedicated App Service plan | Allocated plan capacity; configure required always-running behavior rather than assuming consumption semantics |
-| Container-based Functions hosting | Container/runtime management and supported deployment/scaling behavior differ from code-only publishing |
-
 An `async def` handler calling a blocking synchronous SDK still blocks its event loop. Use an asynchronous SDK and `await` for the relevant I/O, or the appropriate synchronous execution model. Declaring async alone is not a throughput optimization.
 
-`host.json` configures the Functions host/extensions; `requirements.txt` declares Python dependencies; local/cloud app settings provide environment and binding connections. [W7](03-lab-workbook.md#w7-actual-python-functions-bindings-and-retry-ownership) includes an HTTP-to-Service Bus output binding, identity-setting prefix, and Cosmos DB trigger with a precreated lease container.
+Keep local settings out of source control when they contain secrets; they are not automatically published as cloud settings. For a runnable HTTP-to-Service Bus binding and a Cosmos DB trigger with its required precreated lease container, use [W7](03-lab-workbook.md#w7-actual-python-functions-bindings-and-retry-ownership) rather than repeating project setup here.
 
 **Checkpoint — who owns the failed send?** An HTTP function calls `outgoing.set(...)` inside a `try`, logs "returning success," and returns. Host telemetry then reports a Service Bus output-binding failure. Which change lets the handler observe the send call's outcome?
 
@@ -2834,20 +2214,9 @@ Inspect host telemetry for binding failures. The binding/SDK can retry its servi
 <details>
 <summary>Durable Functions: remember workflow progress across restarts</summary>
 
-A normal invocation can keep variables while it runs, but those variables alone cannot remember a two-hour approval wait after a host restart. **Durable Functions** adds persisted workflow history and scheduling.
+**Do not read runtime status as business approval:** in the official approval pattern, a reviewer can reject document 17 and the orchestrator can handle that decision normally. Runtime status may then be `Completed` while business output is `Rejected`. Show the business result in the UI, not just a green runtime status. Protect status/control endpoints because they can expose inputs, results, or management operations.
 
-An **orchestrator** decides the sequence of work. An **activity** performs an actual operation such as reading a PDF, calling a model, or writing a result. An **orchestration instance** is one running workflow with its own instance ID and history. A **checkpoint** is persisted progress that lets execution reconstruct where it reached, not a frozen Python process held in RAM.
-
-**Trace document 17 through the official pattern:**
-
-1. A starter asks the Durable client to start a document orchestration and returns an instance ID/status location. A started workflow is not a finished result. Protect status/control endpoints because they can expose inputs, results, or management operations.
-2. The orchestrator schedules extraction and yields a durable task. The runtime persists progress; it can release the worker while extraction runs. The activity returns a compact result/reference, not an enormous PDF copied through every history event.
-3. When extraction completes, the runtime records the result and resumes coordination. It may rerun the orchestrator from its beginning, using history to supply results of already completed tasks. This is **replay**: reconstruct decisions from recorded events, not blindly repeat every completed external call.
-4. Classification and summarization follow. For independent documents or chunks, **fan-out** schedules multiple activities and **fan-in** waits for their collected results. Python's `context.task_all(...)` represents that durable join. Bound batch sizes so parallel work does not overwhelm model quotas or storage; more scheduled tasks do not create more downstream capacity.
-5. A low-confidence result enters application state `AwaitingApproval`. The orchestrator waits for an **external event**, a named signal raised to that instance, and a **durable timer**, a persisted deadline. `task_any(...)` selects the first completed task. Approval cancels the unused timer; rejection/timeout leads to an explicit alternate outcome. No worker should sit in `time.sleep()` waiting for the person.
-6. Successful finalization commits the result and the application can mark it `Indexed`. The Durable instance can finish with output describing the business outcome. Distinguish runtime status from that output: an orchestration that handles a rejection and returns normally can have runtime status `Completed` with business output `Rejected`; an unhandled exception produces a failed orchestration.
-
-**Why determinism matters:** **deterministic** means the same recorded inputs/history produce the same scheduling decisions on replay. A new random value, current wall-clock time, live database read, or model response in the orchestrator could choose a different branch from the one already recorded. Put external I/O and nondeterministic work in activities; use the orchestration context's supported clock/timer/ID facilities for coordination. For Python Durable Functions, orchestrators are generator functions using `yield` for durable tasks, not ordinary `async def` handlers awaiting arbitrary I/O. Use replay-aware logging to avoid mistaking replayed log messages for repeated activity side effects. Keep orchestration code changes compatible with instances already running or use supported versioning/deployment strategies.
+Use the replay-safe orchestration structure already taught above. In Python, durable orchestrators use generator functions and `yield`, not arbitrary I/O in an `async def` handler. When deploying a changed workflow, also account for histories of instances already running; use supported compatibility/versioning strategies rather than assuming a fresh code path for every instance.
 
 **Read the official lab's retries and recovery:** its `df.RetryOptions(2_000, 3)` sets a first retry interval of 2,000 milliseconds and up to three activity attempts in that pattern. `call_activity_with_retry(...)` schedules the activity under that policy; a handled transient error need not fail the whole orchestration. After retry exhaustion, the sample calls `compensate_document` and rethrows. **Compensation** is an explicit business repair, such as removing a provisional artifact or releasing a reservation; it is not a database rollback spanning every external service. Record which effects actually completed and make compensation safe to repeat and safe when an artifact is already absent.
 
@@ -2862,18 +2231,7 @@ The [Durable course module](https://learn.microsoft.com/en-us/training/modules/o
 <details>
 <summary>Web PubSub: deliver progress without making sockets your workflow store</summary>
 
-A **WebSocket** is a persistent two-way connection. Azure Web PubSub manages these client connections; it does not replace Service Bus work retention or Durable workflow history. Use ordinary HTTP polling when occasional status checks suffice, one-response streaming/SSE when a request mainly streams one result, and Web PubSub when several authorized clients need shared live updates independent of the request that began processing.
-
-A **hub** is a named application channel on the service; a **group** is a named set of connections within a hub. For document 17, an operation group can deliver progress to its uploader and reviewer without publishing every tenant's progress to all browsers. A group name is routing information, not a security boundary by itself.
-
-**Trace connection state separately from document state:**
-
-1. The browser asks the backend to **negotiate**, meaning obtain permission and connection information. The backend authenticates the user and checks access to document 17's operation before issuing anything.
-2. The backend uses its authorized service client to create a short-lived access URL/token scoped to the hub and appropriate group privileges. This bearer token lets its holder connect; protect it like a credential, avoid logging it, and do not send a service connection string to the browser. The official pattern grants operation-scoped join/leave permission without granting client publishing.
-3. The client connects and joins the permitted group. This changes connection membership, not document processing state. A second observer must not start a second indexing worker.
-4. The worker first persists document progress/results, then publishes an application event to the group using the backend service client. Web PubSub fans it out to connected members. `send_to_group()` success is not a database commit, nor proof that every user's UI rendered the update.
-5. The reviewer disconnects while indexing continues. The operation must remain durable independently of that socket. When bounded protocol recovery can restore the same session, the client SDK can recover supported connection/message state. After recovery is unavailable, a new connection or page reload needs renewed authorization/negotiation as applicable, restored group membership, and application-state recovery.
-6. The returning client retrieves a persisted snapshot of document status/results and reconciles subsequent live events. Use stable event IDs and an application sequence/watermark to ignore duplicates, detect gaps, and avoid applying updates older than the snapshot. Close the fetch-versus-live race by buffering/reconciling events around the snapshot; merely reconnecting does not reconstruct missing business history.
+**Check recovery with two observers:** use the official operation-group and snapshot pattern, then disconnect one observer while the other stays connected. Both should eventually show the same stored result without starting a second worker. Group membership is routing state, not permission to read the document: renewed negotiation must still authorize the user. Protect client access URLs/tokens and never expose the backend service connection string.
 
 **Read the lab's evidence and its limit:** the [Web PubSub lab](https://microsoftlearning.github.io/mslearn-azure-ai/instructions/integrate-services/05-azure-web-pubsub.html) uses an investigation rather than a document, but the operation-group design transfers directly. `get_client_access_token()` returns a URL with limited group permissions; `record_event()` saves an event with stable identity and sequence; `send_to_group()` attempts delivery with bounded retries. Its two observers should show the same completed findings and `Worker starts: 1`. A reconnecting observer can show fewer live events but the same final state because a snapshot recovered missed information. The lab persists state in Blob Storage but runs its worker in a local Flask process: restarting that process does not automatically resume unfinished investigation work.
 
@@ -2925,15 +2283,9 @@ A preserves an important key but replays business work before establishing wheth
 
 ### 5.1 Identity and authorization
 
-![Independent access gates: identify the principal, target the correct audience, authorize the data action, and verify reachability.](assets/diagrams/identity-gates.svg)
+**Make a local/cloud comparison fair:** repeat the same service operation against the same target, then compare the principal selected by `DefaultAzureCredential`. A local success using your developer account does not test the deployed managed identity. Select the intended user-assigned identity explicitly with the supported client-ID setting when several are available; a client ID selects an identity but grants no access.
 
-**Identify the caller before assigning access:** Microsoft Entra ID provides identities and issues tokens for supported services. A **managed identity** is an Azure-managed application identity that lets supported code obtain tokens without storing an application password. "Secretless" describes your application's credential handling, not an absence of authentication or permission checks. Prefer this connection model where supported.
-
-**Translate the identity words:** a **principal** is the security identity to which access can be granted: for example, your developer account or the service principal representing a managed identity. **Authentication** establishes who the caller is; **authorization** decides whether that caller may perform this operation. An **access token** is time-limited evidence issued for a target resource, not a password that should be copied into configuration. Its **audience** identifies the intended recipient. <mark class="study-highlight">A token issued for Azure Resource Manager is not interchangeable with one for Key Vault, even if the same principal obtained both.</mark>
-
-<mark class="study-highlight">`DefaultAzureCredential` is a credential chain, not a promise that the same principal is selected everywhere.</mark> It tries supported credential sources according to the installed library's behavior and configuration. Your local Azure CLI sign-in may supply one principal, while deployed code uses a managed identity. A successful local request therefore tests your local caller's access, not necessarily the app's access.
-
-A **system-assigned identity** belongs to a particular Azure resource and follows its lifecycle. A **user-assigned identity** is a separately managed resource that can be attached to supported hosts. For the latter, configure the intended identity explicitly using the supported client-ID settings, especially if several are available. The **client ID** selects an application identity; it is not a secret or a permission grant. Avoid accidentally testing with a more privileged developer principal.
+<mark class="study-highlight">A token issued for Azure Resource Manager cannot be reused for Key Vault, even for the same principal.</mark> Let the service SDK request the appropriate scope. Never copy a token into configuration or print it to diagnose the audience.
 
 **Separate provisioning from runtime acquisition:** enabling or attaching the identity and assigning its roles are deployment/administration operations. <mark class="study-highlight">Calling `DefaultAzureCredential()` in Python does not create an identity, attach it, or grant access.</mark> At runtime a supported credential obtains a token through the host's identity mechanism; the service SDK requests the appropriate scope and attaches the resulting token to the service request. The credential implementation handles token acquisition and reuse/renewal, but that does not refresh your secret values or configuration. Deleting and recreating a resource with a system-assigned identity creates a different principal; an old role assignment is not automatically transferred just because the resource name looks the same. A separately managed user-assigned identity can retain its principal across host replacements when deliberately reused.
 
@@ -2947,7 +2299,7 @@ Separate these questions:
 !!! important
     Subscription Contributor is not a universal grant to read every service's data or secret. Least-privilege data roles and service-specific authorization remain necessary.
 
-For example, the worker may be able to obtain a token and manage some Azure resources but still lack permission to receive queue messages. A role assignment joins a **principal**, a **role** containing allowed actions, and a **scope** identifying where those actions apply. **Least privilege** means granting only the needed operations at the smallest appropriate scope. <mark class="study-highlight">Token audience, role scope, and network access are separate gates; repeatedly signing in cannot repair a missing queue receiver role.</mark>
+For example, a worker able to manage Azure resources can still lack permission to receive queue messages. Inspect the receiver role on that queue for that workload principal. <mark class="study-highlight">Repeatedly signing in cannot repair a missing data role; grant only the needed operation at the smallest appropriate scope.</mark>
 
 **Management plane versus data plane:** changing a vault's Azure resource settings is management-plane work; retrieving a secret's contents is data-plane work. Azure RBAC role definitions distinguish management actions from data actions. Check the actual role definition rather than deciding from a familiar name. The ability to see a vault in the portal does not prove that the app can read its secrets. Equally, a data reader role does not grant the ability to change firewall rules or assign roles. Some services use additional authorization systems, so these checks must match the service.
 
@@ -2972,49 +2324,22 @@ Examples to recognize: **Key Vault Secrets User** reads secret contents in the v
 
 ![Credential-rotation timeline: prepare the backing credential, publish a vault version, refresh and verify consumers, then safely retire the old credential.](assets/diagrams/keyvault-rotation.svg)
 
-Use Key Vault for **secrets**, sensitive values such as passwords and API keys, not as a substitute for every configuration setting. A vault stores a secret under a name, and updating its value creates another version. <mark class="study-highlight">A version-pinned reference intentionally stays on that version; a versionless retrieval can obtain the current version, subject to client/platform caching.</mark>
-
-For example, `ai200-demo` is the secret name. A caller requesting that name without a version can resolve a newer value after rotation; a caller requesting a particular version keeps asking for that version. Neither form automatically updates a database password or replaces a value already copied into a running process.
-
-**Name, version, and value are different:** the name is the stable lookup key, the version identifies one revision, and the value is the sensitive payload. <mark class="study-highlight">An expiry property records lifecycle information; it does not itself generate a replacement or change the password accepted by an external service.</mark> Know which automation owns renewal and which consumers must react. Do not confuse Key Vault secret versioning with automatic rotation facilities for other object types or specific service integrations.
+**Follow the credential beyond the vault:** publishing a new version of `ai200-demo` does not update the database password or replace a value already copied into an app process. An expiry property does not perform those jobs either. Name the automation responsible for changing the backing credential, updating the vault, and refreshing consumers.
 
 !!! warning
     Do not print `value`. The executing principal needs permission to read secrets and a permitted network path.
 
-The following fragment requires `azure-identity`, `azure-keyvault-secrets`, an existing `ai200-demo` secret, and `KEY_VAULT_URL` set to the vault endpoint. `get_secret` reads the value into memory for application use; obtaining it safely does not make logging it safe.
+Use the official `SecretClient` example with its packages, vault URL, existing secret, and data-read access already configured. A missing `KEY_VAULT_URL` raises a local `KeyError` before a service call. Constructing the client alone does not test retrieval, and closing it does not erase every in-memory copy of a retrieved value. In a long-running service, reuse and close clients/credentials deliberately rather than rebuilding them for each UI request.
 
-```python
-import os
-from azure.identity import DefaultAzureCredential
-from azure.keyvault.secrets import SecretClient
+**Locate the stale copy:** token caching, a cached secret value, and a database client constructed with that value have different lifetimes. <mark class="study-highlight">A versionless `get_secret` read is not a subscription to future changes.</mark> Even after a fresh read, a database connection pool can retain the old credential. Decide when to rebuild consumers, how to report refresh failure safely, and when stale credentials must stop being used. Silently keeping the old value forever hides a failed rotation.
 
-with SecretClient(
-    vault_url=os.environ["KEY_VAULT_URL"],
-    credential=DefaultAzureCredential(),
-) as client:
-    secret = client.get_secret("ai200-demo")
-    value = secret.value
-```
-
-**Read the Python in groups:** `os.environ["KEY_VAULT_URL"]` requires a process environment setting; a missing entry raises `KeyError` locally before the vault is called. The endpoint identifies the vault, while `credential` supplies token acquisition: neither argument is the secret value. Constructing the client is not a successful retrieval test. The `with` block manages the service client's lifetime; `get_secret` performs the read and returns a secret object containing properties and value. `.value` extracts its payload into a Python variable. The expected successful result is a usable value in memory, not printed output. Exiting the block closes the client, not the vault, and does not erase every copy of the value. In a long-running service, manage a reusable client's and credential's lifetimes explicitly rather than rebuilding the whole connection path for each UI request.
-
-**Choose where caching lives:** repeatedly fetching a secret on every document chunk adds latency, traffic, and a dependency on vault availability. An application can cache a successfully retrieved value with an explicit refresh policy. However, the variable `value` above is only a snapshot: it has no timer and cannot detect a new version. Token caching in the credential is a different cache. <mark class="study-highlight">A direct `get_secret` call without a version asks the service for the latest version at that call; it does not subscribe the process to future changes.</mark> Decide how long a cached value may remain usable, how refresh failures are surfaced safely, and when serving stale credentials must stop. “Use the old value forever on any exception” hides rotation failures.
-
-**Rotation** replaces a credential while keeping authorized consumers working. It is a workflow, not merely writing a new random value to Key Vault. The **backing credential** is the value the target system actually accepts, such as the database's password. Coordinate that credential, the vault version, application refresh, overlap/rollback where supported, and verification. A database password stored in Key Vault is useless if it does not match the database's actual password.
-
-<mark class="study-highlight">Follow the transition: prepare a new accepted credential, publish its vault version, make consumers reload it, verify that real calls succeed, and only then retire the old credential where the system supports this overlap.</mark> If the target permits only one password at a time, that overlap sequence may not be available; design the supported transition and recovery instead of assuming every service has two active credentials.
+**Check whether overlap is supported before choosing the rotation sequence:** a service with only one active password cannot use a two-valid-credentials transition unchanged. Plan its supported cutover and recovery. Whatever the mechanism, verify a real downstream operation with the new credential before declaring rotation successful; a new vault version alone is insufficient.
 
 [W13](03-lab-workbook.md#w13-recoverable-rotation-with-overlapping-synthetic-credentials) implements this coordination as a persistent local simulator: inject crashes between stages, resume in a new process, and verify old credentials cannot be retired until consumers use the new credential successfully. Its two-credential overlap is a capability requirement, not a feature of every service. Real rotation needs authorized service/vault operations, durable job ownership, duplicate-notification handling, consumer verification, and explicit mismatch recovery; it is not one transaction across Azure services.
 
 Identity and token-based authentication can eliminate some secrets, but not every external system supports them.
 
-For App Service platform references, recognize the actual nonsecret reference string:
-
-```text
-@Microsoft.KeyVault(SecretUri=https://YOUR_VAULT.vault.azure.net/secrets/ai200-demo)
-```
-
-Current App Service documentation says versionless references are cached/refetched on a platform cycle of up to 24 hours; configuration changes or the documented authenticated refresh operation can trigger earlier resolution. This behavior is **not** a universal cache duration for direct `SecretClient` reads, Container Apps references, or every App Configuration provider. Specify the consumer before diagnosing rotation delay.
+For App Service platform references, use the syntax and refresh operation in the official reference above. Its documented cache/refetch cycle of up to 24 hours is **not** a universal cache duration for direct `SecretClient` reads, Container Apps references, or App Configuration providers. Identify which consumer is stale before choosing a refresh mechanism.
 
 **A reference changes who performs the lookup:** with an App Service Key Vault reference, the platform resolves the reference using its configured reference identity, and application code consumes the resolved app setting. That identity selection can differ from the credential chain in your Python code. A pinned `SecretUri` continues selecting its version even after a refresh; a versionless URI allows a newer version to resolve. Refreshing a platform reference still does not rebuild a database client holding a previously copied credential unless the application's lifecycle/reconfiguration handles that.
 
@@ -3033,55 +2358,17 @@ First establish whether the vault read fails or the downstream service rejects a
 
 ### 5.3 App Configuration - S2
 
-![Configuration responsibilities: the publisher changes settings then the sentinel; consumers load defaults and label overrides, invoke eligible refresh checks, and read the refreshed view.](assets/diagrams/notes-config-overlay.svg)
+**Trace a setting to the request that uses it:** the official provider example loads a local view, but application code must still validate values and decide what may reach the browser. Nonsecret does not mean safe for public disclosure. A Key Vault reference also crosses a second access boundary: a successful App Configuration read does not prove that the configured resolver can read the vault.
 
-App Configuration gives several application instances one managed place to read nonsecret settings. For example, `retrieval:k = 5` can control the maximum passages requested without rebuilding the image. It also supports labels for variants and supported **feature-management** scenarios, such as choosing whether a capability is enabled. A Key Vault reference points to a secret; it is not itself a general permission grant to read that secret.
+Use the official selectors or [W9](03-lab-workbook.md#w9-app-configuration-defaults-labels-and-repeated-refresh) to test precedence rather than inferring the selected label from a deployment name.
 
-**Separate three responsibilities:** App Configuration stores operational choices such as retrieval limits; Key Vault stores sensitive credentials; feature-management code evaluates whether a behavior is enabled for this request. A model endpoint URL may be nonsecret while its API key is secret. Central storage makes values manageable across instances, but it does not make every setting safe to disclose to the browser. The backend still validates values and decides which information the UI may receive.
+**Distinguish refresh failure from invalid data:** with the official provider and access prerequisites already configured, a missing selected `retrieval:k` produces `KeyError`; converting `"five"` with `int(...)` produces `ValueError`. Neither proves an identity outage. Validate bounds too: integer `-1` can be valid Python but invalid for retrieval.
 
-**Labels** distinguish variants of the same key, such as test and production values for `retrieval:k`. A **selector** determines which keys and labels the client loads. An **overlay** applies one selected set over another: if an unlabeled default is 5 and the later selected production value is 8, production sees 8. A label does not automatically identify the environment; configure that selection deliberately. Avoid selecting an overly broad set that accidentally overlays production with the wrong values.
-
-An overlay commonly loads unlabeled defaults first and then environment-labeled values for the same keys. Selector order matters. <mark class="study-highlight">A Key Vault reference also requires secret-resolution configuration and the resolver identity's vault access; App Configuration read permission alone cannot fetch the referenced secret.</mark> See [W9](03-lab-workbook.md#w9-app-configuration-defaults-labels-and-repeated-refresh) for selectors and a repeatable refresh example.
-
-**Overlay prediction checkpoint.** Defaults contain `retrieval:k = 5` and `retrieval:timeout = 3`; the `Production` label contains only `retrieval:k = 8`. Predict both values when defaults load first, then `Production`. What changes if that precedence is reversed?
-
-<details>
-<summary>Answer and reasoning</summary>
-
-Defaults then `Production` gives `k = 8` and timeout `3`; the missing labeled timeout does not erase the selected default. Reversing precedence restores `k = 5`. Key and label spelling matter: watching `sentinel` is not watching `Sentinel`, and the watched label must match the publisher's.
-
-</details>
-
-The short example below demonstrates refresh, not an explicit production overlay; [W9](03-lab-workbook.md#w9-app-configuration-defaults-labels-and-repeated-refresh) adds the selectors. Do not infer a production label from the endpoint or deployment name.
-
-Dynamic configuration is not automatically pushed into every Python variable. Configure a refresh policy and invoke the provider's refresh mechanism:
-
-```python
-import os
-from azure.appconfiguration.provider import WatchKey, load
-from azure.identity import DefaultAzureCredential
-
-with load(
-    endpoint=os.environ["APPCONFIG_ENDPOINT"],
-    credential=DefaultAzureCredential(),
-    refresh_on=[WatchKey("sentinel")],
-    refresh_interval=30,
-) as config:
-    config.refresh()
-    retrieval_k = int(config["retrieval:k"])
-```
-
-The example requires `azure-appconfiguration-provider`, `azure-identity`, the configured endpoint, existing `retrieval:k`/`sentinel` keys, and App Configuration Data Reader access for the caller. `load` creates the provider's local view; `config.refresh()` requests a supported refresh check; `int(...)` converts the setting's string value for use as a number. In a long-running application, keep the provider and perform supported refresh checks at request/work boundaries rather than constructing it for each request.
-
-**Follow the sequence:** the endpoint chooses the configuration store, the credential authenticates the reader, and `WatchKey` identifies a change signal. `refresh_interval=30` sets the minimum interval between eligible refresh checks, not a thirty-second promise to update the UI. An immediate `refresh()` after `load` may have nothing new to fetch. On success with a selected value `"5"`, `retrieval_k` becomes integer `5`. An absent selected key raises `KeyError`; a value `"five"` raises `ValueError` during conversion. Neither is evidence of an Entra outage. Validate application-specific bounds too: integer `-1` is syntactically valid but may be invalid for your retrieval contract.
-
-<mark class="study-highlight">A sentinel key is changed **after** related configuration updates.</mark> Watching it can trigger a coherent refresh of the loaded collection. A refresh interval controls how often a check can reach the service; it is not a guarantee of an autonomous background poll.
-
-For example, publish related retrieval settings first, then change `sentinel` to signal that the set is ready. This reduces partial configuration refreshes; it is not a transaction that instantly changes every process. A worker that never calls the refresh mechanism can keep its old view. <mark class="study-highlight">Even after the provider refreshes, a Python variable assigned earlier still holds its old value until your code reads/assigns again.</mark> When a setting changes how a client is constructed, plan how that client is safely reconfigured too.
+A configured interval is the minimum time between eligible checks, not a promise to update the UI on a background timer. Publish related settings before the watched sentinel, and invoke refresh at suitable work boundaries. <mark class="study-highlight">After a successful provider refresh, an earlier Python variable or a client constructed from it can still hold the old value.</mark> Read the refreshed view and rebuild affected clients safely; the sentinel does not perform those application steps.
 
 **Keep each request internally consistent:** after refreshing at a suitable boundary, read and validate the settings needed for that operation together. If a request reads one setting before a refresh and another afterward, it can mix generations. When refresh fails, distinguish a retained last-known view from a fresh read, and record a safe refresh-failure signal. Decide whether this application can continue with the last known configuration or must reject new work; do not silently assume all settings are safe indefinitely.
 
-**Feature flags require evaluation, not just storage:** a flag definition can contain an enabled state plus conditions evaluated by a feature-management library. The application asks whether a named feature is enabled in the current evaluation context, then chooses a code path. A time-window filter checks time; targeting can use an explicitly supplied user/group context for a rollout. Default `Any` filter logic and explicit `All` logic have different meanings. Reading a raw JSON definition, checking whether its key exists, or applying Python `bool("false")` is not feature evaluation: that nonempty string is truthy. Load the flag definitions, configure the supported evaluator/filters and refresh behavior, and use its evaluation result.
+**A plausible-looking flag bug:** `bool("false")` is true in Python because the string is nonempty. Checking that a flag key exists is not evaluation either. Use the official feature-management evaluator with its configured filters and request context, not a home-made conversion of the stored definition.
 
 **Connect flags to UX without confusing authorization:** a “new citations panel” flag can control presentation and backend behavior during rollout. <mark class="study-highlight">It must not replace permission checks on the document API: a hidden button does not prevent a direct HTTP call.</mark> Keep a request's flag decision consistent where needed so a user does not enter a new flow and finish under the old one. A stable targeting rule is also different from choosing a fresh random percentage independently for every widget. Flag definitions have their own provider loading/refresh options; do not assume the ordinary key-value sentinel snippet enables or evaluates them automatically.
 
@@ -3100,71 +2387,19 @@ Check the stored key/label and selected overlay first; then confirm the sentinel
 
 ### 5.4 OpenTelemetry and distributed tracing - S3
 
-![Trace tree: one trace has separate API, database, producer, and consumer spans; propagated context connects the consumer to its producer.](assets/diagrams/trace-tree.svg)
-
-![Cross-service tracing connects the producer, message context, worker span, and observability export pipeline.](assets/diagrams/tracing-path.svg)
-
-**OpenTelemetry** helps an application describe what it is doing so you can diagnose behavior across services. It is not the monitoring database itself: the application produces telemetry, and an exporter sends it to a destination such as Azure Monitor.
-
-**Telemetry** is diagnostic data emitted while software runs. When a document query feels slow, one log line may say only that the request failed. Distributed tracing can instead show that the API spent most of its time waiting for the database, then failed while sending a message. The terms below describe the pieces needed to build that connected view.
-
-| Term | Plain-language meaning | Example |
-|---|---|---|
-| Trace | The connected record of one operation across services | Follow one "answer this question" request through API, database, and worker |
-| Span | One timed piece of work inside a trace | A database lookup with start/end time and an outcome |
-| Parent and child spans | A relationship showing which work started other work | An API span is parent to the database-call span it starts |
-| Attribute | A named value describing a span or resource | `app.retrieval.store = "postgresql"` |
-| Span event / status | A timestamped occurrence / the span's outcome marker | Record an exception event and mark a failed operation as an error |
-| Resource / service identity | Information identifying the application that produced telemetry | `service.name = "retrieval-api"`; not the managed identity used for authorization |
-| Instrumentation | Code or a library that creates telemetry | HTTP instrumentation creates spans around supported requests |
-| Processor | SDK logic that handles finished spans before export | A batch processor buffers spans and exports them in groups |
-| Exporter | The component that sends telemetry to a destination | Send spans to Azure Monitor, or print them locally with a console exporter |
-| Sampling | A policy deciding which traces/spans to record or retain at a particular stage | Keep a fraction of ordinary requests to control telemetry volume |
-| Log | An individual recorded event/message | "Request failed" with safe diagnostic fields |
-| Metric | A numeric measurement, often aggregated over time | Request count, queue length, or a latency distribution |
-
-Traces answer "where did this operation spend time?", logs help answer "what happened?", and metrics answer "how often/how much over time?". They complement each other; one is not automatically a replacement for the others.
-
 **Read a slow-search trace like a UX timeline:** an incoming API span measures the server request, a child dependency span measures the database call, and a producer span measures the send operation. A long database child suggests a dependency bottleneck; a long parent with short children suggests uninstrumented work, waits, or application processing. <mark class="study-highlight">Do not add all child durations as though they were sequential: concurrent calls overlap.</mark> Server duration is not the whole browser experience either; DNS, download time, rendering, and client-side work can exist outside that server span. A histogram/percentile describes a population of timings; a trace explains one particular timing.
-
-A trace follows one distributed operation. Spans represent work within it. A new random trace for every hop fragments the investigation. **Context propagation** carries identifiers and trace information across a boundary so the next service can continue the same trace. Supported HTTP instrumentation can carry this in headers; a queue producer and consumer need an appropriate message-property propagation path.
 
 **Keep identifiers straight:** the trace ID identifies the distributed operation; a span ID identifies one timed step; the propagated parent span ID tells the receiver which step preceded it. A business document/order ID answers a domain question, not a parentage question. Trace context is also not an access token and grants no data access. For messaging, supported instrumentation may represent batching or multiple causal relationships using links rather than a single simple parent tree; inspect the framework's actual behavior before declaring every non-parent relationship broken.
 
-<details>
-<summary>Follow one request through the tracing pipeline</summary>
-
-Suppose API request A starts a trace. Inside its request span, the API starts a database span and then a message-producer span. The producer injects trace context into the message. Later, the worker extracts it and creates a consumer span in that context. These spans can have different span IDs while sharing the same trace ID and meaningful parent relationships.
-
-An instrumented library or your own code creates the spans. The SDK's **provider** controls tracing configuration, a **processor** handles completed spans, and an **exporter** sends them to the destination. Think "create -> configure/record -> process -> send," not one magic monitoring switch. A console exporter prints locally; it does not send anything to Application Insights. A batched export pipeline can introduce delay before a completed span appears remotely.
-
-Sampling is another reason a span may not appear. If a hypothetical policy retains only 10 of 100 request spans, counting those stored spans returns 10, not the original 100. Sampling behavior and weights depend on the configured pipeline; use suitable metrics or documented sampling-aware aggregation rather than guessing a multiplier. Keeping every error is not guaranteed merely because sampling is enabled.
-
-**Common mistake:** adding a business field such as `order_id` to two unrelated spans helps search for both but does not connect their trace parents. Propagate the tracing context as well. [W10](03-lab-workbook.md#w10-real-local-trace-propagation-and-kql-metric-aggregates) supplies the runnable local producer/consumer example and shows the actual trace and parent IDs.
-
-</details>
+**Test a connection, not just a search match:** adding `order_id` to API and worker spans makes both searchable but does not connect them. Use [W10](03-lab-workbook.md#w10-real-local-trace-propagation-and-kql-metric-aggregates) to inspect actual carried context, trace IDs, and parent IDs. A console exporter provides local evidence only; it does not prove Azure Monitor received anything.
 
 **Connect the example to a destination:** a **distribution**, often shortened to **distro**, bundles OpenTelemetry components and defaults. Microsoft's [current enablement guide](https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable?tabs=python) recommends the **Microsoft OpenTelemetry Distro** for new adoption. Its Python package is `microsoft-opentelemetry` (Python 3.10 or later), initialized with `use_microsoft_opentelemetry` from `microsoft.opentelemetry`.
 
-The same documentation says existing **Azure Monitor OpenTelemetry Distro** users do not need to take action. The illustrative snippet below retains that supported path: install `azure-monitor-opentelemetry`, then supply your intended Application Insights connection string through `APPLICATIONINSIGHTS_CONNECTION_STRING`. This string routes telemetry; it is not an application managed identity. See the [package reference](https://learn.microsoft.com/en-us/python/api/overview/azure/monitor-opentelemetry-readme?view=azure-python) for this example's API. Do not install the new package and assume the old import belongs to it.
+The same documentation says existing **Azure Monitor OpenTelemetry Distro** users do not need to take action. The official training above uses that supported path: `azure-monitor-opentelemetry` with `configure_azure_monitor` from `azure.monitor.opentelemetry`. These are alternative setup paths. Do not install the new package and assume the old import belongs to it; see the [existing-distro API reference](https://learn.microsoft.com/en-us/python/api/overview/azure/monitor-opentelemetry-readme?view=azure-python).
 
-```python
-import os
-from azure.monitor.opentelemetry import configure_azure_monitor
-from opentelemetry import trace
+Initialize the chosen pipeline once, early in the process. Do not add a second distro/exporter to repair missing spans. Azure Functions has host-specific guidance, so a standalone initializer is not a universal Function setup.
 
-configure_azure_monitor(
-    connection_string=os.environ["APPLICATIONINSIGHTS_CONNECTION_STRING"],
-)
-
-tracer = trace.get_tracer("ai200.retrieval")
-with tracer.start_as_current_span("retrieve-chunks") as span:
-    span.set_attribute("app.retrieval.store", "postgresql")
-```
-
-Initialize once early in the process. Choose one distro's setup; do not initialize both distributions or add a second export pipeline to "complete" this example. Azure Functions has host-specific instrumentation guidance, so do not paste a standalone-app initializer into every Function. `get_tracer` obtains the tracer used by this code; `start_as_current_span` times the enclosed work and makes its context available to nested instrumented calls. `set_attribute` adds a diagnostic field. Review framework/library instrumentation support; installing a package does not prove that all downstream calls are captured.
-
-**What this snippet does—and does not—demonstrate:** `configure_azure_monitor` configures the supported existing-distro pipeline. The environment lookup must supply the destination's connection string; a missing variable fails before tracing starts. `get_tracer("ai200.retrieval")` names this instrumentation scope, not the deployed service resource. Entering the `with` block starts a current span and leaving it ends that span, allowing processing/export. The example records a store attribute but performs no actual retrieval, so do not expect a database dependency span from these lines alone. A successful run normally prints nothing; with functioning export, the completed custom span becomes queryable after export/ingestion delay. Its table placement depends on span kind and exporter mapping, so an internal custom span need not appear as an incoming `AppRequests` row.
+**Interpret the official custom-span example narrowly:** a span surrounding only an attribute assignment does not perform retrieval or create a database dependency. A successful run can print nothing while export happens later. An internal custom span also need not become an incoming `AppRequests` row; table placement depends on span kind and exporter mapping. The Application Insights connection string selects the destination, not the workload's managed identity.
 
 **Resource attributes answer “which deployment?”:** use a stable service name, meaningful service version, and supported environment resource attributes so API and worker telemetry can be separated. A resource describes the producer of telemetry; a span attribute describes one operation. Naming every service `unknown_service` makes a distributed view difficult to interpret. Naming each request as a different service fragments it in the opposite direction. Set these deliberately through the chosen distro's supported configuration; the tracer's scope name does not replace them.
 
@@ -3172,10 +2407,6 @@ Initialize once early in the process. Choose one distro's setup; do not initiali
     <mark class="study-highlight">Use bounded, non-sensitive attributes. Never put secrets, raw prompts, or customer document content into telemetry by default.</mark>
 
 **Privacy and cardinality are separate checks:** a safe field can still have **high cardinality**, meaning very many distinct values. Status categories such as `success`/`failure` or a small store-type set make useful metric dimensions; a unique request ID per metric series produces excessive series and poor aggregation. A trace ID can be appropriate for finding a particular operation without becoming a metric label. Conversely, a field with only a few values can still be sensitive. Review attributes, exception messages, URLs/query strings, and automatically collected fields, then apply redaction, retention, access controls, and collection limits. Do not propagate customer content as tracing baggage merely to make it convenient to search.
-
-For asynchronous workers, propagate/extract context in message properties using the supported framework/SDK path, then create the consumer span in that context. <mark class="study-highlight">A business correlation ID is useful, but by itself does not establish OpenTelemetry parentage.</mark>
-
-Sampling and ingestion delay affect what is visible. Duplicate instrumentation/export pipelines can duplicate telemetry. Missing spans can mean broken propagation, sampling, unsupported instrumentation, exporter configuration, or network/auth problems.
 
 **Tracing checkpoint.** The API and worker both export spans, but a single-message operation appears as two unrelated traces. Which evidence distinguishes broken propagation from exporter failure or sampling? How would your investigation change if no remote spans appeared?
 
@@ -3194,45 +2425,18 @@ First verify the operation actually ran and the spans ended. In the existing loc
 
 ### 5.5 KQL for logs and metrics - S4
 
-![KQL interpretation pipeline: select the correct table, filter time and resource, transform with known cardinality, and interpret sampling and aggregation weights.](assets/diagrams/kql-pipeline.svg)
-
 ![Synthetic metric arithmetic: group sums 100 and 2700 with counts 1 and 9 yield a weighted mean of 280, not the unweighted mean of means 200.](assets/diagrams/weighted-mean.svg)
 
-**Kusto Query Language (KQL)** lets you ask questions of collected telemetry. Start with a **table**, such as `AppRequests`, whose rows are request records and whose columns contain fields such as time and duration. Each pipe (`|`) sends the previous step's tabular result into the next operator. Unlike a sequence of service calls, this describes how one query transforms data.
-
 **Picture a row before writing a query:** one incoming request record might contain a timestamp, request name, result code `"500"`, duration `820` milliseconds, success `false`, service name, and operation ID. It is not the entire trace in one row. An outgoing database call is a separate dependency record, and a diagnostic log is another record again. A `Properties` dynamic column holds additional structured fields rather than adding a permanent column for every custom attribute. Inspect table schema and a few representative records before assuming a field's name, type, or meaning.
-
-Read `table | where ... | project ...` as "start with records, keep matching rows, then keep these columns." `where` filters rows; `project` selects/renames columns; `extend` adds calculated columns; `order by` sorts; `summarize` groups rows and calculates aggregates. Filter early to limit unnecessary work, especially by time and application/resource when tables contain several sources.
 
 **Track the shape through the pipes:** `where` leaves the columns available but reduces rows; `project` can remove a column you later need; `summarize` replaces individual records with one row per grouping key and only the aggregates/group keys you requested. This is why a query cannot use a request's individual `ResultCode` after a summary that did not retain it. `extend` adds a value per current row, so extending after a summary computes a value per group, not per original request. These are analysis transformations, not updates to stored telemetry.
 
 !!! note
     These examples use **Log Analytics workspace tables** such as `AppRequests` and `AppDependencies`. Application Insights resource-context queries may use `requests`/`dependencies` with different column names. Do not mix schemas.
 
-**Start with failed requests:** `ago(1h)` means one hour before the query's current time. The first filter keeps recent records; `Success == false` keeps failures. `project` selects the diagnostic fields, and descending time shows the newest first. `OperationId` is the correlation field used later to connect request and dependency records.
+**Challenge an empty result:** use the official failed-request query in the correct schema, then check whether any recent request rows exist without the failure filter. <mark class="study-highlight">An empty failure result is not proof of health: collection, scope, ingestion delay, and sampling can hide evidence.</mark>
 
-```kusto
-AppRequests
-| where TimeGenerated > ago(1h)
-| where Success == false
-| project TimeGenerated, Name, ResultCode, DurationMs, OperationId
-| order by TimeGenerated desc
-```
-
-**Expected result:** one row per retained failed request with the five projected columns, newest first. Ten matching records produce ten rows; this query does not group them or calculate a failure percentage. <mark class="study-highlight">No results can mean no matching failures, the wrong resource/time range, delayed ingestion, sampling, or absent collection.</mark> Start by confirming that any recent request telemetry exists before interpreting an empty failure table as a healthy application.
-
-**Then look for a trend:** `summarize ... by` produces one row per group. `bin(TimeGenerated, 5m)` groups timestamps into five-minute intervals, and `AppRoleName` separates application roles/services. `ObservedRows` and `P95Ms` are names assigned to the calculated results. A percentile describes a distribution, not the duration of a particular request.
-
-```kusto
-AppRequests
-| where TimeGenerated > ago(24h)
-| summarize ObservedRows=count(),
-            P95Ms=percentile(DurationMs, 95)
-    by bin(TimeGenerated, 5m), AppRoleName
-| order by TimeGenerated asc
-```
-
-**Interpret the chart honestly:** each output row is a five-minute/service group, not a request. A P95 of 900 ms means approximately 95% of the observed durations are at or below that value; it is not an average of 900 ms or a promise to every user. Sparse traffic makes tail estimates less stable. Bins with no rows are not automatically emitted as zero-valued groups. Sorting ascending helps a time-series visualization run from older to newer points; it does not change the aggregate values.
+**Challenge a latency chart:** a five-minute/service summary has one row per group, not per request. A P95 of 900 ms describes approximately 95% of observed durations at or below that value, not an average or a guarantee to each user. Sparse traffic makes tail estimates unstable; missing bins are not automatically zero-valued groups. The weighting example below explains another reason an observed-row chart can mislead.
 
 **Account for sampling:** a stored row may represent more than one original item. The next query sums those represented counts rather than assuming every row represents one request. `sumif` includes the count only when its condition is true, and `extend` calculates a percentage for each application role.
 
@@ -3292,9 +2496,9 @@ Use **AppMetrics** for collected application metric aggregates, with fields such
 
 **The same column name can mean a different count:** in `AppRequests`, `ItemCount` can be a sampling weight; in `AppMetrics`, it is the number of measurements represented by that metric aggregate. Sum compatible metric sums and counts across the same metric, units, and intended dimensions before dividing. For compatible `AzureMetrics` rows, use supported `Total`/`Count` semantics or a count-weighted average as appropriate to the metric; do not sum gauges or average percentages across incompatible resources without defining the question. A metric stored in Azure Monitor's metrics system is not automatically present in a Logs table: supported export/collection must be configured.
 
-**From query to operational screen:** a **dashboard** pins concise visual summaries for “is the service healthy now?” A **workbook** combines text, queries, charts, and parameters for an investigation, such as choosing a service and time range before exploring failures and dependencies. A chart depends on its query's row shape: a per-service rate for one hour is not a five-minute trend until the query groups by time. Display units, time range, and whether counts are observed or weighted so the viewer does not have to guess.
+**Test the screen and alert against known arithmetic:** the weighted example represents 20 requests and five failures. A chart should label that as a represented count and 25% failure rate, not two requests or 50%. A per-service summary for the whole hour is not a five-minute trend until the query groups by time.
 
-**From screen to action:** an **alert rule** evaluates a signal on a schedule against a condition; an **action group** defines notification/action destinations. Neither is the workbook or the repair itself. A log-search alert needs the correct query scope, lookback window, evaluation frequency, and a condition matching its output—“number of result rows” is not automatically the numeric failure-rate column. A metric alert uses a metric signal rather than assuming every number must come from KQL. Choose meaningful minimum traffic and persistence where supported: one failed request out of one has a 100% rate but different operational significance from thousands of failures. Test the signal and notification route, and document who responds. Evaluate no-data separately; silence can mean a broken collection pipeline.
+When turning that query into the alert taught above, verify that the rule tests the numeric failure-rate column rather than merely the number of result rows. Add suitable minimum traffic/persistence: one failure out of one request is also 100% but may need a different response from thousands of failures. Test both the signal and notification route, and handle no-data separately from zero failures.
 
 **References:** [S-KQL](https://learn.microsoft.com/en-us/kusto/query/tutorials/learn-common-operators), [S-SCHEMA](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/apprequests), [S-APPMETRICS](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/appmetrics), [S-AZUREMETRICS](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azuremetrics).
 
@@ -3304,18 +2508,7 @@ Use **AppMetrics** for collected application metric aggregates, with fields such
 
 ![Evidence-led diagnosis loop: observe, test a hypothesis, make one controlled change, and verify the original symptom.](assets/diagrams/diagnosis-loop.svg)
 
-State the symptom and scope. Check recent changes. Trace one affected operation. Compare platform health, application logs, dependency telemetry, and service metrics. <mark class="study-highlight">Form a specific hypothesis, make the smallest justified correction, and verify both recovery and the absence of a new failure.</mark>
-
 **Turn "it is slow" into a testable statement:** for example, "tenant A's document searches became slower after the new revision, while other tenants stayed stable." Choose a matching time interval, inspect one trace, and compare database query work, throttling, and connection usage. A **hypothesis** is a proposed cause that evidence can support or reject, such as "the new filter stopped the vector index being used." State what you expect to observe before changing the setting.
-
-| Symptom | Distinguish before fixing |
-|---|---|
-| 403 after deployment | Principal, data-plane role/scope, policy, network restrictions |
-| Slow vector retrieval | Connection setup, query plan, filters, index/metric, memory/I/O |
-| Repeated messages | Side-effect failure, lock expiry, settlement failure, replay/idempotency |
-| Missing trace continuation | Propagation versus sampling versus exporter failure |
-| New setting not visible | Label/selection, refresh invocation/interval, cached process variable |
-| Stale answer after document update | Source update, index update, cache invalidation, versioned key |
 
 **Capture a small evidence packet:** note the UTC time range, affected endpoint/operation, deployment revision, safe request/operation ID, expected result, actual result, and whether all instances or only some are affected. Compare a working and failing request with similar inputs. <mark class="study-highlight">Avoid copying documents, prompts, credentials, or bearer tokens into tickets.</mark> Platform health narrows service incidents; application traces explain your workload's execution; audit records explain access decisions. One green platform status cannot prove your role assignments or query plan are correct.
 
@@ -3339,25 +2532,6 @@ Investigate the vault boundary before query performance. Compare the workload pr
 
 </details>
 
-**Separate immediate recovery from proof:** retries can hide a transient failure, and a quiet dashboard can hide missing data. Compare the original symptom under comparable load and inputs, inspect safe service evidence, and check that another instance or tenant did not regress. For configuration and rotation, observe more than one consumer and the next refresh boundary. For a trace repair, verify identifiers and parent/link relationships, not just that two spans exist. For an alert, verify both its computed signal and the action group's delivery.
+**Check that recovery lasts:** for configuration and rotation, observe more than one consumer across the next refresh boundary. For tracing, verify the intended parent/link relationship, not merely the presence of two spans. For alerts, verify both the calculated signal and delivery to the action group.
 
-When you can explain these distinctions and reproduce their fixes in the workbook, you are moving beyond fundamentals toward the developer proficiency AI-200 measures.
-
-<mark class="study-highlight">For each repair, repeat the original failing operation under comparable conditions, check correctness and authorization as well as speed, and inspect for new errors.</mark> Record enough safe evidence to distinguish a real fix from a temporary quiet period. The labs and worked examples provide practice with these boundaries; reading the descriptions is not a substitute for demonstrating them.
-
-**Check your reasoning before moving on.** For each observation, name the next boundary to inspect and what would prove recovery:
-
-1. A token is obtained, but the secret read fails.
-2. The provider contains `8`, but the request still uses `5`.
-3. API and worker spans share a document ID but have different trace IDs.
-4. A join rewrite doubles the dashboard's request count.
-
-<details>
-<summary>Answer and reasoning</summary>
-
-1. Check the actual principal, audience, required data permission/scope, and network evidence; token acquisition alone does not prove access. Repeat the permitted secret read as the deployed caller.
-2. Locate the copied variable or client configuration after checking the provider; rotating credentials does not refresh it. Verify the next request actually uses `8`.
-3. Inspect carried context and supported parent/link handling; a business ID alone is not propagation. Verify the intended causal identifiers rather than merely finding two spans.
-4. Compare base request IDs/weights with join cardinality before announcing a traffic surge. Verify the corrected count on a small known case and then the original query scope.
-
-</details>
+<mark class="study-highlight">Repeat the original failing operation under comparable conditions and check correctness, authorization, performance, and other tenants/instances.</mark> Record safe evidence of that result so a temporary quiet period is not mistaken for a fix.

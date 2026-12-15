@@ -121,7 +121,11 @@ class SourceLessonsTests(unittest.TestCase):
             with self.subTest(lesson=lesson["path"]):
                 body = lesson_body(lesson)
                 primary, notes = body.split('<details class="lesson-annotations">', 1)
-                self.assertIn("Source-first lesson", primary)
+                self.assertNotIn("Source-first lesson", primary)
+                self.assertNotIn('class="source-scope"', primary)
+                self.assertNotIn("Snapshot scope; extra practice follows.", primary)
+                self.assertIn('<strong>Microsoft Learn</strong>', primary)
+                self.assertIn(f'<a href="{self.source["url"]}">{self.source["title"]}</a>', primary)
                 self.assertIn("Learn this first.", primary)
                 self.assertIn("Official &amp; exact instruction", primary)
                 self.assertNotIn("Old explanation", primary)

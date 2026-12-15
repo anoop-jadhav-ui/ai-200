@@ -40,8 +40,8 @@ test("changed lesson text cannot silently receive an old personal mark", () => {
   const record = { context: "Build then test.", start: 0, end: 5, quote: "Build" };
   assert.equal(annotations.matchesPassage(record, "Build then test."), true);
   assert.equal(annotations.matchesPassage(record, "Build then deploy."), false);
-  assert.notEqual(annotations.KEY, learning.KEY);
-  assert.notEqual(annotations.KEY, reading.KEY);
+  assert.notEqual(annotations.storageKey("p1"), learning.KEY);
+  assert.notEqual(annotations.storageKey("p1"), reading.KEY);
 });
 
 test("completion is explicit, reversible, and independent from visiting a lesson", () => {

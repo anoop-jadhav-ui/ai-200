@@ -18,7 +18,6 @@ from pygments.util import ClassNotFound
 from study_visuals import write_diagrams
 from guide_lessons import H2_TO_H4, dashboard_body, lesson_body, plain, split_guide
 from source_lessons import SourceHTML, compose_sources
-from study_annotations import PILOT_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
@@ -396,7 +395,7 @@ def page_contents(body):
     def visit(node, collapsed=False, summary=False):
         if isinstance(node, str):
             return
-        if node.tag == "dialog" or "data-annotation-pilot" in node.attrs:
+        if node.tag == "dialog" or "data-annotation-tools" in node.attrs:
             return
         is_summary = node.tag == "summary"
         hidden = collapsed and not (summary or is_summary)
@@ -569,9 +568,9 @@ def render_page(source_name, label, content, position, *, output_name=None,
             f'  <script src="{asset_url("assets/guide-learning.js")}" defer></script>\n  '
         )
     annotation_assets = ""
-    if (lesson and lesson["id"] == PILOT_ID) or output_name == "02-study-guide-full.html":
+    if lesson or output_name == "02-study-guide-full.html":
         annotation_assets = f'\n  <link rel="stylesheet" href="{asset_url("assets/study-annotations.css")}">'
-    if lesson and lesson["id"] == PILOT_ID:
+    if lesson:
         annotation_assets += f'\n  <script src="{asset_url("assets/study-annotations.js")}" defer></script>'
     return f"""<!doctype html>
 <html lang="en">
