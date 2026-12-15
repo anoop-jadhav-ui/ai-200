@@ -55,6 +55,27 @@ window.runAI200ExperienceChecks = async function () {
   const paletteContrasts = [];
   let firstAttempt;
 
+  function checkLabsAppearance(doc) {
+    const labs = doc.querySelector('.site-nav a[href="03-lab-workbook.html"]');
+    const peer = [...doc.querySelectorAll(".header-guide, .header-exams")]
+      .find((link) => !link.hasAttribute("aria-current"));
+    const style = doc.defaultView.getComputedStyle(labs), other = doc.defaultView.getComputedStyle(peer);
+    const peerBackground = other.backgroundColor === "rgba(0, 0, 0, 0)"
+      ? doc.defaultView.getComputedStyle(doc.querySelector(".site-header")).backgroundColor : other.backgroundColor;
+    assert(labs.checkVisibility() && labs.querySelector(".nav-icon").checkVisibility()
+      && parseFloat(style.borderTopWidth) > 0
+      && ["fontSize", "fontWeight", "lineHeight", "paddingLeft", "paddingRight", "borderTopWidth",
+        "borderTopStyle", "borderRadius", "minHeight", "color"].every((property) => style[property] === other[property]),
+    "Desktop Labs does not match the outlined navigation typography, spacing, or icon treatment");
+    if (labs.hasAttribute("aria-current")) {
+      assert(style.borderTopColor === style.color && style.backgroundColor !== peerBackground,
+        "Active Labs does not use the outlined navigation's selected state");
+    } else {
+      assert(style.backgroundColor === peerBackground && style.borderTopColor === other.borderTopColor,
+        "Inactive Labs does not match the other outlined navigation links");
+    }
+  }
+
   async function load(file) {
     const response = await fetch(new URL(file, base), { cache: "no-store" });
     assert(response.ok, `Could not load ${file}`);
@@ -325,6 +346,7 @@ window.runAI200ExperienceChecks = async function () {
           && bounds.every((other) => box === other || box.right <= other.left + 1
             || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1)),
         "Enlarged text collapses or overlaps header controls");
+        if (width >= 1280) checkLabsAppearance(doc);
         const menu = doc.querySelector(".site-menu-toggle");
         assert(menu.checkVisibility(), "Text settings are inaccessible at this viewport");
         menu.click();
@@ -1394,6 +1416,7 @@ window.runAI200ExperienceChecks = async function () {
           badge.textContent = original.text;
         }
         if (width >= 1280) {
+          checkLabsAppearance(doc);
           const nav = doc.querySelector(".site-nav");
           assert(nav.scrollWidth <= nav.clientWidth, "Desktop top navigation requires sideways scrolling");
           const ordered = primary.map((link) => link.getBoundingClientRect());

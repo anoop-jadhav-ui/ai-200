@@ -96,7 +96,7 @@ Guide chapters run from **1** through **5**, with matching subsection numbers; t
 
 Each lesson header shows its chapter, lesson title, and chapter completion. As you scroll, the compact **Save**, **Top**, and **Highlights** row stays below the site header; the progress display scrolls away. With text enlarged above 100%, the row also scrolls away so it cannot obscure the reading area or selected text. **Top** returns to the top of the page, and the header's **Study guide** link opens the lesson dashboard. Overall completion appears on that dashboard. Controls have 44-pixel touch targets and a visible focus indicator for keyboard use.
 
-On mobile, paired page and exam actions share a row instead of unnecessarily stacking. Labels can wrap, and larger text can reflow without clipping. The header's **Exams** link uses the outlined style, like **Guide**, rather than a filled primary action.
+On mobile, paired page and exam actions share a row instead of unnecessarily stacking. Labels can wrap, and larger text can reflow without clipping. The header's **Guide**, **Labs**, and **Exams** links share an outlined style and matching desktop icons. **Labs** remains inside **More** on smaller screens.
 
 The default root font size is **14px on mobile** (below 700px wide) and **16px on desktop/tablet**, relative to the usual 16px browser default. Mobile body text is 14.875px because it uses 1.0625rem. Browser font preferences remain respected.
 
