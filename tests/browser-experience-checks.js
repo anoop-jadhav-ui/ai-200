@@ -1302,17 +1302,16 @@ window.runAI200ExperienceChecks = async function (options) {
         && doc.querySelector("[data-highlight-review]").getAttribute("aria-label") === "Highlights",
       "Empty highlights should not show a count chip or extra annotation controls");
       review(doc);
-      assert(doc.querySelector("[data-personal-dialog]").open
-        && doc.querySelector("[data-personal-dialog] .annotation-help #personal-highlight-help").checkVisibility()
-        && doc.querySelector("[data-personal-empty]").checkVisibility(),
-      "Highlights must open the review dialog even before the first saved passage");
+      const modal = doc.querySelector("[data-personal-dialog]");
+      const empty = modal.querySelector("[data-personal-empty]");
+      assert(modal.open && !modal.querySelector("details") && empty.checkVisibility()
+        && empty.textContent.includes("tap the highlighter icon"),
+      "Empty Highlights should show a short instruction without a separate help section");
       for (const width of [320, 390, 594, 768, 1280]) {
         frame.style.width = `${width}px`;
-        const help = doc.querySelector(".annotation-help");
-        const modal = doc.querySelector("[data-personal-dialog]");
-        assert(help.scrollWidth <= help.clientWidth + 1 && modal.scrollWidth <= modal.clientWidth + 1
+        assert(modal.scrollWidth <= modal.clientWidth + 1
           && doc.documentElement.scrollWidth <= width,
-        "Highlight help overflows the modal or its viewport");
+        `Empty highlight dialog overflows at ${width}px`);
       }
       doc.querySelector("[data-close-personal]").click();
       frame.style.width = "390px";
@@ -1327,11 +1326,11 @@ window.runAI200ExperienceChecks = async function (options) {
       let selectedRect = selectedRange.getClientRects()[0];
       let barBounds = selectionBar.getBoundingClientRect();
       assert(selectionBar.querySelectorAll("button").length === 1
-        && selectionBar.querySelector("button").textContent === "Save highlight"
-        && selectionBar.querySelector('button svg.action-icon[aria-hidden="true"][focusable="false"]')
+        && selectionBar.querySelector("button").textContent.trim() === ""
+        && selectionBar.querySelector('button[aria-label="Save highlight"][title="Save highlight"] svg.highlight-icon[aria-hidden="true"][focusable="false"]')
         && [...selectionBar.children].filter((element) => element.checkVisibility()).length === 1
         && !selectionBar.querySelector("[data-personal-preview], [data-cancel-personal]"),
-      "Valid selections should show only one Save highlight button");
+      "Valid selections should show one accessible icon-only highlight button");
       const emoji = doc.createTextNode("\u{1F600}");
       paragraph.append(emoji);
       const singleCharacter = doc.createRange();
@@ -1355,7 +1354,7 @@ window.runAI200ExperienceChecks = async function (options) {
           && barBounds.bottom <= 850 && barBounds.height <= 180,
           `Selection popover does not fit beside the selected text at ${width}px: ${barBounds.left},${barBounds.top}-${barBounds.right},${barBounds.bottom}, viewport ${win.innerWidth}x${win.innerHeight}, style ${selectionBar.style.left}/${selectionBar.style.top}`);
         const save = doc.querySelector("[data-save-personal]").getBoundingClientRect();
-        assert(save.height >= 44 && save.width < barBounds.width + 1
+        assert(save.height >= 44 && save.width >= 44 && barBounds.width <= 64 && save.width < barBounds.width + 1
           && Math.min(Math.abs(barBounds.bottom - selectedRect.top), Math.abs(selectedRect.bottom - barBounds.top)) <= 12,
         `Save highlight should stay beside the selection with a touch-friendly, compact action (bar ${barBounds.left},${barBounds.top}-${barBounds.right},${barBounds.bottom}; selection ${selectedRect.left},${selectedRect.top}-${selectedRect.right},${selectedRect.bottom})`);
         doc.documentElement.style.fontSize = "32px";
@@ -1409,6 +1408,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const dialog = doc.querySelector("[data-personal-dialog]");
       assert(dialog.open && dialog.querySelectorAll("[data-personal-entry]").length === 2,
         "Saved highlights are missing from review");
+      assert(!empty.checkVisibility(), "Highlight review shows empty-state guidance alongside saved highlights");
       assert(!dialog.querySelector("[data-personal-dialog-status]").checkVisibility(),
         "Highlight review shows an outdated save status");
       for (const [selector, label] of [
@@ -1568,10 +1568,14 @@ window.runAI200ExperienceChecks = async function (options) {
       selection.removeAllRanges();
       selection.addRange(range);
       doc.dispatchEvent(new win.Event("selectionchange"));
-      assert(!doc.querySelector("[data-personal-selection]").hidden
-        && doc.querySelector("[data-save-personal]").disabled
-        && doc.querySelector(".annotation-feedback").textContent.includes("one paragraph"),
-      "A selection spanning paragraphs fails silently instead of explaining the supported boundary");
+      const popover = doc.querySelector("[data-personal-selection]");
+      const hint = popover.querySelector(".annotation-feedback");
+      const rem = parseFloat(win.getComputedStyle(doc.documentElement).fontSize);
+      assert(popover.checkVisibility() && hint.checkVisibility()
+        && !doc.querySelector("[data-save-personal]").checkVisibility()
+        && hint.textContent.includes("one paragraph")
+        && popover.getBoundingClientRect().width <= 16 * rem + 1,
+      "A selection spanning paragraphs should show only a compact boundary hint, not an unavailable action");
       select(tablet, paragraphs[0]);
       doc.dispatchEvent(new win.Event("touchend", { bubbles: true }));
       await tick();

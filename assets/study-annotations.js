@@ -343,7 +343,8 @@
     }
     if (!block.element.contains(range.endContainer)) {
       unsupported();
-      selectionFeedback.textContent = "Select text within one paragraph, list item, or table cell to save a highlight.";
+      saveButton.hidden = true;
+      selectionFeedback.textContent = "Select within one paragraph, list item, or table cell.";
       positionSelectionBar(range);
       return;
     }
@@ -364,6 +365,7 @@
       return;
     }
     candidate = { block: block.key, context: content.text, start, end, quote };
+    saveButton.hidden = false;
     saveButton.disabled = Boolean(issue);
     selectionFeedback.textContent = issue;
     positionSelectionBar(range);

@@ -19,18 +19,12 @@ def annotation_tools(lesson_id):
       </div>
     </div>
 <div class="selection-actions" data-personal-selection hidden role="region" aria-label="Highlight selected text">
-  <button type="button" class="ui-button ui-primary" data-save-personal aria-keyshortcuts="Alt+Shift+H"><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 8-8 4 4-8 8m-4-4 4 4-3 3H6v-4zM3 21h9"/></svg><span>Save highlight</span></button>
+  <button type="button" class="ui-button" data-save-personal aria-label="Save highlight" title="Save highlight" aria-keyshortcuts="Alt+Shift+H"><svg class="action-icon highlight-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 8-8 4 4-8 8-4-4ZM9 11l-5 5v4h4l5-5"/><path class="highlight-icon-mark" d="M3 22h12"/></svg></button>
 </div>
 <dialog class="personal-dialog" id="personal-highlights" data-personal-dialog aria-labelledby="personal-dialog-title">
   <header><h2 id="personal-dialog-title" tabindex="-1">My highlights</h2>
     <button type="button" class="icon-button" data-close-personal aria-label="Close highlights" title="Close highlights" autofocus><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
-  <aside class="annotation-help" aria-label="Highlighting help">
-    <p id="personal-highlight-help">Select text within one paragraph, then <strong>Save highlight</strong>.
-    On touch screens, hold and drag.</p>
-    <p><strong>Yellow</strong>: guide. <strong>Rose underline</strong>: yours.
-    Browser-only; clearing site data removes saved highlights.</p>
-  </aside>
-  <p data-personal-empty>No personal highlights yet. Select a passage in this lesson to save your first one.</p>
+  <p data-personal-empty>No saved highlights yet. Select text, then tap the highlighter icon.</p>
   <ul data-personal-list></ul>
   <p data-personal-dialog-status role="status" aria-live="polite"></p>
   <button type="button" class="ui-button" data-personal-undo aria-label="Undo highlight removal" title="Undo highlight removal" hidden><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h11a6 6 0 0 1 0 12M3 10l6-6m-6 6 6 6"/></svg>Undo</button>

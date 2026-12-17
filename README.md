@@ -30,7 +30,7 @@ Lessons, the full guide, and Labs automatically remember your place as you scrol
 
 Exam-attempt compatibility follows the questions, shared scenarios, answer keys, objectives, and explanations, not navigation or remediation links. The unchanged question banks retain their previously published version IDs, so existing active attempts and submitted results remain available.
 
-Guide-selected highlights always stay visible. In every lesson, select prose within one paragraph, list item, or table cell and choose Save highlight in the compact popover beside the selection; on touch screens, hold and drag to select. Highlights opens the lesson's saved-highlight dialog, also available by tapping a personal mark. Usage help stays inside that dialog, not in the study material. Its counter shows saved personal highlights for that lesson. Existing ACR highlights are retained. Highlights do not sync or appear in shared URLs.
+Guide-selected highlights always stay visible. In every lesson, select prose within one paragraph, list item, or table cell and choose the highlighter icon beside the selection; on touch screens, hold and drag to select. Highlights opens the lesson's saved-highlight dialog, also available by tapping a personal mark. The dialog shows a short instruction only when there are no saved highlights. The Highlights counter shows saved personal highlights for that lesson. Existing ACR highlights are retained. Highlights do not sync or appear in shared URLs.
 
 Code panels retain language labels, line numbers, and Copy controls. Bash and PowerShell tabs are alternatives: choose the shell appropriate to your computer. Microsoft Learn source/license details and lab implementations use native collapsed disclosures, usable without JavaScript.
 

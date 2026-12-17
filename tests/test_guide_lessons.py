@@ -357,8 +357,8 @@ class GuideLessonsTests(unittest.TestCase):
                 self.assertIn('data-personal-confirm-reset', page)
                 self.assertNotIn('id="annotation-tools-title"', page)
                 dialog = re.search(r'<dialog\b[^>]*data-personal-dialog[^>]*>(.*?)</dialog>', page, re.S)[1]
-                self.assertIn('class="annotation-help"', dialog)
-                self.assertNotIn('id="personal-highlight-help"', page.replace(dialog, ""))
+                self.assertIn('data-personal-empty', dialog)
+                self.assertNotIn('How highlights work', dialog)
                 self.assertNotIn('data-contents-target="personal-dialog-title"', page)
                 self.assertNotIn('data-contents-target="annotation-tools-title"', page)
 
