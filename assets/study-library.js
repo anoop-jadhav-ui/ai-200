@@ -307,6 +307,10 @@
   const records = reading ? [...article.querySelectorAll("h1[id], h2[id], h3[id], h4[id]")]
     .filter((element) => !element.closest("dialog, [data-annotation-tools]"))
     .map((element) => ({ element, section: element.id, label: element.textContent.replace(/\s+/g, " ").trim() })) : [];
+  const positionRecords = reading ? [...article.querySelectorAll("h1[id], h2[id], h3[id], h4[id], [role='heading'][id]")]
+    .filter((element) => !element.closest("dialog, [data-annotation-tools]"))
+    .map((element) => records.find((record) => record.element === element)
+      || { element, section: element.id, label: element.textContent.replace(/\s+/g, " ").trim() }) : [];
   let current = records[0];
   let state = emptyState();
   let issue = "";
@@ -339,15 +343,15 @@
     <section><h3>${icon}Bookmarked sections</h3><div data-reading-bookmarks></div></section>`;
   document.body.append(dialog);
   libraryButton.hidden = false;
-  setHeaderHeight();
   libraryButton.addEventListener("click", () => {
     closeMenu();
+    menu.focus({ preventScroll: true });
     refresh();
     renderSaved();
     dialog.querySelector("[data-saved-status]").textContent = "";
     dialog.showModal();
   });
-  dialog.addEventListener("close", () => { libraryButton.focus({ preventScroll: true }); });
+  dialog.addEventListener("close", () => { menu.focus({ preventScroll: true }); });
   dialog.addEventListener("click", (event) => {
     if (event.target.closest("a")) dialog.close();
     if (event.target !== dialog) return;
@@ -589,8 +593,14 @@
     }
   });
 
-  const visibleRecords = () => records.filter((entry) => entry.element.checkVisibility());
-  const scrollOffset = () => header.offsetHeight + (tools?.offsetHeight || 0) + 24;
+  const visibleRecords = (entries = positionRecords) => entries.filter((entry) => entry.element.checkVisibility());
+  const scrollOffset = () => header.offsetHeight
+    + (tools && getComputedStyle(tools).position === "sticky" ? tools.offsetHeight : 0) + 24;
+  function nextPositionRecord(record) {
+    // Keep existing fractions relative to their original heading intervals.
+    const visible = visibleRecords(record.element.matches("[role='heading']") ? positionRecords : records);
+    return visible[visible.indexOf(record) + 1];
+  }
   function capture() {
     if (!reading || restoring || dialog.open || header.dataset.menuOpen || issue) return;
     const visible = visibleRecords();
@@ -601,7 +611,7 @@
     renderState();
     if (historyRemoved) return;
     const top = current.element.getBoundingClientRect().top;
-    const bottom = visible[index + 1]?.element.getBoundingClientRect().top ?? article.getBoundingClientRect().bottom;
+    const bottom = nextPositionRecord(current)?.element.getBoundingClientRect().top ?? article.getBoundingClientRect().bottom;
     const fraction = Math.max(0, Math.min(1, (boundary - top) / Math.max(1, bottom - top)));
     persist((previous) => withPosition(previous, config.current, {
       section: current.section, label: current.label, fraction, atTop: scrollY < 8, updatedAt: Date.now(),
@@ -631,9 +641,10 @@
       announce("This link has an invalid section fragment. Choose a section from On this page.", true);
     }
     const requested = new URLSearchParams(location.search).get("resume") === "1";
-    const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
-    if (!interacted && !back && position && (!hash || (requested && hash === position.section))) {
-      const saved = records.find((entry) => entry.section === position.section);
+    const navigationType = performance.getEntriesByType("navigation")[0]?.type;
+    const back = navigationType === "back_forward";
+    if (!interacted && !back && position && (!hash || navigationType === "reload" || (requested && hash === position.section))) {
+      const saved = positionRecords.find((entry) => entry.section === position.section);
       for (let node = saved?.element.parentElement; node; node = node.parentElement) {
         if (node.tagName === "DETAILS") node.open = true;
       }
@@ -641,9 +652,16 @@
       const index = visible.findIndex((entry) => entry.section === position.section);
       if (index >= 0) {
         const record = visible[index];
-        const top = record.element.getBoundingClientRect().top + scrollY;
-        const bottom = (visible[index + 1]?.element ?? article).getBoundingClientRect()[visible[index + 1] ? "top" : "bottom"] + scrollY;
-        window.scrollTo({ top: position.atTop ? 0 : Math.max(0, top + position.fraction * (bottom - top) - scrollOffset()), behavior: "instant" });
+        const next = nextPositionRecord(record);
+        const scrollToPosition = () => {
+          const top = record.element.getBoundingClientRect().top + scrollY;
+          const bottom = (next?.element ?? article).getBoundingClientRect()[next ? "top" : "bottom"] + scrollY;
+          window.scrollTo({ top: position.atTop ? 0 : Math.max(0, top + position.fraction * (bottom - top) - scrollOffset()), behavior: "instant" });
+        };
+        scrollToPosition();
+        // The current-section label can reflow the non-sticky toolbar at enlarged text.
+        updateReadingIndicators();
+        scrollToPosition();
         if (!position.atTop) {
           record.element.tabIndex = -1;
           record.element.focus({ preventScroll: true });
@@ -652,14 +670,15 @@
         announce("The previously saved section is no longer available. You can choose a section from On this page.", true);
       }
     } else if (!interacted && !back && hash) {
-      const target = records.find((entry) => entry.section === hash);
+      const target = positionRecords.find((entry) => entry.section === hash);
       if (target) target.element.scrollIntoView({ behavior: "instant", block: "start" });
     }
     restoring = false;
     if (document.visibilityState === "visible") capture();
   }
-  if (document.readyState === "complete") setTimeout(restore, 0);
-  else window.addEventListener("load", () => setTimeout(restore, 0), { once: true });
+  const scheduleRestore = () => requestAnimationFrame(() => requestAnimationFrame(restore));
+  if (document.readyState === "complete") scheduleRestore();
+  else window.addEventListener("load", scheduleRestore, { once: true });
   window.addEventListener("scroll", () => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(capture, 250);

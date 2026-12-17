@@ -91,8 +91,8 @@ button:not(:disabled), summary { cursor: pointer; }
 .header-inner {
   padding-block: .25rem;
   display: grid;
-  grid-template-areas: "brand guide exams theme saved menu";
-  grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
+  grid-template-areas: "brand guide exams theme menu";
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
   align-items: center;
   gap: var(--space-2);
 }
@@ -100,21 +100,11 @@ button:not(:disabled), summary { cursor: pointer; }
 .text-size-adjusted .site-nav { flex: 1 0 100%; order: 6; }
 .brand {
   grid-area: brand;
-  display: inline-flex;
-  align-items: center;
-  gap: .3em;
-  min-height: var(--control-size);
-  min-width: var(--control-size);
+  display: flex;
   color: var(--accent);
-  font-size: 1.375rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -.035em;
-  text-decoration: none;
-  white-space: nowrap;
 }
-.brand .brand-mark { flex: 0 0 auto; width: 1em; height: 1em; }
-.brand-name { border-inline-start: 1px solid var(--border); padding-inline-start: .3em; }
+.brand .action-icon { width: 44px; height: 44px; }
+.brand-code { stroke: var(--surface); }
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -206,16 +196,24 @@ button:not(:disabled), summary { cursor: pointer; }
   padding: .4rem .6rem; background: var(--surface); color: var(--text); font-size: .78rem; cursor: pointer;
 }
 .site-menu-toggle { grid-area: menu; }
-.site-menu-toggle .menu-close-icon, .site-menu-toggle[aria-expanded="true"] .menu-open-icon { display: none; }
-.site-menu-toggle[aria-expanded="true"] .menu-close-icon { display: inline; }
-.study-library-toggle { grid-area: saved; position: relative; }
+.site-menu-toggle[aria-expanded="true"] {
+  border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+}
+.study-library-toggle {
+  width: 100%; justify-content: flex-start; gap: .4rem; border-color: transparent;
+  background: transparent; font-size: .875rem;
+}
+.study-library-toggle:hover { background: var(--soft); }
 .theme-toggle { grid-area: theme; flex: 0 0 var(--control-size); width: var(--control-size); padding: .5rem; }
 .theme-toggle svg { width: 1.25rem; height: 1.25rem; }
 .theme-toggle[data-mode="light"] .theme-sun, .theme-toggle[data-mode="dark"] .theme-moon { display: none; }
 .theme-storage-issue { margin-block: 0; padding-block: .5rem; color: var(--danger); background: var(--danger-soft); font-size: .8125rem; }
 .site-header[data-menu-open="true"] { max-height: 100dvh; overflow-y: auto; }
-.reading-settings { padding-block: .5rem .75rem; border-top: 1px solid var(--border); }
+.reading-settings { padding-block: .25rem .75rem; border-top: 1px solid var(--border); }
 .text-size-controls, .text-size-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.reading-settings .text-size-controls {
+  margin-block-start: var(--space-1); padding: var(--space-2) .6rem 0; border-top: 1px solid var(--border);
+}
 .text-size-controls > span { font-size: .875rem; font-weight: 650; margin-right: .25rem; }
 .text-size-actions .ui-button { padding: .375rem .625rem; min-width: 44px; }
 .text-size-actions output { min-width: 6ch; text-align: center; font-size: .875rem; font-variant-numeric: tabular-nums; }
@@ -914,19 +912,17 @@ mark.study-highlight {
   :root { --base-font-size: 87.5%; }
   body { font-size: 1.0625rem; line-height: 1.65; }
   .header-inner { display: flex; flex-wrap: wrap; column-gap: var(--space-1); }
-  .brand { order: 0; font-size: 1.125rem; }
+  .brand { order: 0; }
   .header-guide { order: 1; }
   .header-exams { order: 2; }
   .theme-toggle { order: 3; }
-  .study-library-toggle { order: 4; }
   .site-menu-toggle { order: 5; }
   .site-nav { order: 6; flex: 1 0 100%; }
-  .header-guide, .header-exams, .study-library-toggle, .site-menu-toggle { font-size: .8125rem; }
+  .header-guide, .header-exams, .site-menu-toggle { font-size: .8125rem; }
   .header-guide, .header-exams { padding-inline: var(--space-1); }
   .header-guide-long, .header-guide .action-icon, .header-exams-icon, .header-secondary-label { display: none; }
   .header-guide-short { display: inline; }
-  .study-library-toggle, .site-menu-toggle { flex: 0 0 var(--control-size); width: var(--control-size); padding: .5rem; }
-  .saved-count { position: absolute; top: .05rem; right: .05rem; padding: 0 .15rem; font-size: .5625rem; }
+  .site-menu-toggle { flex: 0 0 var(--control-size); width: var(--control-size); padding: .5rem; }
   .layout { padding: .5rem; gap: .5rem; }
   main { --main-inline-padding: var(--space-2); padding: var(--space-3) var(--main-inline-padding); border: 0; border-radius: var(--radius); box-shadow: none; }
   .page-exam main, .page-center main, .page-home main { padding: .5rem 0; }
@@ -1027,8 +1023,7 @@ mark.study-highlight {
 @media screen and (max-width: 359px) {
   .site-header { --header-gutter: .25rem; }
   .header-inner { column-gap: var(--space-1); }
-  .brand { font-size: 1rem; }
-  .header-guide, .header-exams, .study-library-toggle, .site-menu-toggle { min-width: var(--control-size); padding-inline: var(--space-1); }
+  .header-guide, .header-exams, .site-menu-toggle { min-width: var(--control-size); padding-inline: var(--space-1); }
   .header-guide, .header-exams { font-size: .75rem; }
 }
 
@@ -1072,8 +1067,12 @@ mark.study-highlight {
   display: none; flex: 1 0 100%; order: 6; max-height: 65dvh; overflow-y: auto;
 }
 .site-header[data-header-layout]:not([data-header-layout="wide"])[data-menu-open="true"] .site-nav { display: block; }
+.site-header[data-header-layout]:not([data-header-layout="wide"]) .reading-settings { padding-block-start: 0; border-top: 0; }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav ul {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: auto; gap: .25rem; padding-block: .25rem;
+  display: grid; grid-template-columns: minmax(0, 1fr); width: auto; gap: .25rem; padding-block: 0;
+}
+.site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav a {
+  justify-content: flex-start; font-size: .875rem;
 }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .label-mobile { display: inline; }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .label-desktop { display: none; }
@@ -1081,28 +1080,23 @@ mark.study-highlight {
 .site-header[data-header-layout="minimal"] .header-guide { order: 1; padding-inline: var(--space-1); }
 .site-header[data-header-layout="minimal"] .header-exams { order: 2; padding-inline: var(--space-1); }
 .site-header[data-header-layout="minimal"] .theme-toggle { order: 3; }
-.site-header[data-header-layout="minimal"] .study-library-toggle { order: 4; }
 .site-header[data-header-layout="minimal"] .site-menu-toggle { order: 5; }
 .site-header[data-header-layout="minimal"] .header-guide-long,
 .site-header[data-header-layout="minimal"] .header-guide .action-icon,
 .site-header[data-header-layout="minimal"] .header-exams-icon,
 .site-header[data-header-layout="minimal"] .header-secondary-label { display: none; }
 .site-header[data-header-layout="minimal"] .header-guide-short { display: inline; }
-.site-header[data-header-layout="minimal"] :is(.study-library-toggle, .site-menu-toggle) {
+.site-header[data-header-layout="minimal"] .site-menu-toggle {
   flex: 0 0 var(--control-size); width: var(--control-size); padding: .5rem;
-}
-.site-header[data-header-layout="minimal"] .saved-count {
-  position: absolute; top: .05rem; right: .05rem; padding: 0 .15rem; font-size: .5625rem;
 }
 .site-header[data-header-stacked] .header-inner {
   display: grid;
-  grid-template-areas: "brand brand guide exams" ". theme saved menu";
-  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  grid-template-areas: "brand guide exams" ". theme menu";
+  grid-template-columns: minmax(0, 1fr) repeat(2, auto);
 }
 .site-header[data-header-stacked] .site-nav { grid-area: 3 / 1 / 4 / -1; }
 .site-header[data-header-stacked="wrap"] .header-inner { display: flex; }
 @media (min-width: 700px) {
-  .site-header[data-header-layout="minimal"] .brand { font-size: 1.125rem; }
   .site-header[data-header-layout="minimal"] :is(.header-guide, .header-exams) { font-size: .8125rem; }
 }
 @media (prefers-reduced-motion: reduce) {

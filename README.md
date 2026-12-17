@@ -14,7 +14,7 @@ Read a lesson, try its lab, explain a controlled failure, then use practice resu
 
 ## Reading controls and local data
 
-The header exposes Guide, Labs, and Exam Center, with Saved, theme, and More as utilities. On smaller screens Labs is inside More. The contents panel follows visible lesson headings; collapsed content remains out of the way.
+The header exposes Guide, Labs, and Exam Center, with a non-interactive cloud logo and theme and More as utilities. The More button keeps the same menu icon and is highlighted while open. Saved is inside More on every screen, and Labs moves there on smaller screens. The contents panel follows visible lesson headings; collapsed content remains out of the way.
 
 On reading pages, the toolbar shows your current section. A slim bar along the bottom of the main header shows how far you have scrolled through the page, updating when sections expand or collapse. This is page position, not lesson completion or mastery.
 
@@ -25,6 +25,8 @@ The app uses **Slate**, a gray-and-blue theme inspired by [GitHub Primer](https:
 Lesson completion, highlights, bookmarks, reading positions, preferences, and exam attempts stay in this browser on this site's origin. They do not sync across devices or preview domains. Storage problems are reported explicitly; damaged data is preserved until an explicit reset. Saved retains entries for removed pages as non-clickable, removable records rather than treating the entire library as damaged.
 
 **Continue learning** follows lesson completion. **Saved** provides section bookmarks and per-document reading resume; its trash controls remove individual entries without resetting other features. Old guide links and bookmarks still resolve to their lessons.
+
+Lessons, the full guide, and Labs automatically remember your place as you scroll and when you leave. Reopening a page or refreshing it returns you to the saved spot within the section, including Microsoft Learn teaching. New section links still take you to the section you chose. Reading resume needs browser storage; it does not sync to another browser or device.
 
 Exam-attempt compatibility follows the questions, shared scenarios, answer keys, objectives, and explanations, not navigation or remediation links. The unchanged question banks retain their previously published version IDs, so existing active attempts and submitted results remain available.
 

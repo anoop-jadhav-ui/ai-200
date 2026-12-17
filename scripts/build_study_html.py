@@ -78,9 +78,9 @@ GUIDE = None
 SECTION_LABELS = {}
 
 ICONS = {
+    "brand": '<path fill="currentColor" d="M7 19a4.5 4.5 0 0 1-.7-8.95 6 6 0 0 1 11.45-1.4A5.2 5.2 0 0 1 18 19Z"></path><path class="brand-code" d="m10 11-2 2 2 2m4-4 2 2-2 2"></path>',
     "guide": '<path d="M12 5v15M3 4h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"></path>',
     "menu": '<path d="M4 6h16M4 12h16M4 18h16"></path>',
-    "close": '<path d="m6 6 12 12M18 6 6 18"></path>',
     "saved": '<path d="M6 3h12v18l-6-4-6 4z"></path>',
     "exams": '<path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 16h5"></path>',
     "home": '<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"></path>',
@@ -545,7 +545,6 @@ def render_page(source_name, label, content, position, *, output_name=None,
     )
     center_current = ' aria-current="page"' if page_kind == "center" else ' aria-current="true"' if is_exam else ""
     guide_current = ' aria-current="page"' if source_name == "02-study-guide.md" else ""
-    home_current = ""
     page_label = (
         f'<nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="12-exam-center.html">Exam Center</a><span aria-hidden="true">/</span><span aria-current="page">{escape(label)}</span></nav>'
         if is_exam else f'<p class="eyebrow">{escape(label)}</p>'
@@ -590,20 +589,20 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="index.html" aria-label="AI-200 home"{home_current}>{action_icon("code", "brand-mark")}<span class="brand-name">AI-200</span></a>
+      <span class="brand" role="img" aria-label="AI-200">{action_icon("brand")}</span>
       <a class="header-guide" href="02-study-guide.html" aria-label="Study guide"{guide_current}>{action_icon("guide")}<span class="header-guide-short">Guide</span><span class="header-guide-long">Study guide</span></a>
       <nav class="site-nav" id="study-navigation" aria-label="Study sections">
         <ul>{"".join(nav_items)}</ul>
       </nav>
       <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams", "header-exams-icon")}<span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span></a>
-      <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span class="header-secondary-label">Saved</span><span class="saved-count" hidden></span></button>
       <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
         <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>
       </button>
-      <button class="site-menu-toggle" type="button" aria-label="More options" title="Navigation and reading settings" aria-controls="study-navigation reading-settings" aria-expanded="false" hidden>{action_icon("menu", "menu-open-icon")}{action_icon("close", "menu-close-icon")}<span class="header-secondary-label">More</span></button>
+      <button class="site-menu-toggle" type="button" aria-label="More options" title="Navigation and reading settings" aria-controls="study-navigation reading-settings" aria-expanded="false" hidden>{action_icon("menu")}<span class="header-secondary-label">More</span></button>
     </div>
     <section class="reading-settings" id="reading-settings" aria-label="Reading settings" hidden>
+      <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span>Saved</span><span class="saved-count" hidden></span></button>
       <div class="text-size-controls" data-text-size-controls>
         <span id="text-size-label">Text size</span>
         <div class="text-size-actions" role="group" aria-labelledby="text-size-label">

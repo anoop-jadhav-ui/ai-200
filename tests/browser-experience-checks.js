@@ -1,6 +1,6 @@
 window.runAI200ExperienceChecks = async function (options) {
   "use strict";
-  const { headersOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, themeOnly = false } = options || {};
+  const { headersOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -24,6 +24,11 @@ window.runAI200ExperienceChecks = async function (options) {
     assert(red >= green && red >= blue, `${label} retains a green/blue-dominant color: ${color}`);
   };
   const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const openSaved = (doc) => {
+    const menu = doc.querySelector(".site-menu-toggle");
+    if (menu.getAttribute("aria-expanded") !== "true") menu.click();
+    doc.querySelector(".study-library-toggle").click();
+  };
   const revealAncestors = (element) => {
     const opened = [];
     for (let node = element.parentElement; node; node = node.parentElement) {
@@ -90,7 +95,7 @@ window.runAI200ExperienceChecks = async function (options) {
     return html;
   }
 
-  async function mount(html, { width = 1100, height = 850, seed = null, seeds = [], storage = "ok", clipboard = "ok", noScripts = false, hash = "", systemDark = null } = {}) {
+  async function mount(html, { width = 1100, height = 850, seed = null, seeds = [], storage = "ok", clipboard = "ok", noScripts = false, hash = "", systemDark = null, navigationType = null } = {}) {
     const frame = document.createElement("iframe");
     frame.dataset.experienceTest = "true";
     frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;height:${height}px;border:0;`;
@@ -102,6 +107,11 @@ window.runAI200ExperienceChecks = async function (options) {
       window.__storageMode = ${JSON.stringify(storage)};
       window.__clipboardMode = ${JSON.stringify(clipboard)};
       window.__copied = [];
+      ${navigationType === null ? "" : `
+      const nativeEntries = performance.getEntriesByType.bind(performance);
+      performance.getEntriesByType = type => type === "navigation"
+        ? [{ type: ${JSON.stringify(navigationType)} }] : nativeEntries(type);
+      `}
       ${systemDark === null ? "" : `
       const nativeMatchMedia = window.matchMedia.bind(window);
       const themeMedia = new EventTarget();
@@ -134,7 +144,7 @@ window.runAI200ExperienceChecks = async function (options) {
 
   if (headersOnly) {
     await checkTextSize();
-    return { headerScaling: "desktop and mobile, all ten text sizes, aligned settings and coherent navigation rows" };
+    return { headerScaling: "desktop and mobile, all ten text sizes, aligned settings, and a stable More icon with a distinct open state" };
   }
   if (annotationsOnly) {
     await checkAnnotations();
@@ -147,6 +157,12 @@ window.runAI200ExperienceChecks = async function (options) {
   if (readingIndicatorsOnly) {
     await checkReadingIndicators();
     return { readingIndicators: "responsive section title, toolbar alignment, page progress, and denied storage" };
+  }
+  if (readingResumeOnly) {
+    await checkReadingResume();
+    assert(originals.every(([key, value]) => localStorage.getItem(key) === value), "Real saved data was modified");
+    assert(!document.querySelector("iframe[data-experience-test]"), "Test iframe left behind");
+    return { readingResume: "official headings, fractional positions, stale-hash refresh, deliberate section links, enlarged text, legacy positions, and visible storage failures" };
   }
   if (themeOnly) {
     await checkTheme();
@@ -308,7 +324,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const frame = await mount(html, { width, seeds: [[readingKey, snapshot], ["ai200.practice.v1:untouched", "existing attempt"]] });
       try {
         const doc = frame.contentDocument, win = frame.contentWindow;
-        doc.querySelector(".study-library-toggle").click();
+        openSaved(doc);
         const dialog = doc.querySelector(".study-saved-dialog");
         assert(dialog.querySelector(".saved-issue").hidden && win.__store.get(readingKey) === snapshot,
           "Removed pages damaged or silently rewrote the saved library");
@@ -546,6 +562,8 @@ window.runAI200ExperienceChecks = async function (options) {
       const inner = doc.querySelector(".header-inner");
       const settings = doc.querySelector("#reading-settings");
       const menu = doc.querySelector(".site-menu-toggle");
+      const menuIcon = menu.querySelector(".action-icon");
+      const menuGlyph = menuIcon.innerHTML;
       const settle = () => new Promise((resolve) => win.requestAnimationFrame(() =>
         win.requestAnimationFrame(() => win.requestAnimationFrame(resolve))));
       for (const width of [2229, 1920, 1440, 1280, 1279, 1024, 768, 700, 699, 390, 375, 320]) {
@@ -554,18 +572,28 @@ window.runAI200ExperienceChecks = async function (options) {
           win.__store.set(textSizeKey, String(size));
           win.dispatchEvent(new win.StorageEvent("storage", { key: textSizeKey }));
           await settle();
+          let closedMenuBackground;
           for (const open of [false, true]) {
             if ((menu.getAttribute("aria-expanded") === "true") !== open) menu.click();
             await settle();
+            const menuBackground = win.getComputedStyle(menu).backgroundColor;
+            assert(menuIcon.checkVisibility() && menuIcon.innerHTML === menuGlyph
+              && menu.querySelectorAll("svg").length === 1,
+            `${width}px/${size}%: More changes or hides its icon`);
+            if (!open) closedMenuBackground = menuBackground;
+            else assert(menuBackground !== closedMenuBackground,
+              `${width}px/${size}%: open More does not look different from closed More`);
             const header = doc.querySelector(".site-header");
             header.scrollTop = 0;
-            const controls = [...inner.querySelectorAll(":scope > a, :scope > button")]
+            const controls = [...inner.querySelectorAll(":scope > .brand, :scope > a, :scope > button")]
               .filter((element) => element.checkVisibility());
             const rows = new Map();
             for (const control of controls) {
               const box = control.getBoundingClientRect();
-              const row = Math.round(box.top);
-              rows.set(row, (rows.get(row) || 0) + 1);
+              if (!control.matches(".brand")) {
+                const row = Math.round(box.top);
+                rows.set(row, (rows.get(row) || 0) + 1);
+              }
               assert(box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= width,
                 `${width}px/${size}%: clipped or undersized header control`);
             }
@@ -597,7 +625,7 @@ window.runAI200ExperienceChecks = async function (options) {
       badge.hidden = false;
       badge.textContent = "999";
       await settle();
-      const bounds = [...inner.querySelectorAll(":scope > a, :scope > button")]
+      const bounds = [...inner.querySelectorAll(":scope > .brand, :scope > a, :scope > button")]
         .map((element) => element.getBoundingClientRect());
       assert(parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === 35
         && doc.documentElement.scrollWidth <= 320 && inner.scrollWidth <= inner.clientWidth
@@ -605,6 +633,10 @@ window.runAI200ExperienceChecks = async function (options) {
           && bounds.every((other) => box === other || box.right <= other.left + 1
             || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1)),
       "A larger browser font default clips header controls or shrinks the chosen text size");
+      menu.click();
+      const saved = doc.querySelector(".study-library-toggle");
+      assert(badge.checkVisibility() && saved.getBoundingClientRect().height >= 44
+        && saved.getBoundingClientRect().right <= 320, "The Saved count or button does not fit in More at enlarged text");
       assert(win.__errors.length === 0, `Header resizing caused a browser error: ${win.__errors.join("; ")}`);
     } finally { headerFrame.remove(); }
     const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
@@ -695,14 +727,17 @@ window.runAI200ExperienceChecks = async function (options) {
       try {
         const doc = restored.contentDocument;
         const brand = doc.querySelector(".brand");
-        assert(brand.querySelector(".brand-mark[aria-hidden='true']").checkVisibility()
-          && brand.getAttribute("aria-label") === "AI-200 home",
-        "The decorative brand icon is missing or changes the home link's accessible name");
+        const mark = brand.querySelector("svg[aria-hidden='true']");
+        assert(mark.checkVisibility() && mark.getBoundingClientRect().width >= 44
+          && mark.querySelector('path[fill="currentColor"]')
+          && brand.matches('[role="img"][aria-label="AI-200"]') && brand.tabIndex === -1
+          && !brand.closest("a, button") && !brand.textContent.trim(),
+        "The filled cloud must remain a visible, non-interactive brand mark");
         assert(restored.contentWindow.__textSizeBeforeStyles === "2"
           && doc.querySelector("[data-text-size-value]").value === "200%"
           && parseFloat(restored.contentWindow.getComputedStyle(doc.documentElement).fontSize) === (width < 700 ? 28 : 32),
         "Saved text size is not restored before layout or ignores the responsive base");
-        const bounds = [...doc.querySelectorAll(".header-inner > a, .header-inner > button, .site-nav a")]
+        const bounds = [...doc.querySelectorAll(".header-inner > .brand, .header-inner > a, .header-inner > button, .site-nav a")]
           .filter((element) => element.checkVisibility()).map((element) => element.getBoundingClientRect());
         assert(bounds.every((box) => box.width >= 44 && box.height >= 44
           && box.left >= 0 && box.right <= width
@@ -711,14 +746,33 @@ window.runAI200ExperienceChecks = async function (options) {
         "Enlarged text collapses or overlaps header controls");
         if (doc.querySelector(".site-nav a").checkVisibility()) checkLabsAppearance(doc);
         const menu = doc.querySelector(".site-menu-toggle");
+        const savedButton = doc.querySelector(".study-library-toggle");
         assert(menu.checkVisibility(), "Text settings are inaccessible at this viewport");
+        assert(!savedButton.checkVisibility(), "Saved appears in the closed header");
         menu.click();
         assert(doc.querySelector("#reading-settings").checkVisibility() && doc.documentElement.scrollWidth <= width,
           "Text settings overflow or cannot open on desktop/mobile");
+        assert(savedButton.checkVisibility() && savedButton.getBoundingClientRect().height >= 44,
+          "Saved is not accessible under More");
+        if (doc.querySelector(".site-header").dataset.headerLayout !== "wide") {
+          const labs = doc.querySelector(".site-nav a").getBoundingClientRect();
+          const saved = savedButton.getBoundingClientRect();
+          assert(Math.abs(labs.left - saved.left) <= 1 && Math.abs(labs.right - saved.right) <= 1,
+            "Labs and Saved do not align in the compact More panel");
+        }
         const reset = doc.querySelector("[data-text-reset]");
         reset.focus();
         assert(reset.getBoundingClientRect().bottom <= 641 && reset.getBoundingClientRect().top >= 0,
           "Enlarged settings cannot scroll the reset control into view");
+        savedButton.focus();
+        assert(doc.activeElement === savedButton, "Saved cannot receive keyboard focus from More");
+        savedButton.click();
+        const dialog = doc.querySelector(".study-saved-dialog");
+        assert(dialog.open && !savedButton.checkVisibility(), "Opening Saved does not close More");
+        const closed = new Promise((resolve) => dialog.addEventListener("close", resolve, { once: true }));
+        dialog.querySelector('[data-reading-action="close"]').click();
+        await closed;
+        assert(doc.activeElement === menu && !dialog.open, "Closing Saved does not restore focus to More");
       } finally { restored.remove(); }
     }
     for (const saved of ["broken", "999"]) {
@@ -1637,13 +1691,13 @@ window.runAI200ExperienceChecks = async function (options) {
         }
         const primary = [...doc.querySelectorAll(".site-header a")];
         const destinations = [
-          ["index.html", "AI-200 home"], ["02-study-guide.html", "Study guide"],
+          ["02-study-guide.html", "Study guide"],
           ["03-lab-workbook.html", "Labs"],
           ["12-exam-center.html", "Exam Center"],
         ];
         assert(JSON.stringify(primary.map((link) => [link.getAttribute("href"),
           link.getAttribute("aria-label") || link.textContent.trim()])) === JSON.stringify(destinations),
-        `${file}: primary navigation is not the four approved destinations`);
+        `${file}: primary navigation is not the three approved destinations`);
         const footer = [...doc.querySelectorAll('.site-footer nav[aria-label="Site information"] a')];
         assert(JSON.stringify(footer.map((link) => [link.getAttribute("href"), link.textContent.trim()]))
           === JSON.stringify([]),
@@ -1783,8 +1837,8 @@ window.runAI200ExperienceChecks = async function (options) {
         }
         assert(doc.querySelector(".header-exams").getBoundingClientRect().right <= width, "Exam entry point is not visible");
         const brand = doc.querySelector(".brand");
-        assert(brand.checkVisibility() && parseFloat(frame.contentWindow.getComputedStyle(brand).fontSize) >= (width < 700 ? 14 : 16)
-          && brand.getBoundingClientRect().height >= 44, "Wordmark is too small to read or tap");
+        assert(brand.checkVisibility() && brand.querySelector("svg").getBoundingClientRect().width >= 44
+          && brand.tabIndex === -1, "The brand mark is too small or unexpectedly focusable");
         const guideEntry = doc.querySelector(".header-guide");
         const guideBounds = guideEntry.getBoundingClientRect();
         const examBounds = doc.querySelector(".header-exams").getBoundingClientRect();
@@ -1799,8 +1853,7 @@ window.runAI200ExperienceChecks = async function (options) {
         if (width < 700) {
           assert(!guideEntry.querySelector("svg").checkVisibility() && !doc.querySelector(".header-exams svg").checkVisibility(),
             "Phone Guide and Exams links are not consistently text-only");
-          assert(doc.querySelector(".study-library-toggle svg").checkVisibility()
-            && [...doc.querySelectorAll(".theme-toggle svg")].some((icon) => icon.checkVisibility()),
+          assert([...doc.querySelectorAll(".theme-toggle svg")].some((icon) => icon.checkVisibility()),
           "Compact phone utility icons are missing");
         }
         for (const selector of [".header-guide", ".header-exams", ".page-contents", "main", ".exam-question"]) {
@@ -1819,16 +1872,7 @@ window.runAI200ExperienceChecks = async function (options) {
             || left.bottom <= right.top || right.bottom <= left.top, "Header controls overlap");
         });
         assert(doc.querySelector(".site-header").offsetHeight <= 54, "Closed site header wastes vertical space");
-        if (width === 320) {
-          const badge = doc.querySelector(".saved-count");
-          const original = { hidden: badge.hidden, text: badge.textContent };
-          badge.hidden = false;
-          badge.textContent = "999";
-          assert(doc.querySelector(".site-header").offsetHeight <= 70,
-            "Theme switch or saved count forces a second header row on small phones");
-          badge.hidden = original.hidden;
-          badge.textContent = original.text;
-        }
+        assert(!doc.querySelector(".study-library-toggle").checkVisibility(), "Saved is visible with More closed");
         if (width >= 1280) {
           checkLabsAppearance(doc);
           const nav = doc.querySelector(".site-nav");
@@ -1848,12 +1892,13 @@ window.runAI200ExperienceChecks = async function (options) {
           const nav = doc.querySelector(".site-nav");
           assert(menu.checkVisibility() && !nav.checkVisibility(), "Mobile navigation is not collapsed initially");
           assert(menu.getBoundingClientRect().height >= 44, "Menu touch target is too small");
-          assert(menu.getAttribute("aria-label") === "More options" && menu.querySelector(".menu-open-icon").checkVisibility(),
+          const menuIcon = menu.querySelector(".action-icon");
+          assert(menu.getAttribute("aria-label") === "More options" && menuIcon.checkVisibility(),
             "Icon-only menu is missing its accessible name or hamburger");
-          menu.querySelector(".menu-open-icon").dispatchEvent(new frame.contentWindow.MouseEvent("click", { bubbles: true }));
+          menuIcon.dispatchEvent(new frame.contentWindow.MouseEvent("click", { bubbles: true }));
           assert(menu.getAttribute("aria-expanded") === "true" && nav.checkVisibility(), "Mobile menu did not expand");
-          assert(menu.querySelector(".menu-close-icon").checkVisibility() && !menu.querySelector(".menu-open-icon").checkVisibility(),
-            "Expanded menu does not replace its hamburger with a close icon");
+          assert(menuIcon.checkVisibility() && menu.querySelectorAll("svg").length === 1,
+            "Expanded menu does not retain its hamburger icon");
           for (const link of nav.querySelectorAll("a")) {
             assert(link.checkVisibility() && link.getBoundingClientRect().height >= 44
               && link.getBoundingClientRect().width >= 44 && link.tabIndex === 0,
@@ -1865,7 +1910,6 @@ window.runAI200ExperienceChecks = async function (options) {
           doc.dispatchEvent(new frame.contentWindow.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           assert(!nav.checkVisibility() && doc.activeElement === menu, "Escape did not close the menu and restore focus");
         }
-        assert(doc.querySelector(".study-library-toggle").getBoundingClientRect().height >= 44, "Saved touch target is too small");
         if (file === "12-exam-center.html") assert(doc.querySelectorAll(".exam-card").length === 4, "Exam Center omits a set");
         if (file === "02-study-guide.html") {
           assert(root.querySelectorAll(".lesson-card").length === 36 && root.querySelectorAll("[data-learning-group]").length === 6,
@@ -2029,6 +2073,100 @@ window.runAI200ExperienceChecks = async function (options) {
       } finally { frame.remove(); }
     }
   }
+  async function checkReadingResume() {
+    const page = "guide-12-containerized-azure-app-service-c3.html";
+    const html = await load(page);
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 350));
+    const boundary = (doc) => {
+      const tools = doc.querySelector(".reading-tools");
+      return doc.querySelector(".site-header").offsetHeight
+        + (doc.defaultView.getComputedStyle(tools).position === "sticky" ? tools.offsetHeight : 0) + 24;
+    };
+    const protectedSaves = [[themeKey, "dark"], [learningKey, JSON.stringify({ schema: 1, completed: [], lastLesson: null, highlights: true })],
+      ["ai200.practice.v1:untouched", "unchanged attempt"]];
+    for (const [width, size] of [[390, "100"], [1280, "100"], [390, "200"]]) {
+      const seeds = [...protectedSaves, [textSizeKey, size]];
+      const frame = await mount(html, { width, seeds });
+      let snapshot, targetId, anchorId;
+      try {
+        await settle();
+        const doc = frame.contentDocument, win = frame.contentWindow;
+        const retained = protectedSaves.map(([key]) => [key, win.__store.get(key)]);
+        const headings = [...doc.querySelectorAll(".official-heading[id]")].filter((heading) => heading.checkVisibility());
+        const target = headings[Math.floor(headings.length / 2)];
+        const next = headings[headings.indexOf(target) + 1];
+        targetId = target.id;
+        anchorId = headings[0].id;
+        const top = target.getBoundingClientRect().top + win.scrollY;
+        const bottom = next.getBoundingClientRect().top + win.scrollY;
+        win.scrollTo({ top: top + .42 * (bottom - top) - boundary(doc), behavior: "instant" });
+        await settle();
+        snapshot = win.__store.get(readingKey);
+        const position = JSON.parse(snapshot).positions[page];
+        assert(position.section === targetId && Math.abs(position.fraction - .42) < .004,
+          `${width}px/${size}%: automatic saving missed the current official section or exact spot`);
+        assert(retained.every(([key, value]) => win.__store.get(key) === value),
+          "Reading resume changed another saved feature");
+      } finally { frame.remove(); }
+      for (const [navigationType, hash] of [["navigate", ""], ["reload", anchorId], ["navigate", anchorId]]) {
+        const restored = await mount(html, { width, seeds, seed: [readingKey, snapshot], hash, navigationType });
+        try {
+          await settle();
+          const doc = restored.contentDocument, win = restored.contentWindow;
+          const explicit = navigationType === "navigate" && hash;
+          const heading = doc.getElementById(explicit ? anchorId : targetId);
+          if (explicit) {
+            const offset = parseFloat(win.getComputedStyle(heading).scrollMarginTop)
+              + parseFloat(win.getComputedStyle(doc.documentElement).scrollPaddingTop);
+            assert(heading.getBoundingClientRect().top >= 0
+              && heading.getBoundingClientRect().top <= offset + 4
+              && doc.activeElement !== doc.getElementById(targetId),
+              "Automatic resume overrode a deliberate official-section link");
+          } else {
+            const headings = [...doc.querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id], article [role='heading'][id]")]
+              .filter((entry) => entry.checkVisibility() && !entry.closest("dialog, [data-annotation-tools]"));
+            const next = headings[headings.indexOf(heading) + 1];
+            const top = heading.getBoundingClientRect().top + win.scrollY;
+            const bottom = (next || doc.querySelector("article")).getBoundingClientRect()[next ? "top" : "bottom"] + win.scrollY;
+            assert(Math.abs(win.scrollY - (top + .42 * (bottom - top) - boundary(doc))) < 4
+              && doc.activeElement === heading,
+            `${width}px/${size}%: returning or refreshing lost the saved point`);
+          }
+          assert(doc.querySelector(".study-notice").hidden && win.__errors.length === 0,
+            "Reading resume displayed an intrusive notice or caused a browser error");
+        } finally { restored.remove(); }
+      }
+      const legacyHeading = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id]")]
+        .find((heading) => !heading.closest("dialog, [data-annotation-tools]"));
+      const legacy = { schema: 1, bookmarks: [], lastPage: page, positions: { [page]: {
+        section: legacyHeading.id, label: legacyHeading.textContent.trim(), fraction: .42, atTop: false, updatedAt: 1,
+      } } };
+      const compatible = await mount(html, { width, seeds, seed: [readingKey, JSON.stringify(legacy)] });
+      try {
+        await settle();
+        const doc = compatible.contentDocument, win = compatible.contentWindow;
+        const heading = doc.getElementById(legacyHeading.id);
+        const headings = [...doc.querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id]")]
+          .filter((entry) => entry.checkVisibility() && !entry.closest("dialog, [data-annotation-tools]"));
+        const next = headings[headings.indexOf(heading) + 1];
+        const top = heading.getBoundingClientRect().top + win.scrollY;
+        const bottom = (next || doc.querySelector("article")).getBoundingClientRect()[next ? "top" : "bottom"] + win.scrollY;
+        assert(Math.abs(win.scrollY - (top + .42 * (bottom - top) - boundary(doc))) < 4,
+          `${width}px/${size}%: existing position restored to ${win.scrollY}px instead of ${top + .42 * (bottom - top) - boundary(doc)}px`);
+      } finally { compatible.remove(); }
+      for (const storage of ["read-denied", "write-denied"]) {
+        const denied = await mount(html, { width, seeds, storage, seed: [readingKey, snapshot] });
+        try {
+          await settle();
+          assert(denied.contentWindow.__store.get(readingKey) === snapshot
+            && !denied.contentDocument.querySelector(".study-notice").hidden
+            && denied.contentDocument.querySelector(".study-notice").textContent.includes("could not save or access"),
+          "Storage failure lost a reading position or was not reported");
+        } finally { denied.remove(); }
+      }
+    }
+  }
+
   async function checkReadingLibrary() {
     const pointHeading = "p12-complete-local-api-and-client";
     const guideName = "02-study-guide-full.html";
@@ -2095,7 +2233,7 @@ window.runAI200ExperienceChecks = async function (options) {
       target.scrollIntoView({ behavior: "instant", block: "start" });
       const readingWidth = doc.querySelector("article").getBoundingClientRect().width;
       const readingTop = target.getBoundingClientRect().top;
-      doc.querySelector(".study-library-toggle").click();
+      openSaved(doc);
       const dialog = doc.querySelector(".study-saved-dialog");
       assert(dialog.open && dialog.querySelectorAll(".saved-bookmark-row").length === 3, "Saved dialog omits bookmarks");
       assert(Math.abs(doc.querySelector("article").getBoundingClientRect().width - readingWidth) < 1
@@ -2107,7 +2245,7 @@ window.runAI200ExperienceChecks = async function (options) {
       assert(button.getAttribute("aria-pressed") === "false", "Removing a saved item did not update its section");
       dialog.querySelector('[data-reading-action="close"]').click();
       await tick();
-      assert(doc.activeElement === doc.querySelector(".study-library-toggle"), "Closing Saved lost focus");
+      assert(doc.activeElement === doc.querySelector(".site-menu-toggle"), "Closing Saved lost focus");
       const heading = doc.getElementById(pointHeading);
       const next = doc.querySelector('h4[id^="p13-"]');
       const top = heading.getBoundingClientRect().top + win.scrollY;
@@ -2152,7 +2290,7 @@ window.runAI200ExperienceChecks = async function (options) {
     const readingHome = await mount(await load("02-study-guide.html"), { width: 320, seed: [readingKey, readingSnapshot] });
     try {
       const doc = readingHome.contentDocument;
-      doc.querySelector(".study-library-toggle").click();
+      openSaved(doc);
       assert(doc.querySelector(".saved-history-row a").getAttribute("href") === `${guideName}?resume=1#${pointHeading}`,
         "Saved does not offer the saved reading position");
     } finally { readingHome.remove(); }
@@ -2173,7 +2311,7 @@ window.runAI200ExperienceChecks = async function (options) {
     try {
       const doc = removalHome.contentDocument;
       const win = removalHome.contentWindow;
-      doc.querySelector(".study-library-toggle").click();
+      openSaved(doc);
       const dialog = doc.querySelector(".study-saved-dialog");
       const close = dialog.querySelector('[data-reading-action="close"]');
       assert(close.querySelector("svg") && close.getAttribute("aria-label") === "Close study library"
@@ -2223,7 +2361,7 @@ window.runAI200ExperienceChecks = async function (options) {
     const removedHome = await mount(await load("02-study-guide.html"), { seed: [readingKey, removedSnapshot] });
     try {
       const doc = removedHome.contentDocument;
-      doc.querySelector(".study-library-toggle").click();
+      openSaved(doc);
       assert(!doc.querySelector(".saved-history-row"), "Reloading restored removed reading history");
     } finally { removedHome.remove(); }
     const numberedLesson = learningConfig.lessons.find((entry) => entry.id === "11-azure-container-registry-and-acr-tasks-c1-c2");
@@ -2253,7 +2391,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const win = numberedHome.contentWindow;
       assert(doc.querySelector("[data-overall-progress]").textContent.includes("1 of 36"),
         "Renumbering did not retain existing lesson completion");
-      doc.querySelector(".study-library-toggle").click();
+      openSaved(doc);
       const dialog = doc.querySelector(".study-saved-dialog");
       for (const [selector, resume] of [[".saved-bookmark-row", false], [".saved-history-row", true]]) {
         const rows = [...dialog.querySelectorAll(selector)];
@@ -2298,7 +2436,7 @@ window.runAI200ExperienceChecks = async function (options) {
     try {
       const doc = duplicates.contentDocument;
       const win = duplicates.contentWindow;
-      doc.querySelector(".study-library-toggle").click();
+      openSaved(doc);
       const dialog = doc.querySelector(".study-saved-dialog");
       assert(dialog.querySelectorAll(".saved-history-row").length === 3
         && dialog.querySelectorAll(".saved-bookmark-row").length === 3
@@ -2353,7 +2491,7 @@ window.runAI200ExperienceChecks = async function (options) {
           win.__store.set(readingKey, JSON.stringify(next));
           win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
         } else {
-          doc.querySelector(".study-library-toggle").click();
+          openSaved(doc);
           const dialog = doc.querySelector(".study-saved-dialog");
           [...dialog.querySelectorAll(".saved-history-row")].find((row) => row.querySelector("a").getAttribute("href").startsWith(guideName))
             .querySelector(".saved-remove").click();
@@ -2380,7 +2518,7 @@ window.runAI200ExperienceChecks = async function (options) {
           && doc.querySelector(".notice-countdown").getAnimations().length === 0,
         "An actionable storage error must not have an auto-dismiss countdown");
         assert(button.disabled, "Unsavable bookmarks still appear interactive");
-        doc.querySelector(".study-library-toggle").click();
+        openSaved(doc);
         assert(doc.querySelector(".saved-issue").checkVisibility(), "Saved dialog omits the storage failure");
         frame.contentWindow.__storageMode = "ok";
         doc.querySelector('[data-reading-action="retry"]').click();
@@ -2395,7 +2533,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const doc = corruptReading.contentDocument;
       const store = corruptReading.contentWindow.__store;
       assert(store.get(readingKey) === "{", "Corrupt reading data was silently replaced");
-      doc.querySelector(".study-library-toggle").click();
+      openSaved(doc);
       const dialog = doc.querySelector(".study-saved-dialog");
       dialog.querySelector('[data-reading-action="reset"]').click();
       assert(store.get(readingKey) === "{" && dialog.querySelector(".saved-reset-confirm").checkVisibility(), "Reading reset lacks confirmation");
@@ -2408,7 +2546,7 @@ window.runAI200ExperienceChecks = async function (options) {
     } finally { corruptReading.remove(); }
     const landscape = await mount(guide, { width: 844, height: 390, seed: [readingKey, readingSnapshot] });
     try {
-      landscape.contentDocument.querySelector(".study-library-toggle").click();
+      openSaved(landscape.contentDocument);
       const bounds = landscape.contentDocument.querySelector(".study-saved-dialog").getBoundingClientRect();
       assert(bounds.top >= 0 && bounds.bottom <= 390 && bounds.left >= 0 && bounds.right <= 844, "Saved dialog does not fit phone landscape");
     } finally { landscape.remove(); }
@@ -2422,6 +2560,7 @@ window.runAI200ExperienceChecks = async function (options) {
     } finally { malformedLink.remove(); }
   }
   await checkReadingLibrary();
+  await checkReadingResume();
   async function checkLearning() {
     const [first, second] = learningConfig.lessons;
     const firstHTML = await load(first.path);
@@ -2633,7 +2772,7 @@ window.runAI200ExperienceChecks = async function (options) {
       assert(Math.abs(win.scrollY - expected) < 4 && doc.activeElement === heading, "Legacy fractional position was not restored in its lesson");
       const bookmark = doc.querySelector(".bookmark-current");
       assert(bookmark.getAttribute("aria-pressed") === "true", "Legacy bookmark is not selected on the new lesson");
-      doc.querySelector(".study-library-toggle").click();
+      openSaved(doc);
       assert(doc.querySelector(".saved-bookmark-row a").getAttribute("href") === `${first.path}#${first.id}`, "Old Saved link still points to the long guide");
       doc.querySelector('[data-reading-action="close"]').click();
       bookmark.click();
@@ -2668,7 +2807,7 @@ window.runAI200ExperienceChecks = async function (options) {
       saved.lastPage = "02-study-guide-full.html";
       win.__store.set(readingKey, JSON.stringify(saved));
       win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
-      doc.querySelector(".study-library-toggle").click();
+      openSaved(doc);
       doc.querySelector(".saved-history-row .saved-remove").click();
       doc.querySelector('[data-reading-action="close"]').click();
       doc.querySelector(".bookmark-current").click();

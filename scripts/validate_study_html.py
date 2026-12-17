@@ -13,7 +13,6 @@ ARTIFACTS = ROOT / ".build"
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input",
              "link", "meta", "param", "source", "track", "wbr"}
 PRIMARY_LINKS = [
-    ("index.html", "AI-200 home"),
     ("02-study-guide.html", "Study guide"),
     ("03-lab-workbook.html", "Labs"),
     ("12-exam-center.html", "Exam Center"),
