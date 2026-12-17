@@ -1,6 +1,6 @@
 window.runAI200ExperienceChecks = async function (options) {
   "use strict";
-  const { headersOnly = false, annotationsOnly = false, completionOnly = false } = options || {};
+  const { headersOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -66,16 +66,17 @@ window.runAI200ExperienceChecks = async function (options) {
     const peerBackground = other.backgroundColor === "rgba(0, 0, 0, 0)"
       ? doc.defaultView.getComputedStyle(doc.querySelector(".site-header")).backgroundColor : other.backgroundColor;
     assert(labs.checkVisibility() && labs.querySelector(".nav-icon").checkVisibility()
-      && parseFloat(style.borderTopWidth) > 0
+      && style.textDecorationLine === "underline" && other.textDecorationLine === "underline"
+      && style.borderTopColor === "rgba(0, 0, 0, 0)" && other.borderTopColor === style.borderTopColor
       && ["fontSize", "fontWeight", "lineHeight", "paddingLeft", "paddingRight", "borderTopWidth",
         "borderTopStyle", "borderRadius", "minHeight", "color"].every((property) => style[property] === other[property]),
-    "Desktop Labs does not match the outlined navigation typography, spacing, or icon treatment");
+    "Desktop Labs does not match the underlined navigation typography, spacing, or icon treatment");
     if (labs.hasAttribute("aria-current")) {
-      assert(style.borderTopColor === style.color && style.backgroundColor !== peerBackground,
-        "Active Labs does not use the outlined navigation's selected state");
+      assert(style.textDecorationThickness !== other.textDecorationThickness && style.backgroundColor !== peerBackground,
+        "Active Labs does not use the navigation's selected link style");
     } else {
-      assert(style.backgroundColor === peerBackground && style.borderTopColor === other.borderTopColor,
-        "Inactive Labs does not match the other outlined navigation links");
+      assert(style.backgroundColor === peerBackground && style.textDecorationThickness === other.textDecorationThickness,
+        "Inactive Labs does not match the other navigation links");
     }
   }
 
@@ -142,6 +143,10 @@ window.runAI200ExperienceChecks = async function (options) {
   if (completionOnly) {
     await checkCompletionBadges();
     return { completionBadges: "green checked chips, light/dark/system themes, phone/tablet/desktop, enlarged text, and reversible completion" };
+  }
+  if (readingIndicatorsOnly) {
+    await checkReadingIndicators();
+    return { readingIndicators: "responsive section title, toolbar alignment, page progress, and denied storage" };
   }
 
   async function checkCompletionBadges() {
@@ -514,6 +519,81 @@ window.runAI200ExperienceChecks = async function (options) {
   }
   await checkSlatePalette();
 
+  async function checkReadingIndicators() {
+    const html = await load("guide-12-containerized-azure-app-service-c3.html");
+    for (const width of [320, 794, 1280]) {
+      for (const size of [100, 200]) {
+        const frame = await mount(html, { width, seeds: [[textSizeKey, String(size)], [paletteKey, "slate"]] });
+        try {
+          const doc = frame.contentDocument, win = frame.contentWindow;
+          const tools = doc.querySelector(".reading-tools");
+          const label = tools.querySelector(".reading-current");
+          const progress = doc.querySelector(".page-scroll-progress");
+          const settle = () => new Promise((resolve) => win.setTimeout(resolve, 100));
+          win.scrollTo({ top: 0, behavior: "instant" });
+          await settle();
+          assert(label.textContent === doc.querySelector("h1 .heading-label, h1").textContent.trim()
+            && progress.value === 0 && progress.getAttribute("aria-label") === "Page scroll progress",
+          "Reading indicators do not start with the lesson title and zero page progress");
+          for (const element of [label, tools.querySelector(".reading-actions")]) {
+            const box = element.getBoundingClientRect(), parent = tools.getBoundingClientRect();
+            assert(box.left >= parent.left - 1 && box.right <= parent.right + 1,
+              `${width}px/${size}%: current section or actions overflow the reading toolbar`);
+          }
+          const toolbarBox = tools.getBoundingClientRect();
+          const mainBox = doc.querySelector("main").getBoundingClientRect();
+          const articleBox = doc.querySelector(".study-article").getBoundingClientRect();
+          const labelBox = label.getBoundingClientRect();
+          const actionBox = tools.querySelector(".reading-actions").getBoundingClientRect();
+          assert(Math.abs(toolbarBox.left - mainBox.left) <= 2 && Math.abs(toolbarBox.right - mainBox.right) <= 2
+            && Math.abs(labelBox.left - articleBox.left) <= 1 && Math.abs(actionBox.right - articleBox.right) <= 1,
+          `${width}px/${size}%: lesson toolbar edges or controls are misaligned`);
+          assert(win.getComputedStyle(tools).borderBottomStyle !== "none",
+            `${width}px/${size}%: lesson toolbar has no separating bottom border`);
+          const heading = [...doc.querySelectorAll(".official-heading[id]")]
+            .filter((element) => element.checkVisibility())[2];
+          assert(heading, "Current-section fixture has no official teaching heading");
+          const offset = doc.querySelector(".site-header").offsetHeight
+            + (win.getComputedStyle(tools).position === "sticky" ? tools.offsetHeight : 0) + 8;
+          win.scrollTo({ top: heading.getBoundingClientRect().top + win.scrollY - offset, behavior: "instant" });
+          await settle();
+          assert(label.textContent === heading.textContent.trim() && label.title === label.textContent
+            && progress.value > 0 && progress.value < 100,
+          "Current section does not follow official teaching headings during scrolling");
+          win.scrollTo({ top: doc.documentElement.scrollHeight, behavior: "instant" });
+          await settle();
+          assert(progress.value === 100 && progress.getAttribute("aria-valuetext").includes("0% remaining"),
+            "Page progress does not reach 100% at the bottom");
+          win.scrollTo({ top: (doc.documentElement.scrollHeight - win.innerHeight) / 2, behavior: "instant" });
+          await settle();
+          const extras = doc.querySelector(".lesson-annotations");
+          extras.open = true;
+          await settle();
+          const expected = Math.round(win.scrollY / (doc.documentElement.scrollHeight - win.innerHeight) * 100);
+          assert(progress.value === expected && progress.value < 100,
+            `Expanding the supplement leaves stale page progress: expected ${expected}, got ${progress.value}`);
+          win.scrollTo({ top: doc.documentElement.scrollHeight, behavior: "instant" });
+          await settle();
+          assert(progress.value === 100 && doc.documentElement.scrollWidth <= width,
+            "Expanded reading indicators cannot reach the end or cause horizontal scrolling");
+          extras.open = false;
+          await settle();
+          assert(progress.value === 100, "Collapsing the supplement leaves stale page progress");
+        } finally { frame.remove(); }
+      }
+    }
+    const denied = await mount(html, { width: 794, storage: "read-denied" });
+    try {
+      const doc = denied.contentDocument, win = denied.contentWindow;
+      win.scrollTo({ top: doc.documentElement.scrollHeight, behavior: "instant" });
+      await new Promise((resolve) => win.setTimeout(resolve, 100));
+      assert(doc.querySelector(".page-scroll-progress").value === 100
+        && doc.querySelector(".reading-current").textContent.trim(),
+      "Reading indicators stopped working when browser storage was denied");
+    } finally { denied.remove(); }
+  }
+  await checkReadingIndicators();
+
   async function checkTextSize() {
     const headerFrame = await mount(await load("02-study-guide.html"), { width: 2229, height: 640 });
     try {
@@ -669,6 +749,10 @@ window.runAI200ExperienceChecks = async function (options) {
       const restored = await mount(probed, { width, height: 640, seed: [textSizeKey, "200"] });
       try {
         const doc = restored.contentDocument;
+        const brand = doc.querySelector(".brand");
+        assert(brand.querySelector(".brand-mark[aria-hidden='true']").checkVisibility()
+          && brand.getAttribute("aria-label") === "AI-200 home",
+        "The decorative brand icon is missing or changes the home link's accessible name");
         assert(restored.contentWindow.__textSizeBeforeStyles === "2"
           && doc.querySelector("[data-text-size-value]").value === "200%"
           && parseFloat(restored.contentWindow.getComputedStyle(doc.documentElement).fontSize) === (width < 700 ? 28 : 32),
@@ -1938,11 +2022,12 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(!tools.contains(doc.querySelector("[data-learning-status]"))
             && doc.querySelector("[data-learning-status]").checkVisibility(),
           "Chapter progress should remain in the lesson header rather than consume sticky reading space");
-          assert(tools.offsetHeight <= 48, "Lesson action toolbar is not a compact single row");
+          assert(tools.offsetHeight <= 104, "Lesson toolbar consumes more than two compact rows");
           frame.contentWindow.scrollTo({ top: 1200, behavior: "instant" });
-          assert(tools.getBoundingClientRect().bottom <= 102, "Sticky lesson chrome leaves too little room for content");
+          assert(tools.getBoundingClientRect().bottom <= doc.querySelector(".site-header").offsetHeight + tools.offsetHeight + 1,
+            "Lesson toolbar does not dock below the main header");
           frame.contentWindow.scrollTo({ top: 0, behavior: "instant" });
-          assert(!root.querySelector("h1 .section-bookmark") && !doc.querySelector(".reading-current")
+          assert(!root.querySelector("h1 .section-bookmark") && tools.querySelector(".reading-current")?.textContent.trim()
             && !doc.querySelector(".lesson-chapter")
             && ![...root.querySelectorAll("a")].some((link) => link.textContent === "All lessons and progress"),
           "Lesson header repeats its title, Save control, chapter, or redundant dashboard link");
@@ -2818,6 +2903,7 @@ window.runAI200ExperienceChecks = async function (options) {
     printHighlights: "light paper and readable highlights with a dark system theme",
     themePreference: "early light/dark restoration, system default, reload/navigation, cached history restoration, cross-tab updates, isolated saved data and visible storage failures",
     slatePalette: "accessible colors, mobile picker, independent mode and palette persistence, and visible storage failures",
+    readingIndicators: "current official section, responsive title/actions, top/end scroll position, disclosure resizing, and denied storage",
     textSizePreference: "More-menu controls, bounded sizes, reset, early restoration, mobile/desktop access, cross-tab and cached-page updates, touch targets, and visible storage recovery",
     enlargedReadingControls: "Selected passages retain four visible lines on small phones with a saved count and the Save highlight bar",
     printedDiagrams: "Compact and full-size diagrams fit print containers at default and enlarged screen text sizes",

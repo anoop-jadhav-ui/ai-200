@@ -590,7 +590,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="index.html" aria-label="AI-200 home"{home_current}>AI-200</a>
+      <a class="brand" href="index.html" aria-label="AI-200 home"{home_current}>{action_icon("code", "brand-mark")}<span class="brand-name">AI-200</span></a>
       <a class="header-guide" href="02-study-guide.html" aria-label="Study guide"{guide_current}>{action_icon("guide")}<span class="header-guide-short">Guide</span><span class="header-guide-long">Study guide</span></a>
       <nav class="site-nav" id="study-navigation" aria-label="Study sections">
         <ul>{"".join(nav_items)}</ul>

@@ -179,6 +179,7 @@
       link: item.querySelector("a") }))
     .filter(({ target }) => target);
   let contentsUpdatePending = false;
+  let updateReadingIndicators;
   function updateContents() {
     contentsUpdatePending = false;
     let active;
@@ -191,6 +192,7 @@
       }
     }
     active?.link.setAttribute("aria-current", "location");
+    updateReadingIndicators?.();
   }
   function scheduleContents() {
     if (contentsUpdatePending) return;
@@ -367,10 +369,35 @@
       tools = document.createElement("div");
       tools.className = "reading-tools";
       tools.setAttribute("aria-label", "Reading controls");
-      tools.innerHTML = '<span class="reading-current"></span>';
       article.before(tools);
     }
+    const currentLabel = document.createElement("span");
+    currentLabel.className = "reading-current";
+    tools.prepend(currentLabel);
     tools.append(actions);
+    const progress = document.createElement("progress");
+    progress.className = "page-scroll-progress";
+    progress.max = 100;
+    progress.value = 0;
+    progress.setAttribute("aria-label", "Page scroll progress");
+    header.append(progress);
+    updateReadingIndicators = () => {
+      const boundary = header.offsetHeight + (getComputedStyle(tools).position === "sticky" ? tools.offsetHeight : 0) + 24;
+      const visible = contentsEntries.filter((entry) => !entry.item.hidden);
+      const active = visible.findLast((entry) => entry.target.getBoundingClientRect().top <= boundary) ?? visible[0];
+      const label = active?.link.textContent.trim() || records[0]?.label || "";
+      if (currentLabel.textContent !== label) {
+        currentLabel.textContent = label;
+        currentLabel.title = label;
+      }
+      const remaining = document.documentElement.scrollHeight - window.innerHeight;
+      const percent = remaining > 0 ? Math.max(0, Math.min(100, Math.round(window.scrollY / remaining * 100))) : 100;
+      progress.value = percent;
+      progress.setAttribute("aria-valuetext", `${percent}% of page scrolled; ${100 - percent}% remaining`);
+      progress.title = `${percent}% of page scrolled`;
+    };
+    new ResizeObserver(scheduleContents).observe(document.body);
+    updateReadingIndicators();
     tools.querySelector("[data-reading-top]").addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "instant" });
       capture();
@@ -530,8 +557,6 @@
       button.title = `${selected ? "Remove bookmark" : "Bookmark this section"}: ${record.label}`;
       button.disabled = Boolean(issue);
     }
-    const currentLabel = tools?.querySelector(".reading-current");
-    if (currentLabel && current) currentLabel.textContent = current.label;
     if (dialog.open) renderSaved();
   }
 
