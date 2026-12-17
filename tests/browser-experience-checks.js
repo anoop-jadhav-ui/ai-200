@@ -45,10 +45,12 @@ window.runAI200ExperienceChecks = async function (options) {
   const readingKey = "ai200.reading.v1";
   const learningKey = "ai200.learning.v1";
   const themeKey = "ai200.theme.v1";
+  const paletteKey = "ai200.palette.v1";
   const textSizeKey = "ai200.text-size.v1";
   originals.push([readingKey, localStorage.getItem(readingKey)]);
   originals.push([learningKey, localStorage.getItem(learningKey)]);
   originals.push([themeKey, localStorage.getItem(themeKey)]);
+  originals.push([paletteKey, localStorage.getItem(paletteKey)]);
   originals.push([textSizeKey, localStorage.getItem(textSizeKey)]);
   const diagrams = new Set();
   const expectedDiagrams = new Set();
@@ -321,6 +323,18 @@ window.runAI200ExperienceChecks = async function (options) {
   }
   await checkRetiredSavedPages();
 
+  function setSystem(frame, dark) {
+    for (const sheet of frame.contentDocument.styleSheets) {
+      for (const rule of sheet.cssRules) {
+        if (rule.media?.mediaText.includes("prefers-color-scheme: dark") || rule === frame.__darkRule) {
+          frame.__darkRule = rule;
+          rule.media.mediaText = dark ? "all" : "not all";
+        }
+      }
+    }
+    frame.contentWindow.__setSystemDark(dark);
+  }
+
   async function checkTheme() {
     const home = await load("02-study-guide.html");
     const probedHome = home.replace(/(<script\b[^>]*src="assets\/theme\.js[^"]*"[^>]*><\/script>)/,
@@ -331,17 +345,6 @@ window.runAI200ExperienceChecks = async function (options) {
       [learningKey, JSON.stringify({ schema: 1, completed: [], lastLesson: null, highlights: true })],
       ["ai200.practice.v1:untouched", "existing attempt"],
     ];
-    function setSystem(frame, dark) {
-      for (const sheet of frame.contentDocument.styleSheets) {
-        for (const rule of sheet.cssRules) {
-          if (rule.media?.mediaText.includes("prefers-color-scheme: dark") || rule === frame.__darkRule) {
-            frame.__darkRule = rule;
-            rule.media.mediaText = dark ? "all" : "not all";
-          }
-        }
-      }
-      frame.contentWindow.__setSystemDark(dark);
-    }
     function palette(frame) {
       const style = frame.contentWindow.getComputedStyle(frame.contentDocument.documentElement);
       return JSON.stringify(Array.from(style).filter((name) => name.startsWith("--") && name !== "--site-header-height")
@@ -436,10 +439,81 @@ window.runAI200ExperienceChecks = async function (options) {
       } finally { frame.remove(); }
     }
     const noScript = await mount(home, { noScripts: true });
-    try { assert(noScript.contentDocument.querySelector(".theme-toggle").hidden, "Nonfunctional theme control appears without JavaScript"); }
+    try {
+      const doc = noScript.contentDocument;
+      assert(doc.querySelector(".theme-toggle").hidden && doc.querySelector("[data-study-palette]").closest("label").hidden,
+        "Nonfunctional appearance controls appear without JavaScript");
+    }
     finally { noScript.remove(); }
   }
   await checkTheme();
+
+  async function checkSlatePalette() {
+    const home = await load("02-study-guide.html");
+    const frame = await mount(home, { width: 320, systemDark: false, seeds: [[textSizeKey, "200"]] });
+    const choose = (select, value) => {
+      select.value = value;
+      select.dispatchEvent(new select.ownerDocument.defaultView.Event("change", { bubbles: true }));
+    };
+    let slateLight;
+    try {
+      const doc = frame.contentDocument, win = frame.contentWindow;
+      setSystem(frame, false);
+      const select = doc.querySelector("[data-study-palette]");
+      const background = () => win.getComputedStyle(doc.body).backgroundColor;
+      doc.querySelector(".site-menu-toggle").click();
+      const box = select.getBoundingClientRect();
+      assert(select.value === "warm" && !win.__store.has(paletteKey) && select.checkVisibility()
+        && box.height >= 44 && box.left >= 0 && box.right <= win.innerWidth
+        && doc.documentElement.scrollWidth <= win.innerWidth, "Palette picker is not usable at 320px with 200% text");
+      const warmLight = background();
+      choose(select, "slate");
+      slateLight = background();
+      assert(slateLight !== warmLight && win.__store.get(paletteKey) === "slate", "Selecting Slate did not apply or save it");
+
+      for (const dark of [false, true]) {
+        setSystem(frame, dark);
+        const style = win.getComputedStyle(doc.documentElement);
+        const token = (name) => style.getPropertyValue(`--${name}`).trim();
+        assert(style.colorScheme === (dark ? "dark" : "light") && (background() === slateLight) === !dark
+          && !win.__store.has(themeKey), "Slate does not follow device mode without saving a theme override");
+        const pairs = [
+          ["text", "background", 7], ["text", "surface", 7], ["muted", "soft", 4.5],
+          ["accent", "accent-soft", 4.5], ["accent", "background", 4.5], ["primary-text", "primary-bg", 4.5],
+          ["highlight-text", "highlight-bg", 4.5], ["text", "accent-soft", 4.5], ["completion-text", "completion-bg", 4.5],
+          ...["keyword", "string", "comment", "number", "function", "type", "variable"].map((kind) => [`syntax-${kind}`, "code", 4.5]),
+        ];
+        for (const [fg, bg, minimum] of pairs) {
+          const ratio = contrastRatio(token(fg), token(bg));
+          assert(ratio >= minimum, `Slate ${style.colorScheme} ${fg}/${bg} is ${ratio.toFixed(2)}:1, below ${minimum}:1`);
+        }
+      }
+
+      doc.querySelector(".theme-toggle").click();
+      assert(background() === slateLight && win.__store.get(themeKey) === "light"
+        && win.__store.get(paletteKey) === "slate", "Switching light/dark mode also changed the palette");
+      choose(select, "warm");
+      assert(background() === warmLight && win.__store.get(themeKey) === "light"
+        && win.__store.get(textSizeKey) === "200", "Restoring Warm changed independent appearance preferences");
+    } finally { frame.remove(); }
+
+    const lesson = await load("guide-p1-environment-packages-and-imports.html");
+    const probed = lesson.replace(/(<script\b[^>]*src="assets\/theme\.js[^"]*"[^>]*><\/script>)/,
+      '$1<script>window.__paletteBeforeStyles = document.documentElement.dataset.palette;</script>');
+    const reloaded = await mount(probed, { systemDark: true, storage: "write-denied",
+      seeds: [[paletteKey, "slate"], [themeKey, "light"]] });
+    try {
+      const doc = reloaded.contentDocument, win = reloaded.contentWindow;
+      assert(win.__paletteBeforeStyles === "slate" && win.getComputedStyle(doc.body).backgroundColor === slateLight,
+        "Slate was not restored before styles or lost the explicit light mode on another page");
+      choose(doc.querySelector("[data-study-palette]"), "warm");
+      const notice = doc.getElementById("theme-storage-issue");
+      assert(!doc.documentElement.hasAttribute("data-palette") && win.__store.get(paletteKey) === "slate"
+        && !notice.hidden && notice.textContent.includes("this page only"), "Palette write failure was silent or prevented a page-only change");
+    } finally { reloaded.remove(); }
+  }
+  await checkSlatePalette();
+
   async function checkTextSize() {
     const headerFrame = await mount(await load("02-study-guide.html"), { width: 2229, height: 640 });
     try {
@@ -1797,6 +1871,12 @@ window.runAI200ExperienceChecks = async function (options) {
         if (file.startsWith("guide-")) {
           const sources = [...root.querySelectorAll("[data-official-source]")];
           const annotations = root.querySelector(".lesson-annotations");
+          const summary = annotations.querySelector(":scope > summary");
+          const supplementBox = summary.getBoundingClientRect();
+          const finishBox = root.querySelector(".lesson-finish").getBoundingClientRect();
+          assert(Math.abs(supplementBox.left - finishBox.left) <= 1
+            && Math.abs(supplementBox.right - finishBox.right) <= 1,
+          `${file}: the extra explanation panel extends past the lesson column at ${width}px`);
           for (const heading of root.querySelectorAll('.official-heading[id][aria-level="2"], .official-heading[id][aria-level="3"], .official-heading[id][aria-level="4"]')) {
             assert(doc.querySelector(`.page-contents a[href="#${heading.id}"]`),
               `${file}: official heading missing from contents: ${heading.id}`);
@@ -1845,7 +1925,7 @@ window.runAI200ExperienceChecks = async function (options) {
             && Boolean(source.compareDocumentPosition(annotations) & Node.DOCUMENT_POSITION_FOLLOWING)),
           "Official instruction is missing, hidden, link-only, or placed after our notes on the lesson page");
           assert(!annotations.open
-            && annotations.querySelector("summary").textContent === "Extra explanation, diagrams, and practice"
+            && summary.textContent === "Extra explanation, diagrams, and practice"
             && !annotations.querySelector(".annotations-label").checkVisibility(),
           "Extra explanations must start collapsed below the official teaching");
           const tools = root.querySelector(".lesson-tools");
@@ -2737,6 +2817,7 @@ window.runAI200ExperienceChecks = async function (options) {
     paletteContrasts,
     printHighlights: "light paper and readable highlights with a dark system theme",
     themePreference: "early light/dark restoration, system default, reload/navigation, cached history restoration, cross-tab updates, isolated saved data and visible storage failures",
+    slatePalette: "accessible colors, mobile picker, independent mode and palette persistence, and visible storage failures",
     textSizePreference: "More-menu controls, bounded sizes, reset, early restoration, mobile/desktop access, cross-tab and cached-page updates, touch targets, and visible storage recovery",
     enlargedReadingControls: "Selected passages retain four visible lines on small phones with a saved count and the Save highlight bar",
     printedDiagrams: "Compact and full-size diagrams fit print containers at default and enlarged screen text sizes",
