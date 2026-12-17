@@ -1,6 +1,6 @@
 window.runAI200ExperienceChecks = async function (options) {
   "use strict";
-  const { headersOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false } = options || {};
+  const { headersOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, themeOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -45,12 +45,12 @@ window.runAI200ExperienceChecks = async function (options) {
   const readingKey = "ai200.reading.v1";
   const learningKey = "ai200.learning.v1";
   const themeKey = "ai200.theme.v1";
-  const paletteKey = "ai200.palette.v1";
+  const legacyPaletteKey = "ai200.palette.v1";
   const textSizeKey = "ai200.text-size.v1";
   originals.push([readingKey, localStorage.getItem(readingKey)]);
   originals.push([learningKey, localStorage.getItem(learningKey)]);
   originals.push([themeKey, localStorage.getItem(themeKey)]);
-  originals.push([paletteKey, localStorage.getItem(paletteKey)]);
+  originals.push([legacyPaletteKey, localStorage.getItem(legacyPaletteKey)]);
   originals.push([textSizeKey, localStorage.getItem(textSizeKey)]);
   const diagrams = new Set();
   const expectedDiagrams = new Set();
@@ -147,6 +147,10 @@ window.runAI200ExperienceChecks = async function (options) {
   if (readingIndicatorsOnly) {
     await checkReadingIndicators();
     return { readingIndicators: "responsive section title, toolbar alignment, page progress, and denied storage" };
+  }
+  if (themeOnly) {
+    await checkTheme();
+    return { theme: "Slate light/dark, device and no-script defaults, saved mode, retired palette, print, and storage failures" };
   }
 
   async function checkCompletionBadges() {
@@ -349,7 +353,9 @@ window.runAI200ExperienceChecks = async function (options) {
       [readingKey, JSON.stringify({ schema: 1, bookmarks: [], positions: {}, lastPage: null })],
       [learningKey, JSON.stringify({ schema: 1, completed: [], lastLesson: null, highlights: true })],
       ["ai200.practice.v1:untouched", "existing attempt"],
+      [legacyPaletteKey, "warm"],
     ];
+    const backgrounds = { light: "rgb(246, 248, 250)", dark: "rgb(22, 27, 34)" };
     function palette(frame) {
       const style = frame.contentWindow.getComputedStyle(frame.contentDocument.documentElement);
       return JSON.stringify(Array.from(style).filter((name) => name.startsWith("--") && name !== "--site-header-height")
@@ -362,11 +368,13 @@ window.runAI200ExperienceChecks = async function (options) {
       const win = automatic.contentWindow;
       const doc = automatic.contentDocument;
       const button = doc.querySelector(".theme-toggle");
+      assert(!doc.querySelector("[data-study-palette]"), "The retired palette picker is still present");
       for (const dark of [false, true]) {
         setSystem(automatic, dark);
         const theme = dark ? "dark" : "light";
         assert(button.dataset.mode === theme && !doc.documentElement.hasAttribute("data-theme")
-          && !win.__store.has(themeKey), "Default theme does not follow system changes without saving an override");
+          && !win.__store.has(themeKey) && win.getComputedStyle(doc.body).backgroundColor === backgrounds[theme],
+        "Slate does not follow system changes without saving an override, or the retired palette still applies");
         palettes[theme] = palette(automatic);
       }
       button.focus();
@@ -443,87 +451,24 @@ window.runAI200ExperienceChecks = async function (options) {
         }
       } finally { frame.remove(); }
     }
-    const noScript = await mount(home, { noScripts: true });
+    const noScript = await mount(home, { noScripts: true, systemDark: false });
     try {
       const doc = noScript.contentDocument;
-      assert(doc.querySelector(".theme-toggle").hidden && doc.querySelector("[data-study-palette]").closest("label").hidden,
-        "Nonfunctional appearance controls appear without JavaScript");
-    }
-    finally { noScript.remove(); }
+      assert(doc.querySelector(".theme-toggle").hidden, "Nonfunctional theme toggle appears without JavaScript");
+      for (const dark of [false, true]) {
+        setSystem(noScript, dark);
+        assert(noScript.contentWindow.getComputedStyle(doc.body).backgroundColor === backgrounds[dark ? "dark" : "light"],
+          "Slate does not follow system appearance without JavaScript");
+      }
+    } finally { noScript.remove(); }
   }
   await checkTheme();
-
-  async function checkSlatePalette() {
-    const home = await load("02-study-guide.html");
-    const frame = await mount(home, { width: 320, systemDark: false, seeds: [[textSizeKey, "200"]] });
-    const choose = (select, value) => {
-      select.value = value;
-      select.dispatchEvent(new select.ownerDocument.defaultView.Event("change", { bubbles: true }));
-    };
-    let slateLight;
-    try {
-      const doc = frame.contentDocument, win = frame.contentWindow;
-      setSystem(frame, false);
-      const select = doc.querySelector("[data-study-palette]");
-      const background = () => win.getComputedStyle(doc.body).backgroundColor;
-      doc.querySelector(".site-menu-toggle").click();
-      const box = select.getBoundingClientRect();
-      assert(select.value === "warm" && !win.__store.has(paletteKey) && select.checkVisibility()
-        && box.height >= 44 && box.left >= 0 && box.right <= win.innerWidth
-        && doc.documentElement.scrollWidth <= win.innerWidth, "Palette picker is not usable at 320px with 200% text");
-      const warmLight = background();
-      choose(select, "slate");
-      slateLight = background();
-      assert(slateLight !== warmLight && win.__store.get(paletteKey) === "slate", "Selecting Slate did not apply or save it");
-
-      for (const dark of [false, true]) {
-        setSystem(frame, dark);
-        const style = win.getComputedStyle(doc.documentElement);
-        const token = (name) => style.getPropertyValue(`--${name}`).trim();
-        assert(style.colorScheme === (dark ? "dark" : "light") && (background() === slateLight) === !dark
-          && !win.__store.has(themeKey), "Slate does not follow device mode without saving a theme override");
-        const pairs = [
-          ["text", "background", 7], ["text", "surface", 7], ["muted", "soft", 4.5],
-          ["accent", "accent-soft", 4.5], ["accent", "background", 4.5], ["primary-text", "primary-bg", 4.5],
-          ["highlight-text", "highlight-bg", 4.5], ["text", "accent-soft", 4.5], ["completion-text", "completion-bg", 4.5],
-          ...["keyword", "string", "comment", "number", "function", "type", "variable"].map((kind) => [`syntax-${kind}`, "code", 4.5]),
-        ];
-        for (const [fg, bg, minimum] of pairs) {
-          const ratio = contrastRatio(token(fg), token(bg));
-          assert(ratio >= minimum, `Slate ${style.colorScheme} ${fg}/${bg} is ${ratio.toFixed(2)}:1, below ${minimum}:1`);
-        }
-      }
-
-      doc.querySelector(".theme-toggle").click();
-      assert(background() === slateLight && win.__store.get(themeKey) === "light"
-        && win.__store.get(paletteKey) === "slate", "Switching light/dark mode also changed the palette");
-      choose(select, "warm");
-      assert(background() === warmLight && win.__store.get(themeKey) === "light"
-        && win.__store.get(textSizeKey) === "200", "Restoring Warm changed independent appearance preferences");
-    } finally { frame.remove(); }
-
-    const lesson = await load("guide-p1-environment-packages-and-imports.html");
-    const probed = lesson.replace(/(<script\b[^>]*src="assets\/theme\.js[^"]*"[^>]*><\/script>)/,
-      '$1<script>window.__paletteBeforeStyles = document.documentElement.dataset.palette;</script>');
-    const reloaded = await mount(probed, { systemDark: true, storage: "write-denied",
-      seeds: [[paletteKey, "slate"], [themeKey, "light"]] });
-    try {
-      const doc = reloaded.contentDocument, win = reloaded.contentWindow;
-      assert(win.__paletteBeforeStyles === "slate" && win.getComputedStyle(doc.body).backgroundColor === slateLight,
-        "Slate was not restored before styles or lost the explicit light mode on another page");
-      choose(doc.querySelector("[data-study-palette]"), "warm");
-      const notice = doc.getElementById("theme-storage-issue");
-      assert(!doc.documentElement.hasAttribute("data-palette") && win.__store.get(paletteKey) === "slate"
-        && !notice.hidden && notice.textContent.includes("this page only"), "Palette write failure was silent or prevented a page-only change");
-    } finally { reloaded.remove(); }
-  }
-  await checkSlatePalette();
 
   async function checkReadingIndicators() {
     const html = await load("guide-12-containerized-azure-app-service-c3.html");
     for (const width of [320, 794, 1280]) {
       for (const size of [100, 200]) {
-        const frame = await mount(html, { width, seeds: [[textSizeKey, String(size)], [paletteKey, "slate"]] });
+        const frame = await mount(html, { width, seeds: [[textSizeKey, String(size)]] });
         try {
           const doc = frame.contentDocument, win = frame.contentWindow;
           const tools = doc.querySelector(".reading-tools");
@@ -2526,21 +2471,20 @@ window.runAI200ExperienceChecks = async function (options) {
             }
             const tokens = style(doc.documentElement);
             const token = (name) => tokens.getPropertyValue(`--${name}`).trim();
-            for (const name of Array.from(tokens).filter((name) => name.startsWith("--"))) {
-              const color = tokens.getPropertyValue(name).trim();
-              if (!name.startsWith("--completion-") && /^(?:#[\da-f]{6}$|rgb\(|color\(srgb)/i.test(color)) assertWarm(color, name);
-            }
-            for (const [foreground, background] of [
+            for (const [foreground, background, minimum] of [
+              ["text", "background", 7], ["text", "surface", 7], ["text", "accent-soft"],
               ["muted", "soft"], ["accent", "surface"], ["accent", "accent-soft"],
+              ["accent", "background"], ["primary-text", "primary-bg"],
+              ["highlight-text", "highlight-bg"], ["completion-text", "completion-bg"],
               ["emphasis", "emphasis-soft"], ["success", "soft"], ["warning", "soft"],
               ["danger", "danger-soft"], ["text", "danger-soft"],
               ["syntax-keyword", "code"], ["syntax-string", "code"], ["syntax-comment", "code"],
               ["syntax-number", "code"], ["syntax-function", "code"], ["syntax-type", "code"], ["syntax-variable", "code"],
             ]) {
-              contrast(token(foreground), token(background), `${foreground}/${background}`);
+              contrast(token(foreground), token(background), `${foreground}/${background}`, minimum);
             }
             contrast(token("primary-bg"), token("border"), "progress fill/track", 3);
-            const textChecks = checks.filter((entry) => entry.minimum === 4.5);
+            const textChecks = checks.slice(0, -1);
             paletteContrasts.push({
               theme: mode === "all" ? "dark" : "light", checkedPairs: checks.length,
               minimumTextRatio: Number(Math.min(...textChecks.map((entry) => entry.ratio)).toFixed(2)),
@@ -2901,8 +2845,7 @@ window.runAI200ExperienceChecks = async function (options) {
     visualRefinement: "compact mobile lesson chrome, wider reading column, light/dark text contrast and reduced motion",
     paletteContrasts,
     printHighlights: "light paper and readable highlights with a dark system theme",
-    themePreference: "early light/dark restoration, system default, reload/navigation, cached history restoration, cross-tab updates, isolated saved data and visible storage failures",
-    slatePalette: "accessible colors, mobile picker, independent mode and palette persistence, and visible storage failures",
+    themePreference: "Slate in light and dark, no-script device defaults, early mode restoration, reload/navigation, cached history restoration, cross-tab updates, and visible storage failures",
     readingIndicators: "current official section, responsive title/actions, top/end scroll position, disclosure resizing, and denied storage",
     textSizePreference: "More-menu controls, bounded sizes, reset, early restoration, mobile/desktop access, cross-tab and cached-page updates, touch targets, and visible storage recovery",
     enlargedReadingControls: "Selected passages retain four visible lines on small phones with a saved count and the Save highlight bar",

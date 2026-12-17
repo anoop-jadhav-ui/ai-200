@@ -20,7 +20,7 @@ On reading pages, the toolbar shows your current section. A slim bar along the b
 
 The default root size is browser-relative **14px below 700px** and **16px on larger screens**, assuming a 16px browser default. **More > Text size** scales it from 87.5% to 200% in 12.5% steps. Text hierarchy scales with it; the header adapts to the space its enlarged controls need, with Labs available under More when the compact layout is used. Enlarged reading controls scroll away and printed diagrams fit the page.
 
-**More > Color palette** switches between the original **Warm** palette and **Slate**, a cooler gray-and-blue palette inspired by [GitHub Primer](https://primer.style/product/primitives/color/). Both follow the device's light or dark mode unless you use the theme button to override it.
+The app uses **Slate**, a gray-and-blue theme inspired by [GitHub Primer](https://primer.style/product/primitives/color/). It follows the device's light or dark mode unless you use the theme button to override it.
 
 Lesson completion, highlights, bookmarks, reading positions, preferences, and exam attempts stay in this browser on this site's origin. They do not sync across devices or preview domains. Storage problems are reported explicitly; damaged data is preserved until an explicit reset. Saved retains entries for removed pages as non-clickable, removable records rather than treating the entire library as damaged.
 
@@ -61,6 +61,8 @@ npm run build
 ```
 
 Rendering preserves source Markdown and writes conversion records to the ignored `.build` directory. When saving a source change in Git, include its regenerated HTML. Source manifests under `assets/source-lessons` identify the selected official teaching; do not edit pinned originals or remove their licenses.
+
+The retired Warm palette is backed up in Git history at `64c8e82`.
 
 ## Agent workflows
 

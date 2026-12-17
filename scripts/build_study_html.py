@@ -614,13 +614,6 @@ def render_page(source_name, label, content, position, *, output_name=None,
         </div>
         <p data-text-size-issue role="alert" hidden></p>
       </div>
-      <label class="palette-control" hidden>
-        <span>Color palette</span>
-        <select data-study-palette>
-          <option value="warm">Warm</option>
-          <option value="slate">Slate</option>
-        </select>
-      </label>
     </section>
     <p class="theme-storage-issue" id="theme-storage-issue" role="alert" hidden></p>
   </header>
