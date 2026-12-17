@@ -1319,9 +1319,13 @@ window.runAI200ExperienceChecks = async function (options) {
       const originalText = [...doc.querySelectorAll(".official-unit")].map((unit) => unit.textContent);
       const originalCode = [...doc.querySelectorAll("pre code")].map((code) => code.textContent);
       const paragraph = [...doc.querySelectorAll(".official-unit p")].find((item) => item.querySelector("code"));
+      paragraph.scrollIntoView({ behavior: "instant", block: "center" });
       select(frame, paragraph);
       assert(!doc.querySelector("[data-personal-selection]").hidden, "Valid prose selection has no save action");
       const selectionBar = doc.querySelector("[data-personal-selection]");
+      let selectedRange = win.getSelection().getRangeAt(0);
+      let selectedRect = selectedRange.getClientRects()[0];
+      let barBounds = selectionBar.getBoundingClientRect();
       assert(selectionBar.querySelectorAll("button").length === 1
         && selectionBar.querySelector("button").textContent === "Save highlight"
         && selectionBar.querySelector('button svg.action-icon[aria-hidden="true"][focusable="false"]')
@@ -1339,19 +1343,25 @@ window.runAI200ExperienceChecks = async function (options) {
         "A single Unicode character cannot be highlighted");
       emoji.remove();
       select(frame, paragraph);
+      selectedRange = win.getSelection().getRangeAt(0);
       for (const width of [320, 390, 1280]) {
         frame.style.width = `${width}px`;
-        const bar = doc.querySelector("[data-personal-selection]").getBoundingClientRect();
-        assert(bar.left >= 0 && bar.right <= width && bar.height <= 850 * .45 + 1,
-          "Selection actions do not fit a phone viewport");
+        win.dispatchEvent(new win.Event("resize"));
+        paragraph.scrollIntoView({ behavior: "instant", block: "center" });
+        win.dispatchEvent(new win.Event("scroll"));
+        selectedRect = selectedRange.getClientRects()[0];
+        barBounds = selectionBar.getBoundingClientRect();
+        assert(barBounds.left >= 0 && barBounds.right <= width && barBounds.top >= 0
+          && barBounds.bottom <= 850 && barBounds.height <= 180,
+          `Selection popover does not fit beside the selected text at ${width}px: ${barBounds.left},${barBounds.top}-${barBounds.right},${barBounds.bottom}, viewport ${win.innerWidth}x${win.innerHeight}, style ${selectionBar.style.left}/${selectionBar.style.top}`);
         const save = doc.querySelector("[data-save-personal]").getBoundingClientRect();
-        const barStyle = win.getComputedStyle(selectionBar);
-        const available = selectionBar.clientWidth - parseFloat(barStyle.paddingLeft) - parseFloat(barStyle.paddingRight);
-        assert(bar.height <= 68 && save.height >= 44 && Math.abs(save.width - available) <= 1,
-          "Save highlight should fill its compact bar with a touch-friendly button");
+        assert(save.height >= 44 && save.width < barBounds.width + 1
+          && Math.min(Math.abs(barBounds.bottom - selectedRect.top), Math.abs(selectedRect.bottom - barBounds.top)) <= 12,
+        `Save highlight should stay beside the selection with a touch-friendly, compact action (bar ${barBounds.left},${barBounds.top}-${barBounds.right},${barBounds.bottom}; selection ${selectedRect.left},${selectedRect.top}-${selectedRect.right},${selectedRect.bottom})`);
         doc.documentElement.style.fontSize = "32px";
         const enlarged = doc.querySelector("[data-personal-selection]");
         assert(enlarged.scrollWidth <= enlarged.clientWidth + 1
+          && enlarged.getBoundingClientRect().right <= width
           && doc.documentElement.scrollWidth <= width,
         "Selection actions overflow at 200% text size");
         doc.documentElement.style.fontSize = "";

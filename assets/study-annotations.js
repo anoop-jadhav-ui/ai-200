@@ -89,6 +89,22 @@
   recoveryLink.textContent = "Open highlight storage settings";
   recoveryLink.hidden = true;
   selectionBar.append(recoveryLink);
+  function positionSelectionBar(range) {
+    const rects = Array.from(range.getClientRects()).filter((rect) => rect.width || rect.height);
+    const anchor = rects[0] || range.getBoundingClientRect();
+    selectionBar.hidden = false;
+    const bar = selectionBar.getBoundingClientRect();
+    const margin = 8;
+    const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - bar.width - margin));
+    const above = anchor.top - bar.height - margin;
+    const below = anchor.bottom + margin;
+    const top = above >= margin ? above
+      : below >= margin && below + bar.height <= window.innerHeight - margin ? below
+        : Math.max(margin, Math.min(above, window.innerHeight - bar.height - margin));
+    selectionBar.style.left = `${left}px`;
+    selectionBar.style.top = `${top}px`;
+    selectionBar.dataset.placement = top + bar.height <= anchor.top ? "above" : "below";
+  }
   const blockSelector = "p, li, td, dt, dd";
   const excluded = "pre, .code-block, button, .admonition-title, .page-metadata, .annotations-label";
   const blocks = new Map();
@@ -328,7 +344,7 @@
     if (!block.element.contains(range.endContainer)) {
       unsupported();
       selectionFeedback.textContent = "Select text within one paragraph, list item, or table cell to save a highlight.";
-      selectionBar.hidden = false;
+      positionSelectionBar(range);
       return;
     }
     const content = model(block);
@@ -350,7 +366,7 @@
     candidate = { block: block.key, context: content.text, start, end, quote };
     saveButton.disabled = Boolean(issue);
     selectionFeedback.textContent = issue;
-    selectionBar.hidden = false;
+    positionSelectionBar(range);
   }
 
   function saveSelection() {
@@ -411,6 +427,18 @@
   });
   document.addEventListener("touchend", finishSelection, { passive: true });
   document.addEventListener("selectionchange", captureSelection);
+  window.addEventListener("resize", () => {
+    if (!selectionBar.hidden) captureSelection();
+  });
+  window.addEventListener("scroll", () => {
+    if (!selectionBar.hidden) captureSelection();
+  }, { passive: true });
+  window.visualViewport?.addEventListener("resize", () => {
+    if (!selectionBar.hidden) captureSelection();
+  });
+  window.visualViewport?.addEventListener("scroll", () => {
+    if (!selectionBar.hidden) captureSelection();
+  });
   document.addEventListener("keydown", (event) => {
     if (event.altKey && event.shiftKey && event.key.toLowerCase() === "h"
       && !document.querySelector("dialog[open]")) {
