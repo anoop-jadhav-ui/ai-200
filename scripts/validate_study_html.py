@@ -48,8 +48,10 @@ class InspectPage(HTMLParser):
         self.in_article = False
         self.in_header = False
         self.in_footer = False
+        self.in_topic_menu = False
         self.header_links = []
         self.footer_links = []
+        self.topic_links = []
         self.navigation_link = None
         self.top_navigation = 0
         self.contents_sidebars = 0
@@ -78,9 +80,13 @@ class InspectPage(HTMLParser):
             if attrs["id"] in self.ids:
                 self.errors.append(f"Duplicate ID: {attrs['id']}")
             self.ids.add(attrs["id"])
+        if tag == "nav" and attrs.get("class") == "topic-menu":
+            self.in_topic_menu = True
         if tag == "a":
             self.links.append(attrs.get("href", ""))
-            if self.in_header or self.in_footer:
+            if self.in_topic_menu:
+                self.topic_links.append(attrs)
+            elif self.in_header or self.in_footer:
                 self.navigation_link = {"attrs": attrs, "text": []}
                 (self.header_links if self.in_header else self.footer_links).append(self.navigation_link)
         if tag in {"link", "script", "img"}:
@@ -174,6 +180,8 @@ class InspectPage(HTMLParser):
             self.in_article = False
         if tag == "header":
             self.in_header = False
+        if tag == "nav":
+            self.in_topic_menu = False
         if tag == "footer":
             self.in_footer = False
         if tag == "a":
@@ -369,6 +377,13 @@ def main():
         summary["top_navigation_pages"] += page.top_navigation
         summary["contents_sidebars"] += page.contents_sidebars
     lesson_paths = [name for name in manifest.get("extra_outputs", []) if name.startswith("guide-")]
+    for name, page in pages.items():
+        topics = [entry.get("href") for entry in page.topic_links]
+        current = [entry.get("href") for entry in page.topic_links if entry.get("aria-current") == "true"]
+        if topics != lesson_paths:
+            errors.append(f"{name}: topic menu does not list every lesson in order")
+        if current != ([name] if name in lesson_paths else []):
+            errors.append(f"{name}: topic menu marks the wrong current lesson")
     mappings = load_sources(ROOT, lesson_paths)
     for name in ["02-study-guide-full.html"] + lesson_paths:
         page = pages[name]

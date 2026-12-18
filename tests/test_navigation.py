@@ -10,6 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_study_html as renderer
+from guide_lessons import topic_menu
 from validate_study_html import InspectPage
 
 
@@ -50,8 +51,10 @@ class NavigationTests(unittest.TestCase):
                 self.assertEqual(page.navigation_errors(output), [])
                 self.assertEqual(page.current_pages, 1)
                 self.assertEqual(page.top_navigation, 1)
-                self.assertIn('aria-controls="study-navigation reading-settings" aria-expanded="false"', html)
+                self.assertIn('aria-controls="study-navigation topic-menu reading-settings" aria-expanded="false"', html)
                 self.assertIn('aria-label="More options"', html)
+                self.assertIn('id="topic-menu"', html)
+                self.assertLess(html.index('class="profile-button"'), html.index('class="site-menu-toggle"'))
                 self.assertIn('data-text-size-controls', html)
                 self.assertIn('assets/text-size.js', html)
                 self.assertNotIn('aria-label="Site information"', html)
@@ -91,7 +94,29 @@ class NavigationTests(unittest.TestCase):
         page = InspectPage()
         page.feed(html)
         self.assertEqual(page.navigation_errors(lesson["path"]), [])
+        self.assertEqual([link["href"] for link in page.topic_links], [lesson["path"]])
+        self.assertEqual(page.current_pages, 1)
         self.assertIn(f'"path": "{lesson["path"]}"', html)
+
+    def test_menu_lists_every_lesson_by_chapter_and_marks_only_the_current_one(self):
+        def lesson(identifier, title, group, group_title):
+            return {"id": identifier, "path": f"guide-{identifier}.html", "title": title,
+                    "group": group, "groupTitle": group_title}
+        lessons = [
+            lesson("p1-first", "P1. First", "foundation", "1. Developer foundation"),
+            lesson("relational-basics", "Relational basics", "foundation", "1. Developer foundation"),
+            lesson("21-embeddings", "3.1 Embeddings & search", "data", "3. Develop AI solutions"),
+            lesson("22-cosmos", "3.2 Cosmos DB", "data", "3. Develop AI solutions"),
+        ]
+        menu = topic_menu(lessons, "21-embeddings")
+        self.assertEqual(
+            re.findall(r'class="topic-group-title"[^>]*>([^<]+)<', menu),
+            ["Python", "Azure foundations", "3. Develop AI solutions"],
+        )
+        self.assertEqual(re.findall(r'<a href="([^"]+)"', menu), [entry["path"] for entry in lessons])
+        self.assertEqual(re.findall(r'<a href="([^"]+)" aria-current="true"', menu), ["guide-21-embeddings.html"])
+        self.assertIn("3.1 Embeddings &amp; search", menu)
+        self.assertEqual(re.findall(r'aria-current', topic_menu(lessons)), [])
 
     def test_validator_rejects_primary_and_footer_clutter(self):
         html = self.render("03-lab-workbook.md")

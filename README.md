@@ -14,7 +14,7 @@ Read a lesson, try its lab, explain a controlled failure, then use practice resu
 
 ## Reading controls and study data
 
-The header exposes Guide, Labs, and Exam Center, with a non-interactive cloud logo and theme and More as utilities. The More button keeps the same menu icon and is highlighted while open. Saved is inside More on every screen, and Labs moves there on smaller screens. The contents panel follows visible lesson headings; collapsed content remains out of the way.
+The header exposes Guide, Labs, and Exam Center, with a non-interactive cloud logo and theme and More as utilities. More is the last control in the header; it keeps the same menu icon and is highlighted while open. Opening it lists every lesson by chapter, with the current lesson marked, so you can jump between topics from any page. Saved is inside More on every screen, and Labs moves there on smaller screens. The contents panel follows visible lesson headings; collapsed content remains out of the way.
 
 On reading pages, the toolbar shows your current section. A slim bar along the bottom of the main header shows how far you have scrolled through the page, updating when sections expand or collapse. This is page position, not lesson completion or mastery.
 
@@ -22,7 +22,7 @@ The default root size is browser-relative **14px below 700px** and **16px on lar
 
 The app uses **Slate**, a gray-and-blue theme inspired by [GitHub Primer](https://primer.style/product/primitives/color/). It follows the device's light or dark mode unless you use the theme button to override it.
 
-The static loopback preview keeps study data in this browser. The optional Azure runtime adds a profile button at the end of the header: a person icon until you sign in, then your initials and first name when there is room. It opens the account panel. Reading remains public, but new highlights, completion, bookmarks, and reading-position saves require Microsoft sign-in; once signed in they sync automatically, with no manual sync step. A host with no sync service runs in plain local mode. Exam attempts, theme, and text size remain browser-local. The Azure runtime is deployed to App Service at https://app-ai200-dev-e151.azurewebsites.net.
+The static loopback preview keeps study data in this browser. The optional Azure runtime adds a profile button just before More at the end of the header: a person icon until you sign in, then your initials and first name when there is room. It opens the account panel. Reading remains public, but new highlights, completion, bookmarks, and reading-position saves require Microsoft sign-in; once signed in they sync automatically, with no manual sync step. A host with no sync service runs in plain local mode. Exam attempts, theme, and text size remain browser-local. The Azure runtime is deployed to App Service at https://app-ai200-dev-e151.azurewebsites.net.
 
 Sync keeps its requests few: a change uploads about two seconds after you stop, reading positions at most once a minute, and an actively reading signed-in page checks for other devices' changes about every two minutes (never while the tab is hidden or offline). Signing in is invited, not required: a quiet Guide-landing card can be dismissed, and the panel states that Microsoft handles sign-in and that your name, email address and photo are not copied into the study database.
 

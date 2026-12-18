@@ -1,6 +1,6 @@
 window.runAI200ExperienceChecks = async function (options) {
   "use strict";
-  const { headersOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false } = options || {};
+  const { headersOnly = false, topicMenuOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -151,6 +151,10 @@ window.runAI200ExperienceChecks = async function (options) {
   if (annotationsOnly) {
     await checkAnnotations();
     return { personalHighlights: "all lessons, dialog access, legacy saves, touch selection, and isolated recovery" };
+  }
+  if (topicMenuOnly) {
+    await checkTopicMenu();
+    return { topicMenu: "menu button ends the header, every lesson is listed by chapter with the current one marked, touch-sized links, no overflow at enlarged text, Escape and topic selection close it" };
   }
   if (completionOnly) {
     await checkCompletionBadges();
@@ -669,8 +673,8 @@ window.runAI200ExperienceChecks = async function (options) {
       "Smaller text does not respect the lower limit");
       const profile = doc.querySelector(".header-inner > .profile-button");
       assert(profile?.matches("[data-sync-account][aria-haspopup='dialog'][aria-label]")
-        && profile === doc.querySelector(".header-inner").lastElementChild,
-      "The profile button is missing, mislabelled, or not the last header control");
+        && profile.nextElementSibling === menu && menu === doc.querySelector(".header-inner").lastElementChild,
+      "The profile button is missing, mislabelled, or not directly before the menu button that ends the header");
       for (const element of doc.querySelectorAll(".header-guide, .header-exams, .theme-toggle, .site-menu-toggle, .profile-button, .text-size-actions button")) {
         if (element === profile && !element.checkVisibility()) continue;
         const bounds = element.getBoundingClientRect();
@@ -797,6 +801,77 @@ window.runAI200ExperienceChecks = async function (options) {
     }
   }
   await checkTextSize();
+
+  async function checkTopicMenu() {
+    const guide = await load("02-study-guide.html");
+    const lessons = JSON.parse(new DOMParser().parseFromString(guide, "text/html").querySelector("#guide-learning-data").textContent).lessons;
+    assert(lessons.length === 36, "The guide no longer has 36 lessons for the topic menu to list");
+    const target = lessons[lessons.length - 3];
+    const html = await load(target.path);
+    const settle = (win) => new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    for (const [width, height, size] of [[390, 640, null], [768, 800, null], [1440, 900, null], [320, 568, "200"], [1440, 640, "200"]]) {
+      const label = `${width}px${size ? `/${size}%` : ""}`;
+      const frame = await mount(html, { width, height, ...(size ? { seed: [textSizeKey, size] } : {}) });
+      try {
+        const doc = frame.contentDocument, win = frame.contentWindow;
+        const menu = doc.querySelector(".site-menu-toggle"), topics = doc.querySelector("#topic-menu");
+        const header = doc.querySelector(".site-header"), inner = doc.querySelector(".header-inner");
+        await settle(win);
+        const controls = [...inner.querySelectorAll(":scope > .brand, :scope > a, :scope > button")].filter((element) => element.checkVisibility());
+        const menuBox = menu.getBoundingClientRect();
+        assert(menu === inner.lastElementChild && controls.every((control) => control === menu
+          || Math.abs(control.getBoundingClientRect().top - menuBox.top) > 4 || control.getBoundingClientRect().right <= menuBox.left + 1),
+        `${label}: the menu button is not the rightmost header control`);
+        assert(menu.getAttribute("aria-controls").split(" ").includes("topic-menu")
+          && menu.getAttribute("aria-expanded") === "false" && topics.hidden && !topics.checkVisibility(),
+        `${label}: the topic list is exposed while the menu is closed`);
+        menu.click();
+        await settle(win);
+        assert(topics.checkVisibility() && header.dataset.menuOpen === "true", `${label}: the menu does not show the topics`);
+        const links = [...topics.querySelectorAll("a")];
+        assert(JSON.stringify(links.map((link) => link.getAttribute("href"))) === JSON.stringify(lessons.map((lesson) => lesson.path))
+          && topics.querySelectorAll(".topic-group").length === 6,
+        `${label}: the menu does not list every lesson in six chapters`);
+        const marked = links.filter((link) => link.hasAttribute("aria-current"));
+        assert(marked.length === 1 && marked[0].getAttribute("href") === target.path && marked[0].getAttribute("aria-current") === "true",
+          `${label}: the menu does not mark only the current lesson`);
+        const headerBox = header.getBoundingClientRect(), rowBottom = inner.getBoundingClientRect().bottom;
+        assert(links.every((link) => {
+          const box = link.getBoundingClientRect();
+          return link.checkVisibility() && link.tabIndex === 0 && box.height >= 44 && box.left >= 0 && box.right <= width;
+        }) && doc.documentElement.scrollWidth <= width && inner.scrollWidth <= inner.clientWidth,
+        `${label}: topic links are hidden, too small, or overflow the page`);
+        const markedBox = marked[0].getBoundingClientRect();
+        assert(markedBox.top >= rowBottom - 1 && markedBox.bottom <= headerBox.bottom + 1,
+          `${label}: the current topic is hidden behind the menu button or below the visible menu`);
+        for (const link of [links.at(-1), links[0]]) {
+          link.focus();
+          const box = link.getBoundingClientRect();
+          assert(doc.activeElement === link && box.top >= inner.getBoundingClientRect().bottom - 1 && box.bottom <= headerBox.bottom + 1,
+            `${label}: a focused topic cannot receive focus or is hidden by the menu row`);
+        }
+        assert(menu.getBoundingClientRect().top === menuBox.top, `${label}: the menu button leaves the header when the topic list scrolls`);
+        doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        assert(!topics.checkVisibility() && menu.getAttribute("aria-expanded") === "false" && doc.activeElement === menu,
+          `${label}: Escape does not close the topics and restore focus to the menu`);
+        menu.click();
+        const other = topics.querySelector("a:not([aria-current])");
+        other.addEventListener("click", (event) => event.preventDefault());
+        other.click();
+        assert(menu.getAttribute("aria-expanded") === "false" && !topics.checkVisibility(),
+          `${label}: choosing a topic leaves the menu open`);
+        assert(win.__errors.length === 0, `${label}: the menu caused a browser error: ${win.__errors.join("; ")}`);
+      } finally { frame.remove(); }
+    }
+    const hub = await mount(guide, { width: 390, height: 640 });
+    try {
+      const doc = hub.contentDocument;
+      doc.querySelector(".site-menu-toggle").click();
+      assert(doc.querySelectorAll("#topic-menu a").length === 36 && !doc.querySelector("#topic-menu [aria-current]"),
+        "The guide overview should list every topic without marking one as current");
+    } finally { hub.remove(); }
+  }
+  await checkTopicMenu();
 
   async function checkEnlargedReadingControls() {
     const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
@@ -1720,7 +1795,7 @@ window.runAI200ExperienceChecks = async function (options) {
               `${file}: paired mobile actions stack unnecessarily or lose touch targets`);
           }
         }
-        const primary = [...doc.querySelectorAll(".site-header a")];
+        const primary = [...doc.querySelectorAll(".site-header a")].filter((link) => !link.closest(".topic-menu"));
         const destinations = [
           ["02-study-guide.html", "Study guide"],
           ["03-lab-workbook.html", "Labs"],
