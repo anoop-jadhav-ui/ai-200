@@ -82,6 +82,7 @@ ICONS = {
     "guide": '<path d="M12 5v15M3 4h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"></path>',
     "menu": '<path d="M4 6h16M4 12h16M4 18h16"></path>',
     "saved": '<path d="M6 3h12v18l-6-4-6 4z"></path>',
+    "person": '<circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>',
     "exams": '<path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 16h5"></path>',
     "home": '<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"></path>',
     "plan": '<path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"></path>',
@@ -583,6 +584,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <script src="{asset_url("assets/text-size.js")}"></script>
   <link rel="stylesheet" href="{asset_url("assets/study-pack.css")}">
   <script type="application/json" id="study-library-data">{library_data}</script>
+  <script src="{asset_url("assets/study-sync.js")}" defer></script>
   {learning_script}<script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}{annotation_assets}
 </head>
 <body id="page-top" class="page-{page_kind}">
@@ -600,6 +602,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
         <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>
       </button>
       <button class="site-menu-toggle" type="button" aria-label="More options" title="Navigation and reading settings" aria-controls="study-navigation reading-settings" aria-expanded="false" hidden>{action_icon("menu")}<span class="header-secondary-label">More</span></button>
+            <button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true">{action_icon("person")}</span><span class="profile-label" data-sync-label></span></button>
     </div>
     <section class="reading-settings" id="reading-settings" aria-label="Reading settings" hidden>
       <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span>Saved</span><span class="saved-count" hidden></span></button>

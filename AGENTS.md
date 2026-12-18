@@ -4,8 +4,10 @@
 
 This repository is a static, mobile-first AI-200 study app. It uses Python to
 render Markdown into checked-in HTML and vanilla JavaScript/CSS for browser
-features. Node.js packages the existing HTML for hosting; there is no application
-server, frontend framework, database, or required Microsoft sign-in.
+features. Node.js packages HTML for static hosting. Optional Azure hosting adds
+`server/app.cjs`, App Service Authentication, and managed-identity Cosmos DB
+access; reading remains public and protected saves require sign-in there.
+There is no frontend framework.
 
 Read `README.md` for the learner experience, authoring commands, and lab safety.
 Inspect the current Git status before editing and preserve unrelated changes.
@@ -41,6 +43,8 @@ change is delivered or a decision changes.
 | Annotation markup and generated diagrams | `scripts/study_annotations.py`, `scripts/study_visuals.py` |
 | Browser behavior and shared styling | JavaScript/CSS under `assets/` |
 | Hosting output | `scripts/build-static.cjs`, `vercel.json` |
+| Optional Azure sync API and device adapter | `server/app.cjs`, `assets/study-sync.js` |
+| Azure infrastructure and container delivery | `infra/`, `Dockerfile`, `.github/workflows/azure-container.yml` |
 | Project reviews, proposals, decisions, and plans | `docs/` |
 
 - Do not manually edit root HTML, generated SVGs, or `dist/`.
@@ -82,9 +86,21 @@ change is delivered or a decision changes.
 - Highlights stay visible. The Highlights action opens the per-lesson dialog
   and retains its counter; help belongs in that dialog. Preserve existing saved
   annotations, including the original ACR lesson key.
-- Saved attempts, preferences, reading positions, bookmarks, completion, and
-  annotations are browser/origin-local. Do not silently clear, reset, migrate,
-  or upload them. Use isolated synthetic storage for browser verification.
+- Exam attempts and preferences remain browser-local. Azure reading positions,
+  bookmarks, completion, and annotations use account-scoped IndexedDB and
+  authenticated Cosmos snapshots; existing localStorage originals stay intact.
+  Never silently clear, migrate, or upload browser originals. Imports require
+  preview/consent; same-record conflicts require explicit resolution. Use
+  isolated synthetic storage for browser verification.
+- Sync is automatic and deliberately low-traffic: the header profile button opens
+  the account panel; there is no manual sync control. Request timing lives in
+  the `timing` constants of `assets/study-sync.js` and is documented in
+  `docs/azure-study-sync-plan.md`; do not add polling or extra triggers without
+  revisiting that budget. Each pending record carries its own `dueAt`, so no flush
+  may send a throttled reading position early. A `404` from `/api/session` means
+  local mode. Sync-owned browser keys are sessionStorage `ai200.sync.session.v1`
+  (10-minute session cache) and localStorage `ai200.sync-invite.v1` (invitation
+  dismissal); keep both out of clearing and reset flows.
 - Inspect compatibility/versioning before changing question data, lesson IDs,
   storage schemas, or selection anchors. Report storage failures rather than
   substituting success-shaped defaults.
@@ -96,8 +112,8 @@ Run commands from the repository root. Start with the focused tests identified
 by the relevant skill; expand when changes cross features or shared generators.
 Do not install packages merely to inspect the repository. Python authoring
 requirements are pinned in `scripts/requirements.txt`; use a virtual environment
-if setup is needed. There are no npm dependencies to install for the current
-Node test/build workflow.
+if setup is needed. Use Node.js 24 and `npm ci --ignore-scripts` for locked Azure
+runtime dependencies. Static packaging needs no SDKs or cloud access.
 
 ```powershell
 npm run render
@@ -131,8 +147,11 @@ runs so agents do not overwrite output or invalidate each other's checks.
 ## Repository automation and delivery
 
 `.github/github-app.yml` supplies a short instruction pointer and manual checks.
-There are deliberately no automatic setup/archive hooks, dependency installs,
-page regeneration, cloud provisioning, or publishing commands.
+It has no automatic local setup/archive hooks, dependency installs, regeneration,
+cloud provisioning, or publishing. The separate Azure container workflow runs
+credential-free PR validation; publishing/deployment require manual dispatch
+and its protected environment. Neither configuration grants an agent permission
+to commit, push, create cloud resources, or publish.
 
 Do not create/switch branches, stash, reset, rebase, commit, push, deploy, or open
 a pull request unless the user requests the corresponding action. Never claim

@@ -12,7 +12,7 @@ The standalone Overview, Plan, Examples, Readiness, References, and Review pages
 
 Read a lesson, try its lab, explain a controlled failure, then use practice results to choose what to revisit. These materials and practice scores do not guarantee an exam result. Verify the [current Microsoft exam objectives](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200) and use the separate [official Practice Assessment](https://aka.ms/AI200-PA), which requires sign-in.
 
-## Reading controls and local data
+## Reading controls and study data
 
 The header exposes Guide, Labs, and Exam Center, with a non-interactive cloud logo and theme and More as utilities. The More button keeps the same menu icon and is highlighted while open. Saved is inside More on every screen, and Labs moves there on smaller screens. The contents panel follows visible lesson headings; collapsed content remains out of the way.
 
@@ -22,15 +22,21 @@ The default root size is browser-relative **14px below 700px** and **16px on lar
 
 The app uses **Slate**, a gray-and-blue theme inspired by [GitHub Primer](https://primer.style/product/primitives/color/). It follows the device's light or dark mode unless you use the theme button to override it.
 
-Lesson completion, highlights, bookmarks, reading positions, preferences, and exam attempts stay in this browser on this site's origin. They do not sync across devices or preview domains. Storage problems are reported explicitly; damaged data is preserved until an explicit reset. Saved retains entries for removed pages as non-clickable, removable records rather than treating the entire library as damaged.
+The static loopback preview keeps study data in this browser. The optional Azure runtime adds a profile button at the end of the header: a person icon until you sign in, then your initials and first name when there is room. It opens the account panel. Reading remains public, but new highlights, completion, bookmarks, and reading-position saves require Microsoft sign-in; once signed in they sync automatically, with no manual sync step. A host with no sync service runs in plain local mode. Exam attempts, theme, and text size remain browser-local. The Azure scaffold is not a deployed service yet; see the [implementation and deployment plan](docs/azure-study-sync-plan.md).
+
+Sync keeps its requests few: a change uploads about two seconds after you stop, reading positions at most once a minute, and an actively reading signed-in page checks for other devices' changes about every two minutes (never while the tab is hidden or offline). Signing in is invited, not required: a quiet Guide-landing card can be dismissed, and the panel states that Microsoft handles sign-in and that your name, email address and photo are not copied into the study database.
+
+Existing browser-only records are never automatically uploaded, deleted, or replaced. Account offers an explicit import preview with existing account records unchecked. Export browser-only data on the old hostname before moving, then preview that file on the new site. Selecting an existing record replaces that entire feature or lesson snapshot, not individual items. Conflicting offline edits retain both versions for a deliberate choice. Account caches remain on the device after sign-out unless explicitly removed; exports can contain private study notes.
+
+Storage problems are reported explicitly; damaged data is preserved until an explicit reset. Saved retains entries for removed pages as non-clickable, removable records rather than treating the entire library as damaged.
 
 **Continue learning** follows lesson completion. **Saved** provides section bookmarks and per-document reading resume; its trash controls remove individual entries without resetting other features. Old guide links and bookmarks still resolve to their lessons.
 
-Lessons, the full guide, and Labs automatically remember your place as you scroll and when you leave. Reopening a page or refreshing it returns you to the saved spot within the section, including Microsoft Learn teaching. New section links still take you to the section you chose. Reading resume needs browser storage; it does not sync to another browser or device.
+Lessons, the full guide, and Labs remember your place as you scroll. Reopening a page returns you to the saved spot within the section, including Microsoft Learn teaching. Explicit section links take precedence over resume. Azure saves require sign-in and durable device storage; queued edits retry while the page is open or when reopened with a verified session. Leaving a page sends one best-effort final upload, but page unload is not a delivery guarantee.
 
 Exam-attempt compatibility follows the questions, shared scenarios, answer keys, objectives, and explanations, not navigation or remediation links. The unchanged question banks retain their previously published version IDs, so existing active attempts and submitted results remain available.
 
-Guide-selected highlights always stay visible. In every lesson, select prose within one paragraph, list item, or table cell and choose the highlighter icon beside the selection; on touch screens, hold and drag to select. Highlights opens the lesson's saved-highlight dialog, also available by tapping a personal mark. The dialog shows a short instruction only when there are no saved highlights. The Highlights counter shows saved personal highlights for that lesson. Existing ACR highlights are retained. Highlights do not sync or appear in shared URLs.
+Guide-selected highlights always stay visible. In every lesson, select prose within one paragraph, list item, or table cell and choose the highlighter icon beside the selection; on touch screens, hold and drag to select. Highlights opens the lesson's saved-highlight dialog, also available by tapping a personal mark. The dialog shows a short instruction only when there are no saved highlights. The Highlights counter shows saved personal highlights for that lesson. Existing ACR highlights are retained. Personal highlights never appear in shared URLs.
 
 Code panels retain language labels, line numbers, and Copy controls. Bash and PowerShell tabs are alternatives: choose the shell appropriate to your computer. Microsoft Learn source/license details and lab implementations use native collapsed disclosures, usable without JavaScript.
 
@@ -43,6 +49,10 @@ Edit `assets/lesson-notes.md` for the lessons' **Extra explanation, diagrams, an
 Compare each addition with the official teaching already shown above it. Add a useful worked example, failure diagnosis, decision tradeoff, or deeper explanation in plain language; do not rephrase the same definition or repeat an existing diagram or procedure. Practice should apply the concept to a new situation, not ask the learner to repeat the paragraph they just read. Briefly refer back to earlier steps when needed rather than copying them.
 
 Install the authoring requirements in a Python virtual environment, then use the sequence for your shell:
+
+Use Node.js 24 for the optional Azure server and its tests. Restore its locked
+SDK dependencies with `npm ci --ignore-scripts`. Static packaging itself needs
+only Node.js; it does not contact Azure.
 
 ```bash
 python3 -m pip install -r ./scripts/requirements.txt
@@ -87,6 +97,22 @@ grant permission to commit, push, deploy, or run cloud labs.
 `vercel.json` selects the Other framework preset, `npm run build`, and the `dist` output directory. Existing HTML paths and section fragments remain ordinary static links. Optional `npx vercel` deployment requires your own sign-in and project selection; use `npx vercel --prod` only when intentionally publishing production.
 
 Never put credentials in HTML, JavaScript, or public assets. Visitors can read every published file.
+
+## Optional Azure hosting
+
+`server/app.cjs` serves packaged public files and authenticated same-origin sync
+APIs. `Dockerfile` packages them into a non-root Node.js 24 container.
+`infra/main.bicep` separates foundation provisioning from application creation;
+all resource-group-scoped resources target `rg-azure-learning`.
+
+The `Azure container` workflow validates pull requests without Azure access;
+manual runs also validate by default. `publish` pushes the
+tested image to ACR for bootstrap; `release` also updates an existing App Service
+by digest. Publishing requires GitHub environment approval and OIDC setup, not
+stored Azure credentials. It does not provision infrastructure. Deployment,
+Entra federation, both supported Microsoft account types, and real Cosmos access
+still need approved live verification. Follow the [bootstrap instructions and
+limitations](docs/azure-study-sync-plan.md#bootstrap-and-release).
 
 ## Lab safety
 

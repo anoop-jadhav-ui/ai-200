@@ -1,0 +1,391 @@
+window.runAI200SyncChecks = async function () {
+  "use strict";
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const wait = async (condition, timeout = 9000) => {
+    const end = performance.now() + timeout;
+    while (performance.now() < end) {
+      if (condition()) return;
+      await pause(40);
+    }
+    throw new Error("Sync fixture timed out.");
+  };
+  const prefix = `ai200-test-${crypto.randomUUID()}`;
+  const frames = [];
+  const databases = new Set();
+  const connections = new Set();
+  const records = new Map();
+  const requests = [];
+  const names = new Map();
+  const down = new Set();
+  const expired = new Set();
+  const changeOnce = new Set();
+  let clock = 0;
+  let version = 0;
+  let blockWrites = false;
+  let loseNext = false;
+  let holdPut;
+  let writes = 0;
+  let onValidate;
+  const legacy = JSON.stringify({ schema: 1, completed: ["synthetic-legacy-only"], lastLesson: null, highlights: true });
+  const response = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+  const expose = (record) => ({ key: record.key, raw: record.raw, etag: record.etag, operationId: record.operationId, updatedAt: record.updatedAt });
+  const fixtureName = `__syncFixture${prefix.replaceAll("-", "")}`;
+  window[fixtureName] = {
+    open(name) {
+      databases.add(name);
+      const request = indexedDB.open(name, 1);
+      request.addEventListener("success", () => connections.add(request.result));
+      return request;
+    },
+    async fetch(account, url, options = {}) {
+      const method = options.method || "GET";
+      const path = url.split("?")[0];
+      const headers = options.headers || {};
+      requests.push({ account, method, path, headers });
+      if (path === "/api/session") {
+        if (down.has(account)) return response({ error: "DOWN" }, 503);
+        return response({ enabled: true, account, displayName: account ? (names.get(account) ?? `Synthetic ${account}`) : null });
+      }
+      if (!account || expired.has(account)) return response({ error: "SIGN_IN_REQUIRED" }, 401);
+      if (!headers["X-AI200-Account"]) return response({ error: "ACCOUNT_REQUIRED" }, 428);
+      if (headers["X-AI200-Account"] !== account || changeOnce.delete(account)) return response({ error: "ACCOUNT_CHANGED" }, 409);
+      const items = records.get(account) || new Map();
+      records.set(account, items);
+      if (path === "/api/records/validate") {
+        await onValidate?.();
+        return response({ valid: true });
+      }
+      if (method !== "PUT") {
+        const since = new URL(url, "http://fixture.invalid").searchParams.get("since");
+        const listed = [...items.values()].filter((record) => since === null || record.savedAt >= Number(since));
+        return response({ records: listed.map(expose), continuation: null, cursor: Math.max(0, clock - 5) });
+      }
+      if (blockWrites) throw new TypeError("Synthetic offline write.");
+      const input = JSON.parse(options.body);
+      const previous = items.get(input.key);
+      if (previous?.operationId === input.operationId) return response(expose(previous));
+      if ((previous?.etag || "new") !== headers["If-Match"]) return response({ error: "CONFLICT", record: previous ? expose(previous) : null }, 409);
+      const saved = { ...input, etag: `"test-${++version}"`, savedAt: ++clock, updatedAt: Date.now() };
+      items.set(input.key, saved);
+      writes += 1;
+      if (holdPut) {
+        const gate = holdPut;
+        holdPut = undefined;
+        await gate;
+      }
+      if (loseNext) {
+        loseNext = false;
+        throw new TypeError("Synthetic lost response.");
+      }
+      return response(expose(saved));
+    },
+  };
+  const header = `<header class="site-header"><div class="header-inner"><button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true"></span><span class="profile-label" data-sync-label></span></button></div></header>`;
+  async function mount(account, device, { denied = false, html = null, session = null } = {}) {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;left:-10000px;top:0;width:320px;height:850px";
+    frames.push(frame);
+    let loads = 0;
+    frame.addEventListener("load", () => { loads += 1; });
+    const seeded = session ? `[["ai200.sync.session.v1", ${JSON.stringify(session)}]]` : "[]";
+    const setup = `<base href="${document.baseURI}">
+      <link rel="stylesheet" href="assets/study-pack.css"><script>
+      window.__legacy = new Map([["ai200.learning.v1", ${JSON.stringify(legacy)}]]);
+      window.__session = new Map(${seeded});
+      Object.defineProperty(window, "localStorage", { value: {
+        get length(){return window.__legacy.size}, key(i){return [...window.__legacy.keys()][i]},
+        getItem(k){return window.__legacy.get(k)??null}, setItem(k,v){window.__legacy.set(k,v)}
+      }});
+      Object.defineProperty(window, "sessionStorage", { value: {
+        getItem(k){return window.__session.get(k)??null}, setItem(k,v){window.__session.set(k,String(v))},
+        removeItem(k){window.__session.delete(k)}
+      }});
+      window.fetch = (url, options) => parent[${JSON.stringify(fixtureName)}].fetch(${JSON.stringify(account)}, url, options);
+      Object.defineProperty(window, "indexedDB", {value: {open(){
+        ${denied ? 'throw new DOMException("Synthetic denied", "SecurityError")'
+          : `return parent[${JSON.stringify(fixtureName)}].open(${JSON.stringify(`${prefix}-${device}`)})`}
+      }}});
+      </script>`;
+    frame.srcdoc = html ? html.replace("<head>", `<head>${setup}`) : `<!doctype html><html><head>${setup}
+      <script src="assets/study-sync.js" defer></script></head><body>${header}
+      <section data-learning-panel><a data-continue-learning href="#">Start learning</a></section>
+      <button data-complete-lesson>Mark complete</button>
+      </body></html>`;
+    const loaded = new Promise((resolve) => { frame.onload = resolve; });
+    document.body.append(frame);
+    await loaded;
+    const storage = await frame.contentWindow.AI200Sync.ready;
+    await pause(0);
+    return { frame, window: frame.contentWindow, document: frame.contentDocument, storage, loads: () => loads,
+      state: () => frame.contentWindow.AI200Sync.state };
+  }
+  async function editCache(device, account, key, edit) {
+    const connection = [...connections].find((item) => item.name === `${prefix}-${device}`);
+    await new Promise((resolve, reject) => {
+      const transaction = connection.transaction("accounts", "readwrite");
+      const store = transaction.objectStore("accounts");
+      const read = store.get(account);
+      read.onsuccess = () => { edit(read.result.data[key]); store.put(read.result); };
+      transaction.oncomplete = resolve;
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
+  const raw = (completed) => JSON.stringify({ schema: 1, completed, lastLesson: null, highlights: true });
+  const key = "ai200.learning.v1";
+  const readingKey = "ai200.reading.v1";
+  const position = (fraction) => ({ section: "s", label: "S", fraction, atTop: false, updatedAt: 5 });
+  const reading = (bookmarks, positions) => JSON.stringify({ schema: 1, bookmarks, positions, lastPage: null });
+  const bookmark = { page: "02-study-guide.html", section: "s", label: "S", createdAt: 1 };
+  const requestsFor = (account) => requests.filter((item) => item.account === account);
+  try {
+    const anonymous = await mount(null, "anonymous");
+    assert(anonymous.state() === "signed-out", "A visitor without a session was not treated as signed out.");
+    const profile = anonymous.document.querySelector("[data-sync-account]");
+    assert(!profile.hidden && profile.getAttribute("aria-label") === "Sign in to save progress"
+      && profile.querySelector("[data-sync-label]").textContent === "Sign in", "The signed-out profile button is not labelled for sign-in.");
+    assert(requestsFor(null).every((item) => item.path === "/api/session"), "A signed-out visitor made non-session requests.");
+    const invitation = anonymous.document.querySelector(".sync-invitation");
+    assert(invitation && invitation.textContent.includes("never receive your password"), "The sign-in invitation is missing or misleading.");
+    anonymous.document.querySelector("[data-complete-lesson]").click();
+    const sheet = anonymous.document.querySelector("dialog");
+    assert(sheet.open && sheet.textContent.includes("Sign in to save lesson completion."), "Signed-out saving did not explain why sign-in is needed.");
+    assert(sheet.textContent.includes("don't copy your Microsoft name, email address or profile photo"), "The privacy summary is missing.");
+    assert(sheet.querySelector("[data-sync-login]").href.includes("/.auth/login/aad?post_login_redirect_uri="), "The sign-in link is missing.");
+    assert(writes === 0, "Anonymous saving uploaded data.");
+    sheet.querySelector("[data-sync-close]").click();
+    await wait(() => anonymous.document.activeElement === profile, 1000).catch(() => { throw new Error("Closing the account panel did not return focus to the profile button."); });
+    anonymous.document.querySelector("[data-sync-invite-dismiss]").click();
+    assert(!anonymous.document.querySelector(".sync-invitation")
+      && JSON.parse(anonymous.window.__legacy.get("ai200.sync-invite.v1")).dismissed === true, "Dismissing the invitation was not remembered.");
+
+    const a = await mount("synthetic-a", "one");
+    assert(writes === 0, "Sign-in automatically uploaded browser-only records.");
+    assert(a.state() === "synced", "A signed-in cold start did not finish loading.");
+    assert(requestsFor("synthetic-a").map((item) => item.path).join() === "/api/session,/api/records", "A cold start made more than one session and one record request.");
+    const button = a.document.querySelector("[data-sync-account]");
+    assert(button.querySelector("[data-sync-avatar]").textContent === "SS" && button.querySelector("[data-sync-label]").textContent === "Synthetic"
+      && button.getAttribute("aria-label") === "Account for Synthetic synthetic-a, all changes saved", "The signed-in avatar, name or status is wrong.");
+    button.click();
+    assert(a.document.querySelector("dialog").open && a.document.querySelector("[data-sync-identity]").textContent === "Synthetic synthetic-a"
+      && a.document.querySelector("[data-sync-status]").textContent === "All changes saved."
+      && !a.document.querySelector("[data-sync-retry]"), "The signed-in panel is missing identity, status or still offers manual sync.");
+    a.document.querySelector("[data-sync-close]").click();
+    await a.storage.setItem(key, raw(["first"]));
+    assert(a.state() === "saving", "A local change did not show that it is waiting to save.");
+    await wait(() => records.get("synthetic-a")?.get(key)?.raw === raw(["first"]));
+    await wait(() => a.state() === "synced");
+    const b = await mount("synthetic-a", "two");
+    assert(b.storage.getItem(key) === raw(["first"]), "A second browser did not receive synced data.");
+
+    const batch = await mount("synthetic-batch", "batch");
+    const before = writes;
+    for (const value of ["x1", "x2", "x3"]) await batch.storage.setItem(key, raw([value]));
+    await wait(() => writes === before + 1);
+    await pause(2600);
+    assert(writes === before + 1 && records.get("synthetic-batch").get(key).raw === raw(["x3"]), "Rapid changes were not coalesced into one upload.");
+    await batch.storage.setItem(readingKey, reading([], { "a.html": position(0.1) }));
+    await wait(() => records.get("synthetic-batch").has(readingKey));
+    const afterFirstReading = writes;
+    await batch.storage.setItem(readingKey, reading([], { "a.html": position(0.5) }));
+    await pause(3500);
+    assert(writes === afterFirstReading && batch.state() === "saving",
+      `Reading-position changes were uploaded more than once a minute (writes ${writes - afterFirstReading} extra, state ${batch.state()}).`);
+    await batch.storage.setItem(readingKey, reading([bookmark], { "a.html": position(0.6) }));
+    await wait(() => writes === afterFirstReading + 1);
+    assert(records.get("synthetic-batch").get(readingKey).raw === reading([bookmark], { "a.html": position(0.6) }), "A bookmark did not carry the latest position with it.");
+
+    const inflight = await mount("synthetic-inflight", "inflight");
+    let release;
+    holdPut = new Promise((resolve) => { release = resolve; });
+    const beforeInflight = writes;
+    await inflight.storage.setItem(readingKey, reading([], { "a.html": position(0.1) }));
+    await wait(() => writes === beforeInflight + 1);
+    await inflight.storage.setItem(readingKey, reading([], { "a.html": position(0.5) }));
+    release();
+    await pause(3500);
+    assert(writes === beforeInflight + 1 && inflight.state() === "saving",
+      `A reading position changed during an upload was sent early (${writes - beforeInflight - 1} extra writes, state ${inflight.state()}).`);
+    const sessionCache = batch.window.sessionStorage.getItem("ai200.sync.session.v1");
+    assert(sessionCache && !sessionCache.includes("accessToken"), "The signed-in session was not cached for page navigation.");
+    const requestsBefore = requests.length;
+    const warm = await mount("synthetic-batch", "batch", { session: sessionCache });
+    await pause(400);
+    assert(warm.state() === "synced" && requests.length === requestsBefore, "A page load right after a sync made network requests.");
+    assert(warm.storage.getItem(key) === raw(["x3"]), "A warm start did not show cached account data immediately.");
+    assert(requests.filter((item) => item.path.startsWith("/api/records")).every((item) => item.headers["X-AI200-Account"] === item.account),
+      "A record request omitted the account header.");
+
+    const lost = await mount("synthetic-lost", "lost");
+    loseNext = true;
+    await lost.storage.setItem(key, raw(["lost-response"]));
+    await wait(() => lost.state() === "retrying");
+    const lostWrites = writes;
+    lost.window.dispatchEvent(new lost.window.Event("online"));
+    await wait(() => lost.state() === "synced");
+    assert(writes === lostWrites && !lost.document.querySelector("[data-sync-conflicts] button"),
+      "A lost response created a duplicate write or a false conflict.");
+
+    blockWrites = true;
+    await a.storage.setItem(key, raw(["device-one"]));
+    await wait(() => a.state() === "retrying");
+    assert(a.document.querySelector("[data-sync-status]").textContent.includes("saved on this device"), "Failed uploads did not say changes are kept on this device.");
+    const restored = await mount("synthetic-a", "one");
+    assert(restored.storage.getItem(key) === raw(["device-one"]), "Offline changes did not survive reloading the account cache.");
+    await b.storage.setItem(key, raw(["device-two"]));
+    await wait(() => b.state() === "retrying");
+    blockWrites = false;
+    restored.window.dispatchEvent(new restored.window.Event("online"));
+    await wait(() => records.get("synthetic-a")?.get(key)?.raw === raw(["device-one"]));
+    b.window.dispatchEvent(new b.window.Event("online"));
+    await wait(() => b.document.querySelector("[data-sync-conflicts] button"));
+    assert(b.state() === "conflict" && b.document.querySelector("[data-sync-account]").hasAttribute("data-attention"), "A conflict did not mark the profile button.");
+    assert(b.storage.getItem(key) === raw(["device-two"]), "A conflict discarded unsynced local data.");
+    assert(records.get("synthetic-a").get(key).raw === raw(["device-one"]), "A stale device overwrote the cloud.");
+    [...b.document.querySelectorAll("[data-sync-conflicts] button")].find((item) => item.textContent === "Use the other device's version").click();
+    await wait(() => b.storage.getItem(key) === raw(["device-one"]));
+    const other = await mount("synthetic-b", "one");
+    assert(other.storage.getItem(key) === null, "Another account received the previous account's cache.");
+
+    down.add("synthetic-down");
+    const outage = await mount("synthetic-down", "down");
+    assert(outage.state() === "unreachable" && outage.document.querySelector("[data-sync-account]").getAttribute("aria-label").includes("unavailable"),
+      "A failed session check was not reported.");
+    let failed = false;
+    try { outage.storage.getItem(key); } catch { failed = true; }
+    assert(failed, "An unreachable session exposed an empty success-shaped state.");
+    let refreshed = false;
+    outage.window.addEventListener("storage", (event) => { if (event.key === null) refreshed = true; });
+    down.delete("synthetic-down");
+    outage.window.dispatchEvent(new outage.window.Event("online"));
+    await wait(() => outage.state() === "synced");
+    assert(refreshed && outage.storage.getItem(key) === null, "A transient session failure did not recover without reloading.");
+
+    expired.add("synthetic-expired");
+    const lapsed = await mount("synthetic-expired", "expired");
+    assert(lapsed.state() === "expired" && !lapsed.document.querySelector("[data-sync-login]").hidden, "An expired sign-in did not offer sign-in again.");
+    await lapsed.storage.setItem(key, raw(["offline-after-expiry"]));
+    const expiredRequests = requestsFor("synthetic-expired").length;
+    const expiredWrites = writes;
+    await pause(2600);
+    assert(lapsed.storage.getItem(key) === raw(["offline-after-expiry"]) && requestsFor("synthetic-expired").length === expiredRequests
+      && writes === expiredWrites, "An expired sign-in kept sending requests or lost the local change.");
+
+    changeOnce.add("synthetic-switch");
+    const switching = await mount("synthetic-switch", "switch");
+    await wait(() => switching.loads() >= 2);
+    assert(requestsFor("synthetic-switch").every((item) => item.method !== "PUT"), "An account change wrote data before the page reloaded.");
+
+    names.set("synthetic-xss", "<img src=x onerror=window.__xss=1> <b>Bold</b>");
+    const hostile = await mount("synthetic-xss", "xss");
+    assert(!hostile.document.querySelector("[data-sync-account] img, dialog img, dialog b") && hostile.window.__xss === undefined
+      && hostile.document.querySelector("[data-sync-avatar]").textContent === "IB"
+      && hostile.document.querySelector("[data-sync-identity]").textContent === names.get("synthetic-xss"),
+    "A display name was interpreted as markup.");
+
+    const importing = await mount("synthetic-import", "import");
+    await importing.storage.setItem(key, raw(["before-import"]));
+    await wait(() => records.get("synthetic-import")?.get(key));
+    const preview = importing.document.querySelector("[data-sync-import]");
+    const confirmImport = importing.document.querySelector("[data-sync-import-confirm]");
+    preview.click();
+    await wait(() => !importing.document.querySelector("[data-sync-import-preview]").hidden);
+    const choice = importing.document.querySelector("[data-sync-import-choices] input");
+    assert(!choice.checked, "Import selected an existing account record without consent.");
+    choice.click();
+    const beforeImport = writes;
+    onValidate = async () => {
+      onValidate = undefined;
+      await editCache("import", "synthetic-import", key, (entry) => { entry.etag = '"changed-after-preview"'; });
+    };
+    confirmImport.click();
+    await wait(() => importing.document.querySelector("[data-sync-status]").textContent.includes("changed after"));
+    assert(writes === beforeImport, "An import ignored an ETag change during validation.");
+    await editCache("import", "synthetic-import", key, (entry) => { entry.etag = records.get("synthetic-import").get(key).etag; });
+    const file = importing.document.querySelector("[data-sync-import-file]");
+    const transfer = new importing.window.DataTransfer();
+    transfer.items.add(new importing.window.File([JSON.stringify({ schema: 1, kind: "ai200-browser-export",
+      records: { [key]: raw(["file-import"]) } })], "study.json", { type: "application/json" }));
+    file.files = transfer.files;
+    file.dispatchEvent(new importing.window.Event("change"));
+    await wait(() => !importing.document.querySelector("[data-sync-import-preview]").hidden);
+    assert(writes === beforeImport, "File preview uploaded data before confirmation.");
+    importing.document.querySelector("[data-sync-import-choices] input").click();
+    confirmImport.click();
+    await wait(() => records.get("synthetic-import")?.get(key)?.raw === raw(["file-import"]));
+    importing.document.documentElement.style.fontSize = "28px";
+    importing.window.AI200Sync.open();
+    const sheetBox = importing.document.querySelector("dialog");
+    const sheetRight = sheetBox.getBoundingClientRect().right;
+    const offenders = [...sheetBox.querySelectorAll("*")]
+      .filter((element) => element.checkVisibility() && (element.getBoundingClientRect().right > sheetRight + 0.5
+        || element.scrollWidth > element.clientWidth + 1))
+      .slice(0, 4).map((element) => `${element.tagName.toLowerCase()}.${element.className || element.getAttribute("data-sync-title") || ""}`);
+    assert(importing.document.documentElement.scrollWidth <= 320 && sheetBox.scrollWidth <= sheetBox.clientWidth,
+      `Account controls overflow at 320px with enlarged text: ${offenders.join(", ")} (${importing.document.documentElement.scrollWidth}, ${sheetBox.scrollWidth}/${sheetBox.clientWidth}).`);
+
+    const denied = await mount("synthetic-a", "denied", { denied: true });
+    failed = false;
+    try { denied.storage.getItem(key); } catch { failed = true; }
+    assert(failed && denied.state() === "storage", "Denied account storage substituted a success-shaped empty state.");
+    await mount("synthetic-corrupt", "corrupt");
+    const connection = [...connections].find((item) => item.name === `${prefix}-corrupt`);
+    await new Promise((resolve, reject) => {
+      const transaction = connection.transaction("accounts", "readwrite");
+      transaction.objectStore("accounts").put({ account: "synthetic-corrupt", schema: 1,
+        data: { [key]: { raw: 7, etag: null } } });
+      transaction.oncomplete = resolve;
+      transaction.onabort = () => reject(transaction.error);
+    });
+    const damaged = await mount("synthetic-corrupt", "corrupt");
+    failed = false;
+    try { damaged.storage.getItem(key); } catch { failed = true; }
+    assert(failed && damaged.document.querySelector("[data-sync-actions]").hidden && damaged.state() === "storage",
+      "A corrupt account cache exposed empty-state exports or accepted saving.");
+
+    const lesson = await (await fetch("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html",
+      { cache: "no-store" })).text();
+    const ui = await mount("synthetic-ui", "ui-one", { html: lesson });
+    const lessonButton = ui.document.querySelector("[data-sync-account]");
+    assert(lessonButton && !lessonButton.hidden && lessonButton.getAttribute("aria-label").startsWith("Account for Synthetic")
+      && ui.document.documentElement.scrollWidth <= 320, "The lesson header does not show the signed-in profile button within 320px.");
+    const paragraph = [...ui.document.querySelectorAll(".official-unit p")].find((item) => item.textContent.trim().length > 60);
+    const range = ui.document.createRange();
+    range.selectNodeContents(paragraph);
+    ui.window.getSelection().removeAllRanges();
+    ui.window.getSelection().addRange(range);
+    ui.document.dispatchEvent(new ui.window.Event("selectionchange"));
+    ui.document.querySelector("[data-save-personal]").click();
+    await wait(() => ui.document.querySelector("[data-personal-count]").textContent === "1");
+    await wait(() => [...records.get("synthetic-ui").keys()].some((item) => item.startsWith("ai200.annotations.v1:")));
+    ui.window.dispatchEvent(new ui.window.Event("wheel"));
+    ui.window.scrollTo({ top: 1500, behavior: "instant" });
+    ui.window.dispatchEvent(new ui.window.Event("scroll"));
+    await wait(() => Object.values(JSON.parse(records.get("synthetic-ui")?.get("ai200.reading.v1")?.raw || "{}")
+      .positions || {}).some((item) => !item.atTop));
+    ui.document.querySelector(".bookmark-current").click();
+    await wait(() => ui.document.querySelector(".bookmark-current").getAttribute("aria-pressed") === "true");
+    ui.document.querySelector("[data-complete-lesson]").click();
+    await wait(() => JSON.parse(records.get("synthetic-ui")?.get(key)?.raw || "{}").completed?.length === 1);
+    const secondUi = await mount("synthetic-ui", "ui-two", { html: lesson });
+    await wait(() => secondUi.window.scrollY > 1000);
+    assert(secondUi.document.querySelector("[data-personal-count]").textContent === "1"
+      && secondUi.document.querySelector(".bookmark-current").getAttribute("aria-pressed") === "true",
+    "Real lesson controls did not restore account highlights and bookmarks in a second browser.");
+    for (const { contentWindow } of frames) {
+      if (!contentWindow.__legacy) continue;
+      assert(contentWindow.__legacy.get(key) === legacy, "Browser-only originals were changed.");
+    }
+    return { passed: true, checks: "signed-out invitation and sign-in panel, profile avatar/name/status and safe names, cold start of one session plus one record request, warm start without requests, coalesced uploads and once-a-minute reading positions, account header on every record request, lost-response recovery without duplicates, durable offline queue and automatic recovery, stale-write conflict, account separation, transient session outage recovery, expired sign-in, account-change reload, explicit import and transactional import race, real lesson highlight/bookmark/completion/reading-resume sync across two browsers, enlarged account panel, denied/corrupt storage, legacy preservation" };
+  } finally {
+    for (const frame of frames) frame.remove();
+    for (const connection of connections) connection.close();
+    for (const name of databases) await new Promise((resolve, reject) => {
+      const deletion = indexedDB.deleteDatabase(name);
+      deletion.onsuccess = resolve;
+      deletion.onerror = () => reject(deletion.error);
+      deletion.onblocked = () => reject(new Error("Synthetic database cleanup was blocked."));
+    });
+    delete window[fixtureName];
+  }
+};

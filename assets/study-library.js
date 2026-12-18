@@ -1,4 +1,4 @@
-(function () {
+(async function () {
   "use strict";
 
   const KEY = "ai200.reading.v1";
@@ -135,14 +135,18 @@
   document.documentElement.classList.add("navigation-ready");
   const headerInner = header.querySelector(".header-inner");
   const headerControls = [...headerInner.children];
+  const profileButton = headerInner.querySelector("[data-sync-account]");
   const compactHeader = matchMedia("(min-width: 700px)");
   function setHeaderHeight() {
     const navigationFocused = navigation.contains(document.activeElement);
     delete header.dataset.headerStacked;
-    const layouts = wideHeader.matches ? ["wide", "compact", "minimal"]
-      : compactHeader.matches ? ["compact", "minimal"] : ["minimal"];
-    for (const layout of layouts) {
+    const hasProfileLabel = Boolean(profileButton?.checkVisibility() && profileButton.querySelector("[data-sync-label]")?.textContent);
+    const attempts = (wideHeader.matches ? [["wide", true], ["wide", false], ["compact", true], ["compact", false], ["minimal", false]]
+      : compactHeader.matches ? [["compact", true], ["compact", false], ["minimal", false]] : [["minimal", false]])
+      .filter(([, label]) => !label || hasProfileLabel);
+    for (const [layout, label] of attempts) {
       header.dataset.headerLayout = layout;
+      header.dataset.profileLabel = label ? "shown" : "hidden";
       const style = getComputedStyle(headerInner);
       const available = headerInner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const controls = headerControls.filter((control) => control.checkVisibility()
@@ -152,21 +156,32 @@
       if (required <= available) break;
       if (layout === "minimal") header.dataset.headerStacked = "";
     }
-    if (header.hasAttribute("data-header-stacked") && headerInner.scrollWidth > headerInner.clientWidth) {
-      header.dataset.headerStacked = "wrap";
+    if (header.hasAttribute("data-header-stacked")) {
+      const stackedStyle = getComputedStyle(headerInner);
+      const tracks = stackedStyle.gridTemplateColumns.split(" ").map(parseFloat).filter(Number.isFinite);
+      const stackedWidth = tracks.reduce((width, track) => width + track, 0)
+        + Math.max(0, tracks.length - 1) * parseFloat(stackedStyle.columnGap);
+      const stackedAvailable = headerInner.clientWidth - parseFloat(stackedStyle.paddingLeft) - parseFloat(stackedStyle.paddingRight);
+      if (stackedWidth > stackedAvailable + .5 || headerInner.scrollWidth > headerInner.clientWidth) {
+        header.dataset.headerStacked = "wrap";
+      }
     }
     if (navigationFocused && header.dataset.headerLayout !== "wide" && !header.dataset.menuOpen) menu.focus();
     document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
   }
   let headerUpdatePending = false;
-  new ResizeObserver(() => {
+  const scheduleHeaderUpdate = () => {
     if (headerUpdatePending) return;
     headerUpdatePending = true;
     requestAnimationFrame(() => {
       headerUpdatePending = false;
       setHeaderHeight();
     });
-  }).observe(header);
+  };
+  const headerObserver = new ResizeObserver(scheduleHeaderUpdate);
+  headerObserver.observe(header);
+  if (profileButton) headerObserver.observe(profileButton);
+  document.addEventListener("ai200:profile-change", scheduleHeaderUpdate);
   setHeaderHeight();
   const contents = document.querySelector(".page-contents");
   const wideContents = matchMedia("(min-width: 1100px)");
@@ -311,6 +326,7 @@
     .filter((element) => !element.closest("dialog, [data-annotation-tools]"))
     .map((element) => records.find((record) => record.element === element)
       || { element, section: element.id, label: element.textContent.replace(/\s+/g, " ").trim() }) : [];
+  const storage = await (window.AI200Sync?.ready || Promise.resolve(localStorage));
   let current = records[0];
   let state = emptyState();
   let issue = "";
@@ -327,7 +343,9 @@
   dialog.setAttribute("aria-labelledby", "study-saved-title");
   dialog.innerHTML = `
     <div class="saved-dialog-heading"><h2 id="study-saved-title">Your study library</h2><button type="button" class="icon-button" data-reading-action="close" aria-label="Close study library" title="Close study library" autofocus>${closeIcon}</button></div>
-    <p class="saved-privacy">Bookmarks and reading history stay in this browser on this site's domain. They do not sync to another device.</p>
+    <p class="saved-privacy">${window.AI200Sync?.cloud
+      ? "Signed-in bookmarks and reading history sync with your Microsoft account. Browser-only originals stay unchanged until you explicitly import them."
+      : "Bookmarks and reading history stay in this browser on this site's domain. They do not sync to another device."}</p>
     <p class="visually-hidden" data-saved-status role="status"></p>
     <p class="saved-issue" role="alert" hidden></p>
     <div class="saved-recovery" hidden>
@@ -442,24 +460,25 @@
 
   function refresh() {
     try {
-      const previous = decodeState(localStorage.getItem(KEY), config.pages, config.retiredPages);
+      const previous = decodeState(storage.getItem(KEY), config.pages, config.retiredPages);
       const next = deduplicateState(previous, config.guideSections);
       const currentPosition = state.positions[config.current]
         || (reading && current && positionFor(state, { page: config.current, section: current.section }, config.guideSections));
       if (currentPosition && !positionFor(next, { page: config.current, ...currentPosition }, config.guideSections)) historyRemoved = true;
       state = next;
-      if (next !== previous) localStorage.setItem(KEY, JSON.stringify(next));
+      if (next !== previous && !window.AI200Sync?.cloud) storage.setItem(KEY, JSON.stringify(next));
       if (corrupt) { corrupt = false; issue = ""; }
       renderState();
       return true;
     } catch (error) { storageFailure(error); return false; }
   }
 
-  function persist(change, reset = false) {
+  async function persist(change, reset = false) {
     try {
-      const previous = reset ? emptyState() : decodeState(localStorage.getItem(KEY), config.pages, config.retiredPages);
+      const previous = reset ? emptyState() : decodeState(storage.getItem(KEY), config.pages, config.retiredPages);
       const next = deduplicateState(change(deduplicateState(previous, config.guideSections)), config.guideSections);
-      localStorage.setItem(KEY, JSON.stringify(next));
+      const writing = storage.setItem(KEY, JSON.stringify(next));
+      if (writing && typeof writing.then === "function") await writing;
       state = next;
       issue = "";
       corrupt = false;
@@ -496,9 +515,9 @@
     button.setAttribute("aria-label", label);
     button.title = label;
     button.disabled = Boolean(issue);
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const index = [...container.querySelectorAll(".saved-remove")].indexOf(button);
-      if (!persist(change)) {
+      if (!await persist(change)) {
         dialog.querySelector(`[data-reading-action="${corrupt ? "reset" : "retry"}"]`).focus();
         return;
       }
@@ -564,19 +583,19 @@
     if (dialog.open) renderSaved();
   }
 
-  function bookmark(record, button) {
+  async function bookmark(record, button) {
     if (!record) return;
     const enabled = button.getAttribute("aria-pressed") !== "true";
     const entry = { page: config.current, section: record.section, label: record.label, createdAt: Date.now() };
-    if (persist((previous) => setBookmark(previous, entry, enabled, config.guideSections))) {
+    if (await persist((previous) => setBookmark(previous, entry, enabled, config.guideSections))) {
       announce(enabled ? `Bookmarked: ${record.label}` : `Bookmark removed: ${record.label}`);
     }
   }
 
-  dialog.addEventListener("click", (event) => {
+  dialog.addEventListener("click", async (event) => {
     const action = event.target.closest("[data-reading-action]")?.dataset.readingAction;
     if (action === "close") dialog.close();
-    if (action === "retry" && persist((previous) => previous)) {
+    if (action === "retry" && await persist((previous) => previous)) {
       dialog.querySelector('[data-reading-action="close"]').focus();
       announce("Reading storage is available again.");
     }
@@ -585,7 +604,7 @@
       dialog.querySelector(".saved-reset-confirm").hidden = true;
       dialog.querySelector('[data-reading-action="reset"]').focus();
     }
-    if (action === "confirm-reset" && persist(() => emptyState(), true)) {
+    if (action === "confirm-reset" && await persist(() => emptyState(), true)) {
       historyRemoved = true;
       dialog.querySelector(".saved-reset-confirm").hidden = true;
       dialog.querySelector('[data-reading-action="close"]').focus();
@@ -609,10 +628,14 @@
     const index = Math.max(0, visible.findLastIndex((entry) => entry.element.getBoundingClientRect().top <= boundary));
     current = visible[index];
     renderState();
+    if (window.AI200Sync?.cloud && (!window.AI200Sync.signedIn || !interacted)) return;
     if (historyRemoved) return;
     const top = current.element.getBoundingClientRect().top;
     const bottom = nextPositionRecord(current)?.element.getBoundingClientRect().top ?? article.getBoundingClientRect().bottom;
     const fraction = Math.max(0, Math.min(1, (boundary - top) / Math.max(1, bottom - top)));
+    const previousPosition = state.positions[config.current];
+    if (window.AI200Sync?.cloud && previousPosition?.section === current.section
+      && previousPosition.atTop === (scrollY < 8) && Math.abs(previousPosition.fraction - fraction) < 0.005) return;
     persist((previous) => withPosition(previous, config.current, {
       section: current.section, label: current.label, fraction, atTop: scrollY < 8, updatedAt: Date.now(),
     }, config.guideSections));

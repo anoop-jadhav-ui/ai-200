@@ -139,6 +139,8 @@ window.runAI200ExperienceChecks = async function (options) {
     });
     document.body.append(frame);
     await ready;
+    await frame.contentWindow.AI200Sync?.ready;
+    await tick();
     return frame;
   }
 
@@ -595,7 +597,7 @@ window.runAI200ExperienceChecks = async function (options) {
                 rows.set(row, (rows.get(row) || 0) + 1);
               }
               assert(box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= width,
-                `${width}px/${size}%: clipped or undersized header control`);
+                `${width}px/${size}%: clipped or undersized header control ${control.className || control.tagName} (${Math.round(box.left)}-${Math.round(box.right)} x ${Math.round(box.width)}w ${Math.round(box.height)}h)`);
             }
             assert(rows.size <= 2 && [...rows.values()].every((count) => count >= 2),
               `${width}px/${size}%: header wraps an isolated control onto another row`);
@@ -626,6 +628,7 @@ window.runAI200ExperienceChecks = async function (options) {
       badge.textContent = "999";
       await settle();
       const bounds = [...inner.querySelectorAll(":scope > .brand, :scope > a, :scope > button")]
+        .filter((element) => element.checkVisibility())
         .map((element) => element.getBoundingClientRect());
       assert(parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === 35
         && doc.documentElement.scrollWidth <= 320 && inner.scrollWidth <= inner.clientWidth
@@ -664,7 +667,12 @@ window.runAI200ExperienceChecks = async function (options) {
       assert(smaller.disabled && current.value === "87.5%"
         && parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === baseline * .875,
       "Smaller text does not respect the lower limit");
-      for (const element of doc.querySelectorAll(".header-guide, .header-exams, .theme-toggle, .site-menu-toggle, .text-size-actions button")) {
+      const profile = doc.querySelector(".header-inner > .profile-button");
+      assert(profile?.matches("[data-sync-account][aria-haspopup='dialog'][aria-label]")
+        && profile === doc.querySelector(".header-inner").lastElementChild,
+      "The profile button is missing, mislabelled, or not the last header control");
+      for (const element of doc.querySelectorAll(".header-guide, .header-exams, .theme-toggle, .site-menu-toggle, .profile-button, .text-size-actions button")) {
+        if (element === profile && !element.checkVisibility()) continue;
         const bounds = element.getBoundingClientRect();
         assert(bounds.height >= 44 && bounds.width >= 44, "Reduced text makes a control smaller than its touch target");
       }
@@ -758,7 +766,7 @@ window.runAI200ExperienceChecks = async function (options) {
           const labs = doc.querySelector(".site-nav a").getBoundingClientRect();
           const saved = savedButton.getBoundingClientRect();
           assert(Math.abs(labs.left - saved.left) <= 1 && Math.abs(labs.right - saved.right) <= 1,
-            "Labs and Saved do not align in the compact More panel");
+            `Labs and Saved do not align in the compact More panel at ${width}px (Labs ${Math.round(labs.left)}-${Math.round(labs.right)}, Saved ${Math.round(saved.left)}-${Math.round(saved.right)})`);
         }
         const reset = doc.querySelector("[data-text-reset]");
         reset.focus();
@@ -808,6 +816,7 @@ window.runAI200ExperienceChecks = async function (options) {
           };
           select(paragraphs[0]);
           doc.querySelector("[data-save-personal]").click();
+          await tick();
           assert(doc.querySelector("[data-personal-count]").textContent === "1",
             "Reading-space regression requires a saved highlight count");
           const paragraph = paragraphs[1];
@@ -1373,6 +1382,7 @@ window.runAI200ExperienceChecks = async function (options) {
       assert(selectionBar.hidden, "Clearing a selection does not dismiss the save bar");
       select(frame, paragraph);
       doc.querySelector("[data-save-personal]").click();
+      await tick();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 1
         && [...paragraph.querySelectorAll("mark.personal-highlight")].map((mark) => mark.textContent).join("") === paragraph.textContent,
       "Cross-inline-element selection was not saved and painted exactly");
@@ -1384,6 +1394,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const guide = doc.querySelector(".official-unit mark.study-highlight").closest("p, li, td");
       select(frame, guide);
       doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "H", altKey: true, shiftKey: true, bubbles: true }));
+      await tick();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 2, "Keyboard saving a guide-overlapping mark failed");
       assert(doc.querySelector("[data-personal-count]").textContent === "2"
         && !doc.querySelector("[data-personal-count]").hidden, "Toolbar highlight count is stale or hidden after saving");
@@ -1435,11 +1446,13 @@ window.runAI200ExperienceChecks = async function (options) {
       }
       frame.style.width = "390px";
       dialog.querySelector("[data-remove-personal]").click();
+      await tick();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 1, "Removing a personal mark was not saved");
       assert(dialog.querySelector("[data-personal-undo]").textContent.trim() === "Undo"
         && dialog.querySelector("[data-personal-undo]").getAttribute("aria-label") === "Undo highlight removal",
       "Compact Undo action loses its meaning");
       dialog.querySelector("[data-personal-undo]").click();
+      await tick();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 2, "Undo did not restore the personal mark");
       dialog.querySelector("[data-go-personal]").click();
       assert(!dialog.open && doc.activeElement.matches("[data-personal-block]"), "Returning to a passage loses focus");
@@ -1448,6 +1461,7 @@ window.runAI200ExperienceChecks = async function (options) {
       win.__storageMode = "write-denied";
       select(frame, third);
       doc.querySelector("[data-save-personal]").click();
+      await tick();
       win.__storageMode = "ok";
       assert(doc.querySelector("[data-personal-issue]").checkVisibility()
         && doc.querySelector("[data-personal-retry]").checkVisibility()
@@ -1460,6 +1474,7 @@ window.runAI200ExperienceChecks = async function (options) {
       assert(!doc.querySelector("[data-personal-issue]").checkVisibility(), "Recovered storage leaves an error panel visible");
       select(frame, third);
       doc.querySelector("[data-save-personal]").click();
+      await tick();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 3, "Highlight storage did not recover");
       snapshot = win.__store.get(key);
       win.__store.set(key, JSON.stringify({ schema: 1, highlights: [] }));
@@ -1528,11 +1543,13 @@ window.runAI200ExperienceChecks = async function (options) {
       broken.contentWindow.__store.set(key, snapshot);
       doc.querySelector("[data-personal-reset]").click();
       doc.querySelector("[data-personal-confirm-reset]").click();
+      await tick();
       assert(broken.contentWindow.__store.get(key) === snapshot, "Reset overwrites a concurrent storage repair");
       broken.contentWindow.__store.set(key, "{broken");
       broken.contentWindow.dispatchEvent(new broken.contentWindow.StorageEvent("storage", { key }));
       doc.querySelector("[data-personal-reset]").click();
       doc.querySelector("[data-personal-confirm-reset]").click();
+      await tick();
       assert(JSON.parse(broken.contentWindow.__store.get(key)).highlights.length === 0
         && broken.contentWindow.__store.get("unrelated-study-data") === "retained",
       "Confirmed personal reset touches other saved data");

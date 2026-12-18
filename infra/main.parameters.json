@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": { "value": "centralindia" },
+    "resourceGroupName": { "value": "rg-azure-learning" },
+    "environmentName": { "value": "ai200-dev-e151" },
+    "sessionId": { "value": "e15152ba-9d5e-45ef-8b34-35730d57658e" },
+    "deployedBy": { "value": "approved-operator" },
+    "createdAt": { "value": "2026-12-17T10:46:03Z" }
+  }
+}
