@@ -1,6 +1,6 @@
 window.runAI200ExperienceChecks = async function (options) {
   "use strict";
-  const { headersOnly = false, topicMenuOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false } = options || {};
+  const { headersOnly = false, topicMenuOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false, readingDockOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -163,6 +163,10 @@ window.runAI200ExperienceChecks = async function (options) {
   if (readingIndicatorsOnly) {
     await checkReadingIndicators();
     return { readingIndicators: "responsive section title, toolbar alignment, page progress, and denied storage" };
+  }
+  if (readingDockOnly) {
+    await checkReadingDock();
+    return { readingDock: "phone side drawer: arrow-only collapsed tab, open panel, Escape, Save, Top, Highlights focus return, wide toolbar unchanged, and visible storage errors" };
   }
   if (readingResumeOnly) {
     await checkReadingResume();
@@ -502,21 +506,28 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(label.textContent === doc.querySelector("h1 .heading-label, h1").textContent.trim()
             && progress.value === 0 && progress.getAttribute("aria-label") === "Page scroll progress",
           "Reading indicators do not start with the lesson title and zero page progress");
-          for (const element of [label, tools.querySelector(".reading-actions")]) {
-            const box = element.getBoundingClientRect(), parent = tools.getBoundingClientRect();
-            assert(box.left >= parent.left - 1 && box.right <= parent.right + 1,
-              `${width}px/${size}%: current section or actions overflow the reading toolbar`);
+          if (width < 700) {
+            const dock = tools.querySelector(".reading-dock");
+            assert(win.getComputedStyle(tools).position !== "sticky" && win.getComputedStyle(dock).position === "fixed"
+              && tools.offsetHeight === 0,
+            `${width}px/${size}%: phone reading controls still occupy a sticky bar instead of the side drawer`);
+          } else {
+            for (const element of [label, tools.querySelector(".reading-actions")]) {
+              const box = element.getBoundingClientRect(), parent = tools.getBoundingClientRect();
+              assert(box.left >= parent.left - 1 && box.right <= parent.right + 1,
+                `${width}px/${size}%: current section or actions overflow the reading toolbar`);
+            }
+            const toolbarBox = tools.getBoundingClientRect();
+            const mainBox = doc.querySelector("main").getBoundingClientRect();
+            const articleBox = doc.querySelector(".study-article").getBoundingClientRect();
+            const labelBox = label.getBoundingClientRect();
+            const actionBox = tools.querySelector(".reading-actions").getBoundingClientRect();
+            assert(Math.abs(toolbarBox.left - mainBox.left) <= 2 && Math.abs(toolbarBox.right - mainBox.right) <= 2
+              && Math.abs(labelBox.left - articleBox.left) <= 1 && Math.abs(actionBox.right - articleBox.right) <= 1,
+            `${width}px/${size}%: lesson toolbar edges or controls are misaligned`);
+            assert(win.getComputedStyle(tools).borderBottomStyle !== "none",
+              `${width}px/${size}%: lesson toolbar has no separating bottom border`);
           }
-          const toolbarBox = tools.getBoundingClientRect();
-          const mainBox = doc.querySelector("main").getBoundingClientRect();
-          const articleBox = doc.querySelector(".study-article").getBoundingClientRect();
-          const labelBox = label.getBoundingClientRect();
-          const actionBox = tools.querySelector(".reading-actions").getBoundingClientRect();
-          assert(Math.abs(toolbarBox.left - mainBox.left) <= 2 && Math.abs(toolbarBox.right - mainBox.right) <= 2
-            && Math.abs(labelBox.left - articleBox.left) <= 1 && Math.abs(actionBox.right - articleBox.right) <= 1,
-          `${width}px/${size}%: lesson toolbar edges or controls are misaligned`);
-          assert(win.getComputedStyle(tools).borderBottomStyle !== "none",
-            `${width}px/${size}%: lesson toolbar has no separating bottom border`);
           const heading = [...doc.querySelectorAll(".official-heading[id]")]
             .filter((element) => element.checkVisibility())[2];
           assert(heading, "Current-section fixture has no official teaching heading");
@@ -560,6 +571,111 @@ window.runAI200ExperienceChecks = async function (options) {
     } finally { denied.remove(); }
   }
   await checkReadingIndicators();
+
+  async function checkReadingDock() {
+    const until = async (condition, message) => {
+      for (let attempt = 0; attempt < 40 && !condition(); attempt += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+      assert(condition(), message);
+    };
+    const pages = [["lesson", await load("guide-12-containerized-azure-app-service-c3.html"), ["Save", "Top", "Highlights"]],
+      ["labs", await load("03-lab-workbook.html"), ["Save", "Top"]]];
+    for (const [kind, html, actions] of pages) {
+      for (const [width, height, size] of [[320, 568, "100"], [390, 844, "100"], [699, 800, "100"], [320, 568, "200"], [390, 844, "125"]]) {
+        const name = `${kind} at ${width}px and ${size}% text`;
+        const frame = await mount(html, { width, height, seed: [textSizeKey, size] });
+        try {
+          const doc = frame.contentDocument, win = frame.contentWindow;
+          const tools = doc.querySelector(".reading-tools");
+          const dock = doc.querySelector(".reading-dock");
+          const toggle = dock.querySelector(".reading-dock-toggle");
+          const panel = dock.querySelector(".reading-dock-panel");
+          const headerBottom = () => doc.querySelector(".site-header").getBoundingClientRect().bottom;
+          const inside = (box) => box.left >= -0.5 && box.right <= width + 0.5 && box.top >= headerBottom() - 0.5 && box.bottom <= height + 0.5;
+          const shown = () => [...panel.querySelectorAll(".reading-actions button")].filter((button) => button.checkVisibility());
+          assert(doc.querySelectorAll(".reading-dock").length === 1 && tools.contains(dock) && tools.offsetHeight === 0
+            && win.getComputedStyle(dock).position === "fixed",
+          `${name}: the reading controls are not a single fixed side drawer`);
+          assert(toggle.checkVisibility() && !panel.checkVisibility() && shown().length === 0
+            && toggle.getAttribute("aria-expanded") === "false" && toggle.getAttribute("aria-controls") === panel.id
+            && toggle.getAttribute("aria-label") === "Show page tools",
+          `${name}: the collapsed drawer must show only its arrow button`);
+          const tab = toggle.getBoundingClientRect();
+          assert(Math.abs(tab.left) <= 0.5 && tab.height >= 44 && tab.width >= 24 && inside(tab),
+            `${name}: the collapsed arrow is not a touch-sized tab on the left edge below the header`);
+          toggle.click();
+          await tick();
+          assert(panel.checkVisibility() && toggle.getAttribute("aria-expanded") === "true"
+            && toggle.getAttribute("aria-label") === "Hide page tools",
+          `${name}: the arrow does not open the drawer`);
+          const buttons = shown();
+          assert(buttons.map((button) => button.textContent.trim()).every((text, index) => text.startsWith(actions[index]))
+            && buttons.length === actions.length, `${name}: the drawer does not list ${actions.join(", ")}`);
+          assert(buttons.every((button) => button.getBoundingClientRect().height >= 44 && button.getBoundingClientRect().right <= width + 0.5)
+            && panel.querySelector(".reading-current").checkVisibility()
+            && panel.querySelector(".reading-current").textContent.trim(),
+          `${name}: drawer actions are not touch-sized or the current section is missing`);
+          const panelBox = panel.getBoundingClientRect(), arrow = toggle.getBoundingClientRect();
+          assert(inside(panelBox) && Math.abs(panelBox.left) <= 0.5 && Math.abs(arrow.right - panelBox.right) <= 1.5
+            && Math.abs(arrow.top - panelBox.top) <= 1.5 && doc.documentElement.scrollWidth <= width,
+          `${name}: the open drawer leaves the viewport or the collapse arrow is not in its top-right corner`);
+          panel.querySelector(".bookmark-current").focus();
+          doc.activeElement.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          assert(!panel.checkVisibility() && doc.activeElement === toggle && toggle.getAttribute("aria-expanded") === "false",
+            `${name}: Escape does not close the drawer and return focus to its arrow`);
+          toggle.click();
+          panel.querySelector(".bookmark-current").click();
+          await until(() => panel.querySelector(".bookmark-current").getAttribute("aria-pressed") === "true",
+            `${name}: Save in the drawer does not save the section`);
+          assert(panel.checkVisibility(), `${name}: Save closes the drawer before the learner can see it was saved`);
+          const jumps = [...doc.querySelectorAll("[data-contents-target]")]
+            .filter((item) => doc.getElementById(item.dataset.contentsTarget)?.checkVisibility()).slice(0, 6);
+          assert(jumps.length > 2, `${name}: the page has too few Contents targets to check section jumps`);
+          for (const item of jumps) {
+            const label = item.querySelector("a").textContent.trim();
+            doc.getElementById(item.dataset.contentsTarget).scrollIntoView({ behavior: "instant", block: "start" });
+            await until(() => panel.querySelector(".reading-current").textContent.trim() === label,
+              `${name}: jumping to "${label}" leaves the previous section marked as current`);
+          }
+          win.scrollTo({ top: 900, behavior: "instant" });
+          await tick();
+          panel.querySelector("[data-reading-top]").click();
+          await until(() => win.scrollY === 0, `${name}: Top in the drawer does not return to the top`);
+          assert(!panel.checkVisibility() && doc.activeElement === toggle,
+            `${name}: Top leaves the drawer covering the page instead of returning focus to its arrow`);
+          if (kind === "lesson") {
+            toggle.click();
+            const highlights = panel.querySelector("[data-highlight-review]");
+            highlights.click();
+            const review = doc.querySelector(".personal-dialog");
+            assert(review.open, `${name}: Highlights in the drawer does not open the review dialog`);
+            review.close();
+            await until(() => doc.activeElement === highlights && panel.checkVisibility(),
+              `${name}: closing the review dialog loses focus from the Highlights action`);
+          }
+          assert(win.__errors.length === 0, `${name}: the drawer caused browser errors: ${win.__errors.join("; ")}`);
+        } finally { frame.remove(); }
+      }
+      for (const width of [700, 1280]) {
+        const frame = await mount(html, { width, height: 800 });
+        try {
+          const doc = frame.contentDocument, win = frame.contentWindow;
+          const tools = doc.querySelector(".reading-tools");
+          const toggle = doc.querySelector(".reading-dock-toggle");
+          assert(!toggle.checkVisibility() && win.getComputedStyle(tools).position === "sticky"
+            && tools.querySelector(".reading-current").checkVisibility()
+            && [...tools.querySelectorAll(".reading-actions button")].filter((button) => button.checkVisibility()).length === actions.length,
+          `${kind} at ${width}px: wide screens must keep the sticky toolbar without the drawer arrow`);
+        } finally { frame.remove(); }
+      }
+    }
+    const blocked = await mount(pages[0][1], { width: 390, height: 844, storage: "read-denied" });
+    try {
+      const doc = blocked.contentDocument;
+      assert(!doc.querySelector(".reading-dock-panel").checkVisibility() && doc.querySelector(".learning-issue").checkVisibility(),
+        "A completion-storage failure is hidden while the phone drawer is collapsed");
+    } finally { blocked.remove(); }
+  }
+  await checkReadingDock();
 
   async function checkTextSize() {
     const headerFrame = await mount(await load("02-study-guide.html"), { width: 2229, height: 640 });
@@ -914,11 +1030,12 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(bar.left >= 0 && bar.right <= width && bar.bottom <= height
             && doc.documentElement.scrollWidth <= width, "Enlarged selection controls leave the viewport");
           doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          const drawer = () => win.getComputedStyle(doc.querySelector(".reading-dock")).position;
+          assert(drawer() === "fixed", `${width}px at ${percent}%: enlarged phone text lost the reading side drawer`);
           for (const size of ["100", "87.5"]) {
             win.__store.set(textSizeKey, size);
             win.dispatchEvent(new win.StorageEvent("storage", { key: textSizeKey }));
-            assert(win.getComputedStyle(doc.querySelector(".reading-tools")).position === "sticky",
-              "Default or reduced text lost its sticky reading controls");
+            assert(drawer() === "fixed", "Default or reduced text lost the phone reading side drawer");
           }
           assert(win.__errors.length === 0, `Enlarged reading controls raised errors: ${win.__errors.join("; ")}`);
         } finally { frame.remove(); }
@@ -1366,8 +1483,13 @@ window.runAI200ExperienceChecks = async function (options) {
       selection.addRange(range);
       doc.dispatchEvent(new frame.contentWindow.Event("selectionchange"));
     };
+    const revealTools = (doc) => {
+      const toggle = doc.querySelector(".reading-dock-toggle");
+      if (toggle?.checkVisibility() && toggle.getAttribute("aria-expanded") === "false") toggle.click();
+    };
     const review = (doc) => {
       doc.defaultView.getSelection().removeAllRanges();
+      revealTools(doc);
       const trigger = doc.querySelector("[data-highlight-review]");
       assert(trigger?.checkVisibility(), "Saved quotes have no accessible review entry");
       trigger.click();
@@ -1572,6 +1694,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const doc = restored.contentDocument;
       assert(doc.querySelector("mark.personal-highlight") && doc.querySelector("[data-personal-count]").textContent === "3",
         "Saved personal marks did not survive a reload");
+      revealTools(doc);
       assert(doc.querySelector("[data-highlight-review]").checkVisibility()
         && !doc.documentElement.classList.contains("highlights-off"),
         "A retired Highlights-off preference must not hide annotation tools or marks");

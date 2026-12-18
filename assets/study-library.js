@@ -103,6 +103,7 @@
   const removeIcon = actionIcon('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>');
   const upIcon = actionIcon('<path d="m6 10 6-6 6 6M12 4v16"/>');
   const historyIcon = actionIcon('<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>');
+  const dockIcon = actionIcon('<path d="m8 5 10 7-10 7z"/>');
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
   const navigation = document.querySelector(".site-nav");
@@ -403,8 +404,33 @@
     }
     const currentLabel = document.createElement("span");
     currentLabel.className = "reading-current";
-    tools.prepend(currentLabel);
-    tools.append(actions);
+    // Below 700px CSS turns this wrapper into a left-edge drawer; wider screens lay out its children in the toolbar.
+    const dock = document.createElement("div");
+    dock.className = "reading-dock";
+    const dockToggle = document.createElement("button");
+    dockToggle.type = "button";
+    dockToggle.className = "reading-dock-toggle";
+    dockToggle.setAttribute("aria-controls", "reading-dock-panel");
+    dockToggle.innerHTML = dockIcon;
+    const dockPanel = document.createElement("div");
+    dockPanel.className = "reading-dock-panel";
+    dockPanel.id = "reading-dock-panel";
+    dockPanel.append(currentLabel, actions);
+    dock.append(dockToggle, dockPanel);
+    tools.append(dock);
+    const setDock = (open, returnFocus = false) => {
+      const label = open ? "Hide page tools" : "Show page tools";
+      dock.toggleAttribute("data-open", open);
+      dockToggle.setAttribute("aria-expanded", String(open));
+      dockToggle.setAttribute("aria-label", label);
+      dockToggle.title = label;
+      if (returnFocus && dockToggle.checkVisibility()) dockToggle.focus({ preventScroll: true });
+    };
+    setDock(false);
+    dockToggle.addEventListener("click", () => setDock(!dock.hasAttribute("data-open")));
+    dock.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && dock.hasAttribute("data-open")) setDock(false, true);
+    });
     const progress = document.createElement("progress");
     progress.className = "page-scroll-progress";
     progress.max = 100;
@@ -431,6 +457,7 @@
     tools.querySelector("[data-reading-top]").addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "instant" });
       capture();
+      if (dock.hasAttribute("data-open")) setDock(false, true);
     });
     for (const record of records.filter((entry) => entry.element.tagName !== "H1")) {
       const label = document.createElement("span");

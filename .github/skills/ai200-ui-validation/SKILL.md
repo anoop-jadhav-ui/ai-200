@@ -96,7 +96,8 @@ await new Promise((resolve, reject) => {
 await window.runAI200ExperienceChecks({ headersOnly: true });
 ```
 
-Use one focused option: `headersOnly`, `annotationsOnly`, or `completionOnly`.
+Use one focused option: `headersOnly`, `topicMenuOnly`, `readingDockOnly`,
+`annotationsOnly`, or `completionOnly`.
 Use `await window.runAI200ExperienceChecks()` for broad/shared-runtime changes.
 The runner uses iframe fixtures with Map-backed storage overrides; preserve
 that isolation and its final real-saved-data preservation assertions.
