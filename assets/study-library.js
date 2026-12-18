@@ -102,6 +102,7 @@
   const closeIcon = actionIcon('<path d="m6 6 12 12M18 6 6 18"/>');
   const removeIcon = actionIcon('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>');
   const upIcon = actionIcon('<path d="m6 10 6-6 6 6M12 4v16"/>');
+  const downIcon = actionIcon('<path d="m6 14 6 6 6-6M12 4v16"/>');
   const historyIcon = actionIcon('<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>');
   const dockIcon = actionIcon('<path d="m8 5 10 7-10 7z"/>');
   const header = document.querySelector(".site-header");
@@ -124,6 +125,7 @@
       header.dataset.menuOpen = "true";
       settings.hidden = false;
       topics.hidden = false;
+      for (const group of topics.querySelectorAll(".topic-details")) group.open = Boolean(group.querySelector("[aria-current]"));
       topics.querySelector("[aria-current]")?.scrollIntoView({ block: "center" });
     } else closeMenu();
   });
@@ -391,7 +393,7 @@
     const lessonTools = article.querySelector("[data-lesson-controls]");
     const actions = document.createElement("div");
     actions.className = "reading-actions";
-    actions.innerHTML = `<button type="button" class="bookmark-current">${icon}<span>Save</span></button><button type="button" data-reading-top>${upIcon}<span>Top</span></button>`;
+    actions.innerHTML = `<button type="button" class="bookmark-current">${icon}    <span>Bookmark</span></button>`;
     if (lessonTools) {
       tools = lessonTools;
       tools.classList.add("reading-tools", "lesson-tools");
@@ -402,6 +404,11 @@
       tools.setAttribute("aria-label", "Reading controls");
       article.before(tools);
     }
+    // Top and Bottom come last and share a row in the phone drawer.
+    const edges = document.createElement("div");
+    edges.className = "reading-edges";
+    edges.innerHTML = `<button type="button" data-reading-top>${upIcon}<span>Top</span></button><button type="button" data-reading-bottom>${downIcon}<span>Bottom</span></button>`;
+    actions.append(edges);
     const currentLabel = document.createElement("span");
     currentLabel.className = "reading-current";
     // Below 700px CSS turns this wrapper into a left-edge drawer; wider screens lay out its children in the toolbar.
@@ -454,11 +461,13 @@
     };
     new ResizeObserver(scheduleContents).observe(document.body);
     updateReadingIndicators();
-    tools.querySelector("[data-reading-top]").addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: "instant" });
+    const jumpTo = (top) => {
+      window.scrollTo({ top, behavior: "instant" });
       capture();
       if (dock.hasAttribute("data-open")) setDock(false, true);
-    });
+    };
+    tools.querySelector("[data-reading-top]").addEventListener("click", () => jumpTo(0));
+    tools.querySelector("[data-reading-bottom]").addEventListener("click", () => jumpTo(document.documentElement.scrollHeight));
     for (const record of records.filter((entry) => entry.element.tagName !== "H1")) {
       const label = document.createElement("span");
       label.className = "heading-label";
@@ -595,7 +604,7 @@
       row.append(savedLink(entry, false), remove);
       bookmarks.append(row);
     }
-    if (!bookmarks.childElementCount) bookmarks.textContent = "Use a section's bookmark icon or the Save button to keep something here.";
+    if (!bookmarks.childElementCount) bookmarks.textContent = "Use a section's bookmark icon or the Bookmark button to keep something here.";
   }
 
   function renderState() {

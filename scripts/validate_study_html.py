@@ -131,7 +131,7 @@ class InspectPage(HTMLParser):
             self.pre_depth += 1
             self.code_blocks.append([])
         if tag == "details":
-            if attrs.get("class") in {"page-contents", "lesson-annotations"}:
+            if attrs.get("class") in {"page-contents", "lesson-annotations", "topic-details"}:
                 self.detail_stack.append(None)
                 self.contents_sidebars += int(attrs.get("class") == "page-contents" and not self.in_article)
                 if attrs.get("class") == "lesson-annotations":
