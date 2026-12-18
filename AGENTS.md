@@ -94,9 +94,9 @@ change is delivered or a decision changes.
   isolated synthetic storage for browser verification.
 - Sync is automatic and deliberately low-traffic: the header profile button opens
   the account panel; there is no manual sync control. Request timing lives in
-  the `timing` constants of `assets/study-sync.js` and is documented in
-  `docs/azure-study-sync-plan.md`; do not add polling or extra triggers without
-  revisiting that budget. Each pending record carries its own `dueAt`, so no flush
+  the `timing` constants of `assets/study-sync.js` (about 2 s upload delay, 60 s
+  position uploads, 2 min active pulls); do not add polling or extra triggers
+  without revisiting that budget. Each pending record carries its own `dueAt`, so no flush
   may send a throttled reading position early. A `404` from `/api/session` means
   local mode. Sync-owned browser keys are sessionStorage `ai200.sync.session.v1`
   (10-minute session cache) and localStorage `ai200.sync-invite.v1` (invitation

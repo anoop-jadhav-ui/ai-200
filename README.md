@@ -22,7 +22,7 @@ The default root size is browser-relative **14px below 700px** and **16px on lar
 
 The app uses **Slate**, a gray-and-blue theme inspired by [GitHub Primer](https://primer.style/product/primitives/color/). It follows the device's light or dark mode unless you use the theme button to override it.
 
-The static loopback preview keeps study data in this browser. The optional Azure runtime adds a profile button at the end of the header: a person icon until you sign in, then your initials and first name when there is room. It opens the account panel. Reading remains public, but new highlights, completion, bookmarks, and reading-position saves require Microsoft sign-in; once signed in they sync automatically, with no manual sync step. A host with no sync service runs in plain local mode. Exam attempts, theme, and text size remain browser-local. The Azure scaffold is not a deployed service yet; see the [implementation and deployment plan](docs/azure-study-sync-plan.md).
+The static loopback preview keeps study data in this browser. The optional Azure runtime adds a profile button at the end of the header: a person icon until you sign in, then your initials and first name when there is room. It opens the account panel. Reading remains public, but new highlights, completion, bookmarks, and reading-position saves require Microsoft sign-in; once signed in they sync automatically, with no manual sync step. A host with no sync service runs in plain local mode. Exam attempts, theme, and text size remain browser-local. The Azure scaffold is not a deployed service yet.
 
 Sync keeps its requests few: a change uploads about two seconds after you stop, reading positions at most once a minute, and an actively reading signed-in page checks for other devices' changes about every two minutes (never while the tab is hidden or offline). Signing in is invited, not required: a quiet Guide-landing card can be dismissed, and the panel states that Microsoft handles sign-in and that your name, email address and photo are not copied into the study database.
 
@@ -111,8 +111,9 @@ tested image to ACR for bootstrap; `release` also updates an existing App Servic
 by digest. Publishing requires GitHub environment approval and OIDC setup, not
 stored Azure credentials. It does not provision infrastructure. Deployment,
 Entra federation, both supported Microsoft account types, and real Cosmos access
-still need approved live verification. Follow the [bootstrap instructions and
-limitations](docs/azure-study-sync-plan.md#bootstrap-and-release).
+still need approved live verification. The bootstrap steps (Entra registrations,
+the `azure-learning` GitHub environment, and the first image) are performed
+manually by the repository owner and are not documented in this repository.
 
 ## Lab safety
 
