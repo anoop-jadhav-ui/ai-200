@@ -62,6 +62,7 @@ resource auth 'Microsoft.Web/sites/config@2024-11-01' = {
     login: {
       tokenStore: { enabled: false }
       preserveUrlFragmentsForLogins: true
+      cookieExpiration: { convention: 'FixedTime', timeToExpiration: '30.00:00:00' }
       allowedExternalRedirectUrls: []
     }
     identityProviders: {
