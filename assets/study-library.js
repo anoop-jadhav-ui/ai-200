@@ -163,8 +163,15 @@
   const headerControls = [...headerInner.children];
   const profileButton = headerInner.querySelector("[data-sync-account]");
   const compactHeader = matchMedia("(min-width: 700px)");
+  // Labs is a top-bar link only in the wide layout. Otherwise it is the first row of the scrolling menu, so only the bar stays pinned.
+  function placeNavigation(inBar) {
+    if (inBar === (navigation.parentElement === headerInner)) return;
+    if (inBar) headerInner.insertBefore(navigation, headerInner.querySelector(".header-exams"));
+    else settings.before(navigation);
+  }
   function setHeaderHeight() {
     const navigationFocused = navigation.contains(document.activeElement);
+    const focusedLink = navigationFocused ? document.activeElement : null;
     delete header.dataset.headerStacked;
     const hasProfileLabel = Boolean(profileButton?.checkVisibility() && profileButton.querySelector("[data-sync-label]")?.textContent);
     const attempts = (wideHeader.matches ? [["wide", true], ["wide", false], ["compact", true], ["compact", false], ["minimal", false]]
@@ -172,6 +179,7 @@
       .filter(([, label]) => !label || hasProfileLabel);
     for (const [layout, label] of attempts) {
       header.dataset.headerLayout = layout;
+      placeNavigation(layout === "wide");
       header.dataset.profileLabel = label ? "shown" : "hidden";
       const style = getComputedStyle(headerInner);
       const available = headerInner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -192,6 +200,7 @@
         header.dataset.headerStacked = "wrap";
       }
     }
+    if (focusedLink && document.activeElement !== focusedLink && focusedLink.checkVisibility()) focusedLink.focus({ preventScroll: true });
     if (navigationFocused && header.dataset.headerLayout !== "wide" && !header.dataset.menuOpen) menu.focus({ preventScroll: true });
     header.style.setProperty("--header-row-height", `${headerInner.offsetHeight}px`);
     document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);

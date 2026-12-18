@@ -95,7 +95,11 @@ change is delivered or a decision changes.
   reading boundary, or a Contents jump marks the previous section current.
 - The More menu lists Labs (compact layouts), Saved, and Text size first, then
   the study topics as chapter disclosures; only the current lesson's chapter
-  starts open. On pages that are not lessons, the chapter of the lesson read
+  starts open. Labs is a header-bar link only in the wide layout; in compact
+  layouts `placeNavigation()` in `assets/study-library.js` moves its `<nav>`
+  just before `#reading-settings`, so it scrolls with Saved and Text size and
+  only the logo/More bar stays pinned. On pages that are not lessons, the
+  chapter of the lesson read
   most recently (from reading positions) opens and that lesson is marked
   "Last visited". Labs, Saved, and Text size share one row style with
   full-width dividers. Below 700px the open menu is a fixed full-screen panel

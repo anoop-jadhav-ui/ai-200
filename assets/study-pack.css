@@ -85,7 +85,7 @@ button:not(:disabled), summary { cursor: pointer; }
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
-.header-inner, .reading-settings, .topic-menu, .theme-storage-issue {
+.header-inner, .reading-settings, .topic-menu, .theme-storage-issue, .site-header > .site-nav {
   max-width: 1640px;
   margin-inline: auto;
   padding-inline: var(--gutter-start) var(--gutter-end);
@@ -1196,7 +1196,7 @@ mark.study-highlight {
 .site-header[data-header-layout] .header-inner { display: flex; flex-wrap: wrap; }
 .site-header[data-header-layout] .header-inner > * { flex-shrink: 0; }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav {
-  display: none; flex: 1 0 100%; order: 6; max-height: 65dvh; overflow-y: auto;
+  display: none; max-height: none; overflow: visible;
 }
 .site-header[data-header-layout]:not([data-header-layout="wide"])[data-menu-open="true"] .site-nav { display: block; }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav ul {
@@ -1210,11 +1210,9 @@ mark.study-highlight {
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav a[aria-current="page"] {
   background: var(--accent-soft); color: var(--accent); font-weight: 700;
 }
-/* Labs sits in the header row, so it gets the same full-width divider and row look as Saved and Text size. */
+/* In compact layouts Labs is the first row of the scrolling menu, like Saved and Text size; only the header bar stays pinned. */
 .site-header[data-header-layout]:not([data-header-layout="wide"])[data-menu-open="true"] .site-nav {
-  margin: calc(.25rem - var(--space-2)) calc(-1 * var(--gutter-end)) 0 calc(-1 * var(--gutter-start));
-  padding-inline: var(--gutter-start) var(--gutter-end);
-  border-top: 1px solid var(--border);
+  padding-block: .25rem; border-bottom: 1px solid var(--border);
 }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .label-mobile { display: inline; }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .label-desktop { display: none; }

@@ -994,8 +994,10 @@ window.runAI200ExperienceChecks = async function (options) {
           && settings.querySelector("[data-text-size-controls]").checkVisibility()
           && settings.compareDocumentPosition(topics) & win.Node.DOCUMENT_POSITION_FOLLOWING
           && settingsBox.bottom <= topicsBox.top + 1
-          && (header.dataset.headerLayout === "wide" || inner.contains(doc.querySelector(".site-nav a"))),
-        `${label}: Labs, Saved and Text size must come before the study topics`);
+          && (header.dataset.headerLayout === "wide" ? inner.contains(doc.querySelector(".site-nav"))
+            : doc.querySelector(".site-nav").parentElement === header && !inner.contains(doc.querySelector(".site-nav"))
+              && doc.querySelector(".site-nav").compareDocumentPosition(settings) & win.Node.DOCUMENT_POSITION_FOLLOWING),
+        `${label}: Labs, Saved and Text size must come before the study topics, with Labs in the bar only in the wide layout`);
         const labs = doc.querySelector(".site-nav a"), saved = settings.querySelector(".study-library-toggle");
         const rowStyle = (element) => win.getComputedStyle(element);
         const rowEdges = (element) => [Math.round(element.getBoundingClientRect().left), Math.round(element.getBoundingClientRect().right)].join();
@@ -1026,6 +1028,16 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(!closedGroup.open && [...closedGroup.querySelectorAll("a")].every((link) => !link.checkVisibility()),
           `${label}: a chapter heading does not collapse its lessons`);
         for (const group of groups) group.open = true;
+        if (header.dataset.headerLayout !== "wide") {
+          const tops = () => [labs, saved, inner].map((element) => element.getBoundingClientRect().top);
+          header.scrollTop = 0;
+          const [labsTop, savedTop, barTop] = tops();
+          header.scrollTop = 80;
+          const [labsNow, savedNow, barNow] = tops();
+          assert(header.scrollTop > 0 && labsTop - labsNow > 0 && Math.abs((labsTop - labsNow) - (savedTop - savedNow)) <= 1 && barNow === barTop,
+            `${label}: Labs must scroll with Saved and Text size while only the header bar stays pinned`);
+          header.scrollTop = 0;
+        }
         for (const link of [links.at(-1), links[0]]) {
           link.focus();
           const box = link.getBoundingClientRect(), expandedBox = header.getBoundingClientRect();
