@@ -98,7 +98,6 @@ mark.personal-highlight {
 .personal-dialog [data-missing-passage] { color: var(--muted); font-size: .875rem; }
 body:has(.personal-dialog[open]) { overflow: hidden; }
 @media screen and (max-width: 699px) {
-  .reading-tools [data-highlight-review]:has([data-personal-count]) .action-icon { display: none; }
   .annotation-actions > .ui-button { padding: .5rem .625rem; }
 }
 @media print {
