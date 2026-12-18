@@ -10,7 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_study_html as renderer
-from guide_lessons import topic_menu
+from guide_lessons import chapter_position, topic_menu
 from validate_study_html import InspectPage
 
 
@@ -112,7 +112,7 @@ class NavigationTests(unittest.TestCase):
         menu = topic_menu(lessons, "21-embeddings")
         self.assertEqual(
             re.findall(r'class="topic-group-title"[^>]*>([^<]+)<', menu),
-            ["Python", "Azure foundations", "3. Develop AI solutions"],
+            ["1. Developer foundation", "3. Develop AI solutions"],
         )
         self.assertEqual(re.findall(r'<a href="([^"]+)"', menu), [entry["path"] for entry in lessons])
         self.assertEqual(re.findall(r'<a href="([^"]+)" aria-current="true"', menu), ["guide-21-embeddings.html"])
@@ -131,6 +131,14 @@ class NavigationTests(unittest.TestCase):
         menu = topic_menu(lessons, "22-cosmos")
         self.assertEqual(re.findall(r'<details class="topic-details"( open)?>', menu), ["", " open"])
         self.assertNotIn(" open>", topic_menu(lessons))
+
+    def test_lesson_position_counts_within_the_chapter_so_it_matches_the_title_number(self):
+        def lesson(identifier, group):
+            return {"id": identifier, "group": group}
+        lessons = [lesson("p1", "foundation"), lesson("basics", "foundation"),
+                   lesson("21", "containers"), lesson("22", "containers"), lesson("23", "containers")]
+        self.assertEqual([chapter_position(lessons, entry) for entry in lessons],
+                         ["1 of 2", "2 of 2", "1 of 3", "2 of 3", "3 of 3"])
 
     def test_validator_rejects_primary_and_footer_clutter(self):
         html = self.render("03-lab-workbook.md")

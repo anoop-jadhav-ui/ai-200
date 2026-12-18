@@ -962,15 +962,15 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(topics.checkVisibility() && header.dataset.menuOpen === "true", `${label}: the menu does not show the topics`);
         const links = [...topics.querySelectorAll("a")];
         assert(JSON.stringify(links.map((link) => link.getAttribute("href"))) === JSON.stringify(lessons.map((lesson) => lesson.path))
-          && topics.querySelectorAll(".topic-group").length === 6,
-        `${label}: the menu does not list every lesson in six chapters`);
+          && topics.querySelectorAll(".topic-group").length === 5,
+        `${label}: the menu does not list every lesson in five chapters`);
         const marked = links.filter((link) => link.hasAttribute("aria-current"));
         assert(marked.length === 1 && marked[0].getAttribute("href") === target.path && marked[0].getAttribute("aria-current") === "true",
           `${label}: the menu does not mark only the current lesson`);
         const groups = [...topics.querySelectorAll(".topic-details")];
         const currentGroup = marked[0].closest(".topic-details");
         const settings = doc.querySelector("#reading-settings");
-        assert(groups.length === 6 && groups.filter((group) => group.open).length === 1 && currentGroup.open
+        assert(groups.length === 5 && groups.filter((group) => group.open).length === 1 && currentGroup.open
           && groups.every((group) => {
             const title = group.querySelector("summary");
             return title.checkVisibility() && title.getBoundingClientRect().height >= 44 && title.getBoundingClientRect().right <= width;
@@ -1031,9 +1031,31 @@ window.runAI200ExperienceChecks = async function (options) {
       doc.querySelector(".site-menu-toggle").click();
       assert(doc.querySelectorAll("#topic-menu a").length === 36 && !doc.querySelector("#topic-menu [aria-current]"),
         "The guide overview should list every topic without marking one as current");
-      assert(doc.querySelectorAll("#topic-menu .topic-details").length === 6 && !doc.querySelector("#topic-menu .topic-details[open]"),
+      assert(doc.querySelectorAll("#topic-menu .topic-details").length === 5 && !doc.querySelector("#topic-menu .topic-details[open]"),
         "The guide overview should list the chapters all collapsed because no lesson is being read");
+      const chapterTitles = [...doc.querySelectorAll("#topic-menu .topic-group-title")].map((title) => title.textContent.trim());
+      assert(chapterTitles.every((title, index) => title.startsWith(`${index + 1}. `)),
+        `The menu chapters must be numbered 1 to 5 without gaps or unnumbered entries: ${chapterTitles.join(" | ")}`);
+      const foundation = [...doc.querySelectorAll("#topic-menu .topic-details")][0];
+      assert(foundation.querySelectorAll("a").length === 17,
+        "Chapter 1 should hold both the Python lessons and the Azure foundations lesson");
+      const trackChapters = [...doc.querySelectorAll(".guide-track .guide-group h3")].map((heading) => heading.textContent.trim());
+      assert(trackChapters.length === 6 && trackChapters.every((title) => /^[1-5]\. /.test(title)),
+        `Every chapter heading on the guide overview must carry its chapter number: ${trackChapters.join(" | ")}`);
+      const cards = [...doc.querySelectorAll(".lesson-card")];
+      assert(cards.length === 36 && cards.every((card) => {
+        const [, position, total] = card.querySelector(".lesson-number").textContent.match(/^Lesson (\d+) of (\d+)$/) ?? [];
+        const own = card.querySelector("strong").textContent.match(/^(?:\d\.(\d+)|P(\d+))\./);
+        return position && (!own || Number(own[1] ?? own[2]) === Number(position)) && Number(position) <= Number(total);
+      }), "Each lesson card must show its place in its chapter, matching the number in its own title");
+      const chapterTotals = cards.map((card) => card.querySelector(".lesson-number").textContent.split(" of ")[1]);
+      assert(chapterTotals.filter((total) => total === "17").length === 17,
+        "Chapter 1 must count its Python and Azure foundations lessons together as 17");
     } finally { hub.remove(); }
+    const lessonPage = new DOMParser().parseFromString(html, "text/html");
+    assert(lessonPage.querySelector(".lesson-context").textContent.replace(/\s+/g, " ").trim()
+      === "5. Secure, monitor, and troubleshoot / Lesson 4 of 6" && /^5\.4 /.test(target.title),
+    "A lesson page must show its place in its chapter, matching the number in its title");
   }
   await checkTopicMenu();
 

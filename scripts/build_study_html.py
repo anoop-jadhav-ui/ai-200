@@ -16,7 +16,7 @@ from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 from study_visuals import write_diagrams
-from guide_lessons import H2_TO_H4, dashboard_body, lesson_body, plain, split_guide, topic_menu
+from guide_lessons import H2_TO_H4, chapter_position, dashboard_body, lesson_body, plain, split_guide, topic_menu
 from source_lessons import SourceHTML, compose_sources
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -557,7 +557,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
     if lesson:
         page_label = (
             f'<p class="eyebrow lesson-context">{escape(lesson["groupTitle"])}'
-            f' <span aria-hidden="true">/</span> Lesson {GUIDE["lessons"].index(lesson) + 1} of {len(GUIDE["lessons"])}</p>'
+            f' <span aria-hidden="true">/</span> Lesson {chapter_position(GUIDE["lessons"], lesson)}</p>'
         )
     document_title = f"{title} | AI-200 learning materials"
     learning_script = ""
