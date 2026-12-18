@@ -1,0 +1,152 @@
+name: Azure container
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Validate only, publish a bootstrap image, or publish and deploy to an existing app
+        type: choice
+        options: [validate, publish, release]
+        default: validate
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-learning-${{ github.event_name == 'workflow_dispatch' && 'release' || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      image_id: ${{ steps.image.outputs.id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: python -m pip install -r scripts/requirements.txt
+      - run: npm test && npm run build
+      - name: Render pages from source, validate them and confirm committed pages are current
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/render-check"
+          mkdir -p "$scratch"
+          tar --exclude=.git --exclude=node_modules --exclude=dist --exclude=.build -cf - . | tar -xf - -C "$scratch"
+          (cd "$scratch" && python scripts/build_study_html.py > /dev/null && python scripts/validate_study_html.py > /dev/null)
+          # Pages may be stored with CRLF; asset ?v= hashes ignore line endings, so only CR is stripped.
+          normalize() { sed -E 's/\r$//' "$1"; }
+          stale=0
+          for page in *.html; do
+            if ! diff --brief <(normalize "$page") <(normalize "$scratch/$page") > /dev/null; then
+              echo "::error file=$page::Committed page differs from a fresh render. Run npm run render and commit the result."
+              stale=1
+            fi
+          done
+          exit "$stale"
+      - run: python -B -W error::ResourceWarning -m unittest discover -s tests -p 'test_*.py'
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      - run: docker build --pull --tag "ai200:${GITHUB_SHA}" .
+      - run: node scripts/container-smoke.cjs "ai200:${GITHUB_SHA}"
+      - name: Scan image for secrets without printing findings
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78
+        with:
+          image-ref: ai200:${{ github.sha }}
+          scanners: secret
+          format: json
+          output: /tmp/ai200-image-scan.json
+          exit-code: '0'
+          hide-progress: 'true'
+          cache: 'false'
+      - name: Block release on detected secrets
+        run: |
+          node -e "const r=require('/tmp/ai200-image-scan.json'); const n=(r.Results||[]).reduce((sum,x)=>sum+(x.Secrets||[]).length,0); console.log('Image secret findings: '+n); if(n)process.exit(1)"
+          rm /tmp/ai200-image-scan.json
+      - id: image
+        if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["publish", "release"]'), inputs.operation)
+        run: |
+          echo "id=$(docker image inspect "ai200:${GITHUB_SHA}" --format '{{.Id}}')" >> "$GITHUB_OUTPUT"
+          docker save "ai200:${GITHUB_SHA}" --output image.tar
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["publish", "release"]'), inputs.operation)
+        with:
+          name: tested-container
+          path: image.tar
+          retention-days: 1
+          compression-level: 0
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["publish", "release"]'), inputs.operation)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: azure-learning
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_CORE_OUTPUT: none
+      RESOURCE_GROUP: rg-azure-learning
+      REGISTRY: crai200deve151
+      WEBAPP: app-ai200-dev-e151
+      EXPECTED_IMAGE_ID: ${{ needs.verify.outputs.image_id }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: tested-container
+      - run: |
+          docker load --input image.tar
+          test "$(docker image inspect "ai200:${GITHUB_SHA}" --format '{{.Id}}')" = "$EXPECTED_IMAGE_ID"
+      - uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Push the tested image
+        id: push
+        run: |
+          set -euo pipefail
+          az acr login --name "$REGISTRY"
+          registry="$(az acr show --name "$REGISTRY" --query loginServer -o tsv)"
+          docker tag "ai200:${GITHUB_SHA}" "$registry/ai200:${GITHUB_SHA}"
+          docker push "$registry/ai200:${GITHUB_SHA}"
+          digest="$(az acr repository show --name "$REGISTRY" --image "ai200:${GITHUB_SHA}" --query digest -o tsv)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "reference=$registry/ai200@$digest" >> "$GITHUB_OUTPUT"
+          echo "Tested image: \`$registry/ai200@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Deploy by digest
+        if: inputs.operation == 'release'
+        env:
+          IMAGE_REFERENCE: ${{ steps.push.outputs.reference }}
+        run: |
+          set -euo pipefail
+          registry="$(az acr show --name "$REGISTRY" --query loginServer -o tsv)"
+          az webapp config container set --name "$WEBAPP" --resource-group "$RESOURCE_GROUP" \
+            --container-image-name "$IMAGE_REFERENCE" --container-registry-url "https://$registry" > /dev/null
+          az webapp restart --name "$WEBAPP" --resource-group "$RESOURCE_GROUP"
+          base="https://$(az webapp show --name "$WEBAPP" --resource-group "$RESOURCE_GROUP" --query defaultHostName -o tsv)"
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --max-time 10 "$base/healthz" > /dev/null; then
+              status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$base/api/records")"
+              test "$status" = 401
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Release health check failed. Redeploy a previously approved digest."
+          exit 1
+      - name: Remove runner credentials
+        if: always()
+        run: |
+          docker logout "${REGISTRY}.azurecr.io" > /dev/null 2>&1 || true
+          az logout > /dev/null 2>&1 || true

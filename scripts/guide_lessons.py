@@ -128,7 +128,7 @@ def dashboard_body(plan):
         '<details class="guide-context"><summary>How to study with this guide</summary>'
         '<p>Start with Python if the code is unfamiliar, or open Azure to choose a service. '
         'Read the official lesson, open extra explanations when needed, and try its example or lab. '
-        'Mark complete when you can explain and apply the idea. Progress stays in this browser.</p>'
+        'Mark complete when you can explain and apply the idea. Progress is saved in this browser, or in your Microsoft account when you sign in.</p>'
         '</details>' + "".join(tracks) +
         '<p>Practise with the <a href="03-lab-workbook.html">hands-on labs and their implementation code</a>. '
         'Check your understanding in the <a href="12-exam-center.html">Exam Center</a>.</p>'

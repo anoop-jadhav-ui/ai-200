@@ -1,4 +1,4 @@
-(function () {
+(async function () {
   "use strict";
 
   const storageKey = (lesson) => `ai200.annotations.v1:${lesson}`;
@@ -64,6 +64,7 @@
   if (typeof document === "undefined") return;
   const tools = document.querySelector("[data-annotation-tools]");
   if (!tools) return;
+  const storage = await (window.AI200Sync?.ready || Promise.resolve(localStorage));
   const KEY = storageKey(tools.dataset.annotationLesson);
   const article = tools.closest("article");
   const dialog = article.querySelector("[data-personal-dialog]");
@@ -236,9 +237,9 @@
       remove.title = "Remove highlight";
       remove.innerHTML = '<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
       remove.disabled = Boolean(issue);
-      remove.addEventListener("click", () => {
+      remove.addEventListener("click", async () => {
         let deleted;
-        if (persist((previous) => {
+        if (await persist((previous) => {
           deleted = previous.highlights.find((entry) => entry.id === item.id);
           return { ...previous, highlights: previous.highlights.filter((entry) => entry.id !== item.id) };
         })) {
@@ -296,7 +297,7 @@
   function refresh() {
     let raw;
     try {
-      raw = localStorage.getItem(KEY);
+      raw = storage.getItem(KEY);
       state = decodeState(raw);
       issue = "";
       corrupt = false;
@@ -305,12 +306,13 @@
     } catch (error) { failure(error, raw); return false; }
   }
 
-  function persist(change) {
+  async function persist(change) {
     let raw;
     try {
-      raw = localStorage.getItem(KEY);
+      raw = storage.getItem(KEY);
       const next = change(decodeState(raw));
-      localStorage.setItem(KEY, JSON.stringify(next));
+      const writing = storage.setItem(KEY, JSON.stringify(next));
+      if (writing && typeof writing.then === "function") await writing;
       state = next;
       issue = "";
       corrupt = false;
@@ -371,7 +373,7 @@
     positionSelectionBar(range);
   }
 
-  function saveSelection() {
+  async function saveSelection() {
     usingSelectionBar = false;
     if (!candidate) { announce("Select text in one paragraph, list item, or table cell first."); return; }
     const block = blocks.get(candidate.block);
@@ -380,11 +382,12 @@
       return;
     }
     const record = { ...candidate, id: crypto.randomUUID() };
-    if (persist((previous) => addHighlight(previous, record))) {
+    if (await persist((previous) => addHighlight(previous, record))) {
       candidate = null;
       selectionBar.hidden = true;
       window.getSelection()?.removeAllRanges();
-      announce("Personal highlight saved in this browser.");
+      announce(window.AI200Sync?.cloud ? "Personal highlight saved. It syncs to your account automatically."
+        : "Personal highlight saved in this browser.");
     }
   }
 
@@ -473,14 +476,14 @@
     issuePanel.querySelector("[data-personal-confirm]").hidden = true;
     issuePanel.querySelector("[data-personal-reset]").focus();
   });
-  issuePanel.querySelector("[data-personal-confirm-reset]").addEventListener("click", () => {
+  issuePanel.querySelector("[data-personal-confirm-reset]").addEventListener("click", async () => {
     try {
-      if (localStorage.getItem(KEY) !== damagedRaw) {
+      if (storage.getItem(KEY) !== damagedRaw) {
         refresh();
         announce("Highlight storage changed. Review it before resetting.");
         return;
       }
-      localStorage.setItem(KEY, JSON.stringify(emptyState()));
+      await storage.setItem(KEY, JSON.stringify(emptyState()));
       removed = null;
       undoButton.hidden = true;
       issuePanel.querySelector("[data-personal-confirm]").hidden = true;
@@ -489,8 +492,8 @@
       highlightButton.focus();
     } catch (error) { failure(error, damagedRaw); }
   });
-  undoButton.addEventListener("click", () => {
-    if (removed && persist((previous) => addHighlight(previous, removed))) {
+  undoButton.addEventListener("click", async () => {
+    if (removed && await persist((previous) => addHighlight(previous, removed))) {
       removed = null;
       undoButton.hidden = true;
       announce("Highlight restored.");

@@ -1,4 +1,4 @@
-(function () {
+(async function () {
   "use strict";
 
   const KEY = "ai200.learning.v1";
@@ -87,6 +87,7 @@
     (document.querySelector("[data-lesson-controls]") || document.querySelector(".study-article")).prepend(storage);
     panels.push(storage);
   }
+  const storage = await (window.AI200Sync?.ready || Promise.resolve(localStorage));
   let state = emptyState();
   let issue = "";
   let corrupt = false;
@@ -165,11 +166,12 @@
     render();
   }
 
-  function persist(change, reset = false) {
+  async function persist(change, reset = false) {
     try {
-      const previous = reset ? emptyState() : decodeState(localStorage.getItem(KEY), config.lessons);
+      const previous = reset ? emptyState() : decodeState(storage.getItem(KEY), config.lessons);
       const next = change(previous);
-      localStorage.setItem(KEY, JSON.stringify(next));
+      const writing = storage.setItem(KEY, JSON.stringify(next));
+      if (writing && typeof writing.then === "function") await writing;
       state = next;
       issue = "";
       corrupt = false;
@@ -180,7 +182,7 @@
 
   function refresh() {
     try {
-      state = decodeState(localStorage.getItem(KEY), config.lessons);
+      state = decodeState(storage.getItem(KEY), config.lessons);
       issue = "";
       corrupt = false;
       render();
@@ -201,14 +203,17 @@
       panel.querySelector("[data-learning-confirm]").hidden = true;
       panel.querySelector("[data-learning-reset]").focus();
     });
-    panel.querySelector("[data-learning-confirm-reset]").addEventListener("click", () => {
-      if (persist(() => emptyState(), true)) {
+    panel.querySelector("[data-learning-confirm-reset]").addEventListener("click", async () => {
+      if (await persist(() => emptyState(), true)) {
         panel.querySelector("[data-learning-confirm]").hidden = true;
         (complete || panel.querySelector("[data-continue-learning]"))?.focus();
       }
     });
   }
-  if (refresh() && current) persist((previous) => ({ ...previous, lastLesson: current.id }));
+  if (refresh() && current && (!window.AI200Sync?.cloud
+    || (window.AI200Sync.signedIn && state.lastLesson !== current.id))) {
+    await persist((previous) => ({ ...previous, lastLesson: current.id }));
+  }
   window.addEventListener("storage", (event) => {
     if (event.key === KEY || event.key === null) refresh();
   });
