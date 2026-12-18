@@ -57,7 +57,7 @@ resource auth 'Microsoft.Web/sites/config@2024-11-01' = {
   name: 'authsettingsV2'
   properties: {
     platform: { enabled: true, runtimeVersion: '~1' }
-    globalValidation: { requireAuthentication: false, unauthenticatedClientAction: 'Return401' }
+    globalValidation: { requireAuthentication: false, unauthenticatedClientAction: 'AllowAnonymous' }
     httpSettings: { requireHttps: true }
     login: {
       tokenStore: { enabled: false }
