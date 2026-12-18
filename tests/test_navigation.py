@@ -10,6 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_study_html as renderer
+from guide_lessons import chapter_position, topic_menu
 from validate_study_html import InspectPage
 
 
@@ -50,9 +51,18 @@ class NavigationTests(unittest.TestCase):
                 self.assertEqual(page.navigation_errors(output), [])
                 self.assertEqual(page.current_pages, 1)
                 self.assertEqual(page.top_navigation, 1)
-                self.assertIn('aria-controls="study-navigation reading-settings" aria-expanded="false"', html)
+                self.assertIn('aria-controls="study-navigation exam-navigation reading-settings topic-menu text-size-settings" aria-expanded="false"', html)
                 self.assertIn('aria-label="More options"', html)
+                self.assertIn('id="topic-menu"', html)
+                self.assertLess(html.index('id="reading-settings"'), html.index('id="topic-menu"'))
+                self.assertLess(html.index('id="exam-navigation"'), html.index('id="reading-settings"'))
+                self.assertNotIn('class="header-exams"', html)
+                self.assertIn('class="menu-exams" href="12-exam-center.html"', html)
+                self.assertLess(html.index('id="topic-menu"'), html.index('id="text-size-settings"'))
+                self.assertLess(html.index('class="profile-button"'), html.index('class="site-menu-toggle"'))
                 self.assertIn('data-text-size-controls', html)
+                self.assertIn('class="brand" href="02-study-guide.html" aria-label="Study guide"', html)
+                self.assertNotIn('class="header-guide"', html)
                 self.assertIn('assets/text-size.js', html)
                 self.assertNotIn('aria-label="Site information"', html)
                 self.assertIn('aria-label="Saved study library"', html)
@@ -72,10 +82,12 @@ class NavigationTests(unittest.TestCase):
             self.assertNotIn(f'href="{retired}', html)
         self.assertNotIn("README.md", renderer.OUTPUTS)
 
-    def test_full_guide_retains_its_header_entry(self):
+    def test_full_guide_keeps_its_brand_home_link(self):
         page = InspectPage()
-        page.feed(self.render("02-study-guide.md", output_name="02-study-guide-full.html"))
+        html = self.render("02-study-guide.md", output_name="02-study-guide-full.html")
+        page.feed(html)
         self.assertEqual(page.navigation_errors("02-study-guide-full.html"), [])
+        self.assertIn('class="brand" href="02-study-guide.html" aria-label="Study guide" aria-current="page"', html)
 
     def test_lesson_keeps_guide_active_and_saved_lesson_url(self):
         lesson = {
@@ -91,7 +103,50 @@ class NavigationTests(unittest.TestCase):
         page = InspectPage()
         page.feed(html)
         self.assertEqual(page.navigation_errors(lesson["path"]), [])
+        self.assertEqual([link["href"] for link in page.topic_links], [lesson["path"]])
+        self.assertEqual(page.current_pages, 1)
         self.assertIn(f'"path": "{lesson["path"]}"', html)
+
+    def test_menu_lists_every_lesson_by_chapter_and_marks_only_the_current_one(self):
+        def lesson(identifier, title, group, group_title):
+            return {"id": identifier, "path": f"guide-{identifier}.html", "title": title,
+                    "group": group, "groupTitle": group_title}
+        lessons = [
+            lesson("p1-first", "P1. First", "foundation", "1. Developer foundation"),
+            lesson("relational-basics", "Relational basics", "foundation", "1. Developer foundation"),
+            lesson("21-embeddings", "3.1 Embeddings & search", "data", "3. Develop AI solutions"),
+            lesson("22-cosmos", "3.2 Cosmos DB", "data", "3. Develop AI solutions"),
+        ]
+        menu = topic_menu(lessons, "21-embeddings")
+        self.assertEqual(
+            re.findall(r'class="topic-group-title"[^>]*>([^<]+)<', menu),
+            ["1. Developer foundation", "3. Develop AI solutions"],
+        )
+        self.assertEqual(re.findall(r'<a href="([^"]+)"', menu), [entry["path"] for entry in lessons])
+        self.assertEqual(re.findall(r'<a href="([^"]+)" aria-current="true"', menu), ["guide-21-embeddings.html"])
+        self.assertIn("3.1 Embeddings &amp; search", menu)
+        self.assertEqual(re.findall(r'aria-current', topic_menu(lessons)), [])
+
+    def test_menu_opens_only_the_chapter_of_the_current_lesson(self):
+        def lesson(identifier, group, group_title):
+            return {"id": identifier, "path": f"guide-{identifier}.html", "title": identifier,
+                    "group": group, "groupTitle": group_title}
+        lessons = [
+            lesson("p1-first", "foundation", "1. Developer foundation"),
+            lesson("21-embeddings", "data", "3. Develop AI solutions"),
+            lesson("22-cosmos", "data", "3. Develop AI solutions"),
+        ]
+        menu = topic_menu(lessons, "22-cosmos")
+        self.assertEqual(re.findall(r'<details class="topic-details"( open)?>', menu), ["", " open"])
+        self.assertNotIn(" open>", topic_menu(lessons))
+
+    def test_lesson_position_counts_within_the_chapter_so_it_matches_the_title_number(self):
+        def lesson(identifier, group):
+            return {"id": identifier, "group": group}
+        lessons = [lesson("p1", "foundation"), lesson("basics", "foundation"),
+                   lesson("21", "containers"), lesson("22", "containers"), lesson("23", "containers")]
+        self.assertEqual([chapter_position(lessons, entry) for entry in lessons],
+                         ["1 of 2", "2 of 2", "1 of 3", "2 of 3", "3 of 3"])
 
     def test_validator_rejects_primary_and_footer_clutter(self):
         html = self.render("03-lab-workbook.md")

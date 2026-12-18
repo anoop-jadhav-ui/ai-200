@@ -55,6 +55,38 @@ def split_guide(body):
     return {"prefix": prefix, "groups": groups, "lessons": lessons, "sections": sections}
 
 
+def chapter_position(lessons, lesson):
+    """Return "2 of 5": the lesson's place among its chapter's lessons, matching titles such as 2.2."""
+    chapter = [entry for entry in lessons if entry["group"] == lesson["group"]]
+    return f"{chapter.index(lesson) + 1} of {len(chapter)}"
+
+
+def topic_menu(lessons, current_id=None):
+    chapters = {}
+    for lesson in lessons:
+        chapters.setdefault(lesson["group"], (lesson["groupTitle"], []))[1].append(lesson)
+    groups = []
+    for number, (title, entries) in enumerate(chapters.values(), 1):
+        links = []
+        for lesson in entries:
+            current = ' aria-current="true"' if lesson["id"] == current_id else ""
+            links.append(f'<li><a href="{lesson["path"]}"{current}>{escape(lesson["title"])}</a></li>')
+        # Only the chapter holding the lesson being read starts open.
+        opened = " open" if any(lesson["id"] == current_id for lesson in entries) else ""
+        groups.append(
+            f'<li class="topic-group"><details class="topic-details"{opened}>'
+            f'<summary class="topic-group-title" id="topic-group-{number}">{escape(title)}</summary>'
+            f'<ul class="topic-list" aria-labelledby="topic-group-{number}">{"".join(links)}</ul></details></li>'
+        )
+    return (
+        '<nav class="topic-menu" id="topic-menu" aria-labelledby="topic-menu-title" hidden>'
+        '<p class="topic-menu-title" id="topic-menu-title">'
+        '<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"></path></svg>'
+        '<span>Study topics</span></p>'
+        f'<ul class="topic-groups">{"".join(groups)}</ul></nav>'
+    )
+
+
 def lesson_body(lesson):
     body = lesson["body"]
     first = re.match(r"<h([34])", body)
@@ -94,15 +126,16 @@ def dashboard_body(plan):
             if not lessons:
                 continue
             azure_foundations = track == "azure" and group["id"] == "foundation"
+            # The Azure track's first group is the rest of chapter 1, so it keeps that number.
             heading = (
-                '<h3 id="azure-foundations">Azure foundations</h3>' if azure_foundations
+                '<h3 id="azure-foundations">1. Developer foundation</h3>' if azure_foundations
                 else group["heading"].replace("<h2", "<h3").replace("</h2>", "</h3>")
             )
             group_id = "azure-foundations" if azure_foundations else group["id"]
             lesson_anchor = ' id="python-and-api-fluency"' if track == "python" and group["id"] == "foundation" else ""
             entries = "".join(
                 '<li class="lesson-card">'
-                f'<a href="{lesson["path"]}"><span class="lesson-number">Lesson {plan["lessons"].index(lesson) + 1}</span>'
+                f'<a href="{lesson["path"]}"><span class="lesson-number">Lesson {chapter_position(plan["lessons"], lesson)}</span>'
                 f'<strong>{escape(lesson["title"])}</strong><span data-lesson-badge="{lesson["id"]}" hidden></span></a>'
                 '</li>' for lesson in lessons
             )

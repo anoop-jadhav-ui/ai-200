@@ -102,43 +102,82 @@
   const closeIcon = actionIcon('<path d="m6 6 12 12M18 6 6 18"/>');
   const removeIcon = actionIcon('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>');
   const upIcon = actionIcon('<path d="m6 10 6-6 6 6M12 4v16"/>');
+  const downIcon = actionIcon('<path d="m6 14 6 6 6-6M12 4v16"/>');
   const historyIcon = actionIcon('<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>');
+  const dockIcon = actionIcon('<path d="m8 5 10 7-10 7z"/>');
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
   const navigation = document.querySelector(".site-nav");
+  const examNavigation = document.getElementById("exam-navigation");
   const settings = document.getElementById("reading-settings");
+  const topics = document.getElementById("topic-menu");
+  const textSizeSettings = document.getElementById("text-size-settings");
   const wideHeader = matchMedia("(min-width: 1280px)");
+  const phoneMenu = matchMedia("(max-width: 699px)");
+  const pageBehind = document.querySelector(".layout");
+  // On phones the open menu fills the screen, so the page behind it must not take focus or scroll.
+  function syncMenuLock() {
+    if (pageBehind) pageBehind.inert = Boolean(header.dataset.menuOpen) && phoneMenu.matches;
+  }
   function closeMenu() {
     delete header.dataset.menuOpen;
     menu.setAttribute("aria-expanded", "false");
     settings.hidden = true;
+    examNavigation.hidden = true;
+    topics.hidden = true;
+    textSizeSettings.hidden = true;
+    syncMenuLock();
   }
   menu.hidden = false;
   menu.addEventListener("click", () => {
     const open = menu.getAttribute("aria-expanded") !== "true";
     menu.setAttribute("aria-expanded", String(open));
     if (open) {
+      document.documentElement.style.setProperty("--header-closed-height", `${header.offsetHeight}px`);
       header.dataset.menuOpen = "true";
       settings.hidden = false;
+      examNavigation.hidden = false;
+      topics.hidden = false;
+      textSizeSettings.hidden = false;
+      syncMenuLock();
+      // Keep the learner's place open: the lesson being read, or on other pages the last lesson visited.
+      const here = topics.querySelector("[aria-current], [data-resume]");
+      for (const group of topics.querySelectorAll(".topic-details")) group.open = Boolean(here && group.contains(here));
+      if (here) {
+        // Scroll only the menu: scrollIntoView would also move the page behind it.
+        const bar = header.querySelector(".header-inner").offsetHeight;
+        const hereTop = here.getBoundingClientRect().top - header.getBoundingClientRect().top + header.scrollTop;
+        header.scrollTop = Math.max(0, hereTop - bar - (header.clientHeight - bar - here.offsetHeight) / 2);
+      }
     } else closeMenu();
   });
-  navigation.addEventListener("click", (event) => {
-    if (event.target.closest("a")) closeMenu();
-  });
+  for (const links of [navigation, examNavigation, topics]) {
+    links.addEventListener("click", (event) => {
+      if (event.target.closest("a")) closeMenu();
+    });
+  }
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && header.dataset.menuOpen) {
       closeMenu();
-      menu.focus();
+      menu.focus({ preventScroll: true });
     }
   });
   wideHeader.addEventListener("change", closeMenu);
+  phoneMenu.addEventListener("change", syncMenuLock);
   document.documentElement.classList.add("navigation-ready");
   const headerInner = header.querySelector(".header-inner");
   const headerControls = [...headerInner.children];
   const profileButton = headerInner.querySelector("[data-sync-account]");
   const compactHeader = matchMedia("(min-width: 700px)");
+  // Labs is a top-bar link only in the wide layout. Otherwise it is the first row of the scrolling menu, so only the bar stays pinned.
+  function placeNavigation(inBar) {
+    if (inBar === (navigation.parentElement === headerInner)) return;
+    if (inBar) headerInner.insertBefore(navigation, headerInner.querySelector(".theme-toggle"));
+    else examNavigation.before(navigation);
+  }
   function setHeaderHeight() {
     const navigationFocused = navigation.contains(document.activeElement);
+    const focusedLink = navigationFocused ? document.activeElement : null;
     delete header.dataset.headerStacked;
     const hasProfileLabel = Boolean(profileButton?.checkVisibility() && profileButton.querySelector("[data-sync-label]")?.textContent);
     const attempts = (wideHeader.matches ? [["wide", true], ["wide", false], ["compact", true], ["compact", false], ["minimal", false]]
@@ -146,6 +185,7 @@
       .filter(([, label]) => !label || hasProfileLabel);
     for (const [layout, label] of attempts) {
       header.dataset.headerLayout = layout;
+      placeNavigation(layout === "wide");
       header.dataset.profileLabel = label ? "shown" : "hidden";
       const style = getComputedStyle(headerInner);
       const available = headerInner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -166,7 +206,9 @@
         header.dataset.headerStacked = "wrap";
       }
     }
-    if (navigationFocused && header.dataset.headerLayout !== "wide" && !header.dataset.menuOpen) menu.focus();
+    if (focusedLink && document.activeElement !== focusedLink && focusedLink.checkVisibility()) focusedLink.focus({ preventScroll: true });
+    if (navigationFocused && header.dataset.headerLayout !== "wide" && !header.dataset.menuOpen) menu.focus({ preventScroll: true });
+    header.style.setProperty("--header-row-height", `${headerInner.offsetHeight}px`);
     document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
   }
   let headerUpdatePending = false;
@@ -180,8 +222,10 @@
   };
   const headerObserver = new ResizeObserver(scheduleHeaderUpdate);
   headerObserver.observe(header);
+  headerObserver.observe(headerInner);
   if (profileButton) headerObserver.observe(profileButton);
   document.addEventListener("ai200:profile-change", scheduleHeaderUpdate);
+  examNavigation.hidden = true;
   setHeaderHeight();
   const contents = document.querySelector(".page-contents");
   const wideContents = matchMedia("(min-width: 1100px)");
@@ -382,7 +426,7 @@
     const lessonTools = article.querySelector("[data-lesson-controls]");
     const actions = document.createElement("div");
     actions.className = "reading-actions";
-    actions.innerHTML = `<button type="button" class="bookmark-current">${icon}<span>Save</span></button><button type="button" data-reading-top>${upIcon}<span>Top</span></button>`;
+    actions.innerHTML = `<button type="button" class="bookmark-current">${icon}    <span>Bookmark</span></button>`;
     if (lessonTools) {
       tools = lessonTools;
       tools.classList.add("reading-tools", "lesson-tools");
@@ -393,10 +437,40 @@
       tools.setAttribute("aria-label", "Reading controls");
       article.before(tools);
     }
+    // Top and Bottom come last and share a row in the phone drawer.
+    const edges = document.createElement("div");
+    edges.className = "reading-edges";
+    edges.innerHTML = `<button type="button" data-reading-top>${upIcon}<span>Top</span></button><button type="button" data-reading-bottom>${downIcon}<span>Bottom</span></button>`;
+    actions.append(edges);
     const currentLabel = document.createElement("span");
     currentLabel.className = "reading-current";
-    tools.prepend(currentLabel);
-    tools.append(actions);
+    // Below 700px CSS turns this wrapper into a left-edge drawer; wider screens lay out its children in the toolbar.
+    const dock = document.createElement("div");
+    dock.className = "reading-dock";
+    const dockToggle = document.createElement("button");
+    dockToggle.type = "button";
+    dockToggle.className = "reading-dock-toggle";
+    dockToggle.setAttribute("aria-controls", "reading-dock-panel");
+    dockToggle.innerHTML = dockIcon;
+    const dockPanel = document.createElement("div");
+    dockPanel.className = "reading-dock-panel";
+    dockPanel.id = "reading-dock-panel";
+    dockPanel.append(currentLabel, actions);
+    dock.append(dockToggle, dockPanel);
+    tools.append(dock);
+    const setDock = (open, returnFocus = false) => {
+      const label = open ? "Hide page tools" : "Show page tools";
+      dock.toggleAttribute("data-open", open);
+      dockToggle.setAttribute("aria-expanded", String(open));
+      dockToggle.setAttribute("aria-label", label);
+      dockToggle.title = label;
+      if (returnFocus && dockToggle.checkVisibility()) dockToggle.focus({ preventScroll: true });
+    };
+    setDock(false);
+    dockToggle.addEventListener("click", () => setDock(!dock.hasAttribute("data-open")));
+    dock.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && dock.hasAttribute("data-open")) setDock(false, true);
+    });
     const progress = document.createElement("progress");
     progress.className = "page-scroll-progress";
     progress.max = 100;
@@ -420,10 +494,13 @@
     };
     new ResizeObserver(scheduleContents).observe(document.body);
     updateReadingIndicators();
-    tools.querySelector("[data-reading-top]").addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: "instant" });
+    const jumpTo = (top) => {
+      window.scrollTo({ top, behavior: "instant" });
       capture();
-    });
+      if (dock.hasAttribute("data-open")) setDock(false, true);
+    };
+    tools.querySelector("[data-reading-top]").addEventListener("click", () => jumpTo(0));
+    tools.querySelector("[data-reading-bottom]").addEventListener("click", () => jumpTo(document.documentElement.scrollHeight));
     for (const record of records.filter((entry) => entry.element.tagName !== "H1")) {
       const label = document.createElement("span");
       label.className = "heading-label";
@@ -560,10 +637,31 @@
       row.append(savedLink(entry, false), remove);
       bookmarks.append(row);
     }
-    if (!bookmarks.childElementCount) bookmarks.textContent = "Use a section's bookmark icon or the Save button to keep something here.";
+    if (!bookmarks.childElementCount) bookmarks.textContent = "Use a section's bookmark icon or the Bookmark button to keep something here.";
+  }
+
+  // On pages that are not lessons, mark the lesson read most recently so the menu can open its chapter.
+  function markLastLesson() {
+    for (const link of topics.querySelectorAll("a[data-resume]")) {
+      link.removeAttribute("data-resume");
+      link.querySelector(".topic-resume-badge")?.remove();
+    }
+    if (topics.querySelector("[aria-current]")) return;
+    const links = [...topics.querySelectorAll("a")];
+    const paths = new Set(links.map((link) => link.getAttribute("href")));
+    const [page] = Object.entries(state.positions).filter(([entry]) => paths.has(entry))
+      .sort((a, b) => b[1].updatedAt - a[1].updatedAt)[0] ?? [];
+    const link = links.find((entry) => entry.getAttribute("href") === page);
+    if (!link) return;
+    link.dataset.resume = "";
+    const badge = document.createElement("span");
+    badge.className = "topic-resume-badge";
+    badge.textContent = "Last visited";
+    link.append(badge);
   }
 
   function renderState() {
+    markLastLesson();
     const badge = libraryButton.querySelector(".saved-count");
     badge.textContent = state.bookmarks.length;
     badge.hidden = state.bookmarks.length === 0;

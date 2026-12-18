@@ -724,15 +724,15 @@
   }
 
   function showInvitation() {
-    const host = document.querySelector("[data-learning-panel]");
+    const host = document.querySelector("[data-learning-panel]")?.closest(".layout");
     if (phase !== "signed-out" || !session?.enabled || !host || document.querySelector(".sync-invitation")) return;
     try { if (JSON.parse(localStorage.getItem(inviteKey))?.dismissed === true) return; } catch { /* show the invitation */ }
     const invitation = document.createElement("aside");
     invitation.className = "sync-invitation";
     invitation.setAttribute("aria-label", "Save your progress");
-    invitation.innerHTML = `<p><strong>Want to keep your progress on every device?</strong></p>
-      <p>Sign in with Microsoft and your progress, bookmarks and highlights are saved automatically. We never receive your password.</p>
-      <div class="sync-invitation-actions"><button type="button" class="ui-button ui-primary" data-sync-invite-open>Sign in to save progress</button>
+    invitation.innerHTML = `<p class="sync-invitation-copy"><strong>Want to keep your progress on every device?</strong>
+      Sign in with Microsoft to sync progress, bookmarks and highlights. We never receive your password.</p>
+      <div class="sync-invitation-actions"><button type="button" class="ui-button ui-primary" data-sync-invite-open>Sign in</button>
       <button type="button" class="ui-button" data-sync-invite-dismiss>Not now</button></div>`;
     invitation.querySelector("[data-sync-invite-open]").addEventListener("click", () => open());
     invitation.querySelector("[data-sync-invite-dismiss]").addEventListener("click", () => {
@@ -740,7 +740,7 @@
       invitation.remove();
       document.querySelector("[data-continue-learning]")?.focus();
     });
-    host.after(invitation);
+    host.prepend(invitation);
   }
 
   async function initialize() {

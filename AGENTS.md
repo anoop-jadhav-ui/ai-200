@@ -86,6 +86,36 @@ change is delivered or a decision changes.
 - Highlights stay visible. The Highlights action opens the per-lesson dialog
   and retains its counter; help belongs in that dialog. Preserve existing saved
   annotations, including the original ACR lesson key.
+- Below 700px the reading actions (current section, Bookmark, Highlights, then Top
+  and Bottom side by side) live
+  in a left-edge drawer that shows only an arrow tab until opened. Keep it
+  keyboard-operable, keep it below the header, and keep completion-storage
+  errors outside it so they stay visible while it is collapsed. With no sticky
+  toolbar on phones, heading `scroll-margin-top` must stay within the 24px
+  reading boundary, or a Contents jump marks the previous section current.
+- The cloud brand link opens the Guide landing page; do not add a redundant
+  Guide header button. Keep theme, profile, and More aligned to the right.
+  Exam Center belongs in More, not the header bar.
+  The More menu lists Labs (compact layouts), Exam Center, and Saved
+  first, then study topics as chapter disclosures, and Text size with a slider
+  icon at the bottom; Study topics also has an icon. Only the current lesson's
+  chapter starts open. Labs is a header-bar link only in the wide layout; in
+  compact layouts `placeNavigation()` in `assets/study-library.js` moves its
+  `<nav>` just before `#exam-navigation`, so it scrolls with Exams and Saved and only
+  the logo/More bar stays pinned. On pages that are not lessons, the
+  chapter of the lesson read
+  most recently (from reading positions) opens and that lesson is marked
+  "Last visited". Labs, Exam Center, Saved, and Text size share one row style with
+  full-width dividers. Below 700px the open menu is a fixed full-screen panel
+  (so focusing inside it never scrolls the page), locks page scrolling, and
+  makes `.layout` inert; body padding (`--header-closed-height`) stands in for
+  the closed header so the page does not shift. Keep the
+  topic `<details>` excluded from the answer-disclosure rules in
+  `scripts/validate_study_html.py`.
+- Chapters are numbered 1-5 as in the study-guide headings (1 is the Developer
+  foundation, 2-5 the exam areas); the menu and the guide overview must show
+  every chapter with that number. "Lesson N of M" counts within the chapter so
+  it matches title numbers such as 2.2; do not reintroduce a global counter.
 - Exam attempts and preferences remain browser-local. Azure reading positions,
   bookmarks, completion, and annotations use account-scoped IndexedDB and
   authenticated Cosmos snapshots; existing localStorage originals stay intact.
