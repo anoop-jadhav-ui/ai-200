@@ -739,10 +739,11 @@ window.runAI200ExperienceChecks = async function (options) {
               `${width}px/${size}%: header wraps an isolated control onto another row`);
             if (open) {
               const bounds = inner.getBoundingClientRect();
-              const padding = win.getComputedStyle(inner);
-              const panel = settings.querySelector(".text-size-controls").getBoundingClientRect();
-              assert(Math.abs(panel.left - bounds.left - parseFloat(padding.paddingLeft)) <= 1
-                && Math.abs(panel.right - bounds.right + parseFloat(padding.paddingRight)) <= 1,
+              const panelBox = settings.querySelector(".text-size-controls").getBoundingClientRect();
+              const label = settings.querySelector(".text-size-controls > span").getBoundingClientRect();
+              const savedIcon = settings.querySelector(".study-library-toggle svg").getBoundingClientRect();
+              assert(Math.abs(panelBox.left - bounds.left) <= 1 && Math.abs(panelBox.right - bounds.right) <= 1
+                && Math.abs(label.left - savedIcon.left) <= 1,
               `${width}px/${size}%: text settings are not aligned with the header`);
               assert(settings.checkVisibility() && !settings.querySelector("[data-text-reset]").hidden,
                 `${width}px/${size}%: reading settings are inaccessible`);
@@ -957,9 +958,21 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(menu.getAttribute("aria-controls").split(" ").includes("topic-menu")
           && menu.getAttribute("aria-expanded") === "false" && topics.hidden && !topics.checkVisibility(),
         `${label}: the topic list is exposed while the menu is closed`);
+        const phone = width < 700, pageBehind = doc.querySelector(".layout");
+        win.scrollTo({ top: 300, behavior: "instant" });
+        await settle(win);
+        const scrollBefore = win.scrollY, layoutTopBefore = pageBehind.getBoundingClientRect().top;
+        assert(scrollBefore > 0, `${label}: the page could not be scrolled to test the background lock`);
         menu.click();
         await settle(win);
         assert(topics.checkVisibility() && header.dataset.menuOpen === "true", `${label}: the menu does not show the topics`);
+        const rootLocked = win.getComputedStyle(doc.documentElement).overflowY === "hidden";
+        const openBox = header.getBoundingClientRect();
+        assert(phone
+          ? Math.abs(openBox.height - win.innerHeight) <= 1 && openBox.top === 0 && rootLocked && pageBehind.inert
+            && win.scrollY === scrollBefore && Math.abs(pageBehind.getBoundingClientRect().top - layoutTopBefore) <= 1
+          : !rootLocked && !pageBehind.inert,
+        `${label}: on phones the open menu must fill the screen, lock and disable the page behind it without shifting it, and other sizes must stay unlocked`);
         const links = [...topics.querySelectorAll("a")];
         assert(JSON.stringify(links.map((link) => link.getAttribute("href"))) === JSON.stringify(lessons.map((lesson) => lesson.path))
           && topics.querySelectorAll(".topic-group").length === 5,
@@ -981,8 +994,19 @@ window.runAI200ExperienceChecks = async function (options) {
           && settings.querySelector("[data-text-size-controls]").checkVisibility()
           && settings.compareDocumentPosition(topics) & win.Node.DOCUMENT_POSITION_FOLLOWING
           && settingsBox.bottom <= topicsBox.top + 1
-          && (header.dataset.headerLayout === "wide" || inner.contains(doc.querySelector(".site-nav a"))),
-        `${label}: Labs, Saved and Text size must come before the study topics`);
+          && (header.dataset.headerLayout === "wide" ? inner.contains(doc.querySelector(".site-nav"))
+            : doc.querySelector(".site-nav").parentElement === header && !inner.contains(doc.querySelector(".site-nav"))
+              && doc.querySelector(".site-nav").compareDocumentPosition(settings) & win.Node.DOCUMENT_POSITION_FOLLOWING),
+        `${label}: Labs, Saved and Text size must come before the study topics, with Labs in the bar only in the wide layout`);
+        const labs = doc.querySelector(".site-nav a"), saved = settings.querySelector(".study-library-toggle");
+        const rowStyle = (element) => win.getComputedStyle(element);
+        const rowEdges = (element) => [Math.round(element.getBoundingClientRect().left), Math.round(element.getBoundingClientRect().right)].join();
+        assert(rowEdges(settings.querySelector("[data-text-size-controls]")) === rowEdges(settings)
+          && (header.dataset.headerLayout === "wide" || (rowEdges(doc.querySelector(".site-nav")) === rowEdges(settings)
+            && rowStyle(labs).color === rowStyle(saved).color && rowStyle(labs).textDecorationLine === "none"
+            && rowStyle(labs).fontSize === rowStyle(saved).fontSize && rowStyle(labs).fontWeight === rowStyle(saved).fontWeight
+            && Math.abs(labs.querySelector("svg").getBoundingClientRect().left - saved.querySelector("svg").getBoundingClientRect().left) <= 1)),
+        `${label}: Labs, Saved and Text size should look alike, and their dividers should span the same full width`);
         const headerBox = header.getBoundingClientRect(), rowBottom = inner.getBoundingClientRect().bottom;
         const visibleLinks = links.filter((link) => currentGroup.contains(link));
         assert(visibleLinks.every((link) => {
@@ -1004,6 +1028,16 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(!closedGroup.open && [...closedGroup.querySelectorAll("a")].every((link) => !link.checkVisibility()),
           `${label}: a chapter heading does not collapse its lessons`);
         for (const group of groups) group.open = true;
+        if (header.dataset.headerLayout !== "wide") {
+          const tops = () => [labs, saved, inner].map((element) => element.getBoundingClientRect().top);
+          header.scrollTop = 0;
+          const [labsTop, savedTop, barTop] = tops();
+          header.scrollTop = 80;
+          const [labsNow, savedNow, barNow] = tops();
+          assert(header.scrollTop > 0 && labsTop - labsNow > 0 && Math.abs((labsTop - labsNow) - (savedTop - savedNow)) <= 1 && barNow === barTop,
+            `${label}: Labs must scroll with Saved and Text size while only the header bar stays pinned`);
+          header.scrollTop = 0;
+        }
         for (const link of [links.at(-1), links[0]]) {
           link.focus();
           const box = link.getBoundingClientRect(), expandedBox = header.getBoundingClientRect();
@@ -1011,9 +1045,15 @@ window.runAI200ExperienceChecks = async function (options) {
             `${label}: a focused topic cannot receive focus or is hidden by the menu row`);
         }
         assert(menu.getBoundingClientRect().top === menuBox.top, `${label}: the menu button leaves the header when the topic list scrolls`);
+        await settle(win);
+        // Only the phone menu is fixed; the tablet/desktop dropdown still lets focus scroll the page behind it, so just phones assert the position.
+        assert(!phone || win.scrollY === scrollBefore, `${label}: moving focus inside the open menu scrolled the page behind it`);
         doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         assert(!topics.checkVisibility() && menu.getAttribute("aria-expanded") === "false" && doc.activeElement === menu,
           `${label}: Escape does not close the topics and restore focus to the menu`);
+        await settle(win);
+        assert(!pageBehind.inert && win.getComputedStyle(doc.documentElement).overflowY !== "hidden" && (!phone || win.scrollY === scrollBefore),
+          `${label}: closing the menu does not release the page behind it where it was`);
         menu.click();
         assert(groups.filter((group) => group.open).length === 1 && currentGroup.open,
           `${label}: reopening the menu does not collapse every chapter except the current one`);
@@ -1052,6 +1092,28 @@ window.runAI200ExperienceChecks = async function (options) {
       assert(chapterTotals.filter((total) => total === "17").length === 17,
         "Chapter 1 must count its Python and Azure foundations lessons together as 17");
     } finally { hub.remove(); }
+    const wait = (condition) => new Promise((resolve) => {
+      let attempts = 0;
+      const timer = setInterval(() => { if (condition() || ++attempts > 40) { clearInterval(timer); resolve(); } }, 50);
+    });
+    const resumeSaved = JSON.stringify({
+      schema: 1, bookmarks: [], lastPage: target.path,
+      positions: { [target.path]: { section: target.id, label: target.title, fraction: .3, atTop: false, updatedAt: 5 } },
+    });
+    for (const [name, page] of [["the guide overview", guide], ["the lab workbook", await load("03-lab-workbook.html")]]) {
+      const frame = await mount(page, { width: 390, height: 640, seeds: [[readingKey, resumeSaved]] });
+      try {
+        const doc = frame.contentDocument;
+        await wait(() => doc.querySelector("#topic-menu a[data-resume]"));
+        doc.querySelector(".site-menu-toggle").click();
+        const resumed = [...doc.querySelectorAll("#topic-menu a[data-resume]")];
+        const opened = [...doc.querySelectorAll("#topic-menu .topic-details[open]")];
+        assert(resumed.length === 1 && resumed[0].getAttribute("href") === target.path && resumed[0].checkVisibility()
+          && resumed[0].querySelector(".topic-resume-badge")?.textContent === "Last visited"
+          && opened.length === 1 && opened[0].contains(resumed[0]),
+        `On ${name}, the menu must open the chapter of the lesson last visited and mark that lesson`);
+      } finally { frame.remove(); }
+    }
     const lessonPage = new DOMParser().parseFromString(html, "text/html");
     assert(lessonPage.querySelector(".lesson-context").textContent.replace(/\s+/g, " ").trim()
       === "5. Secure, monitor, and troubleshoot / Lesson 4 of 6" && /^5\.4 /.test(target.title),

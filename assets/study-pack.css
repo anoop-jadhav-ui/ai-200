@@ -77,16 +77,18 @@ button:not(:disabled), summary { cursor: pointer; }
 .skip-link:focus { top: .5rem; }
 .site-header {
   --header-gutter: .75rem;
+  --gutter-start: max(var(--header-gutter), env(safe-area-inset-left));
+  --gutter-end: max(var(--header-gutter), env(safe-area-inset-right));
   position: sticky;
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
-.header-inner, .reading-settings, .topic-menu, .theme-storage-issue {
+.header-inner, .reading-settings, .topic-menu, .theme-storage-issue, .site-header > .site-nav {
   max-width: 1640px;
   margin-inline: auto;
-  padding-inline: max(var(--header-gutter), env(safe-area-inset-left)) max(var(--header-gutter), env(safe-area-inset-right));
+  padding-inline: var(--gutter-start) var(--gutter-end);
 }
 .header-inner {
   padding-block: .25rem;
@@ -201,7 +203,7 @@ button:not(:disabled), summary { cursor: pointer; }
 }
 .study-library-toggle {
   width: 100%; justify-content: flex-start; gap: .4rem; border-color: transparent;
-  background: transparent; font-size: .875rem;
+  background: transparent; font-size: .875rem; font-weight: 600;
 }
 .study-library-toggle:hover { background: var(--soft); }
 .theme-toggle { grid-area: theme; flex: 0 0 var(--control-size); width: var(--control-size); padding: .5rem; }
@@ -253,7 +255,7 @@ button:not(:disabled), summary { cursor: pointer; }
 }
 .topic-details[open] > .topic-group-title::after { margin-top: .2rem; transform: rotate(-135deg); }
 .topic-group-title:hover { background: var(--soft); }
-.topic-details:has(a[aria-current]) > .topic-group-title { color: var(--accent); }
+.topic-details:has(:is(a[aria-current], a[data-resume])) > .topic-group-title { color: var(--accent); }
 .topic-list { columns: 16rem; column-gap: var(--space-4); margin: 0; padding: .125rem 0 var(--space-2) .6rem; list-style: none; }
 .topic-list li { break-inside: avoid; margin: 0 0 .125rem; }
 .topic-list a {
@@ -262,14 +264,24 @@ button:not(:disabled), summary { cursor: pointer; }
   font-size: .875rem; line-height: 1.35; overflow-wrap: anywhere;
   text-decoration: underline; text-underline-offset: .18em;
 }
-.topic-list a:hover, .topic-list a[aria-current] { background: var(--accent-soft); }
-.topic-list a[aria-current] { font-weight: 700; text-decoration-thickness: .14em; }
+.topic-list a:hover, .topic-list a:is([aria-current], [data-resume]) { background: var(--accent-soft); }
+.topic-list a:is([aria-current], [data-resume]) { font-weight: 700; text-decoration-thickness: .14em; }
+.topic-resume-badge {
+  position: absolute; inset-block-end: .35rem; inset-inline-start: calc(.6rem + 1px); padding: .05rem .4rem;
+  border-radius: var(--badge-radius); background: var(--surface); color: var(--accent);
+  font-size: .7rem; line-height: 1.3; font-weight: 650; white-space: nowrap;
+}
+/* The badge sits under the title, out of the link's text flow, so the underline does not run through it and large text never squeezes the title. */
+.topic-list a:has(.topic-resume-badge) { position: relative; padding-block-end: 1.85rem; }
 .reading-settings { padding-block: .25rem .75rem; }
 .text-size-controls, .text-size-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+/* The divider above Text size spans the menu like the other rows' dividers do. */
 .reading-settings .text-size-controls {
-  margin-block-start: var(--space-1); padding: var(--space-2) .6rem 0; border-top: 1px solid var(--border);
+  margin-block-start: var(--space-1); padding-block: var(--space-2) 0; border-top: 1px solid var(--border);
+  margin-inline: calc(-1 * var(--gutter-start)) calc(-1 * var(--gutter-end));
+  padding-inline: calc(var(--gutter-start) + .6rem + 1px) var(--gutter-end);
 }
-.text-size-controls > span { font-size: .875rem; font-weight: 650; margin-right: .25rem; }
+.text-size-controls > span { font-size: .875rem; font-weight: 600; margin-right: .25rem; }
 .text-size-actions .ui-button { padding: .375rem .625rem; min-width: 44px; }
 .text-size-actions output { min-width: 6ch; text-align: center; font-size: .875rem; font-variant-numeric: tabular-nums; }
 .text-size-actions button:disabled { opacity: .5; cursor: not-allowed; }
@@ -1014,6 +1026,12 @@ mark.study-highlight {
   .page-contents { font-size: .875rem; }
   .page-contents a { line-height: 1.55; }
   .site-nav a { font-size: .875rem; }
+  /* More takes the whole screen on phones; the page behind it is locked and inert (see study-library.js). Fixed positioning stops focus inside the menu from scrolling the page, and the body padding stands in for the closed header so nothing shifts. */
+  .site-header[data-menu-open="true"] {
+    position: fixed; inset: 0; z-index: 90; height: 100dvh; max-height: none; overscroll-behavior: contain;
+  }
+  body:has(.site-header[data-menu-open="true"]) { padding-top: var(--header-closed-height, 3.5rem); }
+  html:has(.site-header[data-menu-open="true"]) { overflow: hidden; }
   .study-article h1 { margin-bottom: 1rem; font-size: 1.625rem; line-height: 1.25; letter-spacing: -.025em; }
   .study-article h2 { margin-top: 1.75rem; padding-bottom: .5rem; font-size: 1.3rem; }
   .study-article h3 { margin-top: var(--space-5); font-size: 1.125rem; }
@@ -1178,14 +1196,23 @@ mark.study-highlight {
 .site-header[data-header-layout] .header-inner { display: flex; flex-wrap: wrap; }
 .site-header[data-header-layout] .header-inner > * { flex-shrink: 0; }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav {
-  display: none; flex: 1 0 100%; order: 6; max-height: 65dvh; overflow-y: auto;
+  display: none; max-height: none; overflow: visible;
 }
 .site-header[data-header-layout]:not([data-header-layout="wide"])[data-menu-open="true"] .site-nav { display: block; }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav ul {
   display: grid; grid-template-columns: minmax(0, 1fr); width: auto; gap: .25rem; padding-block: 0;
 }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav a {
-  justify-content: flex-start; font-size: .875rem;
+  justify-content: flex-start; font-size: .875rem; font-weight: 600; color: var(--text); text-decoration: none;
+  background: transparent;
+}
+.site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav a:hover { background: var(--soft); }
+.site-header[data-header-layout]:not([data-header-layout="wide"]) .site-nav a[aria-current="page"] {
+  background: var(--accent-soft); color: var(--accent); font-weight: 700;
+}
+/* In compact layouts Labs is the first row of the scrolling menu, like Saved and Text size; only the header bar stays pinned. */
+.site-header[data-header-layout]:not([data-header-layout="wide"])[data-menu-open="true"] .site-nav {
+  padding-block: .25rem; border-bottom: 1px solid var(--border);
 }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .label-mobile { display: inline; }
 .site-header[data-header-layout]:not([data-header-layout="wide"]) .label-desktop { display: none; }

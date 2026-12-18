@@ -111,22 +111,38 @@
   const settings = document.getElementById("reading-settings");
   const topics = document.getElementById("topic-menu");
   const wideHeader = matchMedia("(min-width: 1280px)");
+  const phoneMenu = matchMedia("(max-width: 699px)");
+  const pageBehind = document.querySelector(".layout");
+  // On phones the open menu fills the screen, so the page behind it must not take focus or scroll.
+  function syncMenuLock() {
+    if (pageBehind) pageBehind.inert = Boolean(header.dataset.menuOpen) && phoneMenu.matches;
+  }
   function closeMenu() {
     delete header.dataset.menuOpen;
     menu.setAttribute("aria-expanded", "false");
     settings.hidden = true;
     topics.hidden = true;
+    syncMenuLock();
   }
   menu.hidden = false;
   menu.addEventListener("click", () => {
     const open = menu.getAttribute("aria-expanded") !== "true";
     menu.setAttribute("aria-expanded", String(open));
     if (open) {
+      document.documentElement.style.setProperty("--header-closed-height", `${header.offsetHeight}px`);
       header.dataset.menuOpen = "true";
       settings.hidden = false;
       topics.hidden = false;
-      for (const group of topics.querySelectorAll(".topic-details")) group.open = Boolean(group.querySelector("[aria-current]"));
-      topics.querySelector("[aria-current]")?.scrollIntoView({ block: "center" });
+      syncMenuLock();
+      // Keep the learner's place open: the lesson being read, or on other pages the last lesson visited.
+      const here = topics.querySelector("[aria-current], [data-resume]");
+      for (const group of topics.querySelectorAll(".topic-details")) group.open = Boolean(here && group.contains(here));
+      if (here) {
+        // Scroll only the menu: scrollIntoView would also move the page behind it.
+        const bar = header.querySelector(".header-inner").offsetHeight;
+        const hereTop = here.getBoundingClientRect().top - header.getBoundingClientRect().top + header.scrollTop;
+        header.scrollTop = Math.max(0, hereTop - bar - (header.clientHeight - bar - here.offsetHeight) / 2);
+      }
     } else closeMenu();
   });
   for (const links of [navigation, topics]) {
@@ -137,17 +153,25 @@
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && header.dataset.menuOpen) {
       closeMenu();
-      menu.focus();
+      menu.focus({ preventScroll: true });
     }
   });
   wideHeader.addEventListener("change", closeMenu);
+  phoneMenu.addEventListener("change", syncMenuLock);
   document.documentElement.classList.add("navigation-ready");
   const headerInner = header.querySelector(".header-inner");
   const headerControls = [...headerInner.children];
   const profileButton = headerInner.querySelector("[data-sync-account]");
   const compactHeader = matchMedia("(min-width: 700px)");
+  // Labs is a top-bar link only in the wide layout. Otherwise it is the first row of the scrolling menu, so only the bar stays pinned.
+  function placeNavigation(inBar) {
+    if (inBar === (navigation.parentElement === headerInner)) return;
+    if (inBar) headerInner.insertBefore(navigation, headerInner.querySelector(".header-exams"));
+    else settings.before(navigation);
+  }
   function setHeaderHeight() {
     const navigationFocused = navigation.contains(document.activeElement);
+    const focusedLink = navigationFocused ? document.activeElement : null;
     delete header.dataset.headerStacked;
     const hasProfileLabel = Boolean(profileButton?.checkVisibility() && profileButton.querySelector("[data-sync-label]")?.textContent);
     const attempts = (wideHeader.matches ? [["wide", true], ["wide", false], ["compact", true], ["compact", false], ["minimal", false]]
@@ -155,6 +179,7 @@
       .filter(([, label]) => !label || hasProfileLabel);
     for (const [layout, label] of attempts) {
       header.dataset.headerLayout = layout;
+      placeNavigation(layout === "wide");
       header.dataset.profileLabel = label ? "shown" : "hidden";
       const style = getComputedStyle(headerInner);
       const available = headerInner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -175,7 +200,8 @@
         header.dataset.headerStacked = "wrap";
       }
     }
-    if (navigationFocused && header.dataset.headerLayout !== "wide" && !header.dataset.menuOpen) menu.focus();
+    if (focusedLink && document.activeElement !== focusedLink && focusedLink.checkVisibility()) focusedLink.focus({ preventScroll: true });
+    if (navigationFocused && header.dataset.headerLayout !== "wide" && !header.dataset.menuOpen) menu.focus({ preventScroll: true });
     header.style.setProperty("--header-row-height", `${headerInner.offsetHeight}px`);
     document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
   }
@@ -607,7 +633,28 @@
     if (!bookmarks.childElementCount) bookmarks.textContent = "Use a section's bookmark icon or the Bookmark button to keep something here.";
   }
 
+  // On pages that are not lessons, mark the lesson read most recently so the menu can open its chapter.
+  function markLastLesson() {
+    for (const link of topics.querySelectorAll("a[data-resume]")) {
+      link.removeAttribute("data-resume");
+      link.querySelector(".topic-resume-badge")?.remove();
+    }
+    if (topics.querySelector("[aria-current]")) return;
+    const links = [...topics.querySelectorAll("a")];
+    const paths = new Set(links.map((link) => link.getAttribute("href")));
+    const [page] = Object.entries(state.positions).filter(([entry]) => paths.has(entry))
+      .sort((a, b) => b[1].updatedAt - a[1].updatedAt)[0] ?? [];
+    const link = links.find((entry) => entry.getAttribute("href") === page);
+    if (!link) return;
+    link.dataset.resume = "";
+    const badge = document.createElement("span");
+    badge.className = "topic-resume-badge";
+    badge.textContent = "Last visited";
+    link.append(badge);
+  }
+
   function renderState() {
+    markLastLesson();
     const badge = libraryButton.querySelector(".saved-count");
     badge.textContent = state.bookmarks.length;
     badge.hidden = state.bookmarks.length === 0;
