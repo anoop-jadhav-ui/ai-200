@@ -107,11 +107,13 @@
   const menu = document.querySelector(".site-menu-toggle");
   const navigation = document.querySelector(".site-nav");
   const settings = document.getElementById("reading-settings");
+  const topics = document.getElementById("topic-menu");
   const wideHeader = matchMedia("(min-width: 1280px)");
   function closeMenu() {
     delete header.dataset.menuOpen;
     menu.setAttribute("aria-expanded", "false");
     settings.hidden = true;
+    topics.hidden = true;
   }
   menu.hidden = false;
   menu.addEventListener("click", () => {
@@ -120,11 +122,15 @@
     if (open) {
       header.dataset.menuOpen = "true";
       settings.hidden = false;
+      topics.hidden = false;
+      topics.querySelector("[aria-current]")?.scrollIntoView({ block: "center" });
     } else closeMenu();
   });
-  navigation.addEventListener("click", (event) => {
-    if (event.target.closest("a")) closeMenu();
-  });
+  for (const links of [navigation, topics]) {
+    links.addEventListener("click", (event) => {
+      if (event.target.closest("a")) closeMenu();
+    });
+  }
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && header.dataset.menuOpen) {
       closeMenu();
@@ -167,6 +173,7 @@
       }
     }
     if (navigationFocused && header.dataset.headerLayout !== "wide" && !header.dataset.menuOpen) menu.focus();
+    header.style.setProperty("--header-row-height", `${headerInner.offsetHeight}px`);
     document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
   }
   let headerUpdatePending = false;
@@ -180,6 +187,7 @@
   };
   const headerObserver = new ResizeObserver(scheduleHeaderUpdate);
   headerObserver.observe(header);
+  headerObserver.observe(headerInner);
   if (profileButton) headerObserver.observe(profileButton);
   document.addEventListener("ai200:profile-change", scheduleHeaderUpdate);
   setHeaderHeight();

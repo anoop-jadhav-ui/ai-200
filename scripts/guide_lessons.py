@@ -55,6 +55,31 @@ def split_guide(body):
     return {"prefix": prefix, "groups": groups, "lessons": lessons, "sections": sections}
 
 
+def topic_menu(lessons, current_id=None):
+    chapters = {}
+    for lesson in lessons:
+        python = bool(re.match(r"p\d+-", lesson["id"]))
+        title = "Python" if python else (
+            "Azure foundations" if lesson["group"] == "foundation" else lesson["groupTitle"]
+        )
+        chapters.setdefault((python, lesson["group"]), (title, []))[1].append(lesson)
+    groups = []
+    for number, (title, entries) in enumerate(chapters.values(), 1):
+        links = []
+        for lesson in entries:
+            current = ' aria-current="true"' if lesson["id"] == current_id else ""
+            links.append(f'<li><a href="{lesson["path"]}"{current}>{escape(lesson["title"])}</a></li>')
+        groups.append(
+            f'<li class="topic-group"><span class="topic-group-title" id="topic-group-{number}">{escape(title)}</span>'
+            f'<ul class="topic-list" aria-labelledby="topic-group-{number}">{"".join(links)}</ul></li>'
+        )
+    return (
+        '<nav class="topic-menu" id="topic-menu" aria-labelledby="topic-menu-title" hidden>'
+        '<p class="topic-menu-title" id="topic-menu-title">Study topics</p>'
+        f'<ul class="topic-groups">{"".join(groups)}</ul></nav>'
+    )
+
+
 def lesson_body(lesson):
     body = lesson["body"]
     first = re.match(r"<h([34])", body)
