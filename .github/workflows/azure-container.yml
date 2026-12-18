@@ -44,9 +44,8 @@ jobs:
           mkdir -p "$scratch"
           tar --exclude=.git --exclude=node_modules --exclude=dist --exclude=.build -cf - . | tar -xf - -C "$scratch"
           (cd "$scratch" && python scripts/build_study_html.py > /dev/null && python scripts/validate_study_html.py > /dev/null)
-          # Asset ?v= hashes depend on the author's line endings and are re-stamped from the packaged
-          # bytes by scripts/build-static.cjs, so they are ignored here.
-          normalize() { sed -E 's/\r$//; s/\?v=[0-9a-f]{12}/?v=HASH/g' "$1"; }
+          # Pages may be stored with CRLF; asset ?v= hashes ignore line endings, so only CR is stripped.
+          normalize() { sed -E 's/\r$//' "$1"; }
           stale=0
           for page in *.html; do
             if ! diff --brief <(normalize "$page") <(normalize "$scratch/$page") > /dev/null; then
