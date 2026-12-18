@@ -143,3 +143,17 @@ test("bookmark links target a section, while resume links restore its saved frac
   assert.equal(readingHref(bookmark), "02-study-guide.html#p9-async");
   assert.equal(readingHref(bookmark, true), "02-study-guide.html?resume=1#p9-async");
 });
+test("legacy workbook links resolve to their lab and keep other labs independent", () => {
+  const page = "03-lab-workbook.html";
+  const section = "w11-a-continuous-worker-with-a-shared-transactional-ledger";
+  const lab = "lab-l4-container-apps-revisions-and-event-driven-scaling.html";
+  const sections = { [`${page}#${section}`]: lab };
+  const position = { section, label: "Worker implementation", fraction: .23, atTop: false, updatedAt: 1 };
+  const legacy = withPosition(emptyState(), page, position, sections);
+  assert.equal(readingHref({ page, section }, true, sections), `${lab}?resume=1#${section}`);
+  assert.equal(readingHref({ page, section: "before-any-azure-lab" }, false, sections),
+    `${page}#before-any-azure-lab`);
+  const other = "lab-l0-build-the-developer-foundation.html";
+  const saved = withPosition(legacy, other, { ...position, section: "l0-verify", updatedAt: 2 }, sections);
+  assert.deepEqual(Object.keys(removePosition(saved, lab, sections, section).positions), [other]);
+});

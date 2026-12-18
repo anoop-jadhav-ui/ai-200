@@ -133,6 +133,11 @@ answers until submission.
 
 ### 5. Smaller lab entry points and graduated assistance
 
+**Delivered in part:** The Labs index now surfaces local and Azure starting
+points and dependencies. L0 pilots a readiness check and a Prepare / Build /
+Verify / Break & fix / Clean up sequence. Graduated assistance and restructuring
+the advanced labs remain proposals.
+
 **Current opportunity:** Labs provide full implementations and useful failure
 exercises, but some require several earlier artifacts or combine introductory
 work with advanced integration and benchmarking.

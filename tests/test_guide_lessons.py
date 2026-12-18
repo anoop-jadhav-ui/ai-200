@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from guide_lessons import split_guide
+from guide_lessons import dashboard_body, split_guide
 from build_study_html import LESSON_NOTES, OUTPUTS, exam_version, render_content, supplementary_plan
 from source_lessons import DROP, SourceHTML, load_sources, validate_source
 from study_annotations import PILOT_ID, annotation_tools
@@ -51,6 +51,9 @@ class GuideLessonsTests(unittest.TestCase):
         cls.body = re.search(r'<article class="study-article"[^>]*>(.*?)</article>', source, re.S)[1]
         cls.reference_plan = split_guide(cls.body)
         cls.plan = supplementary_plan((ROOT / LESSON_NOTES).read_text(encoding="utf-8"), cls.reference_plan)
+        dashboard = SourceHTML()
+        dashboard.feed(dashboard_body({**cls.plan, "prefix": cls.plan["prefix"].lstrip()}))
+        cls.dashboard = dashboard.root
 
     def test_dashboard_separates_python_and_azure_without_losing_lessons(self):
         parsed = SourceHTML()
@@ -99,22 +102,33 @@ class GuideLessonsTests(unittest.TestCase):
         self.assertEqual(legacy.tag, "ol")
         self.assertIn("lesson-list", legacy.attrs["class"].split())
 
-    def test_support_routes_are_visible_after_both_progress_tracks(self):
-        parsed = SourceHTML()
-        parsed.feed((ROOT / "02-study-guide.html").read_text(encoding="utf-8"))
-        article = next(node for node in parsed.root.walk() if node.tag == "article")
-        nodes = list(article.walk())
-        tracks = [node for node in nodes if "data-learning-track" in node.attrs]
-        last_track_end = max(nodes.index(node) for track in tracks for node in track.walk())
-        collapsed_nodes = {node for detail in nodes if detail.tag == "details"
-                           for node in detail.walk()}
-        for destination in ["03-lab-workbook.html", "12-exam-center.html"]:
+    def test_optional_practice_cards_follow_both_lesson_tracks_without_progress(self):
+        cards = [node for node in self.dashboard.walk()
+                 if "guide-track" in node.attrs.get("class", "").split()]
+        self.assertEqual(len(cards), 4)
+        self.assertEqual([node.attrs["data-learning-track"] for node in cards[:2]], ["python", "azure"])
+        self.assertTrue(all(card in self.dashboard.children for card in cards))
+
+        practice = (("03-lab-workbook.html", "Hands-on Labs"), ("12-exam-center.html", "Exam Center"))
+        for card, (destination, label) in zip(cards[2:], practice):
             with self.subTest(destination=destination):
-                self.assertTrue(any(
-                    node.tag == "a" and node.attrs.get("href") == destination
-                    and node not in collapsed_nodes and index > last_track_end
-                    for index, node in enumerate(nodes)
-                ), f"Support route should follow both tracks outside collapsed content: {destination}")
+                link, = card.children
+                self.assertEqual(link.tag, "a")
+                self.assertEqual(link.attrs.get("href"), destination)
+                self.assertEqual([child.children for child in link.children], [["Optional practice"], [label]])
+                for node in card.walk():
+                    self.assertNotIn(node.tag, {"details", "progress"})
+                    self.assertTrue(all(not key.startswith("data-learning-") for key in node.attrs))
+                    self.assertNotIn("data-group-progress", node.attrs)
+                    self.assertNotIn("data-lesson-badge", node.attrs)
+
+    def test_study_guide_progress_explains_which_destinations_count(self):
+        panel = next(node for node in self.dashboard.walk() if "data-learning-panel" in node.attrs)
+        self.assertEqual(panel.attrs.get("aria-label"), "Study guide progress")
+        self.assertTrue(any(node.tag == "h2" and node.children == ["Study guide progress"] for node in panel.walk()))
+        scope = next(node for node in panel.walk() if node.attrs.get("class") == "guide-summary")
+        self.assertIn("Only Python and Azure lessons count.", "".join(scope.children))
+        self.assertIn("Hands-on Labs and Exam Center are optional", "".join(scope.children))
 
     def test_every_published_lesson_displays_official_instruction_before_closed_notes(self):
         mappings = load_sources(ROOT, [lesson["path"] for lesson in self.plan["lessons"]])

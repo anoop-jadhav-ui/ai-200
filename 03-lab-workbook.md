@@ -1,6 +1,55 @@
-# Low-cost, step-by-step lab workbook
+# Hands-on labs
 
-[Study guide](02-study-guide.md) | [Labs](03-lab-workbook.md) | [Exam Center](12-exam-center.md)
+<div id="lab-index" class="lab-index" tabindex="-1" markdown="1">
+
+<p class="home-lead">Build and test a tiny HTTP API on your computer without Azure, then use what you learn to practice with Azure services.</p>
+
+<div class="hero-actions lab-actions">
+  <a class="ui-button ui-primary" href="#l0-build-the-developer-foundation">Start with L0</a>
+  <a class="ui-button" data-lab-resume hidden>Resume lab</a>
+  <button class="ui-button" type="button" data-lab-refresh hidden>Refresh page</button>
+</div>
+
+<p class="lab-safety">Using Azure? Read <a href="#before-any-azure-lab">Before any Azure lab</a> first. Use synthetic data and dedicated resources. Check prices and cleanup before creating anything; budget alerts don't cap charges.</p>
+
+<nav aria-labelledby="choose-a-lab">
+  <h2 id="choose-a-lab">Choose a lab</h2>
+  <section class="guide-group">
+    <h3 id="start-locally">Start locally</h3>
+    <p class="guide-summary">Begin with L0. The other labs in this group can start locally before you try Azure.</p>
+    <ul class="lesson-list lab-grid" role="list">
+      <li class="lesson-card"><a href="#l0-build-the-developer-foundation"> <span class="lesson-number">L0</span> <strong>Developer foundation</strong> <span class="lab-outcome">Build a health endpoint.</span> <span class="lab-setup">Local only: Python and a terminal.</span> </a></li>
+      <li class="lesson-card"><a href="#l2-images-acr-and-cloud-builds"> <span class="lesson-number">L2</span> <strong>Images and ACR</strong> <span class="lab-outcome">Build and test a container.</span> <span class="lab-setup">Docker locally; Azure for registry and cloud builds.</span> </a></li>
+      <li class="lesson-card"><a href="#l5-kubernetes-manifests-and-aks-diagnosis"> <span class="lesson-number">L5</span> <strong>Kubernetes and AKS</strong> <span class="lab-outcome">Diagnose an unhealthy deployment.</span> <span class="lab-setup">Start with kubectl and a local cluster; AKS optional.</span> </a></li>
+      <li class="lesson-card"><a href="#l9-postgresql-vector-retrieval-and-query-planning"> <span class="lesson-number">L9</span> <strong>PostgreSQL and pgvector</strong> <span class="lab-outcome">Compare vector queries and plans.</span> <span class="lab-setup">Start with local PostgreSQL and pgvector.</span> </a></li>
+      <li class="lesson-card"><a href="#l10-redis-caching-invalidation-and-vector-search"> <span class="lesson-number">L10</span> <strong>Redis</strong> <span class="lab-outcome">Reproduce stale cache results.</span> <span class="lab-setup">Start with local Redis Stack.</span> </a></li>
+    </ul>
+  </section>
+  <section class="guide-group">
+    <h3 id="practice-azure-services">Practice Azure services</h3>
+    <p class="guide-summary">Choose one service at a time. Check the setup on each card for earlier labs or tools you'll need.</p>
+    <ul class="lesson-list lab-grid" role="list">
+      <li class="lesson-card"><a href="#l1-identity-key-vault-and-dynamic-configuration"> <span class="lesson-number">L1</span> <strong>Identity and configuration</strong> <span class="lab-outcome">Read a secret and refresh a setting.</span> <span class="lab-setup">Azure: Key Vault and App Configuration.</span> </a></li>
+      <li class="lesson-card"><a href="#l3-app-service-custom-container-hosting"> <span class="lesson-number">L3</span> <strong>App Service</strong> <span class="lab-outcome">Host a container with managed identity.</span> <span class="lab-setup">Azure: reuses L1 and L2.</span> </a></li>
+      <li class="lesson-card"><a href="#l4-container-apps-revisions-and-event-driven-scaling"> <span class="lesson-number">L4</span> <strong>Container Apps</strong> <span class="lab-outcome">Split traffic and scale a worker.</span> <span class="lab-setup">Azure: start with L2/L3; worker also needs L6/L9.</span> </a></li>
+      <li class="lesson-card"><a href="#l6-service-bus-reliability"> <span class="lesson-number">L6</span> <strong>Service Bus</strong> <span class="lab-outcome">Inspect retries and dead letters.</span> <span class="lab-setup">Azure: use a topic-capable tier for the topic exercise.</span> </a></li>
+      <li class="lesson-card"><a href="#l7-functions-custom-events-and-event-grid-filters"> <span class="lesson-number">L7</span> <strong>Functions and Event Grid</strong> <span class="lab-outcome">Route and filter events.</span> <span class="lab-setup">Start with Python and Functions tools; Azure for publishing.</span> </a></li>
+      <li class="lesson-card"><a href="#l8-cosmos-db-queries-rus-vectors-and-change-feed"> <span class="lesson-number">L8</span> <strong>Cosmos DB</strong> <span class="lab-outcome">Measure query cost and project changes.</span> <span class="lab-setup">Check vector support; projection also needs L7/L9.</span> </a></li>
+      <li class="lesson-card"><a href="#l11-tracing-and-kql-investigation"> <span class="lesson-number">L11</span> <strong>Tracing and KQL</strong> <span class="lab-outcome">Follow a request across services.</span> <span class="lab-setup">Start with local traces; Azure for hosted telemetry.</span> </a></li>
+    </ul>
+  </section>
+  <section class="guide-group">
+    <h3 id="capstone">Capstone</h3>
+    <ul class="lesson-list lab-grid" role="list">
+      <li class="lesson-card"><a href="#l12-capstone-a-small-tenant-scoped-retrieval-backend"> <span class="lesson-number">L12</span> <strong>Tenant-scoped retrieval backend</strong> <span class="lab-outcome">Combine code from earlier labs into one backend.</span> <span class="lab-setup">Choose a host and a data store.</span> </a></li>
+    </ul>
+  </section>
+</nav>
+
+</div>
+
+<details>
+<summary>Before any Azure lab: safety, costs, and setup</summary>
 
 These are exercises for you to perform, not a record of deployments already completed. Do not copy placeholders literally. Command examples offer **Bash** (Linux, macOS, or WSL) first, with **PowerShell** (Windows) retained in a second tab in the web app. Use one shell consistently: Bash assignments are `name=value`, PowerShell assignments are `$name = value`, and their environment variables and Python paths differ. Replace every `YOUR_...` or angle-bracket placeholder before running a command. Docker/Kubernetes resource paths and HTTP URLs retain their native syntax. HTTP examples use curl 7.76 or later for `--fail-with-body`.
 
@@ -13,6 +62,8 @@ Each lab has an implementation task, expected evidence, a controlled failure, an
 **Reading labels:** L0-L12 identify labs; W1-W14 identify the collapsed implementation sections within this workbook; P1-P16 identify Python/API guide lessons. **Covers** codes identify the assessed skills. Links after **Read** open the relevant source documentation directly for optional depth and current configuration. Where a step uses a guide project or W implementation, start with that code; not every fragment is a standalone application.
 
 ## Before any Azure lab
+
+See Microsoft Learn's [Plan to manage Azure costs](https://learn.microsoft.com/en-us/azure/cost-management-billing/understand/plan-manage-costs) for cost estimates, budgets, and cost analysis.
 
 1. Inspect the selected subscription and current regional prices. Set a budget/alerts at a level you choose; an alert is not a spending cap.
 2. Create a dedicated, clearly named resource group through the portal. Keep a list of the exact resources created in it.
@@ -31,6 +82,11 @@ Lab numbers organize topics, not a fully linear deployment script. L3 reuses L1/
 Provisioning commands below are **manual, learner-run steps**, not an automatic setup or deletion script. Check each command's subscription, names, price, permissions, and output before continuing; stop on a nonzero exit code.
 
 Review each command separately; pasting a whole block does not guarantee that later commands stop after a failure. Azure CLI commands with `--output none` can succeed without printing a result. Verify the resource or behavior in the next inspection step. Permission changes may take time to reach a service; distinguish that delay from a wrong identity, missing role, or blocked network path before changing access.
+
+</details>
+
+<details>
+<summary>Azure portal reference: create, connect, and inspect</summary>
 
 ## Portal walkthrough: create, connect, and inspect
 
@@ -67,22 +123,44 @@ These are inspection routes alongside the existing implementation steps, not ins
 
 **Official portal references:** [resource groups](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/manage-resource-groups-portal), [role assignment steps](https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-portal), [Key Vault secrets](https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-portal), [App Configuration creation/key-values](https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-azure-app-configuration-create), [Service Bus queue creation](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-quickstart-portal), [Flex app creation and management](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-how-to), [Event Grid custom topics/subscriptions](https://learn.microsoft.com/en-us/azure/event-grid/custom-event-quickstart-portal), [Cosmos Data Explorer](https://learn.microsoft.com/en-us/azure/cosmos-db/quickstart-portal), and [Managed Redis creation](https://learn.microsoft.com/en-us/azure/redis/quickstart-create-managed-redis). For model-specific container settings, vector prerequisites, PostgreSQL configuration, and query schemas, use [C-APP](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container), [C-REV](https://learn.microsoft.com/en-us/azure/container-apps/revisions), [C-SCALE](https://learn.microsoft.com/en-us/azure/container-apps/scale-app), [C-ACR-AUTH](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-rbac-abac-repository-permissions), [D-PGVECTOR](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgvector), [D-REDIS-VECTOR](https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity), and [S-SCHEMA](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/apprequests) from the linked documentation. Some official quickstarts demonstrate shared keys or broader setup permissions; retain this workbook's identity-based runtime path rather than silently switching authentication methods.
 
+</details>
+
+<details>
+<summary>How to use lab implementation files</summary>
+
 ## Implementation code
 
 Each lab keeps its required implementation files and setup in a collapsed **Implementation** section. Expand it when a step names W1-W14; these are local code labels, not another page or extra exam objectives. Use a separate exercise folder and virtual environment for each implementation. Install only its required packages and keep credentials out of these documents.
 
+</details>
+
 ## L0 - Build the developer foundation
 
-![Local request sequence: run the API and client separately, check health, follow pages, and send validated JSON.](assets/diagrams/py-local-api.svg)
+[Back to labs](#lab-index)
 
 **Covers:** prerequisites. **Cost:** local only. **Needs:** Python 3.12 or another supported Python 3 release; Bash or PowerShell.
 
-**Learn first:** the guide's [Python/API lessons P1-P16](02-study-guide.md#python-and-api-fluency) explain the language, HTTP, identity, pagination, async, and retry concepts in place. Its P12-P13 project provides a complete paginated API/client and bounded-retry exercise. The smaller `app.py` below is the separate health endpoint reused by the container labs.
+**Goal:** Start a tiny API, confirm it returns JSON, then tell the difference between a missing route and a server that never started.
+
+<nav class="lab-actions" aria-label="L0 steps">
+  <a class="ui-button" href="#l0-prepare">Prepare</a>
+  <a class="ui-button" href="#l0-build">Build</a>
+  <a class="ui-button" href="#l0-verify">Verify</a>
+  <a class="ui-button" href="#l0-break-and-fix">Break &amp; fix</a>
+  <a class="ui-button" href="#l0-clean-up">Clean up</a>
+</nav>
+
+### L0 Prepare
+
+Check that `python3 --version` (Bash) or `python --version` (PowerShell) reports Python 3. Create a separate exercise folder and open two terminals. Need help with installation or using a terminal? See Microsoft Learn's [Get started with Python programming](https://learn.microsoft.com/en-us/training/paths/get-started-with-python-fundamentals/) or the guide's [Python/API lessons](02-study-guide.md#python-and-api-fluency).
+
+![Local request sequence: run the API and client separately, check health, follow pages, and send validated JSON.](assets/diagrams/py-local-api.svg)
+
+### L0 Build
 
 You are building a tiny HTTP API: a program that answers requests at a URL. Its `/health` endpoint returns JSON, a structured text format, so you can check that the process is reachable and see which version setting it read. `localhost` means your own computer; `8080` is the listening port. The server binds to all local interfaces (`0.0.0.0`), so keep this fixture on a trusted local machine/network and do not open a public firewall rule for it.
 
-1. Create a separate folder for your exercise code. Do not place secrets in the study documents.
-2. Save this complete file as `app.py`:
+Save this file as `app.py`. It is the health endpoint reused by the container labs.
 
 ```python
 import json
@@ -108,8 +186,11 @@ if __name__ == "__main__":
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 ```
 
-3. In your exercise folder, run `python3 app.py` (Bash) or `python .\app.py` (PowerShell). Leave that terminal running: it is now the server, not a prompt ready for the next command. No startup message is required for success.
-4. In a second terminal, run the matching command below. This terminal is the client sending a request to the server:
+In your exercise folder, run `python3 app.py` (Bash) or `python .\app.py` (PowerShell). Leave that terminal running: it is now the server, not a prompt ready for the next command. No startup message is required for success.
+
+### L0 Verify
+
+In the second terminal, run the matching command below. This terminal is the client sending a request to the server:
 
 ```bash
 curl --fail-with-body http://localhost:8080/health
@@ -119,16 +200,25 @@ curl --fail-with-body http://localhost:8080/health
 Invoke-RestMethod http://localhost:8080/health
 ```
 
-5. Stop the process with Ctrl+C. Set `export APP_VERSION='v1'` (Bash) or `$env:APP_VERSION = 'v1'` (PowerShell), restart, and verify the returned version changes.
-6. Request `/missing` and inspect the 404. Stop the server, set `export PORT='not-a-number'` (Bash) or `$env:PORT = 'not-a-number'` (PowerShell) in its terminal, and run it again to observe the explicit startup error; remove it with `unset PORT` (Bash) or `Remove-Item Env:PORT` (PowerShell) before continuing.
+Stop the process with Ctrl+C. Set `export APP_VERSION='v1'` (Bash) or `$env:APP_VERSION = 'v1'` (PowerShell), restart, and verify the returned version changes.
+
+### L0 Break and fix
+
+1. Request `/missing` and inspect the 404.
+2. Stop the server, set `export PORT='not-a-number'` (Bash) or `$env:PORT = 'not-a-number'` (PowerShell) in its terminal, and run it again to observe the startup error.
+3. Remove the override with `unset PORT` (Bash) or `Remove-Item Env:PORT` (PowerShell), restart, and confirm `/health` works again.
 
 **Evidence:** a successful JSON response, a 404, and an explanation of the startup error. The standard-library server is a small study fixture, not a production hosting recommendation.
 
 The first response should contain `status: ok` and `version: local`; after the setting change, the version is `v1`. HTTP 404 means the server answered but has no handler for that path. The invalid `PORT` fails before the server starts because it cannot convert the text to a number. Connection refused instead means no listener was reached; check the server terminal and port rather than treating it as an HTTP error.
 
-**Cleanup:** stop the process you started; remove only the temporary environment variables when no longer needed.
+### L0 Clean up
+
+Stop the process with Ctrl+C and remove only the temporary environment variables from the server terminal. Keep `app.py` for L2.
 
 ## L1 - Identity, Key Vault, and dynamic configuration
+
+[Back to labs](#lab-index)
 
 ![Access-check map: distinguish the selected identity, token audience, data permission, and network path before changing settings.](assets/diagrams/identity-gates.svg)
 
@@ -354,6 +444,8 @@ For each stop, identify which credentials the service accepts and which version 
 
 ## L2 - Images, ACR, and cloud builds
 
+[Back to labs](#lab-index)
+
 ![Release gate: build and test before publishing, then deploy the chosen digest separately.](assets/diagrams/acr-gate.svg)
 
 **Covers:** C1, C2. **Cost:** local first; ACR storage/tasks incur charges.
@@ -476,6 +568,8 @@ For this checkpoint, separate **what starts a task run** from **which step may r
 
 ## L3 - App Service custom-container hosting
 
+[Back to labs](#lab-index)
+
 ![App Service diagnosis map: verify registry access, image pull, process startup, and HTTP listener configuration.](assets/diagrams/appservice-start.svg)
 
 **Covers:** C3. **Cost:** a container-capable App Service plan can have continuing charges.
@@ -568,6 +662,8 @@ L0's health fixture **does not use** `DEMO_SECRET`; a green `/health` is not pro
 **Read:** [C-APP](https://learn.microsoft.com/en-us/azure/app-service/configure-custom-container), [S-VAULT](https://learn.microsoft.com/en-us/azure/key-vault/secrets/quick-create-python).
 
 ## L4 - Container Apps revisions and event-driven scaling
+
+[Back to labs](#lab-index)
 
 ![Container Apps map: distinguish revision changes, replica scaling, and the scaler's own authorization.](assets/diagrams/aca-concepts.svg)
 
@@ -952,6 +1048,8 @@ Use a timeline for the answer: if the record saying “done” survives but the 
 
 ## L5 - Kubernetes manifests and AKS diagnosis
 
+[Back to labs](#lab-index)
+
 ![AKS probe comparison: startup, readiness, and liveness affect different lifecycle decisions.](assets/diagrams/aks-probes.svg)
 
 **Covers:** C6, C7. **Cost:** local cluster preferred for mechanics; AKS nodes/disks/networking are not free merely because of control-plane pricing.
@@ -1041,6 +1139,8 @@ Leave port-forward running and use the second terminal for the request. The path
 **Read:** [C-MANIFEST](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [C-SERVICE](https://kubernetes.io/docs/concepts/services-networking/service/), [C-AKS](https://learn.microsoft.com/en-us/azure/aks/troubleshooting).
 
 ## L6 - Service Bus reliability
+
+[Back to labs](#lab-index)
 
 ![Service Bus settlement choices: complete only after durable success, renew when appropriate, and inspect failures before replay.](assets/diagrams/servicebus-settlement.svg)
 
@@ -1218,6 +1318,8 @@ Abandon releases the message for another delivery; defer sets it aside for later
 </details>
 
 ## L7 - Functions, custom events, and Event Grid filters
+
+[Back to labs](#lab-index)
 
 ![Event delivery map: event contracts and subscription filters precede handler execution, retries, and dead-letter handling.](assets/diagrams/eventgrid-delivery.svg)
 
@@ -1577,6 +1679,8 @@ Trace those outcomes along the path: acceptance at the topic, selection by the s
 </details>
 
 ## L8 - Cosmos DB queries, RUs, vectors, and change feed
+
+[Back to labs](#lab-index)
 
 ![Cosmos hierarchy: route item access with the partition key and distinguish point reads from queries.](assets/diagrams/cosmos-model.svg)
 
@@ -1990,6 +2094,8 @@ At each boundary, name what is durable and which mechanism can repeat the work. 
 
 ## L9 - PostgreSQL vector retrieval and query planning
 
+[Back to labs](#lab-index)
+
 ![Index structures: compare exact search with an HNSW graph and IVFFlat lists before evaluating the actual query plan.](assets/diagrams/index-structures.svg)
 
 **Covers:** D5-D10. **Cost:** local-first; Azure PostgreSQL compute/storage continue to cost money.
@@ -2309,6 +2415,8 @@ DiskANN is another approximate vector-search approach, with its own extension an
 
 ## L10 - Redis caching, invalidation, and vector search
 
+[Back to labs](#lab-index)
+
 ![Cache invalidation race: reproduce a stale cache refill after the authoritative source has already changed.](assets/diagrams/cache-race.svg)
 
 **Covers:** D11, D12. **Cost:** local Redis Stack first; provision Managed Redis only after reviewing price and module/tier support.
@@ -2444,6 +2552,8 @@ Ask whether a read must see the latest committed change immediately (**strict** 
 </details>
 
 ## L11 - Tracing and KQL investigation
+
+[Back to labs](#lab-index)
 
 ![Trace tree: preserve producer and consumer parentage as well as exporting telemetry from both services.](assets/diagrams/trace-tree.svg)
 
@@ -2604,6 +2714,8 @@ Think of `leftsemi` as an existence test: keep a left-side row if any right-side
 </details>
 
 ## L12 - Capstone: a small tenant-scoped retrieval backend
+
+[Back to labs](#lab-index)
 
 ![Capstone architecture: a Function and Service Bus feed an idempotent worker; an authorized Container Apps retrieval API queries the same single chosen vector store.](assets/diagrams/capstone-paths.svg)
 

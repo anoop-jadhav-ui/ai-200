@@ -4,9 +4,9 @@ Static, mobile-first preparation for **AI-200: Developing AI Cloud Solutions on 
 
 ## Study destinations
 
-- **[Study guide](02-study-guide.html):** 36 lessons grouped into Python and Azure, with selected Microsoft Learn teaching, additional explanations, diagrams, and practice. The [full guide](02-study-guide-full.html) supports reference and printing.
-- **[Labs](03-lab-workbook.html):** 13 hands-on exercises. Required implementation files, prerequisites, and verification steps are in collapsed Implementation sections within the relevant lab. W1-W14 identify those sections, not separate pages.
-- **[Exam Center](12-exam-center.html):** three 40-question papers and six integrated cases with 18 questions, for 138 original questions. Answers and explanations appear after submission.
+- **[Study guide](02-study-guide.html):** the landing page lists Python, Azure, Hands-on Labs, and Exam Center in that order. Study guide progress counts only the 36 Python and Azure lessons; Labs and exams are optional practice. The [full guide](02-study-guide-full.html) supports reference and printing.
+- **[Labs](03-lab-workbook.html):** 13 hands-on exercises, each on its own page, grouped by where to start: locally, with Azure services, or at the capstone. Start with local-only L0, use Resume lab to return to a saved reading position, or open the [full workbook](03-lab-workbook-full.html) to print. Required implementation files stay in collapsed W1-W14 sections within their labs. Existing workbook links redirect to the matching section or show a direct link when JavaScript is off.
+- **[Exam Center](12-exam-center.html):** three 40-question papers and six integrated cases with 18 questions, for 138 original questions. Exam results are separate from Study guide progress. Answers and explanations appear after submission.
 
 The standalone Overview, Plan, Examples, Readiness, References, and Review pages have been removed. This README is repository documentation, not an app page. Sources link directly from the teaching and exam explanations; Microsoft Learn content, source revisions, licenses, and required attribution remain intact. The [official reading companion](assets/official-learn/index.html) remains available.
 
@@ -32,7 +32,7 @@ Storage problems are reported explicitly; damaged data is preserved until an exp
 
 **Continue learning** follows lesson completion. **Saved** provides section bookmarks and per-document reading resume; its trash controls remove individual entries without resetting other features. Old guide links and bookmarks still resolve to their lessons.
 
-Lessons, the full guide, and Labs remember your place as you scroll. Reopening a page returns you to the saved spot within the section, including Microsoft Learn teaching. Explicit section links take precedence over resume. Azure saves require sign-in and durable device storage; queued edits retry while the page is open or when reopened with a verified session. Leaving a page sends one best-effort final upload, but page unload is not a delivery guarantee.
+Lessons, the full guide, and Labs remember your place as you scroll. Lessons and the full guide reopen at the saved spot; Labs opens at its index and lets you resume on demand. Explicit section links take precedence over resume. At the top of Labs, a deliberate downward pull on noninteractive content refreshes the page on supported touch browsers. The Refresh page button does the same without a gesture; neither is a manual cloud sync control. Azure saves require sign-in and durable device storage; queued edits retry while the page is open or when reopened with a verified session. Leaving a page sends one best-effort final upload, but page unload is not a delivery guarantee.
 
 Exam-attempt compatibility follows the questions, shared scenarios, answer keys, objectives, and explanations, not navigation or remediation links. The unchanged question banks retain their previously published version IDs, so existing active attempts and submitted results remain available.
 

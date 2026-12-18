@@ -155,6 +155,15 @@ def dashboard_body(plan):
     title = re.match(r"<h1.*?</h1>", plan["prefix"], re.S)
     if title is None:
         raise ValueError("Guide overview is missing its title")
+    practice_cards = "".join(
+        '<div class="guide-track lesson-card">'
+        f'<a href="{path}"><span class="lesson-number">Optional practice</span>'
+        f'<strong>{label}</strong></a></div>'
+        for path, label in (
+            ("03-lab-workbook.html", "Hands-on Labs"),
+            ("12-exam-center.html", "Exam Center"),
+        )
+    )
     return (
         title[0] + learning_panel() +
         '<p class="guide-summary">Read Microsoft Learn first. Open our extra explanations when needed.</p>'
@@ -162,9 +171,7 @@ def dashboard_body(plan):
         '<p>Start with Python if the code is unfamiliar, or open Azure to choose a service. '
         'Read the official lesson, open extra explanations when needed, and try its example or lab. '
         'Mark complete when you can explain and apply the idea. Progress is saved in this browser, or in your Microsoft account when you sign in.</p>'
-        '</details>' + "".join(tracks) +
-        '<p>Practise with the <a href="03-lab-workbook.html">hands-on labs and their implementation code</a>. '
-        'Check your understanding in the <a href="12-exam-center.html">Exam Center</a>.</p>'
+        '</details>' + "".join(tracks) + practice_cards +
         '<p><a href="02-study-guide-full.html">Open the full guide for reference or printing</a>. '
         'All explanations, diagrams, code, and checkpoint solutions remain available.</p>'
     )
@@ -172,10 +179,11 @@ def dashboard_body(plan):
 
 def learning_panel():
     return (
-        '<section class="learning-dashboard" data-learning-panel aria-label="Your learning progress">'
-        '<span class="section-pill">YOUR LEARNING</span><h2>One lesson at a time</h2>'
+        '<section class="learning-dashboard" data-learning-panel aria-label="Study guide progress">'
+        '<h2>Study guide progress</h2>'
+        '<p class="guide-summary">Only Python and Azure lessons count. Hands-on Labs and Exam Center are optional practice.</p>'
         '<p data-overall-progress role="status">Enable JavaScript to save lesson completion in this browser.</p>'
-        '<progress max="100" value="0" aria-label="Overall lesson completion" hidden></progress>'
+        '<progress max="100" value="0" aria-label="Study guide lesson completion" hidden></progress>'
         '<a class="ui-button ui-primary" data-continue-learning href="guide-p1-environment-packages-and-imports.html">Start learning</a>'
         '<p class="learning-issue" role="alert" hidden></p>'
         '<button type="button" class="ui-button" data-learning-retry hidden>Retry progress storage</button>'

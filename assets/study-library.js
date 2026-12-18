@@ -10,6 +10,9 @@
   class SavedDataError extends Error {}
 
   function readingPage(record, sections = {}) {
+    if (record.page === "03-lab-workbook.html") {
+      return sections[`${record.page}#${record.section}`] || record.page;
+    }
     if (record.page !== "02-study-guide.html" && record.page !== "02-study-guide-full.html") return record.page;
     const mapped = Object.hasOwn(sections, record.section) ? sections[record.section] : null;
     return mapped && mapped !== "02-study-guide.html" ? mapped : "02-study-guide-full.html";
@@ -85,6 +88,7 @@
   function readingHref(record, resume = false, sections = {}) {
     let page = record.page === "02-study-guide.html" && Object.hasOwn(sections, record.section)
       ? sections[record.section] : record.page;
+    if (page === "03-lab-workbook.html") page = readingPage(record, sections);
     if (resume && record.page === "02-study-guide.html" && page === record.page && Object.keys(sections).length) {
       page = "02-study-guide-full.html";
     }
@@ -361,6 +365,9 @@
   }
   const pageLabels = new Map(config.pages.map((page) => [page.path, page.label]));
   const article = document.querySelector(".study-article");
+  const labIndex = article?.querySelector(".lab-index");
+  const labResume = labIndex?.querySelector("[data-lab-resume]");
+  const individualLab = config.current.startsWith("lab-");
   const libraryButton = document.querySelector(".study-library-toggle");
   const reading = config.kind === "reading" && !config.guideHub;
   const records = reading ? [...article.querySelectorAll("h1[id], h2[id], h3[id], h4[id]")]
@@ -376,6 +383,7 @@
   let issue = "";
   let corrupt = false;
   let restoring = true;
+  let labArrival = null;
   let interacted = false;
   let seen = document.visibilityState === "visible";
   let saveTimer;
@@ -578,7 +586,7 @@
     const page = document.createElement("span");
     page.textContent = retired
       ? `${config.retiredPages[entry.page]} - page removed${entry.page === "08-worked-implementation-examples.html" ? "; required code is now in Labs" : ""}`
-      : pageLabels.get(entry.page);
+      : pageLabels.get(entry.page === "03-lab-workbook.html" ? readingPage(entry, config.guideSections) : entry.page);
     link.append(label);
     if (page.textContent !== label.textContent) link.append(page);
     return link;
@@ -662,6 +670,15 @@
 
   function renderState() {
     markLastLesson();
+    if (labResume) {
+      const resume = Object.entries(state.positions)
+        .filter(([page, position]) => !position.atTop && (page.startsWith("lab-")
+          || (page === "03-lab-workbook.html" && readingPage({ page, ...position }, config.guideSections).startsWith("lab-"))
+          || (page === config.current && labReadingRecord(positionRecords.find((entry) => entry.section === position.section)))))
+        .sort((a, b) => b[1].updatedAt - a[1].updatedAt)[0];
+      labResume.hidden = Boolean(issue) || !resume;
+      if (resume && !issue) labResume.href = readingHref({ page: resume[0], ...resume[1] }, true, config.guideSections);
+    }
     const badge = libraryButton.querySelector(".saved-count");
     badge.textContent = state.bookmarks.length;
     badge.hidden = state.bookmarks.length === 0;
@@ -713,6 +730,9 @@
   const visibleRecords = (entries = positionRecords) => entries.filter((entry) => entry.element.checkVisibility());
   const scrollOffset = () => header.offsetHeight
     + (tools && getComputedStyle(tools).position === "sticky" ? tools.offsetHeight : 0) + 24;
+  function labReadingRecord(record) {
+    return record && record.element.tagName !== "H1" && !labIndex.contains(record.element);
+  }
   function nextPositionRecord(record) {
     // Keep existing fractions relative to their original heading intervals.
     const visible = visibleRecords(record.element.matches("[role='heading']") ? positionRecords : records);
@@ -726,6 +746,12 @@
     const index = Math.max(0, visible.findLastIndex((entry) => entry.element.getBoundingClientRect().top <= boundary));
     current = visible[index];
     renderState();
+    if (labIndex && !labReadingRecord(current)) return;
+    if (labArrival) {
+      // Loading a lab or jumping to its incoming fragment is not reading progress.
+      if (!interacted || (Math.abs(scrollY - labArrival.y) < 1 && location.hash === labArrival.hash)) return;
+      labArrival = null;
+    }
     if (window.AI200Sync?.cloud && (!window.AI200Sync.signedIn || !interacted)) return;
     if (historyRemoved) return;
     const top = current.element.getBoundingClientRect().top;
@@ -764,7 +790,9 @@
     const requested = new URLSearchParams(location.search).get("resume") === "1";
     const navigationType = performance.getEntriesByType("navigation")[0]?.type;
     const back = navigationType === "back_forward";
-    if (!interacted && !back && position && (!hash || navigationType === "reload" || (requested && hash === position.section))) {
+    const explicitResume = requested && hash === position?.section;
+    const automaticResume = !labIndex && (!hash || navigationType === "reload");
+    if (!interacted && !back && position && (explicitResume || automaticResume)) {
       const saved = positionRecords.find((entry) => entry.section === position.section);
       for (let node = saved?.element.parentElement; node; node = node.parentElement) {
         if (node.tagName === "DETAILS") node.open = true;
@@ -790,10 +818,11 @@
       } else {
         announce("The previously saved section is no longer available. You can choose a section from On this page.", true);
       }
-    } else if (!interacted && !back && hash) {
+    } else if (!interacted && !back && hash && !(labIndex && navigationType === "reload")) {
       const target = positionRecords.find((entry) => entry.section === hash);
       if (target) target.element.scrollIntoView({ behavior: "instant", block: "start" });
     }
+    if (individualLab) labArrival = { y: scrollY, hash: location.hash };
     restoring = false;
     if (document.visibilityState === "visible") capture();
   }

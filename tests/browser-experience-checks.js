@@ -1,6 +1,6 @@
 window.runAI200ExperienceChecks = async function (options) {
   "use strict";
-  const { headersOnly = false, topicMenuOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false, readingDockOnly = false } = options || {};
+  const { headersOnly = false, topicMenuOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false, readingDockOnly = false, labsOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -166,6 +166,12 @@ window.runAI200ExperienceChecks = async function (options) {
     assert(!document.querySelector("iframe[data-experience-test]"), "Test iframe left behind");
     return { readingResume: "official headings, fractional positions, stale-hash refresh, deliberate section links, enlarged text, legacy positions, and visible storage failures" };
   }
+  if (labsOnly) {
+    await checkLabImplementations();
+    assert(originals.every(([key, value]) => localStorage.getItem(key) === value), "Real saved data was modified");
+    assert(!document.querySelector("iframe[data-experience-test]"), "Test iframe left behind");
+    return { labs: "lab index, saved resume link, enlarged text, and collapsed/deep-linked implementations" };
+  }
   if (themeOnly) {
     await checkTheme();
     return { theme: "Slate light/dark, device and no-script defaults, saved mode, retired palette, print, and storage failures" };
@@ -182,6 +188,13 @@ window.runAI200ExperienceChecks = async function (options) {
         const doc = frame.contentDocument, win = frame.contentWindow;
         const badge = doc.querySelector(`[data-lesson-badge="${first.id}"]`);
         revealAncestors(badge);
+        const dashboard = doc.querySelector("[data-learning-panel]");
+        const guideProgress = dashboard.querySelector("progress");
+        assert(dashboard.querySelector("h2").textContent.trim() === "Study guide progress"
+          && config.lessons.length === 36
+          && doc.querySelectorAll("[data-learning-track]").length === 2
+          && Math.abs(guideProgress.value / guideProgress.max - 1 / 36) < .0001,
+        "Study guide progress must count only completed Python and Azure lessons");
         assert(!badge.hidden && [...doc.querySelectorAll("[data-lesson-badge]")].every((item) => item === badge || item.hidden),
           "Unfinished lesson cards should not display status badges");
         for (const theme of ["light", "dark", null]) {
@@ -269,22 +282,44 @@ window.runAI200ExperienceChecks = async function (options) {
 
   async function checkLabImplementations() {
     const html = await load("03-lab-workbook.html");
+    const workerPage = "lab-l4-container-apps-revisions-and-event-driven-scaling.html";
+    const workerHtml = await load(workerPage);
+    const section = "w11-a-continuous-worker-with-a-shared-transactional-ledger";
+    const full = new DOMParser().parseFromString(await load("03-lab-workbook-full.html"), "text/html");
+    assert([...full.querySelectorAll("details > summary")].filter((summary) => summary.textContent.startsWith("Implementation W")).length === 14,
+      "The full workbook lost required implementation sections");
+    const legacy = new DOMParser().parseFromString(html, "text/html");
+    const fallback = legacy.getElementById(section)?.querySelector("a");
+    assert(fallback?.closest("noscript") && fallback.getAttribute("href") === `${workerPage}#${section}`,
+      "An old workbook fragment needs a direct fallback link when scripts are disabled");
     for (const width of [320, 1440]) {
-      const frame = await mount(html, { width });
+      const prior = { section, label: "Worker implementation", fraction: .23, atTop: false, updatedAt: 1 };
+      const previousVisit = JSON.stringify({ schema: 1, bookmarks: [], lastPage: workerPage,
+        positions: { [workerPage]: prior } });
+      const frame = await mount(workerHtml, { width, seed: [readingKey, previousVisit],
+        hash: "l4-container-apps-revisions-and-event-driven-scaling", navigationType: "navigate" });
       try {
         const doc = frame.contentDocument, win = frame.contentWindow;
         const implementations = [...doc.querySelectorAll("details")]
           .filter((detail) => detail.querySelector(":scope > summary")?.textContent.startsWith("Implementation W"));
-        assert(implementations.length === 14 && implementations.every((detail) => !detail.open),
-          "Required lab implementations are missing or expanded by default");
+        assert(implementations.length === 2 && implementations.every((detail) => !detail.open),
+          "L4 should show only its two implementations, closed by default");
         const worker = doc.getElementById("w11-a-continuous-worker-with-a-shared-transactional-ledger");
         assert(worker && !worker.closest("details").open, "Worker implementation is not initially collapsed");
         const summary = worker.closest("details").querySelector("summary");
-        win.scrollTo(0, summary.getBoundingClientRect().top + win.scrollY
-          - doc.querySelector(".site-header").offsetHeight - doc.querySelector(".reading-tools").offsetHeight - 24);
+        await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+        assert(win.__store.get(readingKey) === previousVisit,
+          "Opening a lab at its title overwrote the previous reading position");
+        assert(doc.querySelector('article a[href="03-lab-workbook.html#before-any-azure-lab"]')?.checkVisibility(),
+          "A standalone Azure lab lacks a visible link to the safety checklist");
+        win.dispatchEvent(new win.Event("wheel"));
+        win.scrollTo({ top: summary.getBoundingClientRect().top + win.scrollY
+          - doc.querySelector(".site-header").offsetHeight - doc.querySelector(".reading-tools").offsetHeight - 24,
+        behavior: "instant" });
         await new Promise((resolve) => win.setTimeout(resolve, 350));
-        const saved = JSON.parse(win.__store.get(readingKey)).positions["03-lab-workbook.html"];
+        const saved = JSON.parse(win.__store.get(readingKey)).positions[workerPage];
         assert(doc.getElementById(saved.section).checkVisibility()
+          && saved.updatedAt > prior.updatedAt
           && !/^W\d+/.test(doc.querySelector(".reading-current").textContent),
         "A collapsed implementation became the current or saved reading section");
         win.location.hash = worker.id;
@@ -295,16 +330,29 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(doc.documentElement.scrollWidth <= width && win.__errors.length === 0,
           "Expanded implementation overflows or raises browser errors");
       } finally { frame.remove(); }
-      const section = "w11-a-continuous-worker-with-a-shared-transactional-ledger";
       const state = { schema: 1, bookmarks: [], lastPage: "03-lab-workbook.html",
         positions: { "03-lab-workbook.html": { section, label: "Worker implementation",
           fraction: 0, atTop: false, updatedAt: 1 } } };
-      const resumed = await mount(html, { width, seed: [readingKey, JSON.stringify(state)] });
+      const snapshot = JSON.stringify(state);
+      const resumed = await mount(html, { width, seed: [readingKey, snapshot],
+        seeds: [[textSizeKey, "150"], [themeKey, width === 320 ? "dark" : "light"]] });
       try {
-        await tick(); await tick();
-        assert(resumed.contentDocument.getElementById(section).closest("details").open
-          && resumed.contentDocument.querySelector(".study-notice").hidden,
-        "Automatic resume did not reveal the saved implementation quietly");
+        const doc = resumed.contentDocument, win = resumed.contentWindow;
+        await new Promise((resolve) => win.setTimeout(resolve, 350));
+        const cards = [...doc.querySelectorAll(".lab-grid a")];
+        const resume = doc.querySelector("[data-lab-resume]");
+        const categories = [...doc.querySelectorAll(".lab-index h3")].map((heading) => heading.textContent.trim());
+        assert(cards.length === 13 && new Set(cards.map((link) => new URL(link.href).pathname)).size === 13
+          && categories.join("|") === "Start locally|Practice Azure services|Capstone"
+          && cards.every((link) => !doc.getElementById(link.hash.slice(1)))
+          && doc.querySelector('article a[href="03-lab-workbook-full.html"]')
+          && doc.documentElement.scrollWidth <= width,
+        "The lab index must link to 13 separate pages without overflowing at enlarged text");
+        assert(win.scrollY === 0 && !doc.getElementById(section)
+          && !doc.getElementById("portal-walkthrough-create-connect-and-inspect").closest("details").open
+          && !resume.hidden && resume.getAttribute("href") === `${workerPage}?resume=1#${section}`
+          && win.__store.get(readingKey) === snapshot,
+        "Opening the Labs index expanded content, lost the resume link, or overwrote the saved position");
       } finally { resumed.remove(); }
     }
   }
@@ -2659,7 +2707,7 @@ window.runAI200ExperienceChecks = async function (options) {
     } finally { readingHome.remove(); }
     const removable = JSON.parse(readingSnapshot);
     removable.positions["03-lab-workbook.html"] = {
-      section: "l0-build-the-developer-foundation", label: "Lab workbook",
+      section: "l0-build-the-developer-foundation", label: "L0 - Build the developer foundation",
       fraction: 0, atTop: true, updatedAt: 1,
     };
     const protectedSaves = [
@@ -2681,7 +2729,8 @@ window.runAI200ExperienceChecks = async function (options) {
         && close.getBoundingClientRect().width >= 44, "Modal close is not an accessible, touch-sized X control");
       const historyRow = (page) => [...dialog.querySelectorAll(".saved-history-row")]
         .find((row) => row.querySelector("a").getAttribute("href").startsWith(page));
-      assert(!historyRow("03-lab-workbook.html").querySelector(".saved-section-link span"),
+      const labPath = "lab-l0-build-the-developer-foundation.html";
+      assert(!historyRow(labPath).querySelector(".saved-section-link span"),
         "Saved cards repeat the document title when it already identifies the section");
       win.__storageMode = "write-denied";
       historyRow(guideName).querySelector(".saved-remove").click();
@@ -2698,13 +2747,13 @@ window.runAI200ExperienceChecks = async function (options) {
       let next = JSON.parse(win.__store.get(readingKey));
       assert(!next.positions[guideName] && next.lastPage === "03-lab-workbook.html"
         && JSON.stringify(next.bookmarks) === JSON.stringify(removable.bookmarks)
-        && historyRow("03-lab-workbook.html"),
+        && historyRow(labPath),
       "Removing the latest reading item lost bookmarks or did not select the next resume item");
       assert(doc.activeElement.matches(".saved-remove") && dialog.querySelector("[data-saved-status]").textContent.includes("Removed"),
         "Removing an item lost keyboard focus or its accessible confirmation");
       next.positions["guide-46-a-reusable-troubleshooting-method.html"] = { ...removable.positions["03-lab-workbook.html"], updatedAt: 2 };
       win.__store.set(readingKey, JSON.stringify(next));
-      historyRow("03-lab-workbook.html").querySelector(".saved-remove").click();
+      historyRow(labPath).querySelector(".saved-remove").click();
       next = JSON.parse(win.__store.get(readingKey));
       assert(next.positions["guide-46-a-reusable-troubleshooting-method.html"] && next.lastPage === "guide-46-a-reusable-troubleshooting-method.html",
         "History removal overwrote another tab's newer item");

@@ -22,6 +22,11 @@ from source_lessons import SourceHTML, compose_sources
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".build"
 LESSON_NOTES = "assets/lesson-notes.md"
+LAB_SOURCE = "03-lab-workbook.md"
+LAB_INDEX = "03-lab-workbook.html"
+LAB_FULL = "03-lab-workbook-full.html"
+LABS = []
+LAB_SECTIONS = {}
 SECTIONS = [
     ("02-study-guide.md", "Study guide"),
     ("03-lab-workbook.md", "Lab workbook"),
@@ -341,6 +346,8 @@ def render_content(source_name, content):
             value = re.sub(r"^([1-5])(?=\.)", lambda match: str(int(match[1]) - 1), value)
         elif source_name == "03-lab-workbook.md" and value == "Implementation code":
             value = "Worked implementation companion"
+        elif source_name == "03-lab-workbook.md" and value == "Hands-on labs":
+            value = "Low-cost, step-by-step lab workbook"
         return slugify(value, separator)
 
     prepared = content.replace("<details>", '<details markdown="1">')
@@ -379,6 +386,65 @@ def guide_links(body, current):
                 target = urlunsplit(("", "", "" if page == current else page, parts.query, parts.fragment))
         return f'href="{escape(target, quote=True)}"'
     return re.sub(r'href="([^"]+)"', replace, body)
+
+
+def split_labs(body):
+    headings = list(re.finditer(r'^<h2 id="([^"]+)">(L\d+ - .+?)</h2>$', body, re.M))
+    if [match[2].split(" ", 1)[0] for match in headings] != [f"L{i}" for i in range(13)]:
+        raise ValueError("Expected one section each for labs L0-L12")
+    evidence = body.index('<h2 id="evidence-sheet">', headings[-1].end())
+    labs, sections = [], {"evidence-sheet": LAB_FULL}
+    for index, heading in enumerate(headings):
+        end = headings[index + 1].start() if index + 1 < len(headings) else evidence
+        path = f"lab-{heading[1]}.html"
+        content = heading[0].replace("<h2 ", "<h1 ", 1).replace("</h2>", "</h1>") + body[heading.end():end]
+        parser = SourceHTML()
+        parser.feed(content)
+        for node in parser.root.walk():
+            if identifier := node.attrs.get("id"):
+                if identifier in sections:
+                    raise ValueError(f"Duplicate lab anchor: {identifier}")
+                sections[identifier] = path
+        labs.append({"path": path, "title": plain(heading[2]), "body": content})
+    return body[:headings[0].start()], labs, sections
+
+
+def lab_links(body, current):
+    def replace(match):
+        url = urlsplit(unescape(match[1]))
+        if url.scheme or url.netloc or url.path not in ("", LAB_INDEX) or not url.fragment:
+            return match[0]
+        target = LAB_SECTIONS.get(url.fragment, LAB_INDEX if url.path or current != LAB_INDEX else "")
+        return f'href="{escape(urlunsplit(("", "", "" if target == current else target, url.query, url.fragment)), quote=True)}"'
+    return re.sub(r'href="([^"]+)"', replace, body)
+
+
+def lab_redirect_script():
+    routes = json.dumps(LAB_SECTIONS).replace("<", "\\u003c")
+    return f"""<script>
+(() => {{
+  const routes = {routes};
+  function redirect() {{
+    let id;
+    try {{ id = decodeURIComponent(location.hash.slice(1)); }} catch (_) {{ return; }}
+    if (!Object.hasOwn(routes, id)) return;
+    document.documentElement.dataset.guideRedirecting = "true";
+    location.replace(routes[id] + location.search + location.hash);
+  }}
+  redirect();
+  window.addEventListener("hashchange", redirect);
+}})();
+</script>"""
+
+
+def lab_fragment_fallback():
+    links = "".join(
+        f'<p class="lab-legacy-target" id="{escape(section, quote=True)}">'
+        f'This workbook section has moved. <a href="{path}#{escape(section, quote=True)}">'
+        'Open the linked section</a>.</p>'
+        for section, path in LAB_SECTIONS.items()
+    )
+    return f"<noscript>{links}</noscript>"
 
 
 def supplementary_plan(content, reference):
@@ -433,12 +499,38 @@ def page_contents(body):
 
 
 def render_page(source_name, label, content, position, *, output_name=None,
-                body_override=None, lesson=None, guide_hub=False):
+                body_override=None, lesson=None, guide_hub=False, lab=None):
     output_name = output_name or OUTPUTS[source_name]
     if body_override is None:
         body, toc = render_content(source_name, content)
+    elif source_name == LAB_SOURCE:
+        body = body_override
     else:
         body = guide_links(body_override, output_name)
+    if lab:
+        heading_end = body.index("</h1>") + len("</h1>")
+        body = body[:heading_end] + (
+            '<div class="hero-actions lab-actions">'
+            f'<a class="ui-button" href="{LAB_INDEX}#lab-index">Back to labs</a>'
+            '<button class="ui-button" type="button" data-lab-refresh hidden>Refresh page</button>'
+            '</div>'
+            + ('<p class="lab-safety">Using Azure? Read '
+               f'<a href="{LAB_INDEX}#before-any-azure-lab">Before any Azure lab</a> '
+               'for cost, subscription, and cleanup checks.</p>'
+               if not lab["path"].startswith("lab-l0-") else "")
+        ) + body[heading_end:]
+        body = body.replace('<p><a href="#lab-index">Back to labs</a></p>', "", 1)
+    if output_name == LAB_FULL:
+        body = re.sub(r'href="03-lab-workbook\.html#', 'href="#', body)
+    if LAB_SECTIONS and output_name != LAB_FULL:
+        if source_name == LAB_SOURCE:
+            body = lab_links(body, output_name)
+        else:
+            # Only explicit legacy workbook links are eligible on other pages.
+            body = re.sub(r'href="03-lab-workbook\.html#[^"]+"',
+                          lambda match: lab_links(match[0], output_name), body)
+    if LAB_SECTIONS and output_name == LAB_INDEX:
+        body += lab_fragment_fallback()
     code_script = (
         f'\n  <script src="{asset_url("assets/code-snippets.js")}" defer></script>'
         if 'class="code-block"' in body else ""
@@ -449,7 +541,8 @@ def render_page(source_name, label, content, position, *, output_name=None,
         "current": output_name,
         "kind": page_kind,
         "guideHub": guide_hub,
-        "guideSections": GUIDE["sections"] if GUIDE else {},
+        "guideSections": {**(GUIDE["sections"] if GUIDE else {}),
+                          **{f"{LAB_INDEX}#{section}": path for section, path in LAB_SECTIONS.items()}},
         "sectionLabels": SECTION_LABELS,
         "retiredPages": RETIRED_PAGES,
         "pages": [
@@ -458,7 +551,11 @@ def render_page(source_name, label, content, position, *, output_name=None,
         ] + [
             {"path": entry["path"], "label": entry["title"], "kind": "reading"}
             for entry in (GUIDE["lessons"] if GUIDE else [])
-        ] + [{"path": "02-study-guide-full.html", "label": "Full guide (reference)", "kind": "reading"}],
+        ] + [{"path": "02-study-guide-full.html", "label": "Full guide (reference)", "kind": "reading"}] + (
+            [{"path": LAB_FULL, "label": "Full lab workbook", "kind": "reading"}]
+            + [{"path": entry["path"], "label": entry["title"], "kind": "reading"} for entry in LABS]
+            if LABS else []
+        ),
     }).replace("<", "\\u003c")
     toc = page_contents(body)
     toc = (
@@ -477,7 +574,8 @@ def render_page(source_name, label, content, position, *, output_name=None,
     title_match = re.search(r"^# (.+)$", content, re.M)
     if title_match is None:
         raise ValueError(f"{source_name}: missing page title")
-    title = escape(lesson["title"] if lesson else title_match[1].strip())
+    title = escape(lesson["title"] if lesson else lab["title"] if lab else
+                   "Full lab workbook" if output_name == LAB_FULL else title_match[1].strip())
     nav_items = []
     for nav_source, nav_label, icon in PRIMARY_MENU:
         current = ' aria-current="page"' if nav_source == source_name else ""
@@ -514,6 +612,14 @@ def render_page(source_name, label, content, position, *, output_name=None,
         next_caption = "Next lesson" if index + 1 < len(GUIDE["lessons"]) else "Practice"
         previous = f'<a class="previous" href="{previous_lesson["path"]}"><small>&larr; Previous lesson</small>{escape(previous_lesson["title"])}</a>'
         following = f'<a class="next" href="{next_lesson["path"]}"><small>{next_caption} &rarr;</small>{escape(next_lesson["title"])}</a>'
+    elif lab:
+        index = LABS.index(lab)
+        previous = (f'<a class="previous" href="{LABS[index - 1]["path"]}"><small>&larr; Previous lab</small>'
+                    f'{escape(LABS[index - 1]["title"])}</a>' if index else
+                    f'<a class="previous" href="{LAB_INDEX}">Back to labs</a>')
+        following = (f'<a class="next" href="{LABS[index + 1]["path"]}"><small>Next lab &rarr;</small>'
+                     f'{escape(LABS[index + 1]["title"])}</a>' if index + 1 < len(LABS) else
+                     f'<a class="next" href="{LAB_INDEX}">Back to labs</a>')
     elif guide_hub:
         previous = "<span></span>"
         following = '<a class="next" href="guide-p1-environment-packages-and-imports.html"><small>Start learning &rarr;</small>Python foundations</a>'
@@ -577,6 +683,12 @@ def render_page(source_name, label, content, position, *, output_name=None,
         annotation_assets = f'\n  <link rel="stylesheet" href="{asset_url("assets/study-annotations.css")}">'
     if lesson:
         annotation_assets += f'\n  <script src="{asset_url("assets/study-annotations.js")}" defer></script>'
+    lab_assets = ""
+    if source_name == LAB_SOURCE:
+        lab_assets = (
+            f'\n  <link rel="stylesheet" href="{asset_url("assets/study-labs.css")}">'
+            f'\n  <script src="{asset_url("assets/study-labs.js")}" defer></script>'
+        )
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -585,12 +697,13 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
   <title>{document_title}</title>
+  {lab_redirect_script() if LABS and output_name == LAB_INDEX else ""}
   <script src="{asset_url("assets/theme.js")}"></script>
   <script src="{asset_url("assets/text-size.js")}"></script>
   <link rel="stylesheet" href="{asset_url("assets/study-pack.css")}">
   <script type="application/json" id="study-library-data">{library_data}</script>
   <script src="{asset_url("assets/study-sync.js")}" defer></script>
-  {learning_script}<script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}{annotation_assets}
+  {learning_script}<script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}{annotation_assets}{lab_assets}
 </head>
 <body id="page-top" class="page-{page_kind}">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -668,7 +781,7 @@ def validate_study_sources():
 
 
 def main():
-    global GUIDE, SECTION_LABELS
+    global GUIDE, SECTION_LABELS, LABS, LAB_SECTIONS
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     write_diagrams(ROOT)
     validate_study_sources()
@@ -678,6 +791,9 @@ def main():
     GUIDE = split_guide(full_guide)
     full_guide = compose_sources(GUIDE, ROOT, render_code_samples, transform_html)
     GUIDE = supplementary_plan(sources[LESSON_NOTES].decode("utf-8"), GUIDE)
+    full_labs, _ = render_content(LAB_SOURCE, sources[LAB_SOURCE].decode("utf-8"))
+    lab_index, LABS, LAB_SECTIONS = split_labs(full_labs)
+    lab_index += f'<p><a href="{LAB_FULL}">Open the full lab workbook for reference or printing</a>.</p>'
     SECTION_LABELS = {}
     for heading in H2_TO_H4.finditer(full_guide):
         section, title = heading[2], plain(heading[3])
@@ -687,12 +803,14 @@ def main():
         SECTION_LABELS[f"{target}#{section}"] = title
     manifest_outputs = dict(OUTPUTS)
     manifest_outputs["02-study-guide.md"] = "02-study-guide-full.html"
+    manifest_outputs[LAB_SOURCE] = LAB_FULL
     manifest = {
         "renderer": f"Python-Markdown {markdown.__version__}",
         "syntax_highlighter": f"Pygments {pygments.__version__}",
         "source_hashes": {name: sha256(value).hexdigest() for name, value in sources.items()},
         "outputs": manifest_outputs,
-        "extra_outputs": ["02-study-guide.html"] + [entry["path"] for entry in GUIDE["lessons"]],
+        "extra_outputs": ["02-study-guide.html", LAB_INDEX]
+        + [entry["path"] for entry in GUIDE["lessons"] + LABS],
     }
     for position, (source_name, label) in enumerate(SECTIONS):
         content = sources[source_name].decode("utf-8")
@@ -708,6 +826,13 @@ def main():
                     output_name=lesson["path"], body_override=lesson_body(lesson), lesson=lesson,
                 )
                 write_page(ROOT / lesson["path"], rendered)
+        elif source_name == LAB_SOURCE:
+            write_page(ROOT / LAB_FULL, render_page(source_name, "Full lab workbook", content, position,
+                                                      output_name=LAB_FULL, body_override=full_labs))
+            page = render_page(source_name, "Lab index", content, position, body_override=lab_index)
+            for lab in LABS:
+                write_page(ROOT / lab["path"], render_page(source_name, "Hands-on Labs", content, position,
+                                                           output_name=lab["path"], body_override=lab["body"], lab=lab))
         else:
             page = render_page(source_name, label, content, position)
         write_page(ROOT / OUTPUTS[source_name], page)
@@ -726,7 +851,7 @@ def main():
     (ARTIFACTS / "html-conversion-manifest.json").write_text(
         json.dumps(manifest, indent=2), encoding="utf-8"
     )
-    print(json.dumps({"pages": len(OUTPUTS) + len(GUIDE["lessons"]) + 1, "lessons": len(GUIDE["lessons"]), "entry_point": str(ROOT / "index.html"),
+    print(json.dumps({"pages": len(manifest_outputs) + len(manifest["extra_outputs"]), "lessons": len(GUIDE["lessons"]), "entry_point": str(ROOT / "index.html"),
                       "renderer": manifest["renderer"], "markdown_originals": "unchanged"}, indent=2))
 
 

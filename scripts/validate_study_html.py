@@ -231,6 +231,10 @@ class InspectPage(HTMLParser):
                     expected_current = "page"
                 if target == "12-exam-center.html" and self.exam_count is not None:
                     expected_current = "true"
+                if target == "03-lab-workbook.html" and (
+                    output_name.startswith("lab-") or output_name == "03-lab-workbook-full.html"
+                ):
+                    expected_current = "page"
                 if link["attrs"].get("aria-current") != expected_current:
                     errors.append(f"Incorrect active {label} link: {target}")
         return errors
