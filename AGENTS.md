@@ -95,8 +95,15 @@ change is delivered or a decision changes.
   reading boundary, or a Contents jump marks the previous section current.
 - The More menu lists Labs (compact layouts), Saved, and Text size first, then
   the study topics as chapter disclosures; only the current lesson's chapter
-  starts open. Keep it that way and keep the topic `<details>` excluded from the
-  answer-disclosure rules in `scripts/validate_study_html.py`.
+  starts open. On pages that are not lessons, the chapter of the lesson read
+  most recently (from reading positions) opens and that lesson is marked
+  "Last visited". Labs, Saved, and Text size share one row style with
+  full-width dividers. Below 700px the open menu is a fixed full-screen panel
+  (so focusing inside it never scrolls the page), locks page scrolling, and
+  makes `.layout` inert; body padding (`--header-closed-height`) stands in for
+  the closed header so the page does not shift. Keep the
+  topic `<details>` excluded from the answer-disclosure rules in
+  `scripts/validate_study_html.py`.
 - Chapters are numbered 1-5 as in the study-guide headings (1 is the Developer
   foundation, 2-5 the exam areas); the menu and the guide overview must show
   every chapter with that number. "Lesson N of M" counts within the chapter so
