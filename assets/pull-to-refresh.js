@@ -1,25 +1,25 @@
 (() => {
   if (document.documentElement.dataset.guideRedirecting) return;
-  const refresh = document.querySelector("[data-lab-refresh]");
   const reload = () => location.reload();
-  if (refresh) {
+  for (const refresh of document.querySelectorAll("[data-lab-refresh]")) {
     refresh.hidden = false;
     refresh.addEventListener("click", reload);
   }
 
   // Leave native pull-to-refresh alone when the browser cannot suppress it.
-  if (!navigator.maxTouchPoints || !CSS.supports("overscroll-behavior-y", "none")) return;
-  document.documentElement.classList.add("labs-custom-refresh");
+  if (!navigator.maxTouchPoints || !matchMedia("(pointer: coarse)").matches
+    || !CSS.supports("overscroll-behavior-y", "none")) return;
 
-  const article = document.querySelector(".study-article");
+  const main = document.getElementById("main-content");
+  document.documentElement.classList.add("custom-pull-refresh");
   const status = document.createElement("div");
-  status.className = "lab-pull-status";
+  status.className = "pull-refresh-status";
   status.setAttribute("aria-hidden", "true");
   status.hidden = true;
-  article.append(status);
+  document.body.append(status);
 
   const threshold = 84;
-  const blocked = () => scrollY > 1 || document.querySelector("dialog[open], .site-header[data-menu-open]")
+  const blocked = () => scrollY > 1 || document.querySelector("dialog[open], .site-header[data-menu-open], .reading-dock[data-open]")
     || (window.visualViewport?.scale ?? 1) !== 1 || getSelection()?.isCollapsed === false;
   let start;
   let armed = false;
@@ -48,13 +48,16 @@
       return;
     }
     armed = dy >= threshold;
+    status.style.setProperty("--pull-offset", `${Math.min(dy / 2, 48) - 20}px`);
+    status.dataset.phase = armed ? "ready" : "pulling";
     status.textContent = armed ? "Release to refresh" : "Pull down to refresh";
     status.hidden = false;
   }
   document.addEventListener("touchstart", (event) => {
     cancel();
-    if (event.touches.length !== 1 || blocked() || !article.contains(event.target)
-      || event.target.closest("a, button, summary, input, select, textarea, [contenteditable], .code-block, .table-wrap, .diagram-scroll")) return;
+    const target = event.target;
+    if (event.touches.length !== 1 || blocked() || !main.contains(target)
+      || target.closest("a, button, summary, input, label, select, textarea, [contenteditable], [role=button], pre, .code-block, .table-wrap, .diagram-scroll")) return;
     const touch = event.touches[0];
     if (touch.clientX < 24 || touch.clientX > document.documentElement.clientWidth - 24) return;
     start = { x: touch.clientX, y: touch.clientY };
@@ -66,7 +69,13 @@
       && touch.clientY - start.y >= threshold
       && Math.abs(touch.clientX - start.x) * 1.5 < touch.clientY - start.y;
     cancel();
-    if (shouldReload) reload();
+    if (shouldReload) {
+      status.dataset.phase = "refreshing";
+      status.textContent = "Refreshing…";
+      status.hidden = false;
+      reload();
+    }
   }, { passive: true });
   document.addEventListener("touchcancel", cancel, { passive: true });
+  document.addEventListener("contextmenu", cancel);
 })();

@@ -685,10 +685,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
         annotation_assets += f'\n  <script src="{asset_url("assets/study-annotations.js")}" defer></script>'
     lab_assets = ""
     if source_name == LAB_SOURCE:
-        lab_assets = (
-            f'\n  <link rel="stylesheet" href="{asset_url("assets/study-labs.css")}">'
-            f'\n  <script src="{asset_url("assets/study-labs.js")}" defer></script>'
-        )
+        lab_assets = f'\n  <link rel="stylesheet" href="{asset_url("assets/study-labs.css")}">'
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -703,6 +700,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <link rel="stylesheet" href="{asset_url("assets/study-pack.css")}">
   <script type="application/json" id="study-library-data">{library_data}</script>
   <script src="{asset_url("assets/study-sync.js")}" defer></script>
+  <script src="{asset_url("assets/pull-to-refresh.js")}" defer></script>
   {learning_script}<script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}{annotation_assets}{lab_assets}
 </head>
 <body id="page-top" class="page-{page_kind}">

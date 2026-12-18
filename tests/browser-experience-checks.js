@@ -1,6 +1,6 @@
 window.runAI200ExperienceChecks = async function (options) {
   "use strict";
-  const { headersOnly = false, topicMenuOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false, readingDockOnly = false, labsOnly = false } = options || {};
+  const { headersOnly = false, topicMenuOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false, readingDockOnly = false, labsOnly = false, pullRefreshOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -136,6 +136,60 @@ window.runAI200ExperienceChecks = async function (options) {
     return frame;
   }
 
+  if (pullRefreshOnly) {
+    assert(navigator.maxTouchPoints && matchMedia("(pointer: coarse)").matches, "Use mobile touch emulation for this check");
+    for (const page of ["02-study-guide.html", "03-lab-workbook.html", "12-exam-center.html"]) {
+      const frame = await mount(await load(page), { width: 320 });
+      try {
+        const doc = frame.contentDocument;
+        const win = frame.contentWindow;
+        const status = doc.querySelector(".pull-refresh-status");
+        const main = doc.getElementById("main-content");
+        assert(status?.hidden && win.getComputedStyle(doc.documentElement).overscrollBehaviorY === "none",
+          `${page} did not enable the custom touch refresh`);
+        const send = (type, x, y, target = main) => {
+          const touch = new win.Touch({ identifier: 1, target, clientX: x, clientY: y });
+          const event = new win.TouchEvent(`touch${type}`, {
+            bubbles: true, cancelable: true, touches: /end|cancel/.test(type) ? [] : [touch], changedTouches: [touch],
+          });
+          return !target.dispatchEvent(event);
+        };
+        const start = (target) => send("start", 120, 140, target);
+        start(main.querySelector("a"));
+        assert(!send("move", 120, 245) && status.hidden, "A pull starting on a link was intercepted");
+        start();
+        assert(!send("move", 215, 165) && status.hidden, "Horizontal swipe was intercepted");
+        start();
+        assert(send("move", 120, 180) && status.textContent === "Pull down to refresh" && status.checkVisibility(),
+          "A short pull did not show feedback");
+        send("end", 120, 180);
+        assert(status.hidden, "A short pull did not reset");
+        win.scrollTo({ top: 120, behavior: "instant" });
+        assert(win.scrollY > 1, "Fixture could not scroll");
+        start();
+        assert(!send("move", 120, 245) && status.hidden, "A pull below the page top was intercepted");
+        win.scrollTo({ top: 0, behavior: "instant" });
+        start();
+        send("move", 120, 245);
+        assert(status.dataset.phase === "ready" && status.textContent === "Release to refresh",
+          "Crossing the threshold did not arm refresh");
+        send("cancel", 120, 245);
+        assert(status.hidden, "Touch cancellation left refresh armed");
+        if (page === "02-study-guide.html") {
+          const reloaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+          start();
+          send("move", 120, 245);
+          send("end", 120, 245);
+          await Promise.race([reloaded, new Promise((_, reject) => setTimeout(() => reject(new Error("Pull did not reload the page")), 5000))]);
+          assert(frame.contentDocument !== doc, "An armed pull did not create a new document");
+        }
+      } finally {
+        frame.remove();
+      }
+    }
+    assert(originals.every(([key, value]) => localStorage.getItem(key) === value), "Real saved data was modified");
+    return { pullRefresh: "Guide, Labs, and Exam Center; touch feedback, reload, and gesture exclusions" };
+  }
   if (headersOnly) {
     await checkTextSize();
     return { headerScaling: "desktop and mobile across the available text sizes, aligned settings, and a stable More icon with a distinct open state" };
