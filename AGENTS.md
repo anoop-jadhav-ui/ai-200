@@ -93,15 +93,19 @@ change is delivered or a decision changes.
   errors outside it so they stay visible while it is collapsed. With no sticky
   toolbar on phones, heading `scroll-margin-top` must stay within the 24px
   reading boundary, or a Contents jump marks the previous section current.
-- The More menu lists Labs (compact layouts), Saved, and Text size first, then
-  the study topics as chapter disclosures; only the current lesson's chapter
-  starts open. Labs is a header-bar link only in the wide layout; in compact
-  layouts `placeNavigation()` in `assets/study-library.js` moves its `<nav>`
-  just before `#reading-settings`, so it scrolls with Saved and Text size and
-  only the logo/More bar stays pinned. On pages that are not lessons, the
+- The cloud brand link opens the Guide landing page; do not add a redundant
+  Guide header button. Keep theme, profile, and More aligned to the right.
+  Exam Center belongs in More, not the header bar.
+  The More menu lists Labs (compact layouts), Exam Center, and Saved
+  first, then study topics as chapter disclosures, and Text size with a slider
+  icon at the bottom; Study topics also has an icon. Only the current lesson's
+  chapter starts open. Labs is a header-bar link only in the wide layout; in
+  compact layouts `placeNavigation()` in `assets/study-library.js` moves its
+  `<nav>` just before `#exam-navigation`, so it scrolls with Exams and Saved and only
+  the logo/More bar stays pinned. On pages that are not lessons, the
   chapter of the lesson read
   most recently (from reading positions) opens and that lesson is marked
-  "Last visited". Labs, Saved, and Text size share one row style with
+  "Last visited". Labs, Exam Center, Saved, and Text size share one row style with
   full-width dividers. Below 700px the open menu is a fixed full-screen panel
   (so focusing inside it never scrolls the page), locks page scrolling, and
   makes `.layout` inert; body padding (`--header-closed-height`) stands in for

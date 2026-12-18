@@ -46,7 +46,8 @@ Do not clear browser storage or upload saved data to prepare a test.
 
 - Exercise light, dark, and system-following themes with readable contrast.
 - Check phone, tablet, and desktop widths, including narrow 320px layouts.
-- Check default and 200% text sizing for clipped controls and page overflow.
+- Check default and maximum supported text sizing for clipped controls and page
+  overflow.
   Deliberately scrollable code/table regions are not whole-page overflow.
 - Check keyboard access, visible focus, dialog close/return focus, and
   touch-friendly controls.

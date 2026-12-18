@@ -2,7 +2,7 @@
   "use strict";
 
   const KEY = "ai200.text-size.v1";
-  const sizes = [87.5, 100, 112.5, 125, 137.5, 150, 162.5, 175, 187.5, 200];
+  const sizes = [87.5, 100, 112.5, 125, 137.5, 150];
   const root = document.documentElement;
   let size = 100;
   let issue = "";

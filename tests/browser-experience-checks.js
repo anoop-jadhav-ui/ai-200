@@ -65,24 +65,16 @@ window.runAI200ExperienceChecks = async function (options) {
 
   function checkLabsAppearance(doc) {
     const labs = doc.querySelector('.site-nav a[href="03-lab-workbook.html"]');
-    const peer = [...doc.querySelectorAll(".header-guide, .header-exams")]
-      .find((link) => !link.hasAttribute("aria-current"));
-    const style = doc.defaultView.getComputedStyle(labs), other = doc.defaultView.getComputedStyle(peer);
-    const peerBackground = other.backgroundColor === "rgba(0, 0, 0, 0)"
-      ? doc.defaultView.getComputedStyle(doc.querySelector(".site-header")).backgroundColor : other.backgroundColor;
+    const style = doc.defaultView.getComputedStyle(labs);
+    const tokens = doc.defaultView.getComputedStyle(doc.documentElement);
+    const token = (name) => colorChannels(tokens.getPropertyValue(`--${name}`).trim()).join();
     assert(labs.checkVisibility() && labs.querySelector(".nav-icon").checkVisibility()
-      && style.textDecorationLine === "underline" && other.textDecorationLine === "underline"
-      && style.borderTopColor === "rgba(0, 0, 0, 0)" && other.borderTopColor === style.borderTopColor
-      && ["fontSize", "fontWeight", "lineHeight", "paddingLeft", "paddingRight", "borderTopWidth",
-        "borderTopStyle", "borderRadius", "minHeight", "color"].every((property) => style[property] === other[property]),
-    "Desktop Labs does not match the underlined navigation typography, spacing, or icon treatment");
-    if (labs.hasAttribute("aria-current")) {
-      assert(style.textDecorationThickness !== other.textDecorationThickness && style.backgroundColor !== peerBackground,
-        "Active Labs does not use the navigation's selected link style");
-    } else {
-      assert(style.backgroundColor === peerBackground && style.textDecorationThickness === other.textDecorationThickness,
-        "Inactive Labs does not match the other navigation links");
-    }
+      && style.textDecorationLine === "underline"
+      && colorChannels(style.color).join() === token("accent")
+      && labs.getBoundingClientRect().height >= 44 && labs.getBoundingClientRect().width >= 44,
+    "Desktop Labs loses its underlined navigation typography, icon, or touch target");
+    assert(colorChannels(style.backgroundColor).join() === token(labs.hasAttribute("aria-current") ? "accent-soft" : "surface"),
+      "Labs does not use the navigation's selected or default background");
   }
 
   async function load(file) {
@@ -146,7 +138,7 @@ window.runAI200ExperienceChecks = async function (options) {
 
   if (headersOnly) {
     await checkTextSize();
-    return { headerScaling: "desktop and mobile, all ten text sizes, aligned settings, and a stable More icon with a distinct open state" };
+    return { headerScaling: "desktop and mobile across the available text sizes, aligned settings, and a stable More icon with a distinct open state" };
   }
   if (annotationsOnly) {
     await checkAnnotations();
@@ -493,7 +485,7 @@ window.runAI200ExperienceChecks = async function (options) {
   async function checkReadingIndicators() {
     const html = await load("guide-12-containerized-azure-app-service-c3.html");
     for (const width of [320, 794, 1280]) {
-      for (const size of [100, 200]) {
+      for (const size of [100, 150]) {
         const frame = await mount(html, { width, seeds: [[textSizeKey, String(size)]] });
         try {
           const doc = frame.contentDocument, win = frame.contentWindow;
@@ -580,7 +572,7 @@ window.runAI200ExperienceChecks = async function (options) {
     const pages = [["lesson", await load("guide-12-containerized-azure-app-service-c3.html"), ["Bookmark", "Highlights", "Top", "Bottom"]],
       ["labs", await load("03-lab-workbook.html"), ["Bookmark", "Top", "Bottom"]]];
     for (const [kind, html, actions] of pages) {
-      for (const [width, height, size] of [[320, 568, "100"], [390, 844, "100"], [699, 800, "100"], [320, 568, "200"], [390, 844, "125"]]) {
+      for (const [width, height, size] of [[320, 568, "100"], [390, 844, "100"], [699, 800, "100"], [320, 568, "150"], [390, 844, "125"]]) {
         const name = `${kind} at ${width}px and ${size}% text`;
         const frame = await mount(html, { width, height, seed: [textSizeKey, size] });
         try {
@@ -620,11 +612,9 @@ window.runAI200ExperienceChecks = async function (options) {
           `${name}: the open drawer leaves the viewport or the collapse arrow is not in its top-right corner`);
           const topBox = panel.querySelector("[data-reading-top]").getBoundingClientRect();
           const bottomBox = panel.querySelector("[data-reading-bottom]").getBoundingClientRect();
-          if (size !== "200") {
-            const previous = buttons.slice(0, -2).at(-1).getBoundingClientRect();
-            assert(Math.abs(topBox.top - bottomBox.top) <= 1 && topBox.right <= bottomBox.left + 1 && topBox.top >= previous.bottom - 1,
+          const previous = buttons.slice(0, -2).at(-1).getBoundingClientRect();
+          assert(Math.abs(topBox.top - bottomBox.top) <= 1 && topBox.right <= bottomBox.left + 1 && topBox.top >= previous.bottom - 1,
             `${name}: Top and Bottom are not side by side at the end of the drawer`);
-          }
           panel.querySelector(".bookmark-current").focus();
           doc.activeElement.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           assert(!panel.checkVisibility() && doc.activeElement === toggle && toggle.getAttribute("aria-expanded") === "false",
@@ -699,6 +689,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const doc = headerFrame.contentDocument, win = headerFrame.contentWindow;
       const inner = doc.querySelector(".header-inner");
       const settings = doc.querySelector("#reading-settings");
+      const textSettings = doc.querySelector("#text-size-settings");
       const menu = doc.querySelector(".site-menu-toggle");
       const menuIcon = menu.querySelector(".action-icon");
       const menuGlyph = menuIcon.innerHTML;
@@ -706,7 +697,7 @@ window.runAI200ExperienceChecks = async function (options) {
         win.requestAnimationFrame(() => win.requestAnimationFrame(resolve))));
       for (const width of [2229, 1920, 1440, 1280, 1279, 1024, 768, 700, 699, 390, 375, 320]) {
         headerFrame.style.width = `${width}px`;
-        for (const size of [100, 112.5, 125, 137.5, 150, 162.5, 175, 187.5, 200, 87.5]) {
+        for (const size of [100, 112.5, 125, 137.5, 150, 87.5]) {
           win.__store.set(textSizeKey, String(size));
           win.dispatchEvent(new win.StorageEvent("storage", { key: textSizeKey }));
           await settle();
@@ -723,15 +714,20 @@ window.runAI200ExperienceChecks = async function (options) {
               `${width}px/${size}%: open More does not look different from closed More`);
             const header = doc.querySelector(".site-header");
             header.scrollTop = 0;
+            const exams = doc.querySelector(".menu-exams");
+            assert(!inner.contains(exams) && exams.checkVisibility() === open,
+              `${width}px/${size}%: Exams must be in More, not the header bar`);
+            const innerBox = inner.getBoundingClientRect();
+            const innerStyle = win.getComputedStyle(inner);
+            assert(Math.abs(menu.getBoundingClientRect().right - innerBox.right + parseFloat(innerStyle.paddingRight)) <= 1,
+              `${width}px/${size}%: header controls are not aligned to the right`);
             const controls = [...inner.querySelectorAll(":scope > .brand, :scope > a, :scope > button")]
               .filter((element) => element.checkVisibility());
             const rows = new Map();
             for (const control of controls) {
               const box = control.getBoundingClientRect();
-              if (!control.matches(".brand")) {
-                const row = Math.round(box.top);
-                rows.set(row, (rows.get(row) || 0) + 1);
-              }
+              const row = Math.round(box.top + box.height / 2);
+              rows.set(row, (rows.get(row) || 0) + 1);
               assert(box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= width,
                 `${width}px/${size}%: clipped or undersized header control ${control.className || control.tagName} (${Math.round(box.left)}-${Math.round(box.right)} x ${Math.round(box.width)}w ${Math.round(box.height)}h)`);
             }
@@ -739,14 +735,20 @@ window.runAI200ExperienceChecks = async function (options) {
               `${width}px/${size}%: header wraps an isolated control onto another row`);
             if (open) {
               const bounds = inner.getBoundingClientRect();
-              const panelBox = settings.querySelector(".text-size-controls").getBoundingClientRect();
-              const label = settings.querySelector(".text-size-controls > span").getBoundingClientRect();
+              const panelBox = textSettings.querySelector(".text-size-controls").getBoundingClientRect();
+              const labelIcon = textSettings.querySelector(".text-size-controls > span svg").getBoundingClientRect();
               const savedIcon = settings.querySelector(".study-library-toggle svg").getBoundingClientRect();
               assert(Math.abs(panelBox.left - bounds.left) <= 1 && Math.abs(panelBox.right - bounds.right) <= 1
-                && Math.abs(label.left - savedIcon.left) <= 1,
-              `${width}px/${size}%: text settings are not aligned with the header`);
-              assert(settings.checkVisibility() && !settings.querySelector("[data-text-reset]").hidden,
+                && Math.abs(labelIcon.left - savedIcon.left) <= 1
+                && textSettings.compareDocumentPosition(doc.querySelector("#topic-menu"))
+                  & win.Node.DOCUMENT_POSITION_PRECEDING,
+              `${width}px/${size}%: text settings are not at the bottom of More or aligned with Saved`);
+              assert(textSettings.checkVisibility() && !textSettings.querySelector("[data-text-reset]").hidden,
                 `${width}px/${size}%: reading settings are inaccessible`);
+              assert(textSettings.querySelector(".text-size-controls > span").textContent.includes("Text size")
+                && textSettings.querySelector(".text-size-controls > span svg").checkVisibility()
+                && doc.querySelector(".topic-menu-title svg").checkVisibility(),
+              `${width}px/${size}%: Text size or Study topics is missing its menu icon`);
               assert(doc.querySelector(".site-nav a").checkVisibility(),
                 `${width}px/${size}%: compact navigation loses the Labs destination`);
             }
@@ -757,7 +759,7 @@ window.runAI200ExperienceChecks = async function (options) {
       }
       if (menu.getAttribute("aria-expanded") === "true") menu.click();
       headerFrame.style.width = "320px";
-      win.__store.set(textSizeKey, "200");
+      win.__store.set(textSizeKey, "150");
       win.dispatchEvent(new win.StorageEvent("storage", { key: textSizeKey }));
       doc.documentElement.style.setProperty("--base-font-size", "109.375%");
       const badge = doc.querySelector(".saved-count");
@@ -767,7 +769,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const bounds = [...inner.querySelectorAll(":scope > .brand, :scope > a, :scope > button")]
         .filter((element) => element.checkVisibility())
         .map((element) => element.getBoundingClientRect());
-      assert(parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === 35
+      assert(parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === 26.25
         && doc.documentElement.scrollWidth <= 320 && inner.scrollWidth <= inner.clientWidth
         && bounds.every((box) => box.width >= 44 && box.height >= 44
           && bounds.every((other) => box === other || box.right <= other.left + 1
@@ -790,16 +792,17 @@ window.runAI200ExperienceChecks = async function (options) {
       const doc = frame.contentDocument, win = frame.contentWindow;
       const menu = doc.querySelector(".site-menu-toggle");
       const settings = doc.querySelector("#reading-settings");
-      const smaller = settings.querySelector("[data-text-smaller]");
-      const larger = settings.querySelector("[data-text-larger]");
-      const reset = settings.querySelector("[data-text-reset]");
-      const current = settings.querySelector("[data-text-size-value]");
+      const textSettings = doc.querySelector("#text-size-settings");
+      const smaller = textSettings.querySelector("[data-text-smaller]");
+      const larger = textSettings.querySelector("[data-text-larger]");
+      const reset = textSettings.querySelector("[data-text-reset]");
+      const current = textSettings.querySelector("[data-text-size-value]");
       const baseline = parseFloat(win.getComputedStyle(doc.documentElement).fontSize);
       assert(baseline === 14, "Default mobile root must be 14px");
       const savedStudyData = retained.map(([key]) => [key, win.__store.get(key)]);
-      assert(settings.hidden && reset.disabled && current.value === "100%", "Default text-size controls are incorrect");
+      assert(settings.hidden && textSettings.hidden && reset.disabled && current.value === "100%", "Default text-size controls are incorrect");
       menu.click();
-      assert(settings.checkVisibility(), "More options does not expose text-size settings");
+      assert(settings.checkVisibility() && textSettings.checkVisibility(), "More options does not expose text-size settings");
       smaller.click();
       assert(smaller.disabled && current.value === "87.5%"
         && parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === baseline * .875,
@@ -808,7 +811,7 @@ window.runAI200ExperienceChecks = async function (options) {
       assert(profile?.matches("[data-sync-account][aria-haspopup='dialog'][aria-label]")
         && profile.nextElementSibling === menu && menu === doc.querySelector(".header-inner").lastElementChild,
       "The profile button is missing, mislabelled, or not directly before the menu button that ends the header");
-      for (const element of doc.querySelectorAll(".header-guide, .header-exams, .theme-toggle, .site-menu-toggle, .profile-button, .text-size-actions button")) {
+      for (const element of doc.querySelectorAll(".brand, .menu-exams, .theme-toggle, .site-menu-toggle, .profile-button, .text-size-actions button")) {
         if (element === profile && !element.checkVisibility()) continue;
         const bounds = element.getBoundingClientRect();
         assert(bounds.height >= 44 && bounds.width >= 44, "Reduced text makes a control smaller than its touch target");
@@ -816,12 +819,13 @@ window.runAI200ExperienceChecks = async function (options) {
       larger.focus();
       larger.click();
       assert(current.value === "100%" && doc.activeElement === larger, "Text-size adjustment loses keyboard focus");
-      for (let step = 0; step < 8; step++) {
+      for (let step = 0; step < 4; step++) {
         larger.click();
         assert(current.value === `${112.5 + step * 12.5}%`
           && doc.documentElement.scrollWidth <= 320, "Text-size steps overflow or report the wrong size");
       }
-      assert(larger.disabled && win.__store.get(textSizeKey) === "200", "Larger text does not stop at the upper limit");
+      assert(larger.disabled && current.value === "150%" && win.__store.get(textSizeKey) === "150",
+        "Larger text does not stop at the 150% upper limit");
       reset.click();
       assert(doc.documentElement.style.getPropertyValue("--text-size-scale") === "" && current.value === "100%" && reset.disabled
         && parseFloat(win.getComputedStyle(doc.documentElement).fontSize) === 14,
@@ -842,12 +846,12 @@ window.runAI200ExperienceChecks = async function (options) {
       win.__storageMode = "write-denied";
       larger.click();
       assert(current.value === "112.5%" && !win.__store.has(textSizeKey)
-        && settings.querySelector('[role="alert"]').checkVisibility(), "Failed text-size saving is silent or prevents a page-only change");
+        && textSettings.querySelector('[role="alert"]').checkVisibility(), "Failed text-size saving is silent or prevents a page-only change");
       win.__storageMode = "ok";
       reset.click();
-      assert(settings.querySelector('[role="alert"]').hidden, "Successful text-size saving leaves a stale warning");
+      assert(textSettings.querySelector('[role="alert"]').hidden, "Successful text-size saving leaves a stale warning");
       doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      assert(settings.hidden && doc.activeElement === menu, "Escape does not close reading settings and restore focus");
+      assert(settings.hidden && textSettings.hidden && doc.activeElement === menu, "Escape does not close reading settings and restore focus");
     } finally { frame.remove(); }
     const responsive = await mount(probed, { width: 699 });
     try {
@@ -868,19 +872,19 @@ window.runAI200ExperienceChecks = async function (options) {
         && current.value === "112.5%", "Resizing loses the chosen scale or retains the mobile base");
     } finally { responsive.remove(); }
     for (const width of [320, 390, 699, 700, 768, 900, 1024, 1280, 1440]) {
-      const restored = await mount(probed, { width, height: 640, seed: [textSizeKey, "200"] });
+      const restored = await mount(probed, { width, height: 640, seed: [textSizeKey, "150"] });
       try {
         const doc = restored.contentDocument;
         const brand = doc.querySelector(".brand");
         const mark = brand.querySelector("svg[aria-hidden='true']");
         assert(mark.checkVisibility() && mark.getBoundingClientRect().width >= 44
           && mark.querySelector('path[fill="currentColor"]')
-          && brand.matches('[role="img"][aria-label="AI-200"]') && brand.tabIndex === -1
-          && !brand.closest("a, button") && !brand.textContent.trim(),
-        "The filled cloud must remain a visible, non-interactive brand mark");
-        assert(restored.contentWindow.__textSizeBeforeStyles === "2"
-          && doc.querySelector("[data-text-size-value]").value === "200%"
-          && parseFloat(restored.contentWindow.getComputedStyle(doc.documentElement).fontSize) === (width < 700 ? 28 : 32),
+          && brand.matches('a[href="02-study-guide.html"][aria-label="Study guide"]')
+          && brand.tabIndex === 0 && brand.textContent === "",
+        "The filled cloud must link accessibly to the study guide landing page");
+        assert(restored.contentWindow.__textSizeBeforeStyles === "1.5"
+          && doc.querySelector("[data-text-size-value]").value === "150%"
+          && parseFloat(restored.contentWindow.getComputedStyle(doc.documentElement).fontSize) === (width < 700 ? 21 : 24),
         "Saved text size is not restored before layout or ignores the responsive base");
         const bounds = [...doc.querySelectorAll(".header-inner > .brand, .header-inner > a, .header-inner > button, .site-nav a")]
           .filter((element) => element.checkVisibility()).map((element) => element.getBoundingClientRect());
@@ -895,7 +899,9 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(menu.checkVisibility(), "Text settings are inaccessible at this viewport");
         assert(!savedButton.checkVisibility(), "Saved appears in the closed header");
         menu.click();
-        assert(doc.querySelector("#reading-settings").checkVisibility() && doc.documentElement.scrollWidth <= width,
+        assert(doc.querySelector("#reading-settings").checkVisibility()
+          && doc.querySelector("#text-size-settings").checkVisibility()
+          && doc.documentElement.scrollWidth <= width,
           "Text settings overflow or cannot open on desktop/mobile");
         assert(savedButton.checkVisibility() && savedButton.getBoundingClientRect().height >= 44,
           "Saved is not accessible under More");
@@ -920,7 +926,7 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(doc.activeElement === menu && !dialog.open, "Closing Saved does not restore focus to More");
       } finally { restored.remove(); }
     }
-    for (const saved of ["broken", "999"]) {
+    for (const saved of ["broken", "200", "999"]) {
       const invalid = await mount(probed, { width: 320, seed: [textSizeKey, saved] });
       try {
         const doc = invalid.contentDocument;
@@ -942,7 +948,7 @@ window.runAI200ExperienceChecks = async function (options) {
     const target = lessons[lessons.length - 3];
     const html = await load(target.path);
     const settle = (win) => new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
-    for (const [width, height, size] of [[390, 640, null], [768, 800, null], [1440, 900, null], [320, 568, "200"], [1440, 640, "200"]]) {
+    for (const [width, height, size] of [[390, 640, null], [768, 800, null], [1440, 900, null], [320, 568, "150"], [1440, 640, "150"]]) {
       const label = `${width}px${size ? `/${size}%` : ""}`;
       const frame = await mount(html, { width, height, ...(size ? { seed: [textSizeKey, size] } : {}) });
       try {
@@ -965,6 +971,7 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(scrollBefore > 0, `${label}: the page could not be scrolled to test the background lock`);
         menu.click();
         await settle(win);
+        const menuTopWhenOpen = menu.getBoundingClientRect().top;
         assert(topics.checkVisibility() && header.dataset.menuOpen === "true", `${label}: the menu does not show the topics`);
         const rootLocked = win.getComputedStyle(doc.documentElement).overflowY === "hidden";
         const openBox = header.getBoundingClientRect();
@@ -983,6 +990,7 @@ window.runAI200ExperienceChecks = async function (options) {
         const groups = [...topics.querySelectorAll(".topic-details")];
         const currentGroup = marked[0].closest(".topic-details");
         const settings = doc.querySelector("#reading-settings");
+        const textSettings = doc.querySelector("#text-size-settings");
         assert(groups.length === 5 && groups.filter((group) => group.open).length === 1 && currentGroup.open
           && groups.every((group) => {
             const title = group.querySelector("summary");
@@ -991,17 +999,18 @@ window.runAI200ExperienceChecks = async function (options) {
         `${label}: only the current chapter should be expanded, with every chapter heading visible and the others' lessons hidden`);
         const settingsBox = settings.getBoundingClientRect(), topicsBox = topics.getBoundingClientRect();
         assert(settings.checkVisibility() && settings.querySelector(".study-library-toggle").checkVisibility()
-          && settings.querySelector("[data-text-size-controls]").checkVisibility()
+          && textSettings.checkVisibility() && textSettings.querySelector("[data-text-size-controls]").checkVisibility()
           && settings.compareDocumentPosition(topics) & win.Node.DOCUMENT_POSITION_FOLLOWING
           && settingsBox.bottom <= topicsBox.top + 1
+          && topics.compareDocumentPosition(textSettings) & win.Node.DOCUMENT_POSITION_FOLLOWING
           && (header.dataset.headerLayout === "wide" ? inner.contains(doc.querySelector(".site-nav"))
             : doc.querySelector(".site-nav").parentElement === header && !inner.contains(doc.querySelector(".site-nav"))
               && doc.querySelector(".site-nav").compareDocumentPosition(settings) & win.Node.DOCUMENT_POSITION_FOLLOWING),
-        `${label}: Labs, Saved and Text size must come before the study topics, with Labs in the bar only in the wide layout`);
+        `${label}: Labs and Saved must precede study topics, Text size must be last, and Labs is in the bar only in the wide layout`);
         const labs = doc.querySelector(".site-nav a"), saved = settings.querySelector(".study-library-toggle");
         const rowStyle = (element) => win.getComputedStyle(element);
         const rowEdges = (element) => [Math.round(element.getBoundingClientRect().left), Math.round(element.getBoundingClientRect().right)].join();
-        assert(rowEdges(settings.querySelector("[data-text-size-controls]")) === rowEdges(settings)
+        assert(rowEdges(textSettings.querySelector("[data-text-size-controls]")) === rowEdges(textSettings)
           && (header.dataset.headerLayout === "wide" || (rowEdges(doc.querySelector(".site-nav")) === rowEdges(settings)
             && rowStyle(labs).color === rowStyle(saved).color && rowStyle(labs).textDecorationLine === "none"
             && rowStyle(labs).fontSize === rowStyle(saved).fontSize && rowStyle(labs).fontWeight === rowStyle(saved).fontWeight
@@ -1044,7 +1053,9 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(doc.activeElement === link && box.top >= inner.getBoundingClientRect().bottom - 1 && box.bottom <= expandedBox.bottom + 1,
             `${label}: a focused topic cannot receive focus or is hidden by the menu row`);
         }
-        assert(menu.getBoundingClientRect().top === menuBox.top, `${label}: the menu button leaves the header when the topic list scrolls`);
+        const menuTopAfterScroll = menu.getBoundingClientRect().top;
+        assert(Math.abs(menuTopAfterScroll - menuTopWhenOpen) <= 1,
+          `${label}: the menu button leaves the header when the topic list scrolls (${menuTopWhenOpen} -> ${menuTopAfterScroll})`);
         await settle(win);
         // Only the phone menu is fixed; the tablet/desktop dropdown still lets focus scroll the page behind it, so just phones assert the position.
         assert(!phone || win.scrollY === scrollBefore, `${label}: moving focus inside the open menu scrolled the page behind it`);
@@ -1124,7 +1135,7 @@ window.runAI200ExperienceChecks = async function (options) {
   async function checkEnlargedReadingControls() {
     const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
     for (const [width, height] of [[320, 568], [390, 640]]) {
-      for (const percent of ["125", "200"]) {
+      for (const percent of ["125", "150"]) {
         const frame = await mount(html, { width, height, seed: [textSizeKey, percent] });
         try {
           const doc = frame.contentDocument, win = frame.contentWindow;
@@ -1181,7 +1192,7 @@ window.runAI200ExperienceChecks = async function (options) {
     for (const file of ["guide-46-a-reusable-troubleshooting-method.html", "03-lab-workbook.html"]) {
       const html = await load(file);
       for (const width of [640, 900]) {
-        for (const percent of ["100", "200"]) {
+        for (const percent of ["100", "150"]) {
           const frame = await mount(html, { width, seed: [textSizeKey, percent] });
           try {
             const doc = frame.contentDocument, win = frame.contentWindow;
@@ -1271,7 +1282,7 @@ window.runAI200ExperienceChecks = async function (options) {
                 return { element, font: parseFloat(style.fontSize), leading: parseFloat(style.lineHeight), weight: style.fontWeight };
               });
             const base = width < 700 ? 14 : 16;
-            for (const percent of [87.5, 100, 112.5, 125, 137.5, 150, 162.5, 175, 187.5, 200]) {
+            for (const percent of [87.5, 100, 112.5, 125, 137.5, 150]) {
               setSize(percent);
               const scale = percent / 100;
               const context = `${file}: ${view}, ${width}px, ${percent}%`;
@@ -1695,12 +1706,12 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(save.height >= 44 && save.width >= 44 && barBounds.width <= 64 && save.width < barBounds.width + 1
           && Math.min(Math.abs(barBounds.bottom - selectedRect.top), Math.abs(selectedRect.bottom - barBounds.top)) <= 12,
         `Save highlight should stay beside the selection with a touch-friendly, compact action (bar ${barBounds.left},${barBounds.top}-${barBounds.right},${barBounds.bottom}; selection ${selectedRect.left},${selectedRect.top}-${selectedRect.right},${selectedRect.bottom})`);
-        doc.documentElement.style.fontSize = "32px";
+        doc.documentElement.style.fontSize = "150%";
         const enlarged = doc.querySelector("[data-personal-selection]");
         assert(enlarged.scrollWidth <= enlarged.clientWidth + 1
           && enlarged.getBoundingClientRect().right <= width
           && doc.documentElement.scrollWidth <= width,
-        "Selection actions overflow at 200% text size");
+        "Selection actions overflow at maximum supported text size");
         doc.documentElement.style.fontSize = "";
       }
       doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -1830,11 +1841,11 @@ window.runAI200ExperienceChecks = async function (options) {
       assert(doc.querySelector("[data-highlight-review]").checkVisibility()
         && !doc.documentElement.classList.contains("highlights-off"),
         "A retired Highlights-off preference must not hide annotation tools or marks");
-      doc.documentElement.style.fontSize = "32px";
+      doc.documentElement.style.fontSize = "150%";
       review(doc);
       const dialog = doc.querySelector("[data-personal-dialog]");
       assert(dialog.scrollWidth <= dialog.clientWidth + 1 && doc.documentElement.scrollWidth <= 320,
-        "Annotation review clips at 200% text size");
+        "Annotation review clips at maximum supported text size");
     } finally { restored.remove(); }
     const updatedWhileOpen = await mount(html, { seed: [key, snapshot] });
     try {
@@ -2032,14 +2043,14 @@ window.runAI200ExperienceChecks = async function (options) {
         checkViewport("initial");
         assert(parseFloat(frame.contentWindow.getComputedStyle(doc.documentElement).fontSize) === (width < 700 ? 14 : 16),
           `${file}: incorrect responsive root font size at ${width}px`);
-        const examsLink = doc.querySelector(".header-exams");
+        const examsLink = doc.querySelector(".menu-exams");
         const examsStyle = frame.contentWindow.getComputedStyle(examsLink);
         const themeStyle = frame.contentWindow.getComputedStyle(doc.documentElement);
-        assert(examsStyle.borderTopStyle === "solid" && parseFloat(examsStyle.borderTopWidth) >= 1
-          && JSON.stringify(colorChannels(examsStyle.backgroundColor))
+        assert(JSON.stringify(colorChannels(examsStyle.backgroundColor))
             !== JSON.stringify(colorChannels(themeStyle.getPropertyValue("--primary-bg").trim()))
-          && contrastRatio(examsStyle.color, examsStyle.backgroundColor) >= 4.5,
-        `${file}: Exams header link should use a readable outlined variant`);
+          && contrastRatio(examsStyle.color, examsStyle.backgroundColor === "rgba(0, 0, 0, 0)"
+            ? themeStyle.getPropertyValue("--surface").trim() : examsStyle.backgroundColor) >= 4.5,
+        `${file}: Exams menu link should remain readable`);
         if (width < 700) {
           for (const actions of root.querySelectorAll(".hero-actions, .exam-actions")) {
             if (!actions.checkVisibility()) continue;
@@ -2156,11 +2167,11 @@ window.runAI200ExperienceChecks = async function (options) {
               assert(table.hasAttribute("data-mobile-cards"), "ACR reference table must become labeled mobile rows");
               await waitForContents(frame.contentWindow, () => !wrapper.hasAttribute("data-overflow"),
                 "ACR mobile cards retain an unnecessary scroll hint");
-              doc.documentElement.style.fontSize = "32px";
+              doc.documentElement.style.fontSize = "150%";
               try {
                 assert(wrapper.scrollWidth <= wrapper.clientWidth + 1,
-                  "ACR mobile table cards overflow with 200% text size");
-                checkViewport("200% ACR table text");
+                  "ACR mobile table cards overflow at maximum text size");
+                checkViewport("maximum ACR table text");
               } finally { doc.documentElement.style.fontSize = ""; }
             } finally { restore(); }
           }
@@ -2196,28 +2207,17 @@ window.runAI200ExperienceChecks = async function (options) {
             assert(contents.bottom <= figure.getBoundingClientRect().top, "Mobile contents covers the visual explanation");
           } finally { restore(); }
         }
-        assert(doc.querySelector(".header-exams").getBoundingClientRect().right <= width, "Exam entry point is not visible");
+        assert(!examsLink.checkVisibility() && !doc.querySelector(".header-inner").contains(examsLink),
+          "Exams must be hidden in More while the menu is closed");
         const brand = doc.querySelector(".brand");
         assert(brand.checkVisibility() && brand.querySelector("svg").getBoundingClientRect().width >= 44
-          && brand.tabIndex === -1, "The brand mark is too small or unexpectedly focusable");
-        const guideEntry = doc.querySelector(".header-guide");
-        const guideBounds = guideEntry.getBoundingClientRect();
-        const examBounds = doc.querySelector(".header-exams").getBoundingClientRect();
-        assert(guideEntry.checkVisibility() && guideEntry.getAttribute("href") === "02-study-guide.html"
-          && guideEntry.innerText.toLowerCase().includes("guide") && guideBounds.height >= 44 && guideBounds.width >= 44
-          && guideBounds.left >= 0 && guideBounds.right <= width,
-        "Study guide is hidden in the menu, unlabelled, too small, or outside the header");
-        assert(Math.abs(guideBounds.top - examBounds.top) < 1 && examBounds.left >= guideBounds.right,
-          "Study guide and Exam Center are not ordered on the same header row");
-        if (width < 1280) assert(examBounds.left - guideBounds.right <= 16,
-          "Compact Study guide entry is separated from Exam Center");
+          && brand.tabIndex === 0 && brand.getAttribute("href") === "02-study-guide.html",
+          "The brand mark is too small or does not link to the study guide");
         if (width < 700) {
-          assert(!guideEntry.querySelector("svg").checkVisibility() && !doc.querySelector(".header-exams svg").checkVisibility(),
-            "Phone Guide and Exams links are not consistently text-only");
           assert([...doc.querySelectorAll(".theme-toggle svg")].some((icon) => icon.checkVisibility()),
-          "Compact phone utility icons are missing");
+            "Compact phone utility icons are missing");
         }
-        for (const selector of [".header-guide", ".header-exams", ".page-contents", "main", ".exam-question"]) {
+        for (const selector of [".menu-exams", ".page-contents", "main", ".exam-question"]) {
           const element = doc.querySelector(selector);
           if (element) assert(parseFloat(frame.contentWindow.getComputedStyle(element).borderTopLeftRadius) <= 4,
             `${selector} retains oversized rounded corners`);
@@ -2226,7 +2226,7 @@ window.runAI200ExperienceChecks = async function (options) {
         const themeBounds = themeButton.getBoundingClientRect();
         assert(themeButton.checkVisibility() && themeBounds.width >= 44 && themeBounds.height >= 44
           && themeBounds.left >= 0 && themeBounds.right <= width, "Theme switch is hidden, too small, or outside the viewport");
-        const headerBounds = [...doc.querySelectorAll(".brand, .header-guide, .header-exams, .theme-toggle, .study-library-toggle, .site-menu-toggle")]
+        const headerBounds = [...doc.querySelectorAll(".brand, .theme-toggle, .study-library-toggle, .site-menu-toggle")]
           .filter((element) => element.checkVisibility()).map((element) => element.getBoundingClientRect());
         headerBounds.forEach((left, index) => {
           for (const right of headerBounds.slice(index + 1)) assert(left.right <= right.left || right.right <= left.left
@@ -2238,10 +2238,11 @@ window.runAI200ExperienceChecks = async function (options) {
           checkLabsAppearance(doc);
           const nav = doc.querySelector(".site-nav");
           assert(nav.scrollWidth <= nav.clientWidth, "Desktop top navigation requires sideways scrolling");
-          const ordered = primary.map((link) => link.getBoundingClientRect());
+          const barLinks = primary.filter((link) => link !== examsLink);
+          const ordered = barLinks.map((link) => link.getBoundingClientRect());
           assert(ordered.every((bounds, index) => !index || bounds.left >= ordered[index - 1].right),
             "Desktop primary destinations do not follow the approved visual order");
-          for (const link of primary) {
+          for (const link of barLinks) {
             const bounds = link.getBoundingClientRect();
             assert(link.checkVisibility() && bounds.height >= 44 && bounds.width >= 44 && link.tabIndex === 0,
               `${file}: desktop primary link ${link.getAttribute("href")} at ${width}px is hidden or not keyboard/touch accessible (${bounds.width} × ${bounds.height}px, tabindex ${link.tabIndex})`);
@@ -2388,8 +2389,8 @@ window.runAI200ExperienceChecks = async function (options) {
           }
         }
         if (file.startsWith("guide-") && width < 700) {
-          doc.documentElement.style.fontSize = "32px";
-          try { checkViewport("200% lesson text size"); }
+          doc.documentElement.style.fontSize = "150%";
+          try { checkViewport("maximum lesson text size"); }
           finally { doc.documentElement.style.removeProperty("font-size"); }
         }
         if (file === learningConfig.lessons[0].path && width === 390) {
@@ -2414,11 +2415,12 @@ window.runAI200ExperienceChecks = async function (options) {
           pane.querySelector("summary").click();
           assert(pane.open !== wasOpen && pane.querySelector("nav").checkVisibility() === !wasOpen, "Contents pane does not toggle");
           if (width < 700) {
-            doc.documentElement.style.fontSize = "32px";
+            doc.documentElement.style.fontSize = "150%";
             try {
-              assert(parseFloat(frame.contentWindow.getComputedStyle(doc.body).fontSize) >= 34,
+              const rootSize = parseFloat(frame.contentWindow.getComputedStyle(doc.documentElement).fontSize);
+              assert(parseFloat(frame.contentWindow.getComputedStyle(doc.body).fontSize) >= rootSize * 1.0625,
                 "Mobile reading text ignores enlarged browser text settings");
-              checkViewport("200% text size");
+              checkViewport("maximum text size");
             } finally { doc.documentElement.style.removeProperty("font-size"); }
           }
         }
@@ -2445,7 +2447,7 @@ window.runAI200ExperienceChecks = async function (options) {
     };
     const protectedSaves = [[themeKey, "dark"], [learningKey, JSON.stringify({ schema: 1, completed: [], lastLesson: null, highlights: true })],
       ["ai200.practice.v1:untouched", "unchanged attempt"]];
-    for (const [width, size] of [[390, "100"], [1280, "100"], [390, "200"]]) {
+    for (const [width, size] of [[390, "100"], [1280, "100"], [390, "150"]]) {
       const seeds = [...protectedSaves, [textSizeKey, size]];
       const frame = await mount(html, { width, seeds });
       let snapshot, targetId, anchorId;
@@ -2963,7 +2965,7 @@ window.runAI200ExperienceChecks = async function (options) {
               [doc.querySelector(".lesson-context"), style(doc.querySelector("main")).backgroundColor, "secondary text"],
               [mark, style(mark).backgroundColor, "highlighter"],
               [complete, style(complete).backgroundColor, "primary button"],
-              [doc.querySelector(".header-exams"), style(doc.querySelector(".header-exams")).backgroundColor, "header action"],
+              [doc.querySelector(".menu-exams"), style(doc.querySelector(".site-header")).backgroundColor, "Exams menu action"],
               [highlight, style(highlight).backgroundColor, "secondary button"],
               [doc.querySelector('.site-header [aria-current="page"]'), style(doc.querySelector('.site-header [aria-current="page"]')).backgroundColor, "selected navigation"],
             ]) {
@@ -3257,7 +3259,7 @@ window.runAI200ExperienceChecks = async function (options) {
         `${theme} callout text contrast is too low`);
       }
     }
-    doc.documentElement.style.fontSize = "32px";
+    doc.documentElement.style.fontSize = "150%";
     assert(boxes.every((box) => box.scrollWidth <= box.clientWidth + 1), "Enlarged callout text overflows on phones");
     doc.documentElement.style.removeProperty("font-size");
     const print = [...doc.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((rule) => rule.media?.mediaText === "print");
@@ -3328,7 +3330,7 @@ window.runAI200ExperienceChecks = async function (options) {
   return { reports, questionsExercised: 138, diagramsDecoded: diagrams.size, svgTextBoundsChecked, diagramThemeChecks,
     typography,
     responsivePages: responsiveFiles.length, responsiveChecks: responsiveFiles.length * viewports.length, viewports,
-    mobileTypography: "readable body, answers, code, captions, tables, reduced exam gutters, and 200% text size",
+    mobileTypography: "readable body, answers, code, captions, tables, reduced exam gutters, and the 150% text-size limit",
     responsiveExamStates: ["start", "question", "review", "confirm", "results"],
     readingBookmarks: "add, toggle, remove, and cross-tab updates",
     savedItemRemoval: "independent bookmark/history removal, next resume selection, retained focus, visible failures and no immediate recapture",

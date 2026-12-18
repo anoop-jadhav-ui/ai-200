@@ -51,12 +51,18 @@ class NavigationTests(unittest.TestCase):
                 self.assertEqual(page.navigation_errors(output), [])
                 self.assertEqual(page.current_pages, 1)
                 self.assertEqual(page.top_navigation, 1)
-                self.assertIn('aria-controls="study-navigation reading-settings topic-menu" aria-expanded="false"', html)
+                self.assertIn('aria-controls="study-navigation exam-navigation reading-settings topic-menu text-size-settings" aria-expanded="false"', html)
                 self.assertIn('aria-label="More options"', html)
                 self.assertIn('id="topic-menu"', html)
                 self.assertLess(html.index('id="reading-settings"'), html.index('id="topic-menu"'))
+                self.assertLess(html.index('id="exam-navigation"'), html.index('id="reading-settings"'))
+                self.assertNotIn('class="header-exams"', html)
+                self.assertIn('class="menu-exams" href="12-exam-center.html"', html)
+                self.assertLess(html.index('id="topic-menu"'), html.index('id="text-size-settings"'))
                 self.assertLess(html.index('class="profile-button"'), html.index('class="site-menu-toggle"'))
                 self.assertIn('data-text-size-controls', html)
+                self.assertIn('class="brand" href="02-study-guide.html" aria-label="Study guide"', html)
+                self.assertNotIn('class="header-guide"', html)
                 self.assertIn('assets/text-size.js', html)
                 self.assertNotIn('aria-label="Site information"', html)
                 self.assertIn('aria-label="Saved study library"', html)
@@ -76,10 +82,12 @@ class NavigationTests(unittest.TestCase):
             self.assertNotIn(f'href="{retired}', html)
         self.assertNotIn("README.md", renderer.OUTPUTS)
 
-    def test_full_guide_retains_its_header_entry(self):
+    def test_full_guide_keeps_its_brand_home_link(self):
         page = InspectPage()
-        page.feed(self.render("02-study-guide.md", output_name="02-study-guide-full.html"))
+        html = self.render("02-study-guide.md", output_name="02-study-guide-full.html")
+        page.feed(html)
         self.assertEqual(page.navigation_errors("02-study-guide-full.html"), [])
+        self.assertIn('class="brand" href="02-study-guide.html" aria-label="Study guide" aria-current="page"', html)
 
     def test_lesson_keeps_guide_active_and_saved_lesson_url(self):
         lesson = {

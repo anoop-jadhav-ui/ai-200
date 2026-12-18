@@ -108,8 +108,10 @@
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
   const navigation = document.querySelector(".site-nav");
+  const examNavigation = document.getElementById("exam-navigation");
   const settings = document.getElementById("reading-settings");
   const topics = document.getElementById("topic-menu");
+  const textSizeSettings = document.getElementById("text-size-settings");
   const wideHeader = matchMedia("(min-width: 1280px)");
   const phoneMenu = matchMedia("(max-width: 699px)");
   const pageBehind = document.querySelector(".layout");
@@ -121,7 +123,9 @@
     delete header.dataset.menuOpen;
     menu.setAttribute("aria-expanded", "false");
     settings.hidden = true;
+    examNavigation.hidden = true;
     topics.hidden = true;
+    textSizeSettings.hidden = true;
     syncMenuLock();
   }
   menu.hidden = false;
@@ -132,7 +136,9 @@
       document.documentElement.style.setProperty("--header-closed-height", `${header.offsetHeight}px`);
       header.dataset.menuOpen = "true";
       settings.hidden = false;
+      examNavigation.hidden = false;
       topics.hidden = false;
+      textSizeSettings.hidden = false;
       syncMenuLock();
       // Keep the learner's place open: the lesson being read, or on other pages the last lesson visited.
       const here = topics.querySelector("[aria-current], [data-resume]");
@@ -145,7 +151,7 @@
       }
     } else closeMenu();
   });
-  for (const links of [navigation, topics]) {
+  for (const links of [navigation, examNavigation, topics]) {
     links.addEventListener("click", (event) => {
       if (event.target.closest("a")) closeMenu();
     });
@@ -166,8 +172,8 @@
   // Labs is a top-bar link only in the wide layout. Otherwise it is the first row of the scrolling menu, so only the bar stays pinned.
   function placeNavigation(inBar) {
     if (inBar === (navigation.parentElement === headerInner)) return;
-    if (inBar) headerInner.insertBefore(navigation, headerInner.querySelector(".header-exams"));
-    else settings.before(navigation);
+    if (inBar) headerInner.insertBefore(navigation, headerInner.querySelector(".theme-toggle"));
+    else examNavigation.before(navigation);
   }
   function setHeaderHeight() {
     const navigationFocused = navigation.contains(document.activeElement);
@@ -219,6 +225,7 @@
   headerObserver.observe(headerInner);
   if (profileButton) headerObserver.observe(profileButton);
   document.addEventListener("ai200:profile-change", scheduleHeaderUpdate);
+  examNavigation.hidden = true;
   setHeaderHeight();
   const contents = document.querySelector(".page-contents");
   const wideContents = matchMedia("(min-width: 1100px)");

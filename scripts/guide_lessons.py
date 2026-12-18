@@ -80,7 +80,9 @@ def topic_menu(lessons, current_id=None):
         )
     return (
         '<nav class="topic-menu" id="topic-menu" aria-labelledby="topic-menu-title" hidden>'
-        '<p class="topic-menu-title" id="topic-menu-title">Study topics</p>'
+        '<p class="topic-menu-title" id="topic-menu-title">'
+        '<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"></path></svg>'
+        '<span>Study topics</span></p>'
         f'<ul class="topic-groups">{"".join(groups)}</ul></nav>'
     )
 

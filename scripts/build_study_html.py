@@ -82,6 +82,7 @@ ICONS = {
     "guide": '<path d="M12 5v15M3 4h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"></path>',
     "menu": '<path d="M4 6h16M4 12h16M4 18h16"></path>',
     "saved": '<path d="M6 3h12v18l-6-4-6 4z"></path>',
+    "settings": '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"></path>',
     "person": '<circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>',
     "exams": '<path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 16h5"></path>',
     "home": '<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"></path>',
@@ -595,23 +596,27 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
-      <span class="brand" role="img" aria-label="AI-200">{action_icon("brand")}</span>
-      <a class="header-guide" href="02-study-guide.html" aria-label="Study guide"{guide_current}>{action_icon("guide")}<span class="header-guide-short">Guide</span><span class="header-guide-long">Study guide</span></a>
+      <a class="brand" href="02-study-guide.html" aria-label="Study guide"{guide_current} title="AI-200 study guide">{action_icon("brand")}</a>
       <nav class="site-nav" id="study-navigation" aria-label="Study sections">
         <ul>{"".join(nav_items)}</ul>
       </nav>
-      <a class="header-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams", "header-exams-icon")}<span class="label-mobile">Exams</span><span class="label-desktop">Exam Center</span></a>
       <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
         <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>
       </button>
       <button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true">{action_icon("person")}</span><span class="profile-label" data-sync-label></span></button>
-      <button class="site-menu-toggle" type="button" aria-label="More options" title="Study topics, saved items and reading settings" aria-controls="study-navigation reading-settings topic-menu" aria-expanded="false" hidden>{action_icon("menu")}<span class="header-secondary-label">More</span></button>
+      <button class="site-menu-toggle" type="button" aria-label="More options" title="Exams, study topics, saved items and reading settings" aria-controls="study-navigation exam-navigation reading-settings topic-menu text-size-settings" aria-expanded="false" hidden>{action_icon("menu")}<span class="header-secondary-label">More</span></button>
     </div>
-    <section class="reading-settings" id="reading-settings" aria-label="Reading settings" hidden>
+    <nav class="menu-navigation" id="exam-navigation" aria-label="Exams">
+      <a class="menu-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams")}<span>Exam Center</span></a>
+    </nav>
+    <section class="reading-settings" id="reading-settings" aria-label="Saved study library" hidden>
       <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span>Saved</span><span class="saved-count" hidden></span></button>
+    </section>
+    {topic_menu(GUIDE["lessons"] if GUIDE else [], lesson["id"] if lesson else None)}
+    <section class="text-size-settings" id="text-size-settings" aria-label="Text size settings" hidden>
       <div class="text-size-controls" data-text-size-controls>
-        <span id="text-size-label">Text size</span>
+        <span id="text-size-label">{action_icon("settings")}Text size</span>
         <div class="text-size-actions" role="group" aria-labelledby="text-size-label">
           <button type="button" class="ui-button" data-text-smaller aria-label="Decrease text size">A-</button>
           <output data-text-size-value aria-label="Current text size" aria-live="polite" aria-atomic="true">100%</output>
@@ -621,7 +626,6 @@ def render_page(source_name, label, content, position, *, output_name=None,
         <p data-text-size-issue role="alert" hidden></p>
       </div>
     </section>
-    {topic_menu(GUIDE["lessons"] if GUIDE else [], lesson["id"] if lesson else None)}
     <p class="theme-storage-issue" id="theme-storage-issue" role="alert" hidden></p>
   </header>
   <div class="layout">

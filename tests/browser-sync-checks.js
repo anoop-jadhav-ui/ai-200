@@ -109,7 +109,10 @@ window.runAI200SyncChecks = async function () {
       </script>`;
     frame.srcdoc = html ? html.replace("<head>", `<head>${setup}`) : `<!doctype html><html><head>${setup}
       <script src="assets/study-sync.js" defer></script></head><body>${header}
+      <div class="layout"><details class="page-contents"><summary>Contents</summary></details><main>
+      <p class="eyebrow">Study guide</p><article class="study-article"><h1>Study guide</h1>
       <section data-learning-panel><a data-continue-learning href="#">Start learning</a></section>
+      </article></main></div>
       <button data-complete-lesson>Mark complete</button>
       </body></html>`;
     const loaded = new Promise((resolve) => { frame.onload = resolve; });
@@ -147,6 +150,35 @@ window.runAI200SyncChecks = async function () {
     assert(requestsFor(null).every((item) => item.path === "/api/session"), "A signed-out visitor made non-session requests.");
     const invitation = anonymous.document.querySelector(".sync-invitation");
     assert(invitation && invitation.textContent.includes("never receive your password"), "The sign-in invitation is missing or misleading.");
+    assert(invitation === anonymous.document.querySelector(".layout").firstElementChild
+      && !invitation.closest("main"), "The sign-in banner must precede Contents and all Guide content.");
+    for (const width of [320, 390, 1440]) {
+      anonymous.frame.style.width = `${width}px`;
+      for (const scale of [1, 1.5]) {
+        anonymous.document.documentElement.style.setProperty("--text-size-scale", scale);
+        for (const theme of ["light", "dark"]) {
+          anonymous.document.documentElement.dataset.theme = theme;
+          await pause(40);
+          const style = anonymous.window.getComputedStyle(invitation);
+          const mainStyle = anonymous.window.getComputedStyle(anonymous.document.querySelector("main"));
+          const box = invitation.getBoundingClientRect();
+          assert(style.backgroundColor !== mainStyle.backgroundColor
+            && style.borderLeftColor === style.color && parseFloat(style.borderLeftWidth) >= 3,
+          `${width}px/${scale}/${theme}: the sign-in banner does not stand out from the page.`);
+          assert(box.width > 0 && box.right <= width && anonymous.document.documentElement.scrollWidth <= width
+            && box.height <= (width >= 1440 ? 140 : 420),
+          `${width}px/${scale}/${theme}: the sign-in banner is oversized or overflows.`);
+          for (const button of invitation.querySelectorAll("button")) {
+            const bounds = button.getBoundingClientRect();
+            assert(bounds.width >= 44 && bounds.height >= 44 && bounds.right <= box.right,
+              "The sign-in banner clips an action or loses its touch target.");
+          }
+        }
+      }
+    }
+    invitation.querySelector("[data-sync-invite-open]").click();
+    assert(anonymous.document.querySelector("dialog").open, "The banner's sign-in action does not open Account.");
+    anonymous.document.querySelector("[data-sync-close]").click();
     anonymous.document.querySelector("[data-complete-lesson]").click();
     const sheet = anonymous.document.querySelector("dialog");
     assert(sheet.open && sheet.textContent.includes("Sign in to save lesson completion."), "Signed-out saving did not explain why sign-in is needed.");
@@ -158,6 +190,9 @@ window.runAI200SyncChecks = async function () {
     anonymous.document.querySelector("[data-sync-invite-dismiss]").click();
     assert(!anonymous.document.querySelector(".sync-invitation")
       && JSON.parse(anonymous.window.__legacy.get("ai200.sync-invite.v1")).dismissed === true, "Dismissing the invitation was not remembered.");
+    assert(anonymous.window.__legacy.get("ai200.learning.v1") === legacy
+      && anonymous.document.activeElement.matches("[data-continue-learning]"),
+    "Dismissing the banner changed study data or lost keyboard focus.");
 
     const a = await mount("synthetic-a", "one");
     assert(writes === 0, "Sign-in automatically uploaded browser-only records.");
