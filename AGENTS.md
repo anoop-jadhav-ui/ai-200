@@ -97,6 +97,10 @@ change is delivered or a decision changes.
   the study topics as chapter disclosures; only the current lesson's chapter
   starts open. Keep it that way and keep the topic `<details>` excluded from the
   answer-disclosure rules in `scripts/validate_study_html.py`.
+- Chapters are numbered 1-5 as in the study-guide headings (1 is the Developer
+  foundation, 2-5 the exam areas); the menu and the guide overview must show
+  every chapter with that number. "Lesson N of M" counts within the chapter so
+  it matches title numbers such as 2.2; do not reintroduce a global counter.
 - Exam attempts and preferences remain browser-local. Azure reading positions,
   bookmarks, completion, and annotations use account-scoped IndexedDB and
   authenticated Cosmos snapshots; existing localStorage originals stay intact.

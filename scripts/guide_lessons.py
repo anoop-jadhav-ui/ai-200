@@ -55,14 +55,16 @@ def split_guide(body):
     return {"prefix": prefix, "groups": groups, "lessons": lessons, "sections": sections}
 
 
+def chapter_position(lessons, lesson):
+    """Return "2 of 5": the lesson's place among its chapter's lessons, matching titles such as 2.2."""
+    chapter = [entry for entry in lessons if entry["group"] == lesson["group"]]
+    return f"{chapter.index(lesson) + 1} of {len(chapter)}"
+
+
 def topic_menu(lessons, current_id=None):
     chapters = {}
     for lesson in lessons:
-        python = bool(re.match(r"p\d+-", lesson["id"]))
-        title = "Python" if python else (
-            "Azure foundations" if lesson["group"] == "foundation" else lesson["groupTitle"]
-        )
-        chapters.setdefault((python, lesson["group"]), (title, []))[1].append(lesson)
+        chapters.setdefault(lesson["group"], (lesson["groupTitle"], []))[1].append(lesson)
     groups = []
     for number, (title, entries) in enumerate(chapters.values(), 1):
         links = []
@@ -122,15 +124,16 @@ def dashboard_body(plan):
             if not lessons:
                 continue
             azure_foundations = track == "azure" and group["id"] == "foundation"
+            # The Azure track's first group is the rest of chapter 1, so it keeps that number.
             heading = (
-                '<h3 id="azure-foundations">Azure foundations</h3>' if azure_foundations
+                '<h3 id="azure-foundations">1. Developer foundation</h3>' if azure_foundations
                 else group["heading"].replace("<h2", "<h3").replace("</h2>", "</h3>")
             )
             group_id = "azure-foundations" if azure_foundations else group["id"]
             lesson_anchor = ' id="python-and-api-fluency"' if track == "python" and group["id"] == "foundation" else ""
             entries = "".join(
                 '<li class="lesson-card">'
-                f'<a href="{lesson["path"]}"><span class="lesson-number">Lesson {plan["lessons"].index(lesson) + 1}</span>'
+                f'<a href="{lesson["path"]}"><span class="lesson-number">Lesson {chapter_position(plan["lessons"], lesson)}</span>'
                 f'<strong>{escape(lesson["title"])}</strong><span data-lesson-badge="{lesson["id"]}" hidden></span></a>'
                 '</li>' for lesson in lessons
             )
