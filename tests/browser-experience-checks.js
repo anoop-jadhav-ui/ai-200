@@ -166,7 +166,7 @@ window.runAI200ExperienceChecks = async function (options) {
   }
   if (readingDockOnly) {
     await checkReadingDock();
-    return { readingDock: "phone side drawer: arrow-only collapsed tab, open panel, Escape, Save, Top, Highlights focus return, wide toolbar unchanged, and visible storage errors" };
+    return { readingDock: "phone side drawer: arrow-only collapsed tab, open panel, Escape, Bookmark, Top, Bottom, Highlights focus return, wide toolbar unchanged, and visible storage errors" };
   }
   if (readingResumeOnly) {
     await checkReadingResume();
@@ -577,8 +577,8 @@ window.runAI200ExperienceChecks = async function (options) {
       for (let attempt = 0; attempt < 40 && !condition(); attempt += 1) await new Promise((resolve) => setTimeout(resolve, 50));
       assert(condition(), message);
     };
-    const pages = [["lesson", await load("guide-12-containerized-azure-app-service-c3.html"), ["Save", "Top", "Highlights"]],
-      ["labs", await load("03-lab-workbook.html"), ["Save", "Top"]]];
+    const pages = [["lesson", await load("guide-12-containerized-azure-app-service-c3.html"), ["Bookmark", "Highlights", "Top", "Bottom"]],
+      ["labs", await load("03-lab-workbook.html"), ["Bookmark", "Top", "Bottom"]]];
     for (const [kind, html, actions] of pages) {
       for (const [width, height, size] of [[320, 568, "100"], [390, 844, "100"], [699, 800, "100"], [320, 568, "200"], [390, 844, "125"]]) {
         const name = `${kind} at ${width}px and ${size}% text`;
@@ -618,6 +618,13 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(inside(panelBox) && Math.abs(panelBox.left) <= 0.5 && Math.abs(arrow.right - panelBox.right) <= 1.5
             && Math.abs(arrow.top - panelBox.top) <= 1.5 && doc.documentElement.scrollWidth <= width,
           `${name}: the open drawer leaves the viewport or the collapse arrow is not in its top-right corner`);
+          const topBox = panel.querySelector("[data-reading-top]").getBoundingClientRect();
+          const bottomBox = panel.querySelector("[data-reading-bottom]").getBoundingClientRect();
+          if (size !== "200") {
+            const previous = buttons.slice(0, -2).at(-1).getBoundingClientRect();
+            assert(Math.abs(topBox.top - bottomBox.top) <= 1 && topBox.right <= bottomBox.left + 1 && topBox.top >= previous.bottom - 1,
+            `${name}: Top and Bottom are not side by side at the end of the drawer`);
+          }
           panel.querySelector(".bookmark-current").focus();
           doc.activeElement.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           assert(!panel.checkVisibility() && doc.activeElement === toggle && toggle.getAttribute("aria-expanded") === "false",
@@ -625,8 +632,8 @@ window.runAI200ExperienceChecks = async function (options) {
           toggle.click();
           panel.querySelector(".bookmark-current").click();
           await until(() => panel.querySelector(".bookmark-current").getAttribute("aria-pressed") === "true",
-            `${name}: Save in the drawer does not save the section`);
-          assert(panel.checkVisibility(), `${name}: Save closes the drawer before the learner can see it was saved`);
+            `${name}: Bookmark in the drawer does not bookmark the section`);
+                      assert(panel.checkVisibility(), `${name}: Bookmark closes the drawer before the learner can see it was saved`);
           const jumps = [...doc.querySelectorAll("[data-contents-target]")]
             .filter((item) => doc.getElementById(item.dataset.contentsTarget)?.checkVisibility()).slice(0, 6);
           assert(jumps.length > 2, `${name}: the page has too few Contents targets to check section jumps`);
@@ -642,6 +649,13 @@ window.runAI200ExperienceChecks = async function (options) {
           await until(() => win.scrollY === 0, `${name}: Top in the drawer does not return to the top`);
           assert(!panel.checkVisibility() && doc.activeElement === toggle,
             `${name}: Top leaves the drawer covering the page instead of returning focus to its arrow`);
+          toggle.click();
+          panel.querySelector("[data-reading-bottom]").click();
+          const maxScroll = () => doc.documentElement.scrollHeight - win.innerHeight;
+          await until(() => win.scrollY >= maxScroll() - 2 && win.scrollY > 0, `${name}: Bottom in the drawer does not reach the end of the page`);
+          assert(!panel.checkVisibility() && doc.activeElement === toggle,
+            `${name}: Bottom leaves the drawer covering the page instead of returning focus to its arrow`);
+          win.scrollTo({ top: 0, behavior: "instant" });
           if (kind === "lesson") {
             toggle.click();
             const highlights = panel.querySelector("[data-highlight-review]");
@@ -661,9 +675,11 @@ window.runAI200ExperienceChecks = async function (options) {
           const doc = frame.contentDocument, win = frame.contentWindow;
           const tools = doc.querySelector(".reading-tools");
           const toggle = doc.querySelector(".reading-dock-toggle");
+          const wideButtons = [...tools.querySelectorAll(".reading-actions button")].filter((button) => button.checkVisibility());
           assert(!toggle.checkVisibility() && win.getComputedStyle(tools).position === "sticky"
             && tools.querySelector(".reading-current").checkVisibility()
-            && [...tools.querySelectorAll(".reading-actions button")].filter((button) => button.checkVisibility()).length === actions.length,
+            && wideButtons.length === actions.length
+            && wideButtons.every((button, index) => button.textContent.trim().startsWith(actions[index])),
           `${kind} at ${width}px: wide screens must keep the sticky toolbar without the drawer arrow`);
         } finally { frame.remove(); }
       }
@@ -951,8 +967,25 @@ window.runAI200ExperienceChecks = async function (options) {
         const marked = links.filter((link) => link.hasAttribute("aria-current"));
         assert(marked.length === 1 && marked[0].getAttribute("href") === target.path && marked[0].getAttribute("aria-current") === "true",
           `${label}: the menu does not mark only the current lesson`);
+        const groups = [...topics.querySelectorAll(".topic-details")];
+        const currentGroup = marked[0].closest(".topic-details");
+        const settings = doc.querySelector("#reading-settings");
+        assert(groups.length === 6 && groups.filter((group) => group.open).length === 1 && currentGroup.open
+          && groups.every((group) => {
+            const title = group.querySelector("summary");
+            return title.checkVisibility() && title.getBoundingClientRect().height >= 44 && title.getBoundingClientRect().right <= width;
+          }) && links.every((link) => link.checkVisibility() === currentGroup.contains(link)),
+        `${label}: only the current chapter should be expanded, with every chapter heading visible and the others' lessons hidden`);
+        const settingsBox = settings.getBoundingClientRect(), topicsBox = topics.getBoundingClientRect();
+        assert(settings.checkVisibility() && settings.querySelector(".study-library-toggle").checkVisibility()
+          && settings.querySelector("[data-text-size-controls]").checkVisibility()
+          && settings.compareDocumentPosition(topics) & win.Node.DOCUMENT_POSITION_FOLLOWING
+          && settingsBox.bottom <= topicsBox.top + 1
+          && (header.dataset.headerLayout === "wide" || inner.contains(doc.querySelector(".site-nav a"))),
+        `${label}: Labs, Saved and Text size must come before the study topics`);
         const headerBox = header.getBoundingClientRect(), rowBottom = inner.getBoundingClientRect().bottom;
-        assert(links.every((link) => {
+        const visibleLinks = links.filter((link) => currentGroup.contains(link));
+        assert(visibleLinks.every((link) => {
           const box = link.getBoundingClientRect();
           return link.checkVisibility() && link.tabIndex === 0 && box.height >= 44 && box.left >= 0 && box.right <= width;
         }) && doc.documentElement.scrollWidth <= width && inner.scrollWidth <= inner.clientWidth,
@@ -960,10 +993,21 @@ window.runAI200ExperienceChecks = async function (options) {
         const markedBox = marked[0].getBoundingClientRect();
         assert(markedBox.top >= rowBottom - 1 && markedBox.bottom <= headerBox.bottom + 1,
           `${label}: the current topic is hidden behind the menu button or below the visible menu`);
+        const closedGroup = groups.find((group) => !group.open);
+        const closedTitle = closedGroup.querySelector("summary");
+        closedTitle.focus();
+        assert(doc.activeElement === closedTitle, `${label}: a chapter heading cannot receive keyboard focus`);
+        closedTitle.click();
+        assert(closedGroup.open && [...closedGroup.querySelectorAll("a")].every((link) => link.checkVisibility()),
+          `${label}: a chapter heading does not expand its lessons`);
+        closedTitle.click();
+        assert(!closedGroup.open && [...closedGroup.querySelectorAll("a")].every((link) => !link.checkVisibility()),
+          `${label}: a chapter heading does not collapse its lessons`);
+        for (const group of groups) group.open = true;
         for (const link of [links.at(-1), links[0]]) {
           link.focus();
-          const box = link.getBoundingClientRect();
-          assert(doc.activeElement === link && box.top >= inner.getBoundingClientRect().bottom - 1 && box.bottom <= headerBox.bottom + 1,
+          const box = link.getBoundingClientRect(), expandedBox = header.getBoundingClientRect();
+          assert(doc.activeElement === link && box.top >= inner.getBoundingClientRect().bottom - 1 && box.bottom <= expandedBox.bottom + 1,
             `${label}: a focused topic cannot receive focus or is hidden by the menu row`);
         }
         assert(menu.getBoundingClientRect().top === menuBox.top, `${label}: the menu button leaves the header when the topic list scrolls`);
@@ -971,7 +1015,9 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(!topics.checkVisibility() && menu.getAttribute("aria-expanded") === "false" && doc.activeElement === menu,
           `${label}: Escape does not close the topics and restore focus to the menu`);
         menu.click();
-        const other = topics.querySelector("a:not([aria-current])");
+        assert(groups.filter((group) => group.open).length === 1 && currentGroup.open,
+          `${label}: reopening the menu does not collapse every chapter except the current one`);
+        const other = currentGroup.querySelector("a:not([aria-current])");
         other.addEventListener("click", (event) => event.preventDefault());
         other.click();
         assert(menu.getAttribute("aria-expanded") === "false" && !topics.checkVisibility(),
@@ -985,6 +1031,8 @@ window.runAI200ExperienceChecks = async function (options) {
       doc.querySelector(".site-menu-toggle").click();
       assert(doc.querySelectorAll("#topic-menu a").length === 36 && !doc.querySelector("#topic-menu [aria-current]"),
         "The guide overview should list every topic without marking one as current");
+      assert(doc.querySelectorAll("#topic-menu .topic-details").length === 6 && !doc.querySelector("#topic-menu .topic-details[open]"),
+        "The guide overview should list the chapters all collapsed because no lesson is being read");
     } finally { hub.remove(); }
   }
   await checkTopicMenu();
@@ -2248,7 +2296,7 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(!root.querySelector("h1 .section-bookmark") && tools.querySelector(".reading-current")?.textContent.trim()
             && !doc.querySelector(".lesson-chapter")
             && ![...root.querySelectorAll("a")].some((link) => link.textContent === "All lessons and progress"),
-          "Lesson header repeats its title, Save control, chapter, or redundant dashboard link");
+          "Lesson header repeats its title, Bookmark control, chapter, or redundant dashboard link");
           assert(parseFloat(style.borderTopWidth) === 0 && parseFloat(style.borderBottomWidth) === 0,
             "Lesson header still stacks unnecessary horizontal divider lines");
           for (const control of tools.querySelectorAll("button:not([hidden])")) {
@@ -2732,7 +2780,7 @@ window.runAI200ExperienceChecks = async function (options) {
         win.dispatchEvent(new win.Event("pagehide"));
         const saved = JSON.parse(win.__store.get(readingKey));
         assert(!saved.positions[guideName] && saved.bookmarks.some((entry) => entry.section === target.id),
-          "Removed history was immediately recreated or toolbar Save stopped following the current section");
+          "Removed history was immediately recreated or toolbar Bookmark stopped following the current section");
       } finally { frame.remove(); }
     }
     for (const storage of ["read-denied", "write-denied"]) {

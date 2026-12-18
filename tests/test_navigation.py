@@ -51,9 +51,10 @@ class NavigationTests(unittest.TestCase):
                 self.assertEqual(page.navigation_errors(output), [])
                 self.assertEqual(page.current_pages, 1)
                 self.assertEqual(page.top_navigation, 1)
-                self.assertIn('aria-controls="study-navigation topic-menu reading-settings" aria-expanded="false"', html)
+                self.assertIn('aria-controls="study-navigation reading-settings topic-menu" aria-expanded="false"', html)
                 self.assertIn('aria-label="More options"', html)
                 self.assertIn('id="topic-menu"', html)
+                self.assertLess(html.index('id="reading-settings"'), html.index('id="topic-menu"'))
                 self.assertLess(html.index('class="profile-button"'), html.index('class="site-menu-toggle"'))
                 self.assertIn('data-text-size-controls', html)
                 self.assertIn('assets/text-size.js', html)
@@ -117,6 +118,19 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual(re.findall(r'<a href="([^"]+)" aria-current="true"', menu), ["guide-21-embeddings.html"])
         self.assertIn("3.1 Embeddings &amp; search", menu)
         self.assertEqual(re.findall(r'aria-current', topic_menu(lessons)), [])
+
+    def test_menu_opens_only_the_chapter_of_the_current_lesson(self):
+        def lesson(identifier, group, group_title):
+            return {"id": identifier, "path": f"guide-{identifier}.html", "title": identifier,
+                    "group": group, "groupTitle": group_title}
+        lessons = [
+            lesson("p1-first", "foundation", "1. Developer foundation"),
+            lesson("21-embeddings", "data", "3. Develop AI solutions"),
+            lesson("22-cosmos", "data", "3. Develop AI solutions"),
+        ]
+        menu = topic_menu(lessons, "22-cosmos")
+        self.assertEqual(re.findall(r'<details class="topic-details"( open)?>', menu), ["", " open"])
+        self.assertNotIn(" open>", topic_menu(lessons))
 
     def test_validator_rejects_primary_and_footer_clutter(self):
         html = self.render("03-lab-workbook.md")

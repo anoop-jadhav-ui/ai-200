@@ -606,9 +606,8 @@ def render_page(source_name, label, content, position, *, output_name=None,
         <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>
       </button>
       <button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true">{action_icon("person")}</span><span class="profile-label" data-sync-label></span></button>
-      <button class="site-menu-toggle" type="button" aria-label="More options" title="Study topics, saved items and reading settings" aria-controls="study-navigation topic-menu reading-settings" aria-expanded="false" hidden>{action_icon("menu")}<span class="header-secondary-label">More</span></button>
+      <button class="site-menu-toggle" type="button" aria-label="More options" title="Study topics, saved items and reading settings" aria-controls="study-navigation reading-settings topic-menu" aria-expanded="false" hidden>{action_icon("menu")}<span class="header-secondary-label">More</span></button>
     </div>
-    {topic_menu(GUIDE["lessons"] if GUIDE else [], lesson["id"] if lesson else None)}
     <section class="reading-settings" id="reading-settings" aria-label="Reading settings" hidden>
       <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span>Saved</span><span class="saved-count" hidden></span></button>
       <div class="text-size-controls" data-text-size-controls>
@@ -622,6 +621,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
         <p data-text-size-issue role="alert" hidden></p>
       </div>
     </section>
+    {topic_menu(GUIDE["lessons"] if GUIDE else [], lesson["id"] if lesson else None)}
     <p class="theme-storage-issue" id="theme-storage-issue" role="alert" hidden></p>
   </header>
   <div class="layout">

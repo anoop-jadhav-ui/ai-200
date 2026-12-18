@@ -69,9 +69,12 @@ def topic_menu(lessons, current_id=None):
         for lesson in entries:
             current = ' aria-current="true"' if lesson["id"] == current_id else ""
             links.append(f'<li><a href="{lesson["path"]}"{current}>{escape(lesson["title"])}</a></li>')
+        # Only the chapter holding the lesson being read starts open.
+        opened = " open" if any(lesson["id"] == current_id for lesson in entries) else ""
         groups.append(
-            f'<li class="topic-group"><span class="topic-group-title" id="topic-group-{number}">{escape(title)}</span>'
-            f'<ul class="topic-list" aria-labelledby="topic-group-{number}">{"".join(links)}</ul></li>'
+            f'<li class="topic-group"><details class="topic-details"{opened}>'
+            f'<summary class="topic-group-title" id="topic-group-{number}">{escape(title)}</summary>'
+            f'<ul class="topic-list" aria-labelledby="topic-group-{number}">{"".join(links)}</ul></details></li>'
         )
     return (
         '<nav class="topic-menu" id="topic-menu" aria-labelledby="topic-menu-title" hidden>'

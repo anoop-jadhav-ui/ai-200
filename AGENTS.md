@@ -86,12 +86,17 @@ change is delivered or a decision changes.
 - Highlights stay visible. The Highlights action opens the per-lesson dialog
   and retains its counter; help belongs in that dialog. Preserve existing saved
   annotations, including the original ACR lesson key.
-- Below 700px the reading actions (current section, Save, Top, Highlights) live
+- Below 700px the reading actions (current section, Bookmark, Highlights, then Top
+  and Bottom side by side) live
   in a left-edge drawer that shows only an arrow tab until opened. Keep it
   keyboard-operable, keep it below the header, and keep completion-storage
   errors outside it so they stay visible while it is collapsed. With no sticky
   toolbar on phones, heading `scroll-margin-top` must stay within the 24px
   reading boundary, or a Contents jump marks the previous section current.
+- The More menu lists Labs (compact layouts), Saved, and Text size first, then
+  the study topics as chapter disclosures; only the current lesson's chapter
+  starts open. Keep it that way and keep the topic `<details>` excluded from the
+  answer-disclosure rules in `scripts/validate_study_html.py`.
 - Exam attempts and preferences remain browser-local. Azure reading positions,
   bookmarks, completion, and annotations use account-scoped IndexedDB and
   authenticated Cosmos snapshots; existing localStorage originals stay intact.
