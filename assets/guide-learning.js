@@ -90,6 +90,7 @@
   const storage = await (window.AI200Sync?.ready || Promise.resolve(localStorage));
   let state = emptyState();
   let issue = "";
+  let sessionIssue = false;
   let corrupt = false;
   const complete = document.querySelector("[data-complete-lesson]");
   const highlight = document.querySelector("[data-highlight-review]");
@@ -109,7 +110,7 @@
   function render() {
     for (const panel of panels) {
       const status = panel.querySelector("[data-overall-progress]");
-      if (status) status.textContent = issue ? "Saved progress is unavailable. Use the recovery controls below."
+      if (status) status.textContent = issue ? "Saved progress is unavailable."
         : `${state.completed.length} of ${config.lessons.length} lessons complete (${Math.round(state.completed.length / config.lessons.length * 100)}%).`;
       const progress = panel.querySelector("progress");
       if (progress) {
@@ -118,13 +119,14 @@
       }
       const link = panel.querySelector("[data-continue-learning]");
       if (link) {
+        link.hidden = sessionIssue;
         const next = continuation(state, config.lessons);
         link.href = next.path;
         link.querySelector("[data-learning-label]").textContent = `${state.completed.length === config.lessons.length ? "Review" : state.lastLesson ? "Continue" : "Start"}: ${next.title}`;
       }
       panel.querySelector(".learning-issue").textContent = issue;
       panel.querySelector(".learning-issue").hidden = !issue;
-      panel.querySelector("[data-learning-retry]").hidden = !issue || corrupt;
+      panel.querySelector("[data-learning-retry]").hidden = !issue || corrupt || sessionIssue;
       panel.querySelector("[data-learning-reset]").hidden = !corrupt;
     }
     for (const group of document.querySelectorAll("[data-learning-group], [data-learning-track]")) {
@@ -146,11 +148,12 @@
       const done = state.completed.includes(current.id);
       const group = config.lessons.filter((lesson) => lesson.group === current.group);
       const count = group.filter((lesson) => state.completed.includes(lesson.id)).length;
-      document.querySelector("[data-learning-status]").textContent = issue ? "Saved completion is unavailable. Recover storage before changing it."
+      document.querySelector("[data-learning-status]").textContent = sessionIssue ? issue
+        : issue ? "Saved completion is unavailable. Recover storage before changing it."
         : `${done ? "Complete" : "Not complete"} - Chapter ${count}/${group.length} complete`;
       complete.querySelector("[data-learning-label]").textContent = done ? "Mark incomplete" : "Mark complete";
       complete.setAttribute("aria-pressed", String(done));
-      complete.disabled = Boolean(issue);
+      complete.disabled = Boolean(issue) && !(sessionIssue && window.AI200Sync?.state === "signed-out");
     }
   }
 
@@ -159,6 +162,7 @@
       console.error("Unexpected learning-storage error", error);
       throw error;
     }
+    sessionIssue = false;
     corrupt = error instanceof LearningDataError;
     issue = corrupt
       ? "Learning progress is damaged or incompatible. It has not been overwritten. Reset it explicitly below; bookmarks and exams are separate."
@@ -174,6 +178,7 @@
       if (writing && typeof writing.then === "function") await writing;
       state = next;
       issue = "";
+      sessionIssue = false;
       corrupt = false;
       render();
       return true;
@@ -182,12 +187,21 @@
 
   function refresh() {
     try {
-      state = decodeState(storage.getItem(KEY), config.lessons);
-      issue = "";
+      const raw = storage.getItem(KEY);
+      sessionIssue = raw === null && window.AI200Sync?.state === "signed-out";
+      state = decodeState(raw, config.lessons);
+      issue = sessionIssue ? "No browser-only progress yet. Mark lessons complete to save locally, or sign in with the same Microsoft account to see synced progress." : "";
       corrupt = false;
       render();
-      return true;
-    } catch (error) { failure(error); return false; }
+      return !sessionIssue;
+    } catch (error) {
+      if (window.AI200Sync?.state === "unreachable") {
+        sessionIssue = true;
+        issue = "Saved progress could not be loaded. Reconnect or sign in when you’re back online.";
+        render();
+      } else failure(error);
+      return false;
+    }
   }
 
   complete?.addEventListener("click", () => {
@@ -210,8 +224,7 @@
       }
     });
   }
-  if (refresh() && current && (!window.AI200Sync?.cloud
-    || (window.AI200Sync.signedIn && state.lastLesson !== current.id))) {
+  if (refresh() && current && state.lastLesson !== current.id) {
     await persist((previous) => ({ ...previous, lastLesson: current.id }));
   }
   window.addEventListener("storage", (event) => {

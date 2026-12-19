@@ -696,6 +696,12 @@ window.runAI200ExperienceChecks = async function (options) {
           const tab = toggle.getBoundingClientRect();
           assert(Math.abs(tab.left) <= 0.5 && tab.height >= 44 && tab.width >= 24 && inside(tab),
             `${name}: the collapsed arrow is not a touch-sized tab on the left edge below the header`);
+          assert(tab.width === 24 && tab.height === 44
+            && parseFloat(win.getComputedStyle(doc.querySelector("main")).paddingLeft) + doc.querySelector("main").getBoundingClientRect().left > tab.right,
+          `${name}: the compact tab overlaps the reading column`);
+          assert(colorChannels(win.getComputedStyle(toggle).backgroundColor).join()
+            === colorChannels(win.getComputedStyle(doc.documentElement).getPropertyValue("--primary-bg").trim()).join(),
+          `${name}: the collapsed tab does not use the primary button color`);
           toggle.click();
           await tick();
           assert(panel.checkVisibility() && toggle.getAttribute("aria-expanded") === "true"

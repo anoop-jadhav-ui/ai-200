@@ -386,7 +386,7 @@
       candidate = null;
       selectionBar.hidden = true;
       window.getSelection()?.removeAllRanges();
-      announce(window.AI200Sync?.cloud ? "Personal highlight saved. It syncs to your account automatically."
+      announce(window.AI200Sync?.accountBacked ? "Personal highlight saved on this device. It syncs when your account is connected."
         : "Personal highlight saved in this browser.");
     }
   }

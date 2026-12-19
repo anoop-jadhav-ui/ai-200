@@ -752,7 +752,7 @@
       if (!interacted || (Math.abs(scrollY - labArrival.y) < 1 && location.hash === labArrival.hash)) return;
       labArrival = null;
     }
-    if (window.AI200Sync?.cloud && (!window.AI200Sync.signedIn || !interacted)) return;
+    if (window.AI200Sync?.cloud && !interacted) return;
     if (historyRemoved) return;
     const top = current.element.getBoundingClientRect().top;
     const bottom = nextPositionRecord(current)?.element.getBoundingClientRect().top ?? article.getBoundingClientRect().bottom;

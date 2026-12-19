@@ -98,7 +98,7 @@
   const personIcon = icon('<circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>');
   const closeIcon = icon('<path d="m6 6 12 12M18 6 6 18"/>');
   const copy = {
-    signIn: "You can read everything without signing in. Sign in with Microsoft and your lesson progress, bookmarks and highlights are saved automatically and follow you to your other devices.",
+    signIn: "You can study and save on this device without signing in. Sign in with Microsoft to sync your progress, bookmarks and highlights across devices.",
     privacy: "We save your study data and sync metadata under an account identifier. We don't copy your Microsoft name, email address or profile photo into our study database. Microsoft handles sign-in; we never receive your password.",
     device: "This browser keeps a local copy of your account data so the app stays fast and keeps your changes while you're offline. Remove it on shared devices. Browser-only study data from before you signed in is not uploaded unless you import it. Exam attempts, theme and text size stay in this browser. Exports contain your study notes.",
     notConfigured: "Sign-in isn't set up for this site, so your study data stays in this browser.",
@@ -106,8 +106,8 @@
   const messages = {
     checking: "Checking sign-in...",
     local: "This local preview saves study data only in this browser.",
-    "signed-out": "Not signed in. Reading is open to everyone.",
-    unreachable: "We couldn't check your sign-in. Reading still works, and we'll try again automatically.",
+    "signed-out": "Not signed in. Changes are saved in this browser only.",
+    unreachable: "We couldn't check your sign-in. We'll try again when the connection is available.",
     expired: "Your sign-in expired. Your changes are saved on this device. Sign in again to keep syncing.",
     conflict: "Another device changed the same item. Both versions are kept. Choose which one to use below.",
     offline: "You're offline. Changes are saved on this device and will sync when you reconnect.",
@@ -122,14 +122,10 @@
     storage: "needs attention, storage problem",
   };
   const attentionStates = new Set(["conflict", "expired", "storage"]);
-  const protectedActions = [
-    ["[data-save-personal], [data-remove-personal], [data-personal-undo]", "Sign in to save highlights."],
-    ["[data-complete-lesson]", "Sign in to save lesson completion."],
-    ["[data-bookmark-section], .bookmark-current, .saved-remove", "Sign in to save bookmarks."],
-  ];
   const hostname = new URL(document.baseURI).hostname;
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
   const sessionCacheKey = "ai200.sync.session.v1";
+  const offlineAccountKey = "ai200.sync.offline-account.v1";
   const inviteKey = "ai200.sync-invite.v1";
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -147,6 +143,11 @@
     <div data-sync-intro hidden><p class="profile-copy" data-sync-intro-copy></p><p class="profile-copy" data-sync-intro-privacy></p></div>
     <div class="profile-actions"><a class="ui-button ui-primary" data-sync-login>Sign in with Microsoft</a>
       <button type="button" class="ui-button" data-sync-logout>Sign out</button></div>
+    <section class="profile-device" data-sync-device aria-labelledby="sync-device-title" hidden>
+      <h3 id="sync-device-title">Offline progress</h3>
+      <p class="profile-copy" data-sync-offline-copy></p>
+      <button type="button" class="ui-button" data-sync-offline>Allow offline progress on this device</button>
+    </section>
     <div data-sync-conflicts></div>
     <details class="profile-data" data-sync-data><summary>Data and privacy</summary>
       <p class="profile-copy"></p><p class="profile-copy"></p>
@@ -169,6 +170,7 @@
   const login = part("login");
 
   let phase = "checking";
+  let sessionCheckFailed = false;
   let session = null;
   let cache = { schema: 1, data: {} };
   let db;
@@ -202,6 +204,7 @@
   const workState = () => ({ fullyLoaded, flushAt, forcePull, lastPullAt, lastInputAt, retryAt });
 
   function syncState() {
+    if (phase === "device" && !cacheReady) return "storage";
     if (phase !== "signed-in") return phase;
     if (storageFailure || !cacheReady) return "storage";
     if (expired) return "expired";
@@ -232,10 +235,10 @@
     const name = session?.displayName || "Microsoft account";
     const signedIn = phase === "signed-in";
     const available = !(phase === "local" && !loopback);
-    const text = signedIn ? name.trim().split(/\s+/u)[0] || "Account" : phase === "signed-out" ? "Sign in" : phase === "local" ? "Local" : "";
+    const text = signedIn ? name.trim().split(/\s+/u)[0] || "Account" : phase === "device" ? "Offline" : phase === "signed-out" ? "Sign in" : phase === "local" ? "Local" : "";
     const ariaName = signedIn ? `Account for ${name}${shortStatus[state] ? `, ${shortStatus[state]}` : ""}`
-      : phase === "signed-out" ? "Sign in to save progress"
-        : phase === "local" ? "Account, local preview, progress is saved in this browser only"
+      : phase === "signed-out" ? "Sign in to sync progress"
+        : phase === "device" ? "Account, progress saved on this device" : phase === "local" ? "Account, local preview, progress is saved in this browser only"
           : phase === "unreachable" ? "Account, sign-in status unavailable" : "Account, checking sign-in";
     button.hidden = !available;
     button.dataset.syncState = state;
@@ -252,7 +255,7 @@
 
   function renderConflicts() {
     const container = part("conflicts");
-    const signature = cacheReady ? conflicts().map(([key]) => key).join("|") : "";
+    const signature = phase === "signed-in" && cacheReady ? conflicts().map(([key]) => key).join("|") : "";
     if (signature === conflictSignature) return;
     conflictSignature = signature;
     container.replaceChildren();
@@ -289,11 +292,13 @@
     renderButton(state);
     const signedIn = phase === "signed-in";
     const name = session?.displayName || "Microsoft account";
-    part("title").textContent = signedIn ? "Your account" : phase === "local" ? "Local preview" : "Sign in to save your progress";
+    part("title").textContent = signedIn ? "Your account" : phase === "device" ? "Progress on this device" : phase === "local" ? "Local preview" : "Sign in to sync your progress";
     paintAvatar(part("avatar"), signedIn ? name : "");
     part("identity").textContent = signedIn ? name : "";
     part("identity").hidden = !signedIn;
-    part("status").textContent = issue || (state === "storage" ? storageFailure || messages.unreachable : messages[state]);
+    part("status").textContent = issue || (state === "storage" ? storageFailure || messages.unreachable : state === "device"
+      ? "Your progress and changes are available on this device. Sign in with the same account to sync."
+      : messages[state]);
     part("context").textContent = contextMessage;
     part("context").hidden = !contextMessage;
     const introduction = phase === "signed-out";
@@ -301,8 +306,15 @@
     part("intro-copy").textContent = session?.enabled ? copy.signIn : copy.notConfigured;
     part("intro-privacy").textContent = session?.enabled ? copy.privacy : "";
     part("intro-privacy").hidden = !session?.enabled;
-    login.hidden = !supported || !session?.enabled || !(phase === "signed-out" || state === "expired");
-    part("logout").hidden = !signedIn;
+    login.hidden = !supported || !session?.enabled || !(phase === "signed-out" || phase === "device" || state === "expired");
+    part("logout").hidden = !signedIn && phase !== "device";
+    part("device").hidden = !signedIn || !cacheReady || !fullyLoaded;
+    const offlineEnabled = offlineAccount() === session?.account;
+    part("offline-copy").textContent = offlineEnabled
+      ? "On for this device. Saved progress stays available if you go offline or your sign-in expires."
+      : "Off for this device. Turn it on only if you trust everyone who can use this device.";
+    part("offline").textContent = offlineEnabled
+      ? "Turn off offline progress on this device" : "Allow offline progress on this device";
     part("actions").hidden = !signedIn || !cacheReady;
     part("cache").hidden = !signedIn || !db;
     renderConflicts();
@@ -559,14 +571,14 @@
     if (paused || document.hidden || !navigator.onLine) return;
     const now = Date.now();
     let at = null;
-    if (phase === "unreachable") at = Math.max(retryAt, now);
+    if (phase === "unreachable" || (phase === "device" && sessionCheckFailed)) at = Math.max(retryAt, now);
     else if (phase === "signed-in" && cacheReady && !expired) at = nextWork(workState(), now).at;
     if (at !== null) timer = setTimeout(tick, Math.min(Math.max(0, at - now), 2147483000));
   }
   async function tick() {
     timer = undefined;
     const now = Date.now();
-    if (phase === "unreachable") {
+    if (phase === "unreachable" || (phase === "device" && sessionCheckFailed)) {
       if (retryAt <= now + 25) await connect();
       reschedule();
       return;
@@ -623,19 +635,12 @@
       noteChange(lazy, due);
     },
   };
-  const signedOutStorage = {
-    getItem: (key) => localStorage.getItem(key),
-    setItem() {
-      open("Sign in to save your progress.");
-      throw new DOMException("Sign in to save study data.", "NotAllowedError");
-    },
-  };
   const unavailableStorage = {
     getItem() { throw new DOMException("Study sync could not check your sign-in.", "InvalidStateError"); },
     setItem() { throw new DOMException("Study sync could not check your sign-in.", "InvalidStateError"); },
   };
-  const backend = () => phase === "local" ? localStorage : phase === "signed-in" ? accountStorage
-    : phase === "signed-out" ? signedOutStorage : unavailableStorage;
+  const backend = () => phase === "signed-in" || phase === "device" ? accountStorage
+    : phase === "checking" || (["signed-out", "unreachable"].includes(phase) && storageFailure) ? unavailableStorage : localStorage;
   const storage = { getItem: (key) => backend().getItem(key), setItem: (key, raw) => backend().setItem(key, raw) };
 
   function readSessionCache() {
@@ -650,9 +655,19 @@
   function forgetSession() {
     try { sessionStorage.removeItem(sessionCacheKey); } catch { /* nothing cached */ }
   }
+  function offlineAccount() {
+    try {
+      const account = localStorage.getItem(offlineAccountKey);
+      return /^[A-Za-z0-9._:-]{1,200}$/.test(account || "") ? account : null;
+    } catch { return null; }
+  }
+  function forgetOfflineAccount() {
+    if (offlineAccount()) localStorage.setItem(offlineAccountKey, "!");
+  }
   async function readSession() {
     const stored = readSessionCache();
     if (stored) return stored;
+    if (!navigator.onLine) throw new Error("Session unavailable offline.");
     const response = await fetch("/api/session", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(6000) });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error("Session unavailable.");
@@ -675,36 +690,85 @@
     });
   }
 
+  function watchAccountCache() {
+    if (channel) return;
+    channel = new BroadcastChannel(`ai200.sync.v1:${session.account}`);
+    channel.onmessage = () => { void reload(); };
+  }
+
+  async function connectDevice() {
+    if (phase === "device") return true;
+    const account = offlineAccount();
+    if (!account) return false;
+    session = { enabled: true, account, displayName: null };
+    try {
+      db = await openDatabase();
+      await load();
+      if (cache.meta?.complete) {
+        adoptMeta();
+        watchAccountCache();
+        phase = "device";
+        return true;
+      }
+    } catch (error) { storageFailure = describeStorage(error); }
+    db?.close();
+    db = undefined;
+    cacheReady = false;
+    session = null;
+    return false;
+  }
+
   async function connect({ first = false } = {}) {
     let info;
+    const cachedSession = readSessionCache();
     try { info = await readSession(); }
     catch {
-      phase = "unreachable";
+      sessionCheckFailed = true;
       failures += 1;
       retryAt = Date.now() + backoffDelay(failures);
+      if (!await connectDevice()) phase = "unreachable";
       render();
       return;
     }
+    sessionCheckFailed = false;
     failures = 0;
     retryAt = 0;
+    const trusted = offlineAccount();
+    if (info?.account && trusted && trusted !== info.account) {
+      try { forgetOfflineAccount(); }
+      catch { issue = "The offline progress setting could not be cleared on this device."; }
+    }
+    if (info?.enabled && info.account && !cachedSession) {
+      try {
+        if (localStorage.getItem(offlineAccountKey) === null) localStorage.setItem(offlineAccountKey, info.account);
+      } catch { issue = "This browser couldn’t remember offline access to your account progress."; }
+    }
+    if (phase === "device" && (info === null || (info.account && info.account !== session.account))) {
+      // Switch account/storage contexts only in a fresh document.
+      location.reload();
+      return;
+    }
     if (info === null) {
       supported = false;
       phase = "local";
       render();
       return;
     }
-    session = info;
     if (!info.account) {
-      phase = "signed-out";
+      if (!await connectDevice()) {
+        session = info;
+        phase = "signed-out";
+      }
       render();
       showInvitation();
       return;
     }
+    session = info;
     try {
-      db = await openDatabase();
+      db ??= await openDatabase();
       await load();
-      channel = new BroadcastChannel(`ai200.sync.v1:${session.account}`);
-      channel.onmessage = () => { void reload(); };
+      storageFailure = "";
+      watchAccountCache();
       adoptMeta();
       if (pending().length) flushAt = Date.now();
     } catch (error) {
@@ -738,24 +802,17 @@
     invitation.querySelector("[data-sync-invite-dismiss]").addEventListener("click", () => {
       try { localStorage.setItem(inviteKey, JSON.stringify({ schema: 1, dismissed: true })); } catch { /* dismissed for this page view */ }
       invitation.remove();
-      document.querySelector("[data-continue-learning]")?.focus();
+      const next = document.querySelector("[data-continue-learning]");
+      (next && !next.hidden ? next : button)?.focus();
     });
     host.prepend(invitation);
   }
 
   async function initialize() {
     await connect({ first: true });
+    reschedule();
     return storage;
   }
-
-  document.addEventListener("click", (event) => {
-    if (!["signed-out", "unreachable", "checking"].includes(phase)) return;
-    const hit = protectedActions.find(([selector]) => event.target.closest(selector));
-    if (!hit) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    open(phase === "signed-out" ? hit[1] : "We can't check your sign-in right now, so changes can't be saved yet. We'll keep trying.");
-  }, true);
 
   async function syncNow() {
     for (let waited = 0; busy && waited < 20000; waited += 50) await sleep(50);
@@ -872,8 +929,18 @@
     finally { paused = false; }
     await syncNow();
   }); });
+  part("offline").addEventListener("click", () => { void run(async () => {
+    if (offlineAccount() === session.account) {
+      localStorage.setItem(offlineAccountKey, "!");
+      status("Offline progress without sign-in is off on this device.");
+    } else if (confirm("Allow anyone who can open this app on this device to see and edit this account's cached study progress without signing in? Only enable this on a trusted device.")) {
+      localStorage.setItem(offlineAccountKey, session.account);
+      status("Offline progress without sign-in is on for this device.");
+    }
+  }); });
   part("cache").addEventListener("click", () => { void run(async () => {
     if (!confirm("Remove only this account's cache and unsynced changes from this device? Cloud records and browser-only originals will remain.")) return;
+    forgetOfflineAccount();
     paused = true;
     await new Promise((resolve, reject) => {
       const transaction = db.transaction("accounts", "readwrite");
@@ -884,20 +951,26 @@
     forgetSession();
     location.assign("/.auth/logout?post_logout_redirect_uri=/");
   }); });
-  part("logout").addEventListener("click", () => {
+  part("logout").addEventListener("click", () => { void run(async () => {
     if (pending().length && !confirm("Changes are waiting to sync. Sign out anyway? They remain on this device for this account only.")) return;
+    forgetOfflineAccount();
     paused = true;
     forgetSession();
     location.assign("/.auth/logout?post_logout_redirect_uri=/");
-  });
+  }); });
 
   window.addEventListener("online", () => {
     retryAt = 0;
+    if (phase === "device") sessionCheckFailed = true;
     if (phase === "signed-in") forcePull = true;
     render();
     reschedule();
   });
   window.addEventListener("offline", () => { render(); reschedule(); });
+  window.addEventListener("storage", (event) => {
+    if (phase === "device" && (event.key === offlineAccountKey || event.key === null)
+      && offlineAccount() !== session.account) location.reload();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       clearTimeout(timer);
@@ -912,6 +985,7 @@
   for (const type of ["pointerdown", "keydown", "touchstart", "wheel", "scroll"]) {
     window.addEventListener(type, markActive, { passive: true });
   }
-  window.AI200Sync = { ready: initialize(), get signedIn() { return phase === "signed-in"; },
+  window.AI200Sync = { ready: initialize(), get accountBacked() { return phase === "signed-in" || phase === "device"; },
+    get signedIn() { return phase === "signed-in"; },
     get cloud() { return supported; }, get state() { return syncState(); }, open };
 }());

@@ -6,7 +6,8 @@ This repository is a static, mobile-first AI-200 study app. It uses Python to
 render Markdown into checked-in HTML and vanilla JavaScript/CSS for browser
 features. Node.js packages HTML for static hosting. Optional Azure hosting adds
 `server/app.cjs`, App Service Authentication, and managed-identity Cosmos DB
-access; reading remains public and protected saves require sign-in there.
+access; reading and device saves remain public, while cloud sync requires
+sign-in.
 There is no frontend framework.
 
 Read `README.md` for the learner experience, authoring commands, and lab safety.
@@ -116,12 +117,16 @@ change is delivered or a decision changes.
   foundation, 2-5 the exam areas); the menu and the guide overview must show
   every chapter with that number. "Lesson N of M" counts within the chapter so
   it matches title numbers such as 2.2; do not reintroduce a global counter.
-- Exam attempts and preferences remain browser-local. Azure reading positions,
+- Exam attempts and preferences remain browser-local. Signed-out study saves
+  without an account cache also remain browser-local. Azure reading positions,
   bookmarks, completion, and annotations use account-scoped IndexedDB and
   authenticated Cosmos snapshots; existing localStorage originals stay intact.
   Never silently clear, migrate, or upload browser originals. Imports require
   preview/consent; same-record conflicts require explicit resolution. Use
-  isolated synthetic storage for browser verification.
+  isolated synthetic storage for browser verification. Account offline access
+  is scoped to the last trusted account and must be revoked on explicit
+  sign-out or account switch. Offline account edits must never upload before
+  the same account has a verified session.
 - Sync is automatic and deliberately low-traffic: the header profile button opens
   the account panel; there is no manual sync control. Request timing lives in
   the `timing` constants of `assets/study-sync.js` (about 2 s upload delay, 60 s

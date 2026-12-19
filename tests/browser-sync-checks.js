@@ -82,7 +82,7 @@ window.runAI200SyncChecks = async function () {
     },
   };
   const header = `<header class="site-header"><div class="header-inner"><button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true"></span><span class="profile-label" data-sync-label></span></button></div></header>`;
-  async function mount(account, device, { denied = false, html = null, session = null } = {}) {
+  async function mount(account, device, { denied = false, html = null, session = null, offlineAccount = null } = {}) {
     const frame = document.createElement("iframe");
     frame.style.cssText = "position:fixed;left:-10000px;top:0;width:320px;height:850px";
     frames.push(frame);
@@ -92,10 +92,12 @@ window.runAI200SyncChecks = async function () {
     const setup = `<base href="${document.baseURI}">
       <link rel="stylesheet" href="assets/study-pack.css"><script>
       window.__legacy = new Map([["ai200.learning.v1", ${JSON.stringify(legacy)}]]);
+      if (${JSON.stringify(offlineAccount)}) window.__legacy.set("ai200.sync.offline-account.v1", ${JSON.stringify(offlineAccount)});
       window.__session = new Map(${seeded});
       Object.defineProperty(window, "localStorage", { value: {
         get length(){return window.__legacy.size}, key(i){return [...window.__legacy.keys()][i]},
-        getItem(k){return window.__legacy.get(k)??null}, setItem(k,v){window.__legacy.set(k,v)}
+        getItem(k){return window.__legacy.get(k)??null}, setItem(k,v){window.__legacy.set(k,v)},
+        removeItem(k){window.__legacy.delete(k)}
       }});
       Object.defineProperty(window, "sessionStorage", { value: {
         getItem(k){return window.__session.get(k)??null}, setItem(k,v){window.__session.set(k,String(v))},
@@ -145,7 +147,7 @@ window.runAI200SyncChecks = async function () {
     const anonymous = await mount(null, "anonymous");
     assert(anonymous.state() === "signed-out", "A visitor without a session was not treated as signed out.");
     const profile = anonymous.document.querySelector("[data-sync-account]");
-    assert(!profile.hidden && profile.getAttribute("aria-label") === "Sign in to save progress"
+    assert(!profile.hidden && profile.getAttribute("aria-label") === "Sign in to sync progress"
       && profile.querySelector("[data-sync-label]").textContent === "Sign in", "The signed-out profile button is not labelled for sign-in.");
     assert(requestsFor(null).every((item) => item.path === "/api/session"), "A signed-out visitor made non-session requests.");
     const invitation = anonymous.document.querySelector(".sync-invitation");
@@ -179,9 +181,11 @@ window.runAI200SyncChecks = async function () {
     invitation.querySelector("[data-sync-invite-open]").click();
     assert(anonymous.document.querySelector("dialog").open, "The banner's sign-in action does not open Account.");
     anonymous.document.querySelector("[data-sync-close]").click();
-    anonymous.document.querySelector("[data-complete-lesson]").click();
+    profile.click();
     const sheet = anonymous.document.querySelector("dialog");
-    assert(sheet.open && sheet.textContent.includes("Sign in to save lesson completion."), "Signed-out saving did not explain why sign-in is needed.");
+    assert(sheet.open && sheet.textContent.includes("Changes are saved in this browser only."), "Signed-out saving was not explained.");
+    await anonymous.storage.setItem(readingKey, reading([bookmark], {}));
+    assert(anonymous.storage.getItem(readingKey) === reading([bookmark], {}), "Signed-out changes were not saved locally.");
     assert(sheet.textContent.includes("don't copy your Microsoft name, email address or profile photo"), "The privacy summary is missing.");
     assert(sheet.querySelector("[data-sync-login]").href.includes("/.auth/login/aad?post_login_redirect_uri="), "The sign-in link is missing.");
     assert(writes === 0, "Anonymous saving uploaded data.");
@@ -248,6 +252,46 @@ window.runAI200SyncChecks = async function () {
     await pause(400);
     assert(warm.state() === "synced" && requests.length === requestsBefore, "A page load right after a sync made network requests.");
     assert(warm.storage.getItem(key) === raw(["x3"]), "A warm start did not show cached account data immediately.");
+
+    const offlineKey = "ai200.sync.offline-account.v1";
+    batch.window.AI200Sync.open();
+    const privacy = batch.document.querySelector("[data-sync-data]");
+    const summary = privacy.querySelector("summary");
+    const offlineControl = batch.document.querySelector("[data-sync-offline]");
+    const chevron = () => batch.window.getComputedStyle(summary, "::after").transform;
+    assert(!privacy.open && offlineControl.checkVisibility()
+      && batch.document.querySelector("[data-sync-offline-copy]").textContent.startsWith("On for this device"),
+    "Offline progress must be visible without expanding Data and privacy.");
+    const closedChevron = chevron();
+    summary.click();
+    assert(privacy.open && closedChevron !== "none" && chevron() !== closedChevron,
+      "Data and privacy must have a visible indicator that changes on expansion.");
+    summary.click();
+    batch.document.querySelector("[data-sync-close]").click();
+    assert(batch.window.__legacy.get(offlineKey) === "synthetic-batch", "Verified sign-in did not enable offline progress.");
+    batch.document.querySelector("[data-sync-offline]").click();
+    assert(batch.window.__legacy.get(offlineKey) === "!", "Turning off offline progress was not saved.");
+    batch.window.confirm = () => true;
+    batch.document.querySelector("[data-sync-offline]").click();
+    assert(batch.window.__legacy.get(offlineKey) === "synthetic-batch", "The trusted-device option was not saved.");
+    const deviceOnly = await mount(null, "batch", { offlineAccount: batch.window.__legacy.get(offlineKey) });
+    assert(deviceOnly.state() === "device" && deviceOnly.storage.getItem(key) === raw(["x3"]),
+      "A signed-out cold launch did not load trusted-device progress.");
+    const secondDeviceTab = await mount(null, "batch", { offlineAccount: "synthetic-batch" });
+    const beforeDeviceEdit = writes;
+    await deviceOnly.storage.setItem(key, raw(["saved-without-session"]));
+    await wait(() => secondDeviceTab.storage.getItem(key) === raw(["saved-without-session"]));
+    assert(writes === beforeDeviceEdit, "A device-only edit was sent without a verified session.");
+    down.add("synthetic-batch");
+    const offlineRestart = await mount("synthetic-batch", "batch", { offlineAccount: "synthetic-batch" });
+    assert(offlineRestart.state() === "device" && offlineRestart.storage.getItem(key) === raw(["saved-without-session"]),
+      "A failed session check lost progress or the queued edit after reopening.");
+    down.delete("synthetic-batch");
+    offlineRestart.window.dispatchEvent(new Event("online"));
+    await wait(() => records.get("synthetic-batch").get(key).raw === raw(["saved-without-session"]));
+    const otherAccount = await mount("synthetic-other-device", "batch", { offlineAccount: "synthetic-batch" });
+    assert(otherAccount.storage.getItem(key) === null && otherAccount.window.__legacy.get(offlineKey) === "!",
+      "A different account inherited cached progress or trusted-device access.");
     assert(requests.filter((item) => item.path.startsWith("/api/records")).every((item) => item.headers["X-AI200-Account"] === item.account),
       "A record request omitted the account header.");
 
@@ -286,9 +330,7 @@ window.runAI200SyncChecks = async function () {
     const outage = await mount("synthetic-down", "down");
     assert(outage.state() === "unreachable" && outage.document.querySelector("[data-sync-account]").getAttribute("aria-label").includes("unavailable"),
       "A failed session check was not reported.");
-    let failed = false;
-    try { outage.storage.getItem(key); } catch { failed = true; }
-    assert(failed, "An unreachable session exposed an empty success-shaped state.");
+    assert(outage.storage.getItem(key) === legacy, "An unreachable session hid browser-only progress.");
     let refreshed = false;
     outage.window.addEventListener("storage", (event) => { if (event.key === null) refreshed = true; });
     down.delete("synthetic-down");
@@ -360,7 +402,7 @@ window.runAI200SyncChecks = async function () {
       `Account controls overflow at 320px with enlarged text: ${offenders.join(", ")} (${importing.document.documentElement.scrollWidth}, ${sheetBox.scrollWidth}/${sheetBox.clientWidth}).`);
 
     const denied = await mount("synthetic-a", "denied", { denied: true });
-    failed = false;
+    let failed = false;
     try { denied.storage.getItem(key); } catch { failed = true; }
     assert(failed && denied.state() === "storage", "Denied account storage substituted a success-shaped empty state.");
     await mount("synthetic-corrupt", "corrupt");
