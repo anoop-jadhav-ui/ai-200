@@ -2,6 +2,8 @@ name: Azure container
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       operation:
@@ -14,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: azure-learning-${{ github.event_name == 'workflow_dispatch' && 'release' || github.ref }}
+  group: azure-learning-${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'release' || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -73,12 +75,12 @@ jobs:
           node -e "const r=require('/tmp/ai200-image-scan.json'); const n=(r.Results||[]).reduce((sum,x)=>sum+(x.Secrets||[]).length,0); console.log('Image secret findings: '+n); if(n)process.exit(1)"
           rm /tmp/ai200-image-scan.json
       - id: image
-        if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["publish", "release"]'), inputs.operation)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["publish", "release"]'), inputs.operation))
         run: |
           echo "id=$(docker image inspect "ai200:${GITHUB_SHA}" --format '{{.Id}}')" >> "$GITHUB_OUTPUT"
           docker save "ai200:${GITHUB_SHA}" --output image.tar
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["publish", "release"]'), inputs.operation)
+        if: steps.image.outcome == 'success'
         with:
           name: tested-container
           path: image.tar
@@ -86,7 +88,7 @@ jobs:
           compression-level: 0
 
   release:
-    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["publish", "release"]'), inputs.operation)
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["publish", "release"]'), inputs.operation))
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -125,7 +127,7 @@ jobs:
           echo "reference=$registry/ai200@$digest" >> "$GITHUB_OUTPUT"
           echo "Tested image: \`$registry/ai200@$digest\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy by digest
-        if: inputs.operation == 'release'
+        if: github.event_name == 'push' || inputs.operation == 'release'
         env:
           IMAGE_REFERENCE: ${{ steps.push.outputs.reference }}
         run: |

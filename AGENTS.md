@@ -184,8 +184,9 @@ runs so agents do not overwrite output or invalidate each other's checks.
 `.github/github-app.yml` supplies a short instruction pointer and manual checks.
 It has no automatic local setup/archive hooks, dependency installs, regeneration,
 cloud provisioning, or publishing. The separate Azure container workflow runs
-credential-free PR validation; publishing/deployment require manual dispatch
-and its protected environment. Neither configuration grants an agent permission
+credential-free PR validation; pushes to `main` validate and deploy through its
+protected environment. Manual publishing and deployment are also available.
+Neither configuration grants an agent permission
 to commit, push, create cloud resources, or publish.
 
 Do not create/switch branches, stash, reset, rebase, commit, push, deploy, or open

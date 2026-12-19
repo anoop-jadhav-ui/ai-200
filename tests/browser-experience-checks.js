@@ -694,6 +694,9 @@ window.runAI200ExperienceChecks = async function (options) {
             && toggle.getAttribute("aria-label") === "Show page tools",
           `${name}: the collapsed drawer must show only its arrow button`);
           const tab = toggle.getBoundingClientRect();
+          const arrowIcon = toggle.querySelector("svg").getBoundingClientRect();
+          assert(arrowIcon.width >= 20 && arrowIcon.height >= 20 && arrowIcon.left >= tab.left && arrowIcon.right <= tab.right,
+            `${name}: the arrow icon is too small or does not fit its tab`);
           assert(Math.abs(tab.left) <= 0.5 && tab.height >= 44 && tab.width >= 24 && inside(tab),
             `${name}: the collapsed arrow is not a touch-sized tab on the left edge below the header`);
           assert(tab.width === 24 && tab.height === 44

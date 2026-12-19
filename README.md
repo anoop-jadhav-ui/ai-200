@@ -107,11 +107,12 @@ APIs. `Dockerfile` packages them into a non-root Node.js 24 container.
 `infra/main.bicep` separates foundation provisioning from application creation;
 all resource-group-scoped resources target `rg-azure-learning`.
 
-The `Azure container` workflow validates pull requests without Azure access;
-manual runs also validate by default. `publish` pushes the
-tested image to ACR for bootstrap; `release` also updates an existing App Service
-by digest. Both run in the `azure-learning` GitHub environment, which accepts only
-`main`, and sign in with OIDC rather than stored Azure credentials. They do not
+The `Azure container` workflow validates pull requests without Azure access.
+Pushes to `main` validate, publish the tested image to ACR, and deploy it to App
+Service by digest. Manual runs still default to `validate`; `publish` pushes
+the tested image for bootstrap, and `release` also deploys it.
+Publishing and deployment run in the `azure-learning` GitHub environment,
+which accepts only `main`, and use OIDC rather than stored Azure credentials. They do not
 provision infrastructure; the owner applies `infra/main.bicep` separately. The app
 is deployed: public reading, the 401 for anonymous calls to protected APIs, and the
 Microsoft sign-in redirect are verified. Sign-in with both supported Microsoft
