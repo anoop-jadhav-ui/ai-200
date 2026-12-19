@@ -107,7 +107,6 @@
   const removeIcon = actionIcon('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>');
   const upIcon = actionIcon('<path d="m6 10 6-6 6 6M12 4v16"/>');
   const downIcon = actionIcon('<path d="m6 14 6 6 6-6M12 4v16"/>');
-  const historyIcon = actionIcon('<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>');
   const dockIcon = actionIcon('<path d="m8 5 10 7-10 7z"/>');
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
@@ -327,10 +326,10 @@
   dialog.className = "study-saved-dialog";
   dialog.setAttribute("aria-labelledby", "study-saved-title");
   dialog.innerHTML = `
-    <div class="saved-dialog-heading"><h2 id="study-saved-title">Your study library</h2><button type="button" class="icon-button" data-reading-action="close" aria-label="Close study library" title="Close study library" autofocus>${closeIcon}</button></div>
+    <div class="saved-dialog-heading"><h2 id="study-saved-title">Bookmarks</h2><button type="button" class="icon-button" data-reading-action="close" aria-label="Close bookmarks" title="Close bookmarks" autofocus>${closeIcon}</button></div>
     <p class="saved-privacy">${window.AI200Sync?.cloud
-      ? "Signed-in bookmarks and reading history sync with your Microsoft account. Browser-only originals stay unchanged until you explicitly import them."
-      : "Bookmarks and reading history stay in this browser on this site's domain. They do not sync to another device."}</p>
+      ? "Bookmarks sync when you sign in. Browser-only bookmarks stay separate unless you import them."
+      : "Bookmarks are saved in this browser and do not sync across devices."}</p>
     <p class="visually-hidden" data-saved-status role="status"></p>
     <p class="saved-issue" role="alert" hidden></p>
     <div class="saved-recovery" hidden>
@@ -342,8 +341,7 @@
         <button type="button" data-reading-action="cancel-reset">Cancel</button>
       </div>
     </div>
-    <section><h3>${historyIcon}Continue reading</h3><div data-reading-history></div></section>
-    <section><h3>${icon}Bookmarked sections</h3><div data-reading-bookmarks></div></section>`;
+    <div data-reading-bookmarks></div>`;
   document.body.append(dialog);
   libraryButton.hidden = false;
   libraryButton.addEventListener("click", () => {
@@ -470,8 +468,8 @@
     }
     corrupt = error instanceof SavedDataError;
     issue = corrupt
-      ? "Saved reading data is damaged or incompatible. It has not been overwritten. Open Saved to reset it explicitly."
-      : "This browser could not save or access reading data. Bookmarks and reading resume may be unavailable; open Saved to retry.";
+      ? "Saved reading data is damaged or incompatible. It has not been overwritten. Open Bookmarks to reset it explicitly."
+      : "This browser could not save or access reading data. Bookmarks and reading resume may be unavailable; open Bookmarks to retry.";
     announce(issue, true);
     renderState();
   }
@@ -509,10 +507,10 @@
     return config.sectionLabels?.[bookmarkKey(entry, config.guideSections)] || entry.label;
   }
 
-  function savedLink(entry, resume) {
+  function savedLink(entry) {
     const retired = Object.hasOwn(config.retiredPages || {}, entry.page);
     const link = document.createElement(retired ? "span" : "a");
-    if (!retired) link.href = readingHref(entry, resume, config.guideSections);
+    if (!retired) link.href = readingHref(entry, false, config.guideSections);
     link.className = "saved-section-link";
     const label = document.createElement("strong");
     label.textContent = savedLabel(entry);
@@ -525,7 +523,7 @@
     return link;
   }
 
-  function removalButton(label, container, change, onRemoved) {
+  function removalButton(label, container, change) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "icon-button saved-remove";
@@ -539,7 +537,6 @@
         dialog.querySelector(`[data-reading-action="${corrupt ? "reset" : "retry"}"]`).focus();
         return;
       }
-      onRemoved?.();
       const remaining = container.querySelectorAll(".saved-remove");
       (remaining[Math.min(index, remaining.length - 1)] || dialog.querySelector('[data-reading-action="close"]')).focus();
       dialog.querySelector("[data-saved-status]").textContent = label.replace(/^Remove /, "Removed ");
@@ -553,32 +550,17 @@
     dialog.querySelector(".saved-recovery").hidden = !issue;
     dialog.querySelector('[data-reading-action="reset"]').hidden = !corrupt;
     dialog.querySelector('[data-reading-action="retry"]').hidden = corrupt;
-    const history = dialog.querySelector("[data-reading-history]");
     const bookmarks = dialog.querySelector("[data-reading-bookmarks]");
-    history.replaceChildren();
     bookmarks.replaceChildren();
-    for (const [page, position] of Object.entries(state.positions).sort((a, b) => b[1].updatedAt - a[1].updatedAt)) {
-      const row = document.createElement("div");
-      row.className = "saved-entry saved-history-row";
-      row.append(savedLink({ page, ...position }, true),
-        removalButton(`Remove reading history for ${savedLabel({ page, ...position })}`, history,
-          (previous) => removePosition(previous, page, config.guideSections, position.section), () => {
-            if (page === config.current || (reading && current
-              && readingPage({ page, ...position }, config.guideSections)
-                === readingPage({ page: config.current, section: current.section }, config.guideSections))) historyRemoved = true;
-          }));
-      history.append(row);
-    }
-    if (!history.childElementCount) history.textContent = "Reading positions are saved automatically as you use the guide, labs and other study documents.";
     for (const entry of [...state.bookmarks].sort((a, b) => b.createdAt - a.createdAt)) {
       const row = document.createElement("div");
       row.className = "saved-entry saved-bookmark-row";
       const remove = removalButton(`Remove bookmark for ${savedLabel(entry)}`, bookmarks,
         (previous) => setBookmark(previous, entry, false, config.guideSections));
-      row.append(savedLink(entry, false), remove);
+      row.append(savedLink(entry), remove);
       bookmarks.append(row);
     }
-    if (!bookmarks.childElementCount) bookmarks.textContent = "Use a section's bookmark icon or the Bookmark button to keep something here.";
+    if (!bookmarks.childElementCount) bookmarks.textContent = "No bookmarks yet. Use a section's bookmark icon or the Bookmark button to add one.";
   }
 
   // On pages that are not lessons, mark the lesson read most recently so the menu can open its chapter.
@@ -615,7 +597,7 @@
     const badge = libraryButton.querySelector(".saved-count");
     badge.textContent = state.bookmarks.length;
     badge.hidden = state.bookmarks.length === 0;
-    libraryButton.setAttribute("aria-label", `Saved: ${state.bookmarks.length} bookmarks and reading history${issue ? ". Storage needs attention" : ""}`);
+    libraryButton.setAttribute("aria-label", `Bookmarks: ${state.bookmarks.length}${issue ? ". Storage needs attention" : ""}`);
     libraryButton.dataset.state = issue ? "error" : "ready";
     for (const button of document.querySelectorAll("[data-bookmark-section], .bookmark-current")) {
       const record = button.classList.contains("bookmark-current") ? current

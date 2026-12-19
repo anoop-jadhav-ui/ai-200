@@ -478,7 +478,7 @@ window.runAI200ExperienceChecks = async function (options) {
         const dialog = doc.querySelector(".study-saved-dialog");
         assert(dialog.querySelector(".saved-issue").hidden && win.__store.get(readingKey) === snapshot,
           "Removed pages damaged or silently rewrote the saved library");
-        assert(dialog.querySelectorAll(".saved-section-link:not(a)").length === 12
+        assert(dialog.querySelectorAll(".saved-section-link:not(a)").length === entries.length - 1
           && [...dialog.querySelectorAll(".saved-section-link:not(a)")].every((item) => item.textContent.includes("page removed")),
         "Removed pages must remain explicitly unavailable, not dead links");
         assert([...dialog.querySelectorAll("a")].every((link) => !Object.hasOwn(config.retiredPages, link.getAttribute("href").split("?")[0])),
@@ -488,7 +488,7 @@ window.runAI200ExperienceChecks = async function (options) {
         }
         const saved = JSON.parse(win.__store.get(readingKey));
         assert(saved.bookmarks.length === 1 && saved.bookmarks[0].page === retained.page
-          && Object.keys(saved.positions).length === 1 && saved.lastPage === retained.page
+          && JSON.stringify(saved.positions) === JSON.stringify(state.positions) && saved.lastPage === state.lastPage
           && win.__store.get("ai200.practice.v1:untouched") === "existing attempt",
         "Removing retired entries changed retained reading data or exam attempts");
         assert(dialog.scrollWidth <= dialog.clientWidth + 1 && win.__errors.length === 0,
@@ -2826,8 +2826,13 @@ window.runAI200ExperienceChecks = async function (options) {
     try {
       const doc = readingHome.contentDocument;
       openSaved(doc);
-      assert(doc.querySelector(".saved-history-row a").getAttribute("href") === `${guideName}?resume=1#${pointHeading}`,
-        "Saved does not offer the saved reading position");
+      const dialog = doc.querySelector(".study-saved-dialog");
+      assert(dialog.querySelector("h2").textContent === "Bookmarks"
+        && !dialog.textContent.includes("Continue reading")
+        && !dialog.querySelector('a[href*="resume=1"]'),
+      "Bookmarks offers reading history");
+      dialog.close();
+      assert(doc.querySelector("[data-continue-learning]").checkVisibility(), "The Guide lost Continue learning");
     } finally { readingHome.remove(); }
     const removable = JSON.parse(readingSnapshot);
     removable.positions["03-lab-workbook.html"] = {
@@ -2849,56 +2854,48 @@ window.runAI200ExperienceChecks = async function (options) {
       openSaved(doc);
       const dialog = doc.querySelector(".study-saved-dialog");
       const close = dialog.querySelector('[data-reading-action="close"]');
-      assert(close.querySelector("svg") && close.getAttribute("aria-label") === "Close study library"
+      assert(close.querySelector("svg") && close.getAttribute("aria-label") === "Close bookmarks"
         && close.getBoundingClientRect().width >= 44, "Modal close is not an accessible, touch-sized X control");
-      const historyRow = (page) => [...dialog.querySelectorAll(".saved-history-row")]
-        .find((row) => row.querySelector("a").getAttribute("href").startsWith(page));
-      const labPath = "lab-l0-build-the-developer-foundation.html";
-      assert(!historyRow(labPath).querySelector(".saved-section-link span"),
-        "Saved cards repeat the document title when it already identifies the section");
+      const bookmarkRows = () => [...dialog.querySelectorAll(".saved-bookmark-row")];
+      const count = removable.bookmarks.length;
+      assert(count > 0 && bookmarkRows().length === count
+        && dialog.querySelectorAll(".saved-entry").length === count,
+      "The dialog shows automatically tracked reading positions instead of only bookmarks");
       win.__storageMode = "write-denied";
-      historyRow(guideName).querySelector(".saved-remove").click();
-      assert(win.__store.get(readingKey) === JSON.stringify(removable) && historyRow(guideName)
+      bookmarkRows()[0].querySelector(".saved-remove").click();
+      await tick();
+      assert(win.__store.get(readingKey) === JSON.stringify(removable) && bookmarkRows().length === count
         && !dialog.querySelector(".saved-issue").hidden
         && doc.activeElement === dialog.querySelector('[data-reading-action="retry"]'),
-      "Failed history removal hid the item, storage error, or keyboard recovery");
+      "Failed bookmark removal hid the item, storage error, or keyboard recovery");
       win.__storageMode = "ok";
       dialog.querySelector('[data-reading-action="retry"]').click();
-      const control = historyRow(guideName).querySelector(".saved-remove");
+      await tick();
+      const control = bookmarkRows()[0].querySelector(".saved-remove");
       assert(control.getBoundingClientRect().width >= 44 && control.getBoundingClientRect().height >= 44,
-        "Reading-history remove target is too small");
+        "Bookmark remove target is too small");
       control.click();
-      let next = JSON.parse(win.__store.get(readingKey));
-      assert(!next.positions[guideName] && next.lastPage === "03-lab-workbook.html"
-        && JSON.stringify(next.bookmarks) === JSON.stringify(removable.bookmarks)
-        && historyRow(labPath),
-      "Removing the latest reading item lost bookmarks or did not select the next resume item");
-      assert(doc.activeElement.matches(".saved-remove") && dialog.querySelector("[data-saved-status]").textContent.includes("Removed"),
+      await tick();
+      const next = JSON.parse(win.__store.get(readingKey));
+      assert((doc.activeElement.matches(".saved-remove") || doc.activeElement === close)
+        && dialog.querySelector("[data-saved-status]").textContent.includes("Removed"),
         "Removing an item lost keyboard focus or its accessible confirmation");
-      next.positions["guide-46-a-reusable-troubleshooting-method.html"] = { ...removable.positions["03-lab-workbook.html"], updatedAt: 2 };
-      win.__store.set(readingKey, JSON.stringify(next));
-      historyRow(labPath).querySelector(".saved-remove").click();
-      next = JSON.parse(win.__store.get(readingKey));
-      assert(next.positions["guide-46-a-reusable-troubleshooting-method.html"] && next.lastPage === "guide-46-a-reusable-troubleshooting-method.html",
-        "History removal overwrote another tab's newer item");
-      historyRow("guide-46-a-reusable-troubleshooting-method.html").querySelector(".saved-remove").click();
-      next = JSON.parse(win.__store.get(readingKey));
-      assert(next.lastPage === null && Object.keys(next.positions).length === 0
-        && !dialog.querySelector(".saved-history-row"), "Removing all history left a stale saved reading item");
-      const count = next.bookmarks.length;
-      dialog.querySelector(".saved-bookmark-row .saved-remove").click();
-      next = JSON.parse(win.__store.get(readingKey));
-      assert(next.bookmarks.length === count - 1 && Object.keys(next.positions).length === 0
+      assert(next.bookmarks.length === count - 1 && JSON.stringify(next.positions) === JSON.stringify(removable.positions)
+        && next.lastPage === removable.lastPage
         && protectedSaves.every(([key, value]) => win.__store.get(key) === value),
-      "Bookmark/history removal changed another saved feature");
-      assert(dialog.scrollWidth <= dialog.clientWidth + 1, "Saved removal controls overflow on small phones");
+      "Bookmark removal changed another saved feature");
+      assert(dialog.scrollWidth <= dialog.clientWidth + 1, "Bookmark removal controls overflow on small phones");
       removedSnapshot = win.__store.get(readingKey);
     } finally { removalHome.remove(); }
     const removedHome = await mount(await load("02-study-guide.html"), { seed: [readingKey, removedSnapshot] });
     try {
       const doc = removedHome.contentDocument;
       openSaved(doc);
-      assert(!doc.querySelector(".saved-history-row"), "Reloading restored removed reading history");
+      const persisted = JSON.parse(removedSnapshot);
+      assert(doc.querySelectorAll(".saved-bookmark-row").length === persisted.bookmarks.length
+        && !doc.querySelector("[data-reading-history]")
+        && removedHome.contentWindow.__store.get(readingKey) === removedSnapshot,
+      "Reloading changed saved bookmarks or reading positions");
     } finally { removedHome.remove(); }
     const numberedLesson = learningConfig.lessons.find((entry) => entry.id === "11-azure-container-registry-and-acr-tasks-c1-c2");
     const numberedEntries = [
@@ -2929,17 +2926,14 @@ window.runAI200ExperienceChecks = async function (options) {
         "Renumbering did not retain existing lesson completion");
       openSaved(doc);
       const dialog = doc.querySelector(".study-saved-dialog");
-      for (const [selector, resume] of [[".saved-bookmark-row", false], [".saved-history-row", true]]) {
-        const rows = [...dialog.querySelectorAll(selector)];
-        assert(rows.length === numberedEntries.length, "Renumbering lost a previously saved entry");
-        for (const entry of numberedEntries) {
-          const target = entry.page === "02-study-guide.html" ? numberedLesson.path : entry.page;
-          const href = `${target}${resume ? "?resume=1" : ""}#${entry.section}`;
-          const row = rows.find((element) => element.querySelector("a").getAttribute("href") === href);
-          assert(row?.querySelector("strong").textContent.startsWith(entry.prefix)
-            && row.querySelector(".saved-remove").getAttribute("aria-label").includes(entry.prefix),
-          "A saved label, accessible removal name, or published section link uses stale numbering");
-        }
+      const rows = [...dialog.querySelectorAll(".saved-bookmark-row")];
+      assert(rows.length === numberedEntries.length, "Renumbering lost a previously saved bookmark");
+      for (const entry of numberedEntries) {
+        const target = entry.page === "02-study-guide.html" ? numberedLesson.path : entry.page;
+        const row = rows.find((element) => element.querySelector("a").getAttribute("href") === `${target}#${entry.section}`);
+        assert(row?.querySelector("strong").textContent.startsWith(entry.prefix)
+          && row.querySelector(".saved-remove").getAttribute("aria-label").includes(entry.prefix),
+        "A bookmark label, accessible removal name, or published section link uses stale numbering");
       }
       assert(win.__store.get(readingKey) === numberedReading && win.__store.get(learningKey) === numberedLearning
         && protectedSaves.filter(([key]) => key !== learningKey).every(([key, value]) => win.__store.get(key) === value),
@@ -2974,8 +2968,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const win = duplicates.contentWindow;
       openSaved(doc);
       const dialog = doc.querySelector(".study-saved-dialog");
-      assert(dialog.querySelectorAll(".saved-history-row").length === 3
-        && dialog.querySelectorAll(".saved-bookmark-row").length === 3
+      assert(dialog.querySelectorAll(".saved-bookmark-row").length === 3
         && !dialog.querySelector(".saved-issue").hidden && win.__store.get(readingKey) === duplicateReading,
       "Duplicate cleanup lost entries, hid storage failure, or treated valid duplicates as damaged data");
       win.__storageMode = "ok";
@@ -2993,16 +2986,10 @@ window.runAI200ExperienceChecks = async function (options) {
       saved.lastPage = oldGuide;
       win.__store.set(readingKey, JSON.stringify(saved));
       win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
-      const row = [...dialog.querySelectorAll(".saved-history-row")]
-        .find((entry) => entry.querySelector("a").getAttribute("href").startsWith(lesson.path));
       saved = JSON.parse(win.__store.get(readingKey));
-      saved.positions[lesson.path] = { ...point, updatedAt: 11 };
-      win.__store.set(readingKey, JSON.stringify(saved));
-      row.querySelector(".saved-remove").click();
-      saved = JSON.parse(win.__store.get(readingKey));
-      assert(!saved.positions[oldGuide] && !saved.positions[lesson.path]
+      assert(!saved.positions[oldGuide] && saved.positions[lesson.path]?.updatedAt === 10
         && saved.positions[guideName] && saved.positions["03-lab-workbook.html"],
-      "Removing a stale alias failed to remove its newer equivalent or erased unrelated history");
+      "Updating a stale alias lost its newer equivalent or erased unrelated history");
       saved.bookmarks.push({ page: guideName, section: lesson.id, label: lesson.title, createdAt: 9 });
       win.__store.set(readingKey, JSON.stringify(saved));
       [...dialog.querySelectorAll(".saved-bookmark-row")]
@@ -3010,29 +2997,22 @@ window.runAI200ExperienceChecks = async function (options) {
         .querySelector(".saved-remove").click();
       saved = JSON.parse(win.__store.get(readingKey));
       assert(saved.bookmarks.length === 2 && doc.querySelector(".saved-count").textContent === "2"
+        && saved.positions[lesson.path]?.updatedAt === 10
         && protectedSaves.every(([key, value]) => win.__store.get(key) === value),
       "Removing equivalent bookmarks left a duplicate, wrong count, or changed another saved feature");
       assert(win.__errors.length === 0, win.__errors.join("; "));
     } finally { duplicates.remove(); }
-    for (const external of [false, true]) {
+    {
       const frame = await mount(guide, { width: 390, seed: [readingKey, readingSnapshot] });
       try {
         await tick(); await tick();
         const doc = frame.contentDocument;
         const win = frame.contentWindow;
-        if (external) {
-          const next = JSON.parse(win.__store.get(readingKey));
-          delete next.positions[guideName];
-          next.lastPage = null;
-          win.__store.set(readingKey, JSON.stringify(next));
-          win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
-        } else {
-          openSaved(doc);
-          const dialog = doc.querySelector(".study-saved-dialog");
-          [...dialog.querySelectorAll(".saved-history-row")].find((row) => row.querySelector("a").getAttribute("href").startsWith(guideName))
-            .querySelector(".saved-remove").click();
-          dialog.querySelector('[data-reading-action="close"]').click();
-        }
+        const next = JSON.parse(win.__store.get(readingKey));
+        delete next.positions[guideName];
+        next.lastPage = null;
+        win.__store.set(readingKey, JSON.stringify(next));
+        win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
         const target = doc.querySelector('h4[id^="p13-"]');
         target.scrollIntoView({ behavior: "instant", block: "start" });
         doc.querySelector(".bookmark-current").click();
@@ -3344,13 +3324,13 @@ window.runAI200ExperienceChecks = async function (options) {
       win.__store.set(readingKey, JSON.stringify(saved));
       win.dispatchEvent(new win.StorageEvent("storage", { key: readingKey }));
       openSaved(doc);
-      doc.querySelector(".saved-history-row .saved-remove").click();
+      assert(doc.querySelectorAll(".saved-entry").length === 1, "The equivalent reading position appeared alongside its bookmark");
+      doc.querySelector(".saved-bookmark-row .saved-remove").click();
       doc.querySelector('[data-reading-action="close"]').click();
-      doc.querySelector(".bookmark-current").click();
       win.dispatchEvent(new win.Event("pagehide"));
       saved = JSON.parse(win.__store.get(readingKey));
-      assert(Object.keys(saved.positions).length === 0 && saved.bookmarks.length === 0,
-        "Removing an equivalent current-page item recreated it or broke bookmark removal");
+      assert(Object.keys(saved.positions).length === 1 && saved.positions[first.path] && saved.bookmarks.length === 0,
+        "Removing an equivalent bookmark also removed its reading position");
     } finally { fullAlias.remove(); }
     const legacyDashboard = await mount(hub, { seed: [readingKey, oldReading] });
     try {
@@ -3506,9 +3486,9 @@ window.runAI200ExperienceChecks = async function (options) {
     mobileTypography: "readable body, answers, code, captions, tables, reduced exam gutters, and the 150% text-size limit",
     responsiveExamStates: ["start", "question", "review", "confirm", "results"],
     readingBookmarks: "add, toggle, remove, and cross-tab updates",
-    savedItemRemoval: "independent bookmark/history removal, next resume selection, retained focus, visible failures and no immediate recapture",
+    savedItemRemoval: "bookmark removal preserves reading positions, retains focus, and reports storage failures",
     savedUniqueness: "automatic legacy/full/lesson duplicate cleanup, newest-position retention, independent sections, concurrent aliases and visible migration failures",
-    readingResume: "fractional position, Saved links, and explicit-anchor priority",
+    readingResume: "fractional position, bookmark-only dialog, and explicit-anchor priority",
     legacyExamAttempts: "all four pre-cleanup banks retain active answers/flags and locked submitted scores; unknown versions remain rejected",
     retiredPages: "unavailable saved records remain removable without corrupting retained bookmarks, history, or exams",
     labImplementations: "required code starts collapsed and direct implementation links reveal it on mobile and desktop",

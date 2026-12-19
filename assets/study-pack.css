@@ -892,7 +892,6 @@ body:has(.study-saved-dialog[open], .study-sync-dialog[open], .personal-dialog[o
 .saved-issue { color: var(--danger); }
 .saved-recovery > button { margin: .25rem 0; }
 .study-saved-dialog section { margin-top: 1.5rem; }
-.study-saved-dialog h3 { font-size: 1rem; }
 .saved-section-link { display: grid; gap: .2rem; min-width: 0; min-height: var(--control-size); margin: .5rem 0; border: 1px solid var(--border); border-radius: var(--control-radius); padding: .75rem; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 a.saved-section-link:hover { border-color: var(--accent); background: var(--soft); }
 .saved-section-link:not(a) { color: var(--muted); }
@@ -904,7 +903,6 @@ a.saved-section-link:hover { border-color: var(--accent); background: var(--soft
 .saved-remove { color: var(--muted); border-color: transparent; }
 .saved-remove:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 .saved-remove:disabled { opacity: .5; cursor: not-allowed; }
-.study-saved-dialog h3 { display: flex; align-items: center; gap: .5rem; }
 .reading-tools :is([data-reading-top], [data-reading-bottom]), .code-copy { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
 .study-notice {
   position: fixed; z-index: 30; inset: auto 0 0;

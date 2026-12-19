@@ -732,8 +732,8 @@ def render_page(source_name, label, content, position, *, output_name=None,
         <nav class="menu-navigation" id="exam-navigation" aria-label="Exams">
           <a class="menu-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams")}<span>Exam Center</span></a>
         </nav>
-        <section id="reading-settings" aria-label="Saved study library" hidden>
-          <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span>Saved</span><span class="saved-count" hidden></span></button>
+        <section id="reading-settings" aria-label="Bookmarks" hidden>
+          <button class="study-library-toggle" type="button" title="Bookmarks" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span>Bookmarks</span><span class="saved-count" hidden></span></button>
         </section>
       </div>
     </section>

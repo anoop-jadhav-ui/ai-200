@@ -97,7 +97,7 @@ change is delivered or a decision changes.
 - The cloud brand link opens the Guide landing page; do not add a redundant
   Guide header button. Keep theme, profile, and More aligned to the right.
   Exam Center belongs in More, not the header bar.
-  More groups Labs, Exam Center, and Saved under Quick access, then numbered
+  More groups Labs, Exam Center, and Bookmarks under Quick access, then numbered
   chapter disclosures under Study topics, and Text size under Settings. Keep
   one icon-only header and menu structure at every width. The current lesson
   opens its chapter and shows a Current badge; on other pages, the most recent

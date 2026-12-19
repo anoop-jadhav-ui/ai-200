@@ -66,7 +66,7 @@ class NavigationTests(unittest.TestCase):
                 self.assertNotIn('class="header-guide"', html)
                 self.assertIn('assets/text-size.js', html)
                 self.assertNotIn('aria-label="Site information"', html)
-                self.assertIn('aria-label="Saved study library"', html)
+                self.assertIn('id="reading-settings" aria-label="Bookmarks"', html)
                 self.assertIn('class="theme-toggle"', html)
 
     def test_navigation_keeps_only_retained_destinations_and_recognizes_retired_saves(self):
