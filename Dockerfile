@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY scripts/build-static.cjs ./scripts/build-static.cjs
 COPY *.html ./
+COPY study-worker.js ./
 COPY assets ./assets
 RUN npm run build
 

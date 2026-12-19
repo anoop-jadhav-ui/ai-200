@@ -14,6 +14,14 @@ Read a lesson, try its lab, explain a controlled failure, then use practice resu
 
 ## Reading controls and study data
 
+### Home Screen app
+
+On iPhone or iPad, open the hosted site in Safari and use **Share > Add to Home Screen**. Launch it using the AI-200 cloud icon. The installed app shows a loading indicator during slower page loads. Once it has opened successfully online, it can show a retry screen when the site is unreachable. The app does not download study pages for offline reading or cache sign-in requests.
+
+If an existing Home Screen shortcut opens to a white screen, first try the same site in Safari with a working connection. Keep the existing shortcut and site data while troubleshooting: removing them can lose browser-only progress. The updated icon may not immediately replace artwork on an existing shortcut.
+
+### Navigation and progress
+
 The cloud logo links to the Guide landing page and also appears in the browser tab. Theme, profile, and More align to the right at every screen size. More opens the same full-screen menu on phones, tablets, and desktops: Quick access groups Labs, Exam Center, and Saved; Study topics shows numbered chapters; Settings contains the text-size stepper. The current lesson is marked "Current" and its chapter starts expanded. Elsewhere the most recent lesson is marked "Last visited" and its chapter opens instead. The page behind More stays in place while the menu is open.
 
 **On this page** starts collapsed above the reading column at every width. Open it to jump to a section. Subsections are indented, and the **Current** badge follows your reading position.

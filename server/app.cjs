@@ -12,10 +12,11 @@ const MAX_BODY = 262144;
 const MAX_PAGE_ITEMS = 50;
 const STATIC_CACHE_BYTES = 64 * 1024 * 1024;
 const MAX_DIGESTS = 4096;
-const COMPRESSIBLE = new Set([".html", ".js", ".css", ".svg", ".json", ".md", ".txt"]);
+const COMPRESSIBLE = new Set([".html", ".js", ".css", ".svg", ".json", ".webmanifest", ".md", ".txt"]);
 const ETAG_SUFFIX = { identity: "", br: "-br", gzip: "-gz" };
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
   ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8",
   ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2" };
 

@@ -14,6 +14,7 @@ function fixture(run) {
     writeFileSync(path.join(root, "guide.html"), '<img src="assets/diagrams/flow.svg">');
     writeFileSync(path.join(root, "assets", "diagrams", "flow.svg"), "<svg/>");
     writeFileSync(path.join(root, "assets", "study-pack.css"), "body { margin: 0; }");
+    writeFileSync(path.join(root, "study-worker.js"), "// Study worker fixture");
     run(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -27,7 +28,8 @@ test("publishes only HTML pages and public assets, preserving relative paths", (
     mkdirSync(path.join(root, "tests"));
     build(root);
     const output = path.join(root, "dist");
-    assert.deepEqual(readdirSync(output).sort(), ["assets", "guide.html", "index.html"]);
+    assert.deepEqual(readdirSync(output).sort(), ["assets", "guide.html", "index.html", "study-worker.js"]);
+    assert.equal(readFileSync(path.join(output, "study-worker.js"), "utf8"), "// Study worker fixture");
     const digest = createHash("sha256").update("<svg/>").digest("hex").slice(0, 12);
     assert.equal(readFileSync(path.join(output, "guide.html"), "utf8"), `<img src="assets/diagrams/flow.svg?v=${digest}">`);
     assert.equal(readFileSync(path.join(output, "assets", "diagrams", "flow.svg"), "utf8"), "<svg/>");

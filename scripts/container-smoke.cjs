@@ -25,6 +25,13 @@ async function smoke(image) {
     for (const [route, expected] of [["/", 200], ["/api/records", 401], ["/.git/config", 404], ["/server/app.cjs", 404]]) {
       if ((await fetch(base + route)).status !== expected) throw new Error(`Unexpected status for ${route}.`);
     }
+    for (const [route, mime] of [["/study-worker.js", "text/javascript"], ["/assets/study.webmanifest", "application/manifest+json"],
+      ["/assets/study-icon-180.png", "image/png"]]) {
+      const response = await fetch(base + route);
+      if (!response.ok || !response.headers.get("content-type")?.startsWith(mime)) {
+        throw new Error(`Unexpected install asset response for ${route}.`);
+      }
+    }
     const user = execFileSync("docker", ["inspect", "--format", "{{.Config.User}}", name], { encoding: "utf8" }).trim();
     if (!user || user === "root" || user === "0") throw new Error("Container must run as non-root.");
     console.log("Container public routes, denied private access, and non-root execution passed.");

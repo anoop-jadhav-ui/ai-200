@@ -696,6 +696,10 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
   <title>{document_title}</title>
   <link rel="icon" type="image/svg+xml" href="{asset_url("assets/favicon.svg")}">
+  <link rel="manifest" href="{asset_url("assets/study.webmanifest")}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{asset_url("assets/study-icon-180.png")}">
+  <meta name="theme-color" content="#f6f8fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161b22" media="(prefers-color-scheme: dark)">
   {lab_redirect_script() if LABS and output_name == LAB_INDEX else ""}
   <script src="{asset_url("assets/theme.js")}"></script>
   <script src="{asset_url("assets/text-size.js")}"></script>
@@ -706,6 +710,8 @@ def render_page(source_name, label, content, position, *, output_name=None,
   {learning_script}<script src="{asset_url("assets/study-library.js")}" defer></script>{code_script}{exam_script}{annotation_assets}{lab_assets}
 </head>
 <body id="page-top" class="page-{page_kind}">
+  <p class="app-loading" role="status" data-app-loading hidden>{action_icon("brand")} Loading AI-200&hellip;</p>
+  <script src="{asset_url("assets/study-startup.js")}" async></script>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">

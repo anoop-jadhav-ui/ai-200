@@ -12,6 +12,7 @@ function build(root = path.resolve(__dirname, "..")) {
   }
 
   const hashes = new Map();
+  const workerScript = readFileSync(path.join(root, "study-worker.js"));
   const documents = pages.map((page) => {
     const html = readFileSync(path.join(root, page), "utf8").replace(/<(?:a|img|link|script)\b[^>]*>/gi, (tag) => {
       // Hosted pages use the directory URL; file-based pages keep filename links.
@@ -33,7 +34,8 @@ function build(root = path.resolve(__dirname, "..")) {
   mkdirSync(output);
   for (const [page, html] of documents) writeFileSync(path.join(output, page), html, "utf8");
   cpSync(assets, path.join(output, "assets"), { recursive: true });
-  console.log(`Built ${pages.length} HTML pages and their assets in dist.`);
+  writeFileSync(path.join(output, "study-worker.js"), workerScript);
+  console.log(`Built ${pages.length} HTML pages, their assets, and the study worker in dist.`);
 }
 
 if (require.main === module) build();
