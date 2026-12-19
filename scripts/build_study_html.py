@@ -112,7 +112,7 @@ def action_icon(name, css=""):
 
 def asset_url(name):
     data = (ROOT / name).read_bytes()
-    if name.endswith((".js", ".css", ".svg")):
+    if name.endswith((".js", ".css", ".svg", ".webmanifest")):
         # Line endings depend on the checkout, so hash text assets without them.
         data = data.replace(b"\r\n", b"\n")
     digest = sha256(data).hexdigest()[:12]

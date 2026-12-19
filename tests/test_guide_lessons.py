@@ -3,15 +3,31 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 import sys
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from guide_lessons import dashboard_body, split_guide
-from build_study_html import LESSON_NOTES, OUTPUTS, exam_version, render_content, supplementary_plan
+from build_study_html import LESSON_NOTES, OUTPUTS, asset_url, exam_version, render_content, supplementary_plan
 from source_lessons import DROP, SourceHTML, load_sources, validate_source
 from study_annotations import PILOT_ID, annotation_tools
+
+
+class AssetUrlTests(unittest.TestCase):
+    def test_manifest_url_is_independent_of_checkout_line_endings(self):
+        with TemporaryDirectory() as directory, patch("build_study_html.ROOT", Path(directory)):
+            name = "study.webmanifest"
+            manifest = Path(directory) / name
+            contents = b'{\n  "name": "Study guide"\n}\n'
+            manifest.write_bytes(contents)
+            lf_url = asset_url(name)
+            manifest.write_bytes(contents.replace(b"\n", b"\r\n"))
+            self.assertEqual(asset_url(name), lf_url)
+            manifest.write_bytes(contents.replace(b"Study guide", b"New study guide"))
+            self.assertNotEqual(asset_url(name), lf_url)
 
 
 class CodeAndHighlights(HTMLParser):

@@ -791,6 +791,11 @@ window.runAI200ExperienceChecks = async function (options) {
           const topBox = panel.querySelector("[data-reading-top]").getBoundingClientRect();
           const bottomBox = panel.querySelector("[data-reading-bottom]").getBoundingClientRect();
           const previous = buttons.slice(0, -2).at(-1).getBoundingClientRect();
+          const first = buttons[0].getBoundingClientRect();
+          const label = panel.querySelector(".reading-current").getBoundingClientRect();
+          assert(first.left - panelBox.left >= 12 && panelBox.right - first.right >= 12
+            && first.top - label.bottom >= 9 && topBox.top - previous.bottom >= 8 && bottomBox.left - topBox.right >= 8,
+          `${name}: drawer title and actions are crowded`);
           assert(Math.abs(topBox.top - bottomBox.top) <= 1 && topBox.right <= bottomBox.left + 1 && topBox.top >= previous.bottom - 1,
             `${name}: Top and Bottom are not side by side at the end of the drawer`);
           panel.querySelector(".bookmark-current").focus();

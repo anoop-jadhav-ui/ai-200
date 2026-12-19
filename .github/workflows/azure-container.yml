@@ -47,10 +47,9 @@ jobs:
           tar --exclude=.git --exclude=node_modules --exclude=dist --exclude=.build -cf - . | tar -xf - -C "$scratch"
           (cd "$scratch" && python scripts/build_study_html.py > /dev/null && python scripts/validate_study_html.py > /dev/null)
           # Pages may be stored with CRLF; asset ?v= hashes ignore line endings, so only CR is stripped.
-          normalize() { sed -E 's/\r$//' "$1"; }
           stale=0
           for page in *.html; do
-            if ! diff --brief <(normalize "$page") <(normalize "$scratch/$page") > /dev/null; then
+            if ! diff --brief --strip-trailing-cr "$page" "$scratch/$page" > /dev/null; then
               echo "::error file=$page::Committed page differs from a fresh render. Run npm run render and commit the result."
               stale=1
             fi
