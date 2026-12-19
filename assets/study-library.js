@@ -111,14 +111,13 @@
   const dockIcon = actionIcon('<path d="m8 5 10 7-10 7z"/>');
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
-  const navigation = document.querySelector(".site-nav");
-  const examNavigation = document.getElementById("exam-navigation");
+  const quickAccess = document.getElementById("quick-access");
   const settings = document.getElementById("reading-settings");
   const topics = document.getElementById("topic-menu");
   const textSizeSettings = document.getElementById("text-size-settings");
   const pageBehind = document.querySelector(".layout");
   const headerInner = header.querySelector(".header-inner");
-  const menuPanels = [navigation, examNavigation, settings, topics, textSizeSettings];
+  const menuPanels = [quickAccess, topics, textSizeSettings];
   function setMenuOpen(open) {
     if (open) header.dataset.menuOpen = "true";
     else delete header.dataset.menuOpen;
@@ -130,6 +129,7 @@
     setMenuOpen(false);
   }
   closeMenu();
+  settings.hidden = false;
   menu.hidden = false;
   menu.addEventListener("click", () => {
     const open = menu.getAttribute("aria-expanded") !== "true";
@@ -148,7 +148,7 @@
       }
     } else closeMenu();
   });
-  for (const links of [navigation, examNavigation, topics]) {
+  for (const links of [quickAccess, topics]) {
     links.addEventListener("click", (event) => {
       if (event.target.closest("a")) closeMenu();
     });
@@ -422,7 +422,7 @@
       const boundary = header.offsetHeight + (getComputedStyle(tools).position === "sticky" ? tools.offsetHeight : 0) + 24;
       const visible = contentsEntries.filter((entry) => !entry.item.hidden);
       const active = visible.findLast((entry) => entry.target.getBoundingClientRect().top <= boundary) ?? visible[0];
-      const label = active?.link.textContent.trim() || records[0]?.label || "";
+      const label = active?.link.querySelector(".contents-entry-label").textContent.trim() || records[0]?.label || "";
       if (currentLabel.textContent !== label) {
         currentLabel.textContent = label;
         currentLabel.title = label;
@@ -596,7 +596,7 @@
     if (!link) return;
     link.dataset.resume = "";
     const badge = document.createElement("span");
-    badge.className = "topic-resume-badge";
+    badge.className = "topic-status-badge topic-resume-badge";
     badge.textContent = "Last visited";
     link.append(badge);
   }

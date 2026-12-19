@@ -80,7 +80,7 @@ class InspectPage(HTMLParser):
             if attrs["id"] in self.ids:
                 self.errors.append(f"Duplicate ID: {attrs['id']}")
             self.ids.add(attrs["id"])
-        if tag == "nav" and attrs.get("class") == "topic-menu":
+        if tag == "nav" and attrs.get("id") == "topic-menu":
             self.in_topic_menu = True
         if tag == "a":
             self.links.append(attrs.get("href", ""))

@@ -44,6 +44,7 @@ window.runAI200SyncChecks = async function () {
       const headers = options.headers || {};
       requests.push({ account, method, path, headers });
       if (path === "/api/session") {
+        if (account === "synthetic-local") return response({}, 404);
         if (down.has(account)) return response({ error: "DOWN" }, 503);
         return response({ enabled: true, account, displayName: account ? (names.get(account) ?? `Synthetic ${account}`) : null,
           email: account === "synthetic-a" || account === "synthetic-expired" ? `${account}@example.test` : null });
@@ -145,6 +146,15 @@ window.runAI200SyncChecks = async function () {
   const bookmark = { page: "02-study-guide.html", section: "s", label: "S", createdAt: 1 };
   const requestsFor = (account) => requests.filter((item) => item.account === account);
   try {
+    const local = await mount("synthetic-local", "local");
+    local.window.AI200Sync.open();
+    const localPrivacy = local.document.querySelector("[data-sync-data]");
+    assert(localPrivacy.matches("section[aria-labelledby]") && localPrivacy.checkVisibility()
+      && localPrivacy.textContent.includes("Nothing syncs") && !localPrivacy.querySelector("button, summary")
+      && !local.document.querySelector("[data-sync-export-browser]")
+      && !local.document.querySelector("[data-sync-data-controls]").checkVisibility(),
+    "The local panel should show a privacy note without account actions or browser exports.");
+
     const anonymous = await mount(null, "anonymous");
     assert(anonymous.state() === "signed-out", "A visitor without a session was not treated as signed out.");
     const profile = anonymous.document.querySelector("[data-sync-account]");
@@ -197,7 +207,9 @@ window.runAI200SyncChecks = async function () {
     assert(sheet.open && sheet.textContent.includes("Changes are saved in this browser only."), "Signed-out saving was not explained.");
     await anonymous.storage.setItem(readingKey, reading([bookmark], {}));
     assert(anonymous.storage.getItem(readingKey) === reading([bookmark], {}), "Signed-out changes were not saved locally.");
-    assert(sheet.textContent.includes("don't copy your Microsoft name, email address or profile photo"), "The privacy summary is missing.");
+    const signedOutPrivacy = sheet.querySelector("[data-sync-data]");
+    assert(signedOutPrivacy.checkVisibility() && signedOutPrivacy.textContent.includes("not your name, email or photo")
+      && !sheet.querySelector("[data-sync-data-controls]").checkVisibility(), "Signed-out privacy or account action visibility is incorrect.");
     assert(sheet.querySelector("[data-sync-login]").href.includes("/.auth/login/aad?post_login_redirect_uri="), "The sign-in link is missing.");
     assert(writes === 0, "Anonymous saving uploaded data.");
     sheet.querySelector("[data-sync-close]").click();
@@ -271,17 +283,17 @@ window.runAI200SyncChecks = async function () {
     const offlineKey = "ai200.sync.offline-account.v1";
     batch.window.AI200Sync.open();
     const privacy = batch.document.querySelector("[data-sync-data]");
-    const summary = privacy.querySelector("summary");
     const offlineControl = batch.document.querySelector("[data-sync-offline]");
-    const chevron = () => batch.window.getComputedStyle(summary, "::after").transform;
-    assert(!privacy.open && offlineControl.checkVisibility()
+    assert(privacy.checkVisibility() && !privacy.querySelector("summary, button")
+      && privacy.textContent.includes("never receive your password") && offlineControl.checkVisibility()
+      && privacy.querySelector("[data-sync-cache-privacy]").checkVisibility()
+      && privacy.textContent.includes("leaves a copy here")
       && batch.document.querySelector("[data-sync-offline-copy]").textContent.startsWith("On for this device"),
-    "Offline progress must be visible without expanding Data and privacy.");
-    const closedChevron = chevron();
-    summary.click();
-    assert(privacy.open && closedChevron !== "none" && chevron() !== closedChevron,
-      "Data and privacy must have a visible indicator that changes on expansion.");
-    summary.click();
+    "Privacy information and offline progress should be visible without expanding anything.");
+    assert(batch.document.querySelector("[data-sync-import]").checkVisibility()
+      && batch.document.querySelector("[data-sync-import-file]").checkVisibility()
+      && batch.document.querySelector("[data-sync-export]").checkVisibility(),
+    "Signed-in import and account export should remain available under Manage study data.");
     batch.document.querySelector("[data-sync-close]").click();
     assert(batch.window.__legacy.get(offlineKey) === "synthetic-batch", "Verified sign-in did not enable offline progress.");
     batch.document.querySelector("[data-sync-offline]").click();

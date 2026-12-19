@@ -99,8 +99,9 @@
   const closeIcon = icon('<path d="m6 6 12 12M18 6 6 18"/>');
   const copy = {
     signIn: "You can study and save on this device without signing in. Sign in with Microsoft to sync your progress, bookmarks and highlights across devices.",
-    privacy: "We save your study data and sync metadata under an account identifier. We don't copy your Microsoft name, email address or profile photo into our study database. Microsoft handles sign-in; we never receive your password.",
-    device: "This browser keeps a local copy of your account data so the app stays fast and keeps your changes while you're offline. Remove it on shared devices. Browser-only study data from before you signed in is not uploaded unless you import it. Exam attempts, theme and text size stay in this browser. Exports contain your study notes.",
+    privacy: "Microsoft handles sign-in; we never receive your password. The study database stores synced records under an account ID, not your name, email or photo. Browser-only progress isn't uploaded unless you import it. Exam attempts, theme and text size never sync.",
+    localPrivacy: "Nothing syncs on this site. Clearing its browser data removes your saved progress and preferences.",
+    cachePrivacy: "Signing out hides your account progress but leaves a copy here. On shared devices, use “Remove this account's cache from this device.”",
     notConfigured: "Sign-in isn't set up for this site, so your study data stays in this browser.",
   };
   const messages = {
@@ -139,7 +140,7 @@
     <div class="profile-summary"><span class="profile-avatar profile-avatar-large" data-sync-avatar aria-hidden="true"></span>
       <div class="profile-identity"><p class="profile-name" data-sync-identity></p><p class="profile-email" data-sync-email hidden></p><p class="profile-status" data-sync-status role="status"></p></div></div>
     <p class="profile-context" data-sync-context hidden></p>
-    <div data-sync-intro hidden><p class="profile-copy" data-sync-intro-copy></p><p class="profile-copy" data-sync-intro-privacy></p></div>
+    <p class="profile-copy" data-sync-intro hidden></p>
     <div class="profile-actions"><a class="ui-button ui-primary" data-sync-login>Sign in with Microsoft</a>
       <button type="button" class="ui-button" data-sync-logout>Sign out</button></div>
     <section class="profile-device" data-sync-device aria-labelledby="sync-device-title" hidden>
@@ -148,8 +149,13 @@
       <button type="button" class="ui-button" data-sync-offline>Allow offline progress on this device</button>
     </section>
     <div data-sync-conflicts></div>
-    <details class="profile-data" data-sync-data><summary>Data and privacy</summary>
-      <p class="profile-copy"></p><p class="profile-copy"></p>
+    <section class="profile-data" data-sync-data aria-labelledby="sync-privacy-title">
+      <h3 id="sync-privacy-title">Data and privacy</h3>
+      <p class="profile-copy" data-sync-privacy-copy></p>
+      <p class="profile-copy" data-sync-cache-privacy hidden></p>
+    </section>
+    <section class="profile-data-controls" data-sync-data-controls aria-labelledby="sync-data-title" hidden>
+      <h3 id="sync-data-title">Manage study data</h3>
       <div data-sync-actions hidden>
         <button type="button" class="ui-button" data-sync-import>Preview browser import</button>
         <label>Preview an exported study file <input type="file" accept=".json,application/json" data-sync-import-file></label>
@@ -158,14 +164,11 @@
         <button type="button" class="ui-button" data-sync-export>Export account study data</button>
         <button type="button" class="ui-button" data-sync-clear>Clear cloud study content</button>
       </div>
-      <button type="button" class="ui-button" data-sync-export-browser>Export browser-only study data</button>
       <button type="button" class="ui-button" data-sync-cache hidden>Remove this account's cache from this device</button>
-    </details>`;
+    </section>`;
   document.body.append(dialog);
   const part = (name) => dialog.querySelector(`[data-sync-${name}]`);
-  const dataCopy = dialog.querySelectorAll(".profile-data > .profile-copy");
-  dataCopy[0].textContent = copy.privacy;
-  dataCopy[1].textContent = copy.device;
+  part("cache-privacy").textContent = copy.cachePrivacy;
   const login = part("login");
 
   let phase = "checking";
@@ -297,9 +300,8 @@
     part("context").hidden = !contextMessage;
     const introduction = phase === "signed-out";
     part("intro").hidden = !introduction;
-    part("intro-copy").textContent = session?.enabled ? copy.signIn : copy.notConfigured;
-    part("intro-privacy").textContent = session?.enabled ? copy.privacy : "";
-    part("intro-privacy").hidden = !session?.enabled;
+    part("intro").textContent = session?.enabled ? copy.signIn : copy.notConfigured;
+    part("privacy-copy").textContent = phase === "local" || (introduction && !session?.enabled) ? copy.localPrivacy : copy.privacy;
     login.hidden = !supported || !session?.enabled || !(phase === "signed-out" || phase === "device" || state === "expired");
     part("logout").hidden = !signedIn && phase !== "device";
     part("device").hidden = !signedIn || !cacheReady || !fullyLoaded;
@@ -309,8 +311,12 @@
       : "Off for this device. Turn it on only if you trust everyone who can use this device.";
     part("offline").textContent = offlineEnabled
       ? "Turn off offline progress on this device" : "Allow offline progress on this device";
-    part("actions").hidden = !signedIn || !cacheReady;
-    part("cache").hidden = !signedIn || !db;
+    const showActions = signedIn && cacheReady;
+    const showCache = signedIn && Boolean(db);
+    part("cache-privacy").hidden = !showCache;
+    part("data-controls").hidden = !showActions && !showCache;
+    part("actions").hidden = !showActions;
+    part("cache").hidden = !showCache;
     renderConflicts();
   }
 
@@ -825,7 +831,7 @@
       if (typeof raw !== "string") throw new SyncActionError("Invalid imported study record.");
       try { JSON.parse(raw); }
       catch {
-        status(`Browser record ${key} is damaged. It was not uploaded or overwritten; recover or export the browser original before importing.`);
+        status(`Browser record ${key} is damaged. It was not uploaded or overwritten; recover the browser original before importing.`);
         return;
       }
       importPreview.push({ key, raw, etag: cache.data[key]?.etag || null, exists: Object.hasOwn(cache.data, key) });
@@ -846,7 +852,6 @@
       choices.append(label);
     }
     part("import-preview").hidden = false;
-    part("data").open = true;
   }
   part("import").addEventListener("click", () => { void run(async () => {
     const entries = [];
@@ -905,15 +910,6 @@
     download({ schema: 1, kind: "ai200-account-export", account: session.account,
       exportedAt: new Date().toISOString(), records: cache.data }, "ai200-study-data.json");
   });
-  part("export-browser").addEventListener("click", () => { void run(async () => {
-    const records = {};
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index);
-      if (knownKey(key)) records[key] = localStorage.getItem(key);
-    }
-    download({ schema: 1, kind: "ai200-browser-export", exportedAt: new Date().toISOString(), records },
-      "ai200-browser-study-data.json");
-  }); });
   part("clear").addEventListener("click", () => { void run(async () => {
     if (!confirm("Clear this account's synced study content? Empty version markers remain to prevent stale devices restoring it. Browser-only originals and exam attempts stay unchanged. Export first if needed.")) return;
     await syncNow();

@@ -471,17 +471,18 @@ def page_contents(body):
             return
         is_summary = node.tag == "summary"
         hidden = collapsed and not (summary or is_summary)
-        heading = re.fullmatch(r"h[1-4]", node.tag) or (
-            node.attrs.get("role") == "heading"
-            and int(node.attrs.get("aria-level", "6")) <= 4
+        heading = re.fullmatch(r"h([1-4])", node.tag)
+        level = int(heading[1]) if heading else (
+            int(node.attrs.get("aria-level", "6")) if node.attrs.get("role") == "heading" else 6
         )
-        if heading and node.attrs.get("id"):
+        if level <= 4 and node.attrs.get("id"):
             label = plain("".join(text(child) for child in node.children))
             if label:
                 identifier = escape(node.attrs["id"], quote=True)
                 entries.append(
-                    f'<li data-contents-target="{identifier}"{" hidden" if hidden else ""}>'
-                    f'<a href="#{identifier}">{escape(label)}</a></li>'
+                    f'<li data-contents-target="{identifier}" data-contents-level="{level}"{" hidden" if hidden else ""}>'
+                    f'<a href="#{identifier}"><span class="contents-entry-label">{escape(label)}</span>'
+                    '<span class="contents-current" aria-hidden="true">Current</span></a></li>'
                 )
         child_collapsed = hidden or (node.tag == "details" and "open" not in node.attrs)
         for child in node.children:
@@ -567,7 +568,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
     contents = f"""<details class="page-contents">
       <summary title="Expand or collapse page contents">
         <svg class="contents-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M13 8h4M13 12h4M13 16h4"></path></svg>
-        <span class="contents-label">On this page</span><span class="contents-chevron" aria-hidden="true">&lsaquo;</span>
+        <span class="contents-label">On this page</span>
       </summary>
       <nav aria-label="Page contents">{toc}</nav>
     </details>"""
@@ -694,6 +695,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
   <title>{document_title}</title>
+  <link rel="icon" type="image/svg+xml" href="{asset_url("assets/favicon.svg")}">
   {lab_redirect_script() if LABS and output_name == LAB_INDEX else ""}
   <script src="{asset_url("assets/theme.js")}"></script>
   <script src="{asset_url("assets/text-size.js")}"></script>
@@ -713,25 +715,33 @@ def render_page(source_name, label, content, position, *, output_name=None,
         <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>
       </button>
       <button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true">{action_icon("person")}</span></button>
-      <button class="site-menu-toggle" type="button" aria-label="More options" title="Labs, exams, study topics, saved items and reading settings" aria-controls="study-navigation exam-navigation reading-settings topic-menu text-size-settings" aria-expanded="false" hidden>{action_icon("menu")}</button>
+      <button class="site-menu-toggle" type="button" aria-label="More options" title="Labs, exams, study topics, saved items and reading settings" aria-controls="quick-access topic-menu text-size-settings" aria-expanded="false" hidden>{action_icon("menu")}</button>
     </div>
-    <nav class="site-nav menu-navigation" id="study-navigation" aria-label="Study sections">
-      <ul>{"".join(nav_items)}</ul>
-    </nav>
-    <nav class="menu-navigation" id="exam-navigation" aria-label="Exams">
-      <a class="menu-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams")}<span>Exam Center</span></a>
-    </nav>
-    <section class="reading-settings" id="reading-settings" aria-label="Saved study library" hidden>
-      <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span>Saved</span><span class="saved-count" hidden></span></button>
+    <section class="menu-section" id="quick-access" aria-labelledby="quick-access-title">
+      <h2 class="menu-section-title" id="quick-access-title">Quick access</h2>
+      <div class="menu-surface quick-access-rows">
+        <nav class="site-nav menu-navigation" id="study-navigation" aria-label="Study sections">
+          <ul>{"".join(nav_items)}</ul>
+        </nav>
+        <nav class="menu-navigation" id="exam-navigation" aria-label="Exams">
+          <a class="menu-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams")}<span>Exam Center</span></a>
+        </nav>
+        <section id="reading-settings" aria-label="Saved study library" hidden>
+          <button class="study-library-toggle" type="button" aria-label="Saved study library" title="Saved study library" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span>Saved</span><span class="saved-count" hidden></span></button>
+        </section>
+      </div>
     </section>
     {topic_menu(GUIDE["lessons"] if GUIDE else [], lesson["id"] if lesson else None)}
-    <section class="text-size-settings" id="text-size-settings" aria-label="Text size settings" hidden>
-      <div class="text-size-controls" data-text-size-controls>
+    <section class="menu-section" id="text-size-settings" aria-labelledby="menu-settings-title" hidden>
+      <h2 class="menu-section-title" id="menu-settings-title">Settings</h2>
+      <div class="menu-surface text-size-controls" data-text-size-controls>
         <span id="text-size-label">{action_icon("settings")}Text size</span>
         <div class="text-size-actions" role="group" aria-labelledby="text-size-label">
-          <button type="button" class="ui-button" data-text-smaller aria-label="Decrease text size">A-</button>
-          <output data-text-size-value aria-label="Current text size" aria-live="polite" aria-atomic="true">100%</output>
-          <button type="button" class="ui-button" data-text-larger aria-label="Increase text size">A+</button>
+          <div class="text-size-stepper">
+            <button type="button" class="ui-button" data-text-smaller aria-label="Decrease text size">A&minus;</button>
+            <output data-text-size-value aria-label="Current text size" aria-live="polite" aria-atomic="true">100%</output>
+            <button type="button" class="ui-button" data-text-larger aria-label="Increase text size">A+</button>
+          </div>
           <button type="button" class="ui-button" data-text-reset aria-label="Reset text size to default">Reset</button>
         </div>
         <p data-text-size-issue role="alert" hidden></p>

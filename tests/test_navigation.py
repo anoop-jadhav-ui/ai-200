@@ -51,7 +51,8 @@ class NavigationTests(unittest.TestCase):
                 self.assertEqual(page.navigation_errors(output), [])
                 self.assertEqual(page.current_pages, 1)
                 self.assertEqual(page.top_navigation, 1)
-                self.assertIn('aria-controls="study-navigation exam-navigation reading-settings topic-menu text-size-settings" aria-expanded="false"', html)
+                self.assertIn('aria-controls="quick-access topic-menu text-size-settings" aria-expanded="false"', html)
+                self.assertRegex(html, r'<link rel="icon" type="image/svg\+xml" href="assets/favicon\.svg\?v=[a-f0-9]{12}">')
                 self.assertIn('aria-label="More options"', html)
                 self.assertIn('id="topic-menu"', html)
                 self.assertLess(html.index('id="reading-settings"'), html.index('id="topic-menu"'))
@@ -119,11 +120,12 @@ class NavigationTests(unittest.TestCase):
         ]
         menu = topic_menu(lessons, "21-embeddings")
         self.assertEqual(
-            re.findall(r'class="topic-group-title"[^>]*>([^<]+)<', menu),
-            ["1. Developer foundation", "3. Develop AI solutions"],
+            re.findall(r'<span class="topic-number">(\d+)\.</span> <span>([^<]+)</span>', menu),
+            [("1", "Developer foundation"), ("3", "Develop AI solutions")],
         )
         self.assertEqual(re.findall(r'<a href="([^"]+)"', menu), [entry["path"] for entry in lessons])
         self.assertEqual(re.findall(r'<a href="([^"]+)" aria-current="true"', menu), ["guide-21-embeddings.html"])
+        self.assertIn('<span class="topic-status-badge" aria-hidden="true">Current</span>', menu)
         self.assertIn("3.1 Embeddings &amp; search", menu)
         self.assertEqual(re.findall(r'aria-current', topic_menu(lessons)), [])
 
@@ -174,10 +176,11 @@ class NavigationTests(unittest.TestCase):
             '<h3 id="chapter">Chapter</h3></details>'
             '<details open><summary>Open notes</summary><h2 id="visible">Visible</h2></details>'
         )
-        self.assertIn('<li data-contents-target="primary"><a href="#primary">Official concept</a>', toc)
-        self.assertIn('<li data-contents-target="track">', toc)
-        self.assertIn('<li data-contents-target="chapter" hidden>', toc)
-        self.assertIn('<li data-contents-target="visible">', toc)
+        self.assertIn('<li data-contents-target="primary" data-contents-level="3">', toc)
+        self.assertIn('<a href="#primary"><span class="contents-entry-label">Official concept</span>', toc)
+        self.assertIn('<li data-contents-target="track" data-contents-level="2">', toc)
+        self.assertIn('<li data-contents-target="chapter" data-contents-level="3" hidden>', toc)
+        self.assertIn('<li data-contents-target="visible" data-contents-level="2">', toc)
 
 
 if __name__ == "__main__":

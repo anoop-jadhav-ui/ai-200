@@ -97,15 +97,12 @@ change is delivered or a decision changes.
 - The cloud brand link opens the Guide landing page; do not add a redundant
   Guide header button. Keep theme, profile, and More aligned to the right.
   Exam Center belongs in More, not the header bar.
-  The More menu lists Labs, Exam Center, and Saved at every width,
-  first, then study topics as chapter disclosures, and Text size with a slider
-  icon at the bottom; Study topics also has an icon. Only the current lesson's
-  chapter starts open. Keep one icon-only header and menu structure; Labs
-  scrolls with Exams and Saved while the header controls stay pinned. On pages that are not lessons, the
-  chapter of the lesson read
-  most recently (from reading positions) opens and that lesson is marked
-  "Last visited". Labs, Exam Center, Saved, and Text size share one row style with
-  full-width dividers. The open menu is a fixed full-screen panel at every width
+  More groups Labs, Exam Center, and Saved under Quick access, then numbered
+  chapter disclosures under Study topics, and Text size under Settings. Keep
+  one icon-only header and menu structure at every width. The current lesson
+  opens its chapter and shows a Current badge; on other pages, the most recent
+  lesson opens its chapter and is marked "Last visited". The open menu is a
+  fixed full-screen panel at every width
   (so focusing inside it never scrolls the page), locks page scrolling, and
   makes `.layout` inert; body padding (`--header-closed-height`) stands in for
   the closed header so the page does not shift. Keep the

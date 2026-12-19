@@ -69,20 +69,26 @@ def topic_menu(lessons, current_id=None):
     for number, (title, entries) in enumerate(chapters.values(), 1):
         links = []
         for lesson in entries:
-            current = ' aria-current="true"' if lesson["id"] == current_id else ""
-            links.append(f'<li><a href="{lesson["path"]}"{current}>{escape(lesson["title"])}</a></li>')
+            selected = lesson["id"] == current_id
+            current = ' aria-current="true"' if selected else ""
+            badge = '<span class="topic-status-badge" aria-hidden="true">Current</span>' if selected else ""
+            links.append(f'<li><a href="{lesson["path"]}"{current}>'
+                         f'<span>{escape(lesson["title"])}</span>{badge}</a></li>')
         # Only the chapter holding the lesson being read starts open.
         opened = " open" if any(lesson["id"] == current_id for lesson in entries) else ""
+        chapter_number, separator, chapter_title = title.partition(". ")
+        heading = (f'<span class="topic-number">{escape(chapter_number)}.</span> <span>{escape(chapter_title)}</span>'
+                   if separator and chapter_number.isdecimal() else escape(title))
         groups.append(
             f'<li class="topic-group"><details class="topic-details"{opened}>'
-            f'<summary class="topic-group-title" id="topic-group-{number}">{escape(title)}</summary>'
+            f'<summary class="topic-group-title" id="topic-group-{number}">{heading}</summary>'
             f'<ul class="topic-list" aria-labelledby="topic-group-{number}">{"".join(links)}</ul></details></li>'
         )
     return (
-        '<nav class="topic-menu" id="topic-menu" aria-labelledby="topic-menu-title" hidden>'
-        '<p class="topic-menu-title" id="topic-menu-title">'
+        '<nav class="menu-section topic-menu" id="topic-menu" aria-labelledby="topic-menu-title" hidden>'
+        '<h2 class="menu-section-title topic-menu-title" id="topic-menu-title">'
         '<svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"></path></svg>'
-        '<span>Study topics</span></p>'
+        '<span>Study topics</span></h2>'
         f'<ul class="topic-groups">{"".join(groups)}</ul></nav>'
     )
 

@@ -137,7 +137,8 @@ window.runAI200ExperienceChecks = async function (options) {
   async function checkReadingLayout() {
     const lesson = await load("guide-12-containerized-azure-app-service-c3.html");
     for (const width of [320, 768, 1100, 1600, 1920]) {
-      const frame = await mount(lesson, { width });
+      const seeds = width <= 768 ? [[themeKey, "dark"], [textSizeKey, "150"]] : [];
+      const frame = await mount(lesson, { width, seeds });
       try {
         const doc = frame.contentDocument;
         const win = frame.contentWindow;
@@ -145,10 +146,22 @@ window.runAI200ExperienceChecks = async function (options) {
         const contents = doc.querySelector(".page-contents");
         assert(!contents.open && contents.getBoundingClientRect().bottom <= main.getBoundingClientRect().top,
           `${width}px: Contents must start collapsed above the reading column`);
-        contents.querySelector("summary").click();
+        const summary = contents.querySelector("summary");
+        const closedChevron = win.getComputedStyle(summary, "::after").transform;
+        summary.click();
         assert(contents.open && contents.getBoundingClientRect().bottom <= main.getBoundingClientRect().top
           && win.getComputedStyle(main).borderLeftWidth === "0px"
           && doc.documentElement.scrollWidth <= width, `${width}px: Open Contents moves beside the article or causes overflow`);
+        const current = contents.querySelector('[aria-current="location"]');
+        const subsection = contents.querySelector('[data-contents-level="3"]:not([hidden]) > a');
+        const section = contents.querySelector('[data-contents-level="1"]:not([hidden]) > a');
+        assert(win.getComputedStyle(summary, "::after").transform !== closedChevron
+          && summary.getBoundingClientRect().height >= 44
+          && subsection.getBoundingClientRect().left > section.getBoundingClientRect().left
+          && contents.scrollWidth <= contents.clientWidth
+          && current.querySelector(".contents-current").checkVisibility()
+          && contents.querySelector('a:not([aria-current]) .contents-current').checkVisibility() === false,
+        `${width}px: Contents lost its open state cue, heading hierarchy, or current section styling`);
         frame.style.width = width < 1100 ? "1280px" : "390px";
         await tick();
         assert(contents.open, `${width}px: Resizing resets the user's Contents selection`);
@@ -738,10 +751,19 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(colorChannels(win.getComputedStyle(toggle).backgroundColor).join()
             === colorChannels(win.getComputedStyle(doc.documentElement).getPropertyValue("--primary-bg").trim()).join(),
           `${name}: the collapsed tab does not use the primary button color`);
+          const icon = toggle.querySelector("svg");
+          const closedDirection = win.getComputedStyle(icon).transform;
           toggle.click();
-          await tick();
+          const start = panel.getBoundingClientRect().left;
+          assert(win.matchMedia("(prefers-reduced-motion: reduce)").matches ? Math.abs(start) <= 0.5 : start < -1,
+            `${name}: the drawer should slide from the left unless reduced motion is enabled`);
+          assert(Math.abs(toggle.getBoundingClientRect().top - tab.top) <= 0.5,
+            `${name}: the arrow shifts vertically as the drawer starts opening`);
+          await until(() => win.getComputedStyle(dock).transform === "none" && !icon.getAnimations().length,
+            `${name}: the slide or arrow did not finish`);
           assert(panel.checkVisibility() && toggle.getAttribute("aria-expanded") === "true"
-            && toggle.getAttribute("aria-label") === "Hide page tools",
+            && toggle.getAttribute("aria-label") === "Hide page tools"
+            && win.getComputedStyle(icon).transform !== closedDirection,
           `${name}: the arrow does not open the drawer`);
           const buttons = shown();
           assert(buttons.map((button) => button.textContent.trim()).every((text, index) => text.startsWith(actions[index]))
@@ -752,8 +774,9 @@ window.runAI200ExperienceChecks = async function (options) {
           `${name}: drawer actions are not touch-sized or the current section is missing`);
           const panelBox = panel.getBoundingClientRect(), arrow = toggle.getBoundingClientRect();
           assert(inside(panelBox) && Math.abs(panelBox.left) <= 0.5 && Math.abs(arrow.right - panelBox.right) <= 1.5
+            && arrow.left > tab.left && Math.abs(arrow.top - tab.top) <= 0.5
             && Math.abs(arrow.top - panelBox.top) <= 1.5 && doc.documentElement.scrollWidth <= width,
-          `${name}: the open drawer leaves the viewport or the collapse arrow is not in its top-right corner`);
+          `${name}: the open drawer leaves the viewport or its arrow does not move straight right`);
           const topBox = panel.querySelector("[data-reading-top]").getBoundingClientRect();
           const bottomBox = panel.querySelector("[data-reading-bottom]").getBoundingClientRect();
           const previous = buttons.slice(0, -2).at(-1).getBoundingClientRect();
@@ -772,7 +795,7 @@ window.runAI200ExperienceChecks = async function (options) {
             .filter((item) => doc.getElementById(item.dataset.contentsTarget)?.checkVisibility()).slice(0, 6);
           assert(jumps.length > 2, `${name}: the page has too few Contents targets to check section jumps`);
           for (const item of jumps) {
-            const label = item.querySelector("a").textContent.trim();
+            const label = item.querySelector(".contents-entry-label").textContent.trim();
             doc.getElementById(item.dataset.contentsTarget).scrollIntoView({ behavior: "instant", block: "start" });
             await until(() => panel.querySelector(".reading-current").textContent.trim() === label,
               `${name}: jumping to "${label}" leaves the previous section marked as current`);
@@ -832,7 +855,6 @@ window.runAI200ExperienceChecks = async function (options) {
     try {
       const doc = headerFrame.contentDocument, win = headerFrame.contentWindow;
       const inner = doc.querySelector(".header-inner");
-      const settings = doc.querySelector("#reading-settings");
       const textSettings = doc.querySelector("#text-size-settings");
       const menu = doc.querySelector(".site-menu-toggle");
       const menuIcon = menu.querySelector(".action-icon");
@@ -878,15 +900,14 @@ window.runAI200ExperienceChecks = async function (options) {
             assert(rows.size <= 2 && [...rows.values()].every((count) => count >= 2),
               `${width}px/${size}%: header wraps an isolated control onto another row`);
             if (open) {
-              const bounds = textSettings.getBoundingClientRect();
               const panelBox = textSettings.querySelector(".text-size-controls").getBoundingClientRect();
-              const labelIcon = textSettings.querySelector(".text-size-controls > span svg").getBoundingClientRect();
-              const savedIcon = settings.querySelector(".study-library-toggle svg").getBoundingClientRect();
-              assert(Math.abs(panelBox.left - bounds.left) <= 1 && Math.abs(panelBox.right - bounds.right) <= 1
-                && Math.abs(labelIcon.left - savedIcon.left) <= 1
+              const quickBox = doc.querySelector(".quick-access-rows").getBoundingClientRect();
+              const stepper = textSettings.querySelector(".text-size-stepper").getBoundingClientRect();
+              assert(Math.abs(panelBox.left - quickBox.left) <= 1 && Math.abs(panelBox.right - quickBox.right) <= 1
+                && stepper.left >= panelBox.left && stepper.right <= panelBox.right
                 && textSettings.compareDocumentPosition(doc.querySelector("#topic-menu"))
                   & win.Node.DOCUMENT_POSITION_PRECEDING,
-              `${width}px/${size}%: text settings are not at the bottom of More or aligned with Saved`);
+              `${width}px/${size}%: Settings is misaligned or its stepper overflows`);
               assert(textSettings.checkVisibility() && !textSettings.querySelector("[data-text-reset]").hidden,
                 `${width}px/${size}%: reading settings are inaccessible`);
               assert(textSettings.querySelector(".text-size-controls > span").textContent.includes("Text size")
@@ -944,7 +965,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const baseline = parseFloat(win.getComputedStyle(doc.documentElement).fontSize);
       assert(baseline === 14, "Default mobile root must be 14px");
       const savedStudyData = retained.map(([key]) => [key, win.__store.get(key)]);
-      assert(settings.hidden && textSettings.hidden && reset.disabled && current.value === "100%", "Default text-size controls are incorrect");
+      assert(!settings.checkVisibility() && textSettings.hidden && reset.disabled && current.value === "100%", "Default text-size controls are incorrect");
       menu.click();
       assert(settings.checkVisibility() && textSettings.checkVisibility(), "More options does not expose text-size settings");
       smaller.click();
@@ -995,7 +1016,7 @@ window.runAI200ExperienceChecks = async function (options) {
       reset.click();
       assert(textSettings.querySelector('[role="alert"]').hidden, "Successful text-size saving leaves a stale warning");
       doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      assert(settings.hidden && textSettings.hidden && doc.activeElement === menu, "Escape does not close reading settings and restore focus");
+      assert(!settings.checkVisibility() && textSettings.hidden && doc.activeElement === menu, "Escape does not close reading settings and restore focus");
     } finally { frame.remove(); }
     const responsive = await mount(probed, { width: 699 });
     try {
@@ -1150,19 +1171,22 @@ window.runAI200ExperienceChecks = async function (options) {
           && settings.compareDocumentPosition(topics) & win.Node.DOCUMENT_POSITION_FOLLOWING
           && settingsBox.bottom <= topicsBox.top + 1
           && topics.compareDocumentPosition(textSettings) & win.Node.DOCUMENT_POSITION_FOLLOWING
-          && doc.querySelector(".site-nav").parentElement === header
+          && doc.querySelector(".site-nav").closest("#quick-access")?.contains(settings)
           && doc.querySelector(".site-nav").nextElementSibling.id === "exam-navigation"
           && doc.querySelector(".site-nav").compareDocumentPosition(settings) & win.Node.DOCUMENT_POSITION_FOLLOWING,
         `${label}: Labs, Exam Center, and Saved must precede study topics, with Text size last`);
         const labs = doc.querySelector(".site-nav a"), saved = settings.querySelector(".study-library-toggle");
         const rowStyle = (element) => win.getComputedStyle(element);
-        const rowEdges = (element) => [Math.round(element.getBoundingClientRect().left), Math.round(element.getBoundingClientRect().right)].join();
-        assert(rowEdges(textSettings.querySelector("[data-text-size-controls]")) === rowEdges(textSettings)
-          && rowEdges(doc.querySelector(".site-nav")) === rowEdges(settings)
-            && rowStyle(labs).color === rowStyle(saved).color && rowStyle(labs).textDecorationLine === "none"
-            && rowStyle(labs).fontSize === rowStyle(saved).fontSize && rowStyle(labs).fontWeight === rowStyle(saved).fontWeight
-            && Math.abs(labs.querySelector("svg").getBoundingClientRect().left - saved.querySelector("svg").getBoundingClientRect().left) <= 1,
-        `${label}: Labs, Saved and Text size should look alike, and their dividers should span the same full width`);
+        const currentLink = currentGroup.querySelector("a[aria-current]");
+        const chapter = currentGroup.querySelector("summary");
+        assert([...header.querySelectorAll(".menu-section-title")].map((title) => title.textContent.trim()).join("|")
+          === "Quick access|Study topics|Settings"
+          && rowStyle(labs).color === rowStyle(saved).color && rowStyle(labs).textDecorationLine === "none"
+          && chapter.querySelector(".topic-number")
+          && rowStyle(chapter).backgroundColor !== rowStyle(currentLink).backgroundColor
+          && rowStyle(currentLink).textDecorationLine === "none"
+          && currentLink.querySelector(".topic-status-badge")?.textContent === "Current",
+        `${label}: menu groups, chapter styling, and the current lesson should be visually distinct`);
         const headerBox = header.getBoundingClientRect(), rowBottom = inner.getBoundingClientRect().bottom;
         const visibleLinks = links.filter((link) => currentGroup.contains(link));
         assert(visibleLinks.every((link) => {
@@ -2543,7 +2567,7 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(solutions.querySelector("ol").checkVisibility(), "Foundation solutions cannot be expanded");
           const pane = doc.querySelector(".page-contents");
           const wasOpen = pane.open;
-          assert(wasOpen === (width >= 1100), "Contents did not start in its mobile-first layout");
+          assert(!wasOpen, "Contents must start collapsed at every width");
           pane.querySelector("summary").click();
           assert(pane.open !== wasOpen && pane.querySelector("nav").checkVisibility() === !wasOpen, "Contents pane does not toggle");
           if (width < 700) {
