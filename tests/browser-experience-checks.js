@@ -720,7 +720,7 @@ window.runAI200ExperienceChecks = async function (options) {
     const pages = [["lesson", await load("guide-12-containerized-azure-app-service-c3.html"), ["Bookmark", "Highlights", "Top", "Bottom"]],
       ["labs", await load("03-lab-workbook.html"), ["Bookmark", "Top", "Bottom"]]];
     for (const [kind, html, actions] of pages) {
-      for (const [width, height, size] of [[320, 568, "100"], [390, 844, "100"], [699, 800, "100"], [320, 568, "150"], [390, 844, "125"]]) {
+      for (const [width, height, size] of [[320, 568, "100"], [390, 844, "100"], [699, 800, "100"], [320, 568, "150"], [390, 844, "125"], [390, 300, "100"]]) {
         const name = `${kind} at ${width}px and ${size}% text`;
         const frame = await mount(html, { width, height, seed: [textSizeKey, size] });
         try {
@@ -743,10 +743,15 @@ window.runAI200ExperienceChecks = async function (options) {
           const arrowIcon = toggle.querySelector("svg").getBoundingClientRect();
           assert(arrowIcon.width >= 26 && arrowIcon.height >= 26 && arrowIcon.left >= tab.left && arrowIcon.right <= tab.right,
             `${name}: the arrow icon is too small or does not fit its tab`);
-          assert(Math.abs(tab.left) <= 0.5 && tab.height >= 44 && tab.width >= 24 && inside(tab),
-            `${name}: the collapsed arrow is not a touch-sized tab on the left edge below the header`);
-          assert(tab.width === 32 && tab.height === 52 && Math.abs((tab.top + tab.bottom) / 2 - height / 2) <= 0.5,
-            `${name}: the compact tab is not centered vertically`);
+          assert(Math.abs(tab.right - doc.documentElement.clientWidth) <= 0.5 && inside(tab)
+            && doc.documentElement.scrollWidth <= width,
+            `${name}: the collapsed arrow is not on the right edge or causes overflow`);
+          assert(tab.width === 32 && tab.height === 52 && Math.abs(tab.top - Math.min(180, height * 0.45)) <= 0.5,
+            `${name}: the touch-sized tab is not in its lower right position`);
+          if (height >= 568) {
+            assert(tab.top >= doc.querySelector(".page-contents > summary").getBoundingClientRect().bottom,
+              `${name}: the tab overlaps the Contents toggle on opening the page`);
+          }
           const checkGutters = () => {
             const article = doc.querySelector(".study-article").getBoundingClientRect();
             assert(Math.abs(article.left - 8) <= 0.5 && Math.abs(doc.documentElement.clientWidth - article.right - 8) <= 0.5,
@@ -764,12 +769,12 @@ window.runAI200ExperienceChecks = async function (options) {
           const icon = toggle.querySelector("svg");
           const closedDirection = win.getComputedStyle(icon).transform;
           toggle.click();
-          const start = panel.getBoundingClientRect().left;
-          assert(win.matchMedia("(prefers-reduced-motion: reduce)").matches ? Math.abs(start) <= 0.5 : start < -1,
-            `${name}: the drawer should slide from the left unless reduced motion is enabled`);
+          const start = panel.getBoundingClientRect().right;
+          assert(win.matchMedia("(prefers-reduced-motion: reduce)").matches ? Math.abs(start - tab.right) <= 0.5 : start > tab.right + 1,
+            `${name}: the drawer should slide from the right unless reduced motion is enabled`);
           assert(Math.abs(toggle.getBoundingClientRect().top - tab.top) <= 0.5,
             `${name}: the arrow shifts vertically as the drawer starts opening`);
-          await until(() => win.getComputedStyle(dock).transform === "none" && !icon.getAnimations().length,
+          await until(() => win.getComputedStyle(dock).transform === "none" && !toggle.getAnimations().length && !icon.getAnimations().length,
             `${name}: the slide or arrow did not finish`);
           checkGutters();
           assert(panel.checkVisibility() && toggle.getAttribute("aria-expanded") === "true"
@@ -784,17 +789,19 @@ window.runAI200ExperienceChecks = async function (options) {
             && panel.querySelector(".reading-current").textContent.trim(),
           `${name}: drawer actions are not touch-sized or the current section is missing`);
           const panelBox = panel.getBoundingClientRect(), arrow = toggle.getBoundingClientRect();
-          assert(inside(panelBox) && Math.abs(panelBox.left) <= 0.5 && Math.abs(arrow.right - panelBox.right) <= 1.5
-            && arrow.left > tab.left && Math.abs(arrow.top - tab.top) <= 0.5
+          assert(inside(panelBox) && inside(arrow) && Math.abs(panelBox.right - tab.right) <= 0.5
+            && Math.abs(arrow.right - panelBox.left) <= 0.5
+            && arrow.left < tab.left && Math.abs(arrow.top - tab.top) <= 0.5
             && Math.abs(arrow.top - panelBox.top) <= 1.5 && doc.documentElement.scrollWidth <= width,
-          `${name}: the open drawer leaves the viewport or its arrow does not move straight right`);
+          `${name}: the open drawer or its arrow leaves the viewport, or the arrow overlaps the panel`);
           const topBox = panel.querySelector("[data-reading-top]").getBoundingClientRect();
           const bottomBox = panel.querySelector("[data-reading-bottom]").getBoundingClientRect();
           const previous = buttons.slice(0, -2).at(-1).getBoundingClientRect();
           const first = buttons[0].getBoundingClientRect();
           const label = panel.querySelector(".reading-current").getBoundingClientRect();
-          assert(first.left - panelBox.left >= 12 && panelBox.right - first.right >= 12
-            && first.top - label.bottom >= 9 && topBox.top - previous.bottom >= 8 && bottomBox.left - topBox.right >= 8,
+          const leftInset = first.left - panelBox.left, rightInset = panelBox.right - first.right;
+          assert(leftInset >= 12 && Math.abs(leftInset - rightInset) <= 0.5
+            && first.top - label.bottom >= 16 && topBox.top - previous.bottom >= 8 && bottomBox.left - topBox.right >= 8,
           `${name}: drawer title and actions are crowded`);
           assert(Math.abs(topBox.top - bottomBox.top) <= 1 && topBox.right <= bottomBox.left + 1 && topBox.top >= previous.bottom - 1,
             `${name}: Top and Bottom are not side by side at the end of the drawer`);

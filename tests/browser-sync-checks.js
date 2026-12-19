@@ -26,7 +26,6 @@ window.runAI200SyncChecks = async function () {
   let loseNext = false;
   let holdPut;
   let writes = 0;
-  let onValidate;
   const legacy = JSON.stringify({ schema: 1, completed: ["synthetic-legacy-only"], lastLesson: null, highlights: true });
   const response = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
   const expose = (record) => ({ key: record.key, raw: record.raw, etag: record.etag, operationId: record.operationId, updatedAt: record.updatedAt });
@@ -54,10 +53,6 @@ window.runAI200SyncChecks = async function () {
       if (headers["X-AI200-Account"] !== account || changeOnce.delete(account)) return response({ error: "ACCOUNT_CHANGED" }, 409);
       const items = records.get(account) || new Map();
       records.set(account, items);
-      if (path === "/api/records/validate") {
-        await onValidate?.();
-        return response({ valid: true });
-      }
       if (method !== "PUT") {
         const since = new URL(url, "http://fixture.invalid").searchParams.get("since");
         const listed = [...items.values()].filter((record) => since === null || record.savedAt >= Number(since));
@@ -127,17 +122,6 @@ window.runAI200SyncChecks = async function () {
     return { frame, window: frame.contentWindow, document: frame.contentDocument, storage, loads: () => loads,
       state: () => frame.contentWindow.AI200Sync.state };
   }
-  async function editCache(device, account, key, edit) {
-    const connection = [...connections].find((item) => item.name === `${prefix}-${device}`);
-    await new Promise((resolve, reject) => {
-      const transaction = connection.transaction("accounts", "readwrite");
-      const store = transaction.objectStore("accounts");
-      const read = store.get(account);
-      read.onsuccess = () => { edit(read.result.data[key]); store.put(read.result); };
-      transaction.oncomplete = resolve;
-      transaction.onabort = () => reject(transaction.error);
-    });
-  }
   const raw = (completed) => JSON.stringify({ schema: 1, completed, lastLesson: null, highlights: true });
   const key = "ai200.learning.v1";
   const readingKey = "ai200.reading.v1";
@@ -152,7 +136,7 @@ window.runAI200SyncChecks = async function () {
     assert(localPrivacy.matches("section[aria-labelledby]") && localPrivacy.checkVisibility()
       && localPrivacy.textContent.includes("Nothing syncs") && !localPrivacy.querySelector("button, summary")
       && !local.document.querySelector("[data-sync-export-browser]")
-      && !local.document.querySelector("[data-sync-data-controls]").checkVisibility(),
+      && !local.document.querySelector("[data-sync-data-controls]"),
     "The local panel should show a privacy note without account actions or browser exports.");
 
     const anonymous = await mount(null, "anonymous");
@@ -209,7 +193,7 @@ window.runAI200SyncChecks = async function () {
     assert(anonymous.storage.getItem(readingKey) === reading([bookmark], {}), "Signed-out changes were not saved locally.");
     const signedOutPrivacy = sheet.querySelector("[data-sync-data]");
     assert(signedOutPrivacy.checkVisibility() && signedOutPrivacy.textContent.includes("not your name, email or photo")
-      && !sheet.querySelector("[data-sync-data-controls]").checkVisibility(), "Signed-out privacy or account action visibility is incorrect.");
+      && !sheet.querySelector("[data-sync-data-controls]"), "Signed-out privacy or account action visibility is incorrect.");
     assert(sheet.querySelector("[data-sync-login]").href.includes("/.auth/login/aad?post_login_redirect_uri="), "The sign-in link is missing.");
     assert(writes === 0, "Anonymous saving uploaded data.");
     sheet.querySelector("[data-sync-close]").click();
@@ -283,24 +267,15 @@ window.runAI200SyncChecks = async function () {
     const offlineKey = "ai200.sync.offline-account.v1";
     batch.window.AI200Sync.open();
     const privacy = batch.document.querySelector("[data-sync-data]");
-    const offlineControl = batch.document.querySelector("[data-sync-offline]");
     assert(privacy.checkVisibility() && !privacy.querySelector("summary, button")
-      && privacy.textContent.includes("never receive your password") && offlineControl.checkVisibility()
+      && privacy.textContent.includes("never receive your password")
       && privacy.querySelector("[data-sync-cache-privacy]").checkVisibility()
-      && privacy.textContent.includes("leaves a copy here")
-      && batch.document.querySelector("[data-sync-offline-copy]").textContent.startsWith("On for this device"),
-    "Privacy information and offline progress should be visible without expanding anything.");
-    assert(batch.document.querySelector("[data-sync-import]").checkVisibility()
-      && batch.document.querySelector("[data-sync-import-file]").checkVisibility()
-      && batch.document.querySelector("[data-sync-export]").checkVisibility(),
-    "Signed-in import and account export should remain available under Manage study data.");
+      && privacy.textContent.includes("A copy stays in this browser"),
+    "Privacy information should be visible without expanding anything.");
     batch.document.querySelector("[data-sync-close]").click();
     assert(batch.window.__legacy.get(offlineKey) === "synthetic-batch", "Verified sign-in did not enable offline progress.");
-    batch.document.querySelector("[data-sync-offline]").click();
-    assert(batch.window.__legacy.get(offlineKey) === "!", "Turning off offline progress was not saved.");
-    batch.window.confirm = () => true;
-    batch.document.querySelector("[data-sync-offline]").click();
-    assert(batch.window.__legacy.get(offlineKey) === "synthetic-batch", "The trusted-device option was not saved.");
+    const optedOut = await mount("synthetic-batch", "batch", { offlineAccount: "!" });
+    assert(optedOut.window.__legacy.get(offlineKey) === "!", "Verified sign-in silently restored revoked offline access.");
     const deviceOnly = await mount(null, "batch", { offlineAccount: batch.window.__legacy.get(offlineKey) });
     assert(deviceOnly.state() === "device" && deviceOnly.storage.getItem(key) === raw(["x3"]),
       "A signed-out cold launch did not load trusted-device progress.");
@@ -389,46 +364,20 @@ window.runAI200SyncChecks = async function () {
       && hostile.document.querySelector("[data-sync-identity]").textContent === names.get("synthetic-xss"),
     "A display name was interpreted as markup.");
 
-    const importing = await mount("synthetic-import", "import");
-    await importing.storage.setItem(key, raw(["before-import"]));
-    await wait(() => records.get("synthetic-import")?.get(key));
-    const preview = importing.document.querySelector("[data-sync-import]");
-    const confirmImport = importing.document.querySelector("[data-sync-import-confirm]");
-    preview.click();
-    await wait(() => !importing.document.querySelector("[data-sync-import-preview]").hidden);
-    const choice = importing.document.querySelector("[data-sync-import-choices] input");
-    assert(!choice.checked, "Import selected an existing account record without consent.");
-    choice.click();
-    const beforeImport = writes;
-    onValidate = async () => {
-      onValidate = undefined;
-      await editCache("import", "synthetic-import", key, (entry) => { entry.etag = '"changed-after-preview"'; });
-    };
-    confirmImport.click();
-    await wait(() => importing.document.querySelector("[data-sync-status]").textContent.includes("changed after"));
-    assert(writes === beforeImport, "An import ignored an ETag change during validation.");
-    await editCache("import", "synthetic-import", key, (entry) => { entry.etag = records.get("synthetic-import").get(key).etag; });
-    const file = importing.document.querySelector("[data-sync-import-file]");
-    const transfer = new importing.window.DataTransfer();
-    transfer.items.add(new importing.window.File([JSON.stringify({ schema: 1, kind: "ai200-browser-export",
-      records: { [key]: raw(["file-import"]) } })], "study.json", { type: "application/json" }));
-    file.files = transfer.files;
-    file.dispatchEvent(new importing.window.Event("change"));
-    await wait(() => !importing.document.querySelector("[data-sync-import-preview]").hidden);
-    assert(writes === beforeImport, "File preview uploaded data before confirmation.");
-    importing.document.querySelector("[data-sync-import-choices] input").click();
-    confirmImport.click();
-    await wait(() => records.get("synthetic-import")?.get(key)?.raw === raw(["file-import"]));
-    importing.document.documentElement.style.fontSize = "28px";
-    importing.window.AI200Sync.open();
-    const sheetBox = importing.document.querySelector("dialog");
+    const accountPanel = await mount("synthetic-panel", "panel");
+    accountPanel.document.documentElement.style.fontSize = "28px";
+    accountPanel.window.AI200Sync.open();
+    const sheetBox = accountPanel.document.querySelector("dialog");
+    assert(sheetBox.open && sheetBox.querySelector("[data-sync-logout]").checkVisibility()
+      && !sheetBox.querySelector("[data-sync-device], [data-sync-offline], [data-sync-data-controls], [data-sync-export], [data-sync-clear], [data-sync-cache], [data-sync-import], input[type=file]"),
+    "The signed-in Account panel must keep sign-out without offline settings or data-management actions.");
     const sheetRight = sheetBox.getBoundingClientRect().right;
     const offenders = [...sheetBox.querySelectorAll("*")]
       .filter((element) => element.checkVisibility() && (element.getBoundingClientRect().right > sheetRight + 0.5
         || element.scrollWidth > element.clientWidth + 1))
       .slice(0, 4).map((element) => `${element.tagName.toLowerCase()}.${element.className || element.getAttribute("data-sync-title") || ""}`);
-    assert(importing.document.documentElement.scrollWidth <= 320 && sheetBox.scrollWidth <= sheetBox.clientWidth,
-      `Account controls overflow at 320px with enlarged text: ${offenders.join(", ")} (${importing.document.documentElement.scrollWidth}, ${sheetBox.scrollWidth}/${sheetBox.clientWidth}).`);
+    assert(accountPanel.document.documentElement.scrollWidth <= 320 && sheetBox.scrollWidth <= sheetBox.clientWidth,
+      `Account controls overflow at 320px with enlarged text: ${offenders.join(", ")} (${accountPanel.document.documentElement.scrollWidth}, ${sheetBox.scrollWidth}/${sheetBox.clientWidth}).`);
 
     const denied = await mount("synthetic-a", "denied", { denied: true });
     let failed = false;
@@ -446,8 +395,7 @@ window.runAI200SyncChecks = async function () {
     const damaged = await mount("synthetic-corrupt", "corrupt");
     failed = false;
     try { damaged.storage.getItem(key); } catch { failed = true; }
-    assert(failed && damaged.document.querySelector("[data-sync-actions]").hidden && damaged.state() === "storage",
-      "A corrupt account cache exposed empty-state exports or accepted saving.");
+    assert(failed && damaged.state() === "storage", "A corrupt account cache substituted a success-shaped empty state.");
 
     const lesson = await (await fetch("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html",
       { cache: "no-store" })).text();
@@ -482,7 +430,7 @@ window.runAI200SyncChecks = async function () {
       if (!contentWindow.__legacy) continue;
       assert(contentWindow.__legacy.get(key) === legacy, "Browser-only originals were changed.");
     }
-    return { passed: true, checks: "signed-out invitation and sign-in panel, profile avatar/name/status and safe names, cold start of one session plus one record request, warm start without requests, coalesced uploads and once-a-minute reading positions, account header on every record request, lost-response recovery without duplicates, durable offline queue and automatic recovery, stale-write conflict, account separation, transient session outage recovery, expired sign-in, account-change reload, explicit import and transactional import race, real lesson highlight/bookmark/completion/reading-resume sync across two browsers, enlarged account panel, denied/corrupt storage, legacy preservation" };
+    return { passed: true, checks: "signed-out invitation and sign-in panel, profile avatar/name/status and safe names, cold start of one session plus one record request, warm start without requests, coalesced uploads and once-a-minute reading positions, account header on every record request, lost-response recovery without duplicates, durable offline queue and automatic recovery, stale-write conflict, account separation, transient session outage recovery, expired sign-in, account-change reload, real lesson highlight/bookmark/completion/reading-resume sync across two browsers, simplified account panel with enlarged text, denied/corrupt storage, legacy preservation" };
   } finally {
     for (const frame of frames) frame.remove();
     for (const connection of connections) connection.close();

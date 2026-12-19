@@ -89,8 +89,9 @@ change is delivered or a decision changes.
   annotations, including the original ACR lesson key.
 - Below 700px the reading actions (current section, Bookmark, Highlights, then Top
   and Bottom side by side) live
-  in a left-edge drawer that shows only an arrow tab until opened. Keep it
-  keyboard-operable, keep it below the header, and keep completion-storage
+  in a right-edge drawer that shows only an arrow tab until opened. Keep it
+  keyboard-operable, position it clear of the initial Contents row on typical
+  phone viewports, and keep completion-storage
   errors outside it so they stay visible while it is collapsed. With no sticky
   toolbar on phones, heading `scroll-margin-top` must stay within the 24px
   reading boundary, or a Contents jump marks the previous section current.

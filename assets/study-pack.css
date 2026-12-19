@@ -859,16 +859,13 @@ body:has(.study-saved-dialog[open], .study-sync-dialog[open], .personal-dialog[o
 .profile-context { padding: .75rem; border-left: .25rem solid var(--accent); background: var(--accent-soft); font-size: .9375rem; }
 .profile-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
 .profile-actions .ui-button { max-width: 100%; text-align: center; }
-.profile-device { margin-top: var(--space-4); }
-.profile-device h3, .profile-data h3, .profile-data-controls h3 { margin: 0; font-size: 1rem; }
+.profile-data h3 { margin: 0; font-size: 1rem; }
 .profile-data {
   margin-top: var(--space-4); padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border); border-inline-start: .25rem solid var(--accent);
   border-radius: var(--radius); background: var(--accent-soft);
 }
 .profile-data .profile-copy { margin: var(--space-1) 0 0; color: var(--text); line-height: 1.5; }
-.profile-data-controls { margin-top: var(--space-4); }
-.profile-data-controls > :not(h3) { margin-block-start: var(--space-3); }
 .sync-invitation {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
   margin: 0; padding: var(--space-2) var(--space-3); font-size: .875rem; line-height: 1.5;
@@ -879,11 +876,7 @@ body:has(.study-saved-dialog[open], .study-sync-dialog[open], .personal-dialog[o
 .sync-invitation-copy strong { display: block; }
 .sync-invitation-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .sync-invitation-actions .ui-button { padding: .375rem .625rem; font-size: inherit; }
-.study-sync-dialog [data-sync-actions] { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
-.study-sync-dialog [data-sync-actions][hidden] { display: none; }
 .study-sync-dialog [data-sync-conflicts] { overflow-wrap: anywhere; }
-.study-sync-dialog label, .study-sync-dialog input[type="file"] { display: block; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
-.study-sync-dialog [data-sync-import-choices] label { display: flex; align-items: flex-start; gap: .5rem; padding-block: .5rem; overflow-wrap: anywhere; }
 .saved-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .saved-dialog-heading h2 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.3rem; line-height: 1.3; overflow-wrap: anywhere; }
 .saved-dialog-heading .icon-button { flex: none; }
@@ -1080,38 +1073,41 @@ mark.study-highlight {
     position: static; display: block; margin: 0; border: 0; padding: 0; background: transparent; box-shadow: none;
   }
   .reading-dock {
-    --dock-width: min(18rem, calc(100vw - 2.5rem));
+    --dock-edge: env(safe-area-inset-right);
     --dock-tab-width: 32px;
+    --dock-width: min(18rem, calc(100% - var(--dock-edge) - max(2.5rem, calc(var(--dock-tab-width) + env(safe-area-inset-left)))));
     --dock-tab-height: 52px;
-    --dock-top: max(calc(var(--site-header-height) + .5rem), calc(50dvh - var(--dock-tab-height) / 2));
+    --dock-top: max(calc(var(--site-header-height) + .5rem), min(180px, 45dvh));
     --dock-duration: 200ms;
-    position: fixed; z-index: 10; inset: var(--dock-top) auto auto 0; display: block;
-    width: var(--dock-width); transform: translateX(calc(var(--dock-tab-width) - 100%));
+    position: fixed; z-index: 10; inset: var(--dock-top) var(--dock-edge) auto auto; display: block;
+    width: var(--dock-width); transform: translateX(calc(100% - var(--dock-tab-width)));
     transition: transform var(--dock-duration) ease-out;
   }
   .reading-dock[data-open] {
     transform: none;
   }
   .reading-tools .reading-dock-toggle {
-    position: absolute; inset: 0 0 auto auto; z-index: 1;
+    position: absolute; inset: 0 auto auto 0; z-index: 1;
     display: inline-flex; width: var(--dock-tab-width); min-width: 0; height: var(--dock-tab-height); min-height: 0; padding: 0;
-    border-color: var(--primary-bg); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0;
+    border-color: var(--primary-bg); border-right: 0; border-radius: var(--radius) 0 0 var(--radius);
     background: var(--primary-bg); color: var(--primary-text); box-shadow: none;
+    transition: left var(--dock-duration) ease-out;
   }
-  .reading-dock-toggle .action-icon { width: 26px; height: 26px; transition: transform var(--dock-duration) ease-out; }
+  .reading-dock-toggle .action-icon { width: 26px; height: 26px; transform: rotate(180deg); transition: transform var(--dock-duration) ease-out; }
   .reading-dock[data-open] .reading-dock-toggle {
-    border: 0; border-radius: 0 var(--radius) 0 0; background: transparent; color: var(--accent);
+    left: calc(-1 * var(--dock-tab-width));
+    border-color: var(--border); background: var(--surface); color: var(--accent);
   }
-  .reading-dock[data-open] .reading-dock-toggle .action-icon { transform: rotate(180deg); }
+  .reading-dock[data-open] .reading-dock-toggle .action-icon { transform: none; }
   .reading-dock-panel { display: none; }
   .reading-dock[data-open] .reading-dock-panel {
-    display: grid; gap: .75rem;
-    max-height: calc(100dvh - var(--dock-top) - .5rem); overflow-y: auto; overscroll-behavior: contain;
+    display: grid; gap: 1.25rem;
+    max-height: calc(100dvh - var(--dock-top) - max(.5rem, env(safe-area-inset-bottom))); overflow-y: auto; overscroll-behavior: contain;
     padding: .875rem 1rem 1rem;
-    border: 1px solid var(--border); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0;
+    border: 1px solid var(--border); border-right-color: transparent; border-radius: var(--radius) 0 0 var(--radius);
     background: var(--surface); box-shadow: var(--shadow);
   }
-  .reading-dock-panel .reading-current { flex: none; padding: .25rem var(--dock-tab-width) 0 0; font-size: .875rem; font-weight: 700; }
+  .reading-dock-panel .reading-current { flex: none; padding: .25rem 0 0; font-size: .875rem; font-weight: 700; }
   .reading-dock-panel .reading-actions { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: .625rem; margin: 0; }
   .reading-dock-panel .reading-actions button { justify-content: flex-start; width: 100%; }
   .reading-dock-panel .reading-edges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }

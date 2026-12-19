@@ -99,9 +99,9 @@
   const closeIcon = icon('<path d="m6 6 12 12M18 6 6 18"/>');
   const copy = {
     signIn: "You can study and save on this device without signing in. Sign in with Microsoft to sync your progress, bookmarks and highlights across devices.",
-    privacy: "Microsoft handles sign-in; we never receive your password. The study database stores synced records under an account ID, not your name, email or photo. Browser-only progress isn't uploaded unless you import it. Exam attempts, theme and text size never sync.",
+    privacy: "Microsoft handles sign-in; we never receive your password. The study database stores synced records under an account ID, not your name, email or photo. Browser-only progress, exam attempts, theme and text size never sync.",
     localPrivacy: "Nothing syncs on this site. Clearing its browser data removes your saved progress and preferences.",
-    cachePrivacy: "Signing out hides your account progress but leaves a copy here. On shared devices, use “Remove this account's cache from this device.”",
+    cachePrivacy: "Signing out hides your account progress. A copy stays in this browser.",
     notConfigured: "Sign-in isn't set up for this site, so your study data stays in this browser.",
   };
   const messages = {
@@ -143,28 +143,11 @@
     <p class="profile-copy" data-sync-intro hidden></p>
     <div class="profile-actions"><a class="ui-button ui-primary" data-sync-login>Sign in with Microsoft</a>
       <button type="button" class="ui-button" data-sync-logout>Sign out</button></div>
-    <section class="profile-device" data-sync-device aria-labelledby="sync-device-title" hidden>
-      <h3 id="sync-device-title">Offline progress</h3>
-      <p class="profile-copy" data-sync-offline-copy></p>
-      <button type="button" class="ui-button" data-sync-offline>Allow offline progress on this device</button>
-    </section>
     <div data-sync-conflicts></div>
     <section class="profile-data" data-sync-data aria-labelledby="sync-privacy-title">
       <h3 id="sync-privacy-title">Data and privacy</h3>
       <p class="profile-copy" data-sync-privacy-copy></p>
       <p class="profile-copy" data-sync-cache-privacy hidden></p>
-    </section>
-    <section class="profile-data-controls" data-sync-data-controls aria-labelledby="sync-data-title" hidden>
-      <h3 id="sync-data-title">Manage study data</h3>
-      <div data-sync-actions hidden>
-        <button type="button" class="ui-button" data-sync-import>Preview browser import</button>
-        <label>Preview an exported study file <input type="file" accept=".json,application/json" data-sync-import-file></label>
-        <div data-sync-import-preview hidden><p data-sync-import-summary></p><div data-sync-import-choices></div>
-          <button type="button" class="ui-button" data-sync-import-confirm>Import these records</button></div>
-        <button type="button" class="ui-button" data-sync-export>Export account study data</button>
-        <button type="button" class="ui-button" data-sync-clear>Clear cloud study content</button>
-      </div>
-      <button type="button" class="ui-button" data-sync-cache hidden>Remove this account's cache from this device</button>
     </section>`;
   document.body.append(dialog);
   const part = (name) => dialog.querySelector(`[data-sync-${name}]`);
@@ -196,7 +179,6 @@
   let timer;
   let issue = "";
   let contextMessage = "";
-  let importPreview = [];
   let returnFocus;
   let conflictSignature = "";
 
@@ -304,30 +286,10 @@
     part("privacy-copy").textContent = phase === "local" || (introduction && !session?.enabled) ? copy.localPrivacy : copy.privacy;
     login.hidden = !supported || !session?.enabled || !(phase === "signed-out" || phase === "device" || state === "expired");
     part("logout").hidden = !signedIn && phase !== "device";
-    part("device").hidden = !signedIn || !cacheReady || !fullyLoaded;
-    const offlineEnabled = offlineAccount() === session?.account;
-    part("offline-copy").textContent = offlineEnabled
-      ? "On for this device. Saved progress stays available if you go offline or your sign-in expires."
-      : "Off for this device. Turn it on only if you trust everyone who can use this device.";
-    part("offline").textContent = offlineEnabled
-      ? "Turn off offline progress on this device" : "Allow offline progress on this device";
-    const showActions = signedIn && cacheReady;
-    const showCache = signedIn && Boolean(db);
-    part("cache-privacy").hidden = !showCache;
-    part("data-controls").hidden = !showActions && !showCache;
-    part("actions").hidden = !showActions;
-    part("cache").hidden = !showCache;
+    part("cache-privacy").hidden = !(signedIn && db);
     renderConflicts();
   }
 
-  function download(value, name) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   function status(message) {
     issue = message;
     render();
@@ -371,7 +333,7 @@
       throw new AccountChangedError("The signed-in account changed.");
     }
     if (response.status === 400 && data?.error === "INVALID_CURSOR") throw new RequestError("Sync cursor rejected.", { status: 400, code: "INVALID_CURSOR" });
-    if (response.status === 400) throw new SyncActionError("Study data is damaged or incompatible. Nothing was replaced; export the original before retrying.");
+    if (response.status === 400) throw new SyncActionError("Study data is damaged or incompatible. Nothing was replaced.");
     if (response.status === 429) throw new RequestError("Too many sync requests.", { status: 429, retryAfter: Number(response.headers.get("Retry-After")) });
     if ((!response.ok && response.status !== 409) || data === null) throw new RequestError("Sync request failed.", { status: response.status });
     return { status: response.status, data };
@@ -543,13 +505,13 @@
     if (error instanceof SyncActionError) issue = error.message;
   }
 
-  async function cycle({ pull: wantPull = false, flush: wantFlush = false, keepalive = false, all = false } = {}) {
+  async function cycle({ pull: wantPull = false, flush: wantFlush = false, keepalive = false } = {}) {
     if (busy || paused || phase !== "signed-in" || !cacheReady || expired || !navigator.onLine) return false;
     busy = true;
     render();
     try {
       if (!keepalive && (wantPull || !fullyLoaded || forcePull)) await pull();
-      if (wantFlush && fullyLoaded) await flush({ keepalive, all: all || keepalive });
+      if (wantFlush && fullyLoaded) await flush({ keepalive, all: keepalive });
       failures = 0;
       retryAt = 0;
       issue = "";
@@ -814,133 +776,6 @@
     return storage;
   }
 
-  async function syncNow() {
-    for (let waited = 0; busy && waited < 20000; waited += 50) await sleep(50);
-    if (busy) throw new SyncActionError("The current sync is taking longer than expected. Try again in a moment.");
-    if (!navigator.onLine) throw new SyncActionError("You're offline. Reconnect before importing or clearing cloud content.");
-    if (expired) throw new SyncActionError("Your sign-in expired. Sign in again first.");
-    await cycle({ pull: true, flush: true, all: true });
-    if (!fullyLoaded) throw new Error("Cloud records are not loaded.");
-  }
-  async function preview(entries) {
-    part("import-preview").hidden = true;
-    importPreview = [];
-    await syncNow();
-    for (const [key, raw] of entries) {
-      if (!knownKey(key)) continue;
-      if (typeof raw !== "string") throw new SyncActionError("Invalid imported study record.");
-      try { JSON.parse(raw); }
-      catch {
-        status(`Browser record ${key} is damaged. It was not uploaded or overwritten; recover the browser original before importing.`);
-        return;
-      }
-      importPreview.push({ key, raw, etag: cache.data[key]?.etag || null, exists: Object.hasOwn(cache.data, key) });
-    }
-    if (!importPreview.length) throw new SyncActionError("No compatible study records were found. Existing records are unchanged.");
-    part("import-summary").textContent =
-      `Choose browser records to import into ${session.displayName || "this Microsoft account"}. Existing account records are unchecked. Selecting one REPLACES that entire feature or lesson record and can restore removed items. Export the account data first if needed. Browser originals remain unchanged.`;
-    const choices = part("import-choices");
-    choices.replaceChildren();
-    for (const entry of importPreview) {
-      const label = document.createElement("label");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.checked = !entry.exists;
-      input.addEventListener("change", () => { entry.selected = input.checked; });
-      entry.selected = input.checked;
-      label.append(input, document.createTextNode(`${entry.key}${entry.exists ? " (replace account record)" : " (new account record)"}`));
-      choices.append(label);
-    }
-    part("import-preview").hidden = false;
-  }
-  part("import").addEventListener("click", () => { void run(async () => {
-    const entries = [];
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index);
-      if (knownKey(key)) entries.push([key, localStorage.getItem(key)]);
-    }
-    await preview(entries);
-  }); });
-  part("import-file").addEventListener("change", (event) => { void run(async () => {
-    importPreview = [];
-    part("import-preview").hidden = true;
-    const file = event.target.files[0];
-    if (!file) return;
-    if (file.size > 16 * 1024 * 1024) throw new SyncActionError("Import file is too large.");
-    let value;
-    try { value = JSON.parse(await file.text()); }
-    catch { throw new SyncActionError("The study export is not readable JSON. Existing records are unchanged."); }
-    if (!value || value.schema !== 1 || !["ai200-browser-export", "ai200-account-export"].includes(value.kind)
-      || !value.records || typeof value.records !== "object"
-      || Array.isArray(value.records) || Object.keys(value.records).length > 128) {
-      throw new SyncActionError("Unsupported study export. Existing records are unchanged.");
-    }
-    const entries = Object.entries(value.records).map(([key, record]) => [key,
-      value.kind === "ai200-account-export" ? record?.raw : record]).filter(([, raw]) => raw !== null);
-    await preview(entries);
-    event.target.value = "";
-  }); });
-  part("import-confirm").addEventListener("click", () => { void run(async () => {
-    await syncNow();
-    const selected = importPreview.filter((entry) => entry.selected);
-    if (!selected.length) throw new SyncActionError("Select at least one record to import.");
-    for (const entry of selected) {
-      if ((cache.data[entry.key]?.etag || null) !== entry.etag || cache.data[entry.key]?.pending) {
-        status("Account data changed after the import preview. Preview again before replacing any records.");
-        return;
-      }
-      await request("/api/records/validate", { method: "POST",
-        headers: { "Content-Type": "application/json", "X-AI200-CSRF": "1" },
-        body: JSON.stringify({ key: entry.key, raw: entry.raw, operationId: crypto.randomUUID() }) });
-    }
-    await update((state) => {
-      for (const { key, raw, etag } of selected) {
-        const current = state.data[key];
-        if ((current?.etag || null) !== etag || current?.pending) {
-          throw new SyncActionError("Account data changed after the import preview. Preview again before replacing any records.");
-        }
-        state.data[key] = { raw, etag, pending: { id: crypto.randomUUID(), baseEtag: etag } };
-      }
-    });
-    importPreview = [];
-    part("import-preview").hidden = true;
-    await syncNow();
-  }); });
-  part("export").addEventListener("click", () => {
-    download({ schema: 1, kind: "ai200-account-export", account: session.account,
-      exportedAt: new Date().toISOString(), records: cache.data }, "ai200-study-data.json");
-  });
-  part("clear").addEventListener("click", () => { void run(async () => {
-    if (!confirm("Clear this account's synced study content? Empty version markers remain to prevent stale devices restoring it. Browser-only originals and exam attempts stay unchanged. Export first if needed.")) return;
-    await syncNow();
-    if (pending().length) throw new SyncActionError("Resolve pending changes before clearing cloud content.");
-    paused = true;
-    try { for (const key of Object.keys(cache.data)) await accountStorage.setItem(key, null); }
-    finally { paused = false; }
-    await syncNow();
-  }); });
-  part("offline").addEventListener("click", () => { void run(async () => {
-    if (offlineAccount() === session.account) {
-      localStorage.setItem(offlineAccountKey, "!");
-      status("Offline progress without sign-in is off on this device.");
-    } else if (confirm("Allow anyone who can open this app on this device to see and edit this account's cached study progress without signing in? Only enable this on a trusted device.")) {
-      localStorage.setItem(offlineAccountKey, session.account);
-      status("Offline progress without sign-in is on for this device.");
-    }
-  }); });
-  part("cache").addEventListener("click", () => { void run(async () => {
-    if (!confirm("Remove only this account's cache and unsynced changes from this device? Cloud records and browser-only originals will remain.")) return;
-    forgetOfflineAccount();
-    paused = true;
-    await new Promise((resolve, reject) => {
-      const transaction = db.transaction("accounts", "readwrite");
-      transaction.objectStore("accounts").delete(session.account);
-      transaction.oncomplete = resolve;
-      transaction.onabort = () => reject(transaction.error);
-    });
-    forgetSession();
-    location.assign("/.auth/logout?post_logout_redirect_uri=/");
-  }); });
   part("logout").addEventListener("click", () => { void run(async () => {
     if (pending().length && !confirm("Changes are waiting to sync. Sign out anyway? They remain on this device for this account only.")) return;
     forgetOfflineAccount();
