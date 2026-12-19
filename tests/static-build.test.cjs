@@ -25,12 +25,21 @@ test("publishes only HTML pages and public assets, preserving relative paths", (
   fixture((root) => {
     writeFileSync(path.join(root, "README.md"), "Source documentation");
     writeFileSync(path.join(root, ".env"), "FIXTURE_ONLY=not-a-real-credential");
+    writeFileSync(path.join(root, "assets", "LICENSE"), "Fixture license");
+    writeFileSync(path.join(root, "index.html"), '<a href="assets/LICENSE">License</a>');
     mkdirSync(path.join(root, "tests"));
     build(root);
     const output = path.join(root, "dist");
     assert.deepEqual(readdirSync(output).sort(), ["assets", "guide.html", "index.html", "study-worker.js"]);
-    assert.equal(readFileSync(path.join(output, "study-worker.js"), "utf8"), "// Study worker fixture");
+    const [packLine, worker] = readFileSync(path.join(output, "study-worker.js"), "utf8").split("\n");
+    const pack = JSON.parse(packLine.slice("self.studyOfflinePack = ".length, -1));
+    assert.equal(worker, "// Study worker fixture");
     const digest = createHash("sha256").update("<svg/>").digest("hex").slice(0, 12);
+    assert.deepEqual(pack.files.map(([url]) => url), ["./", `assets/diagrams/flow.svg?v=${digest}`, "guide.html"]);
+    for (const [url, integrity] of pack.files) {
+      const file = url === "./" ? "index.html" : url.split("?")[0];
+      assert.equal(integrity, `sha256-${createHash("sha256").update(readFileSync(path.join(output, file))).digest("base64")}`);
+    }
     assert.equal(readFileSync(path.join(output, "guide.html"), "utf8"), `<img src="assets/diagrams/flow.svg?v=${digest}">`);
     assert.equal(readFileSync(path.join(output, "assets", "diagrams", "flow.svg"), "utf8"), "<svg/>");
     assert.equal(readFileSync(path.join(output, "assets", "study-pack.css"), "utf8"), "body { margin: 0; }");

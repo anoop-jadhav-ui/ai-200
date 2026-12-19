@@ -6,36 +6,91 @@ const vm = require("node:vm");
 
 const script = readFileSync(path.join(__dirname, "..", "study-worker.js"), "utf8");
 
-function navigation(fetch, route, options = {}) {
+function worker(fetch, { pack, caches } = {}) {
   const listeners = new Map();
   vm.runInNewContext(script, {
-    self: { registration: { scope: "https://study.example/guide/" }, addEventListener: (name, listener) => listeners.set(name, listener) },
-    URL, Response, AbortController, setTimeout, clearTimeout, fetch,
+    self: { studyOfflinePack: pack, registration: { scope: "https://study.example/guide/" },
+      addEventListener: (name, listener) => listeners.set(name, listener) },
+    URL, Request, Response, AbortController, setTimeout, clearTimeout, fetch, caches,
   });
-  const request = { url: new URL(route, "https://study.example").href, mode: "navigate", method: "GET", ...options };
-  let result;
-  listeners.get("fetch")({ request, respondWith: (response) => { result = response; } });
-  return result;
+  return {
+    request(route, options = {}) {
+      const request = { url: new URL(route, "https://study.example").href, mode: "navigate", method: "GET", ...options };
+      let result;
+      listeners.get("fetch")({ request, respondWith: (response) => { result = response; } });
+      return result;
+    },
+    message(action) {
+      return new Promise((resolve) => listeners.get("message")({
+        data: { offlineStudy: action }, ports: [{ postMessage: resolve }], waitUntil() {},
+      }));
+    },
+  };
 }
 
 test("failed study navigations show a retry page, but working pages pass through", async () => {
   const original = new Response("Guide");
-  assert.equal(await navigation(async () => original, "/guide/"), original);
+  assert.equal(await worker(async () => original).request("/guide/"), original);
   const notFound = new Response("Not found", { status: 404 });
-  assert.equal(await navigation(async () => notFound, "/guide/missing.html"), notFound);
+  assert.equal(await worker(async () => notFound).request("/guide/missing.html"), notFound);
   for (const fetch of [async () => { throw new TypeError("offline"); }, async () => new Response("down", { status: 500 })]) {
-    const retry = await navigation(fetch, "/guide/lesson.html");
+    const retry = await worker(fetch).request("/guide/lesson.html");
     assert.equal(retry.status, 503);
     assert.equal(retry.headers.get("cache-control"), "no-store");
     assert.match(await retry.text(), /<a href="">Try again<\/a>/);
   }
 });
 
-test("the worker does not claim auth, sync, asset, or out-of-scope requests", () => {
+test("the worker does not claim auth, sync, or out-of-scope requests", () => {
+  const app = worker(() => assert.fail("Unexpected fetch"), { pack: { revision: "new" } });
   for (const [route, options] of [
     ["/guide/.auth/login/aad"], ["/guide/api/session"], ["/guide/api/records", { method: "POST" }],
-    ["/guide/assets/study-startup.js"], ["/guide/lesson.html", { mode: "cors" }], ["/another/lesson.html"],
+    ["/guide/lesson.html", { mode: "cors" }], ["/another/lesson.html"], ["https://elsewhere.test/guide/assets/style.css"],
   ]) {
-    assert.equal(navigation(() => assert.fail(`Unexpected fetch for ${route}`), route, options), undefined);
+    assert.equal(app.request(route, options), undefined);
   }
+});
+
+test("a completed pack serves offline deep links and their exact assets; removing it leaves unrelated caches alone", async () => {
+  const storage = new Map([["not-a-study-cache", new Map()]]);
+  let failDownload = false;
+  const caches = {
+    keys: async () => [...storage.keys()],
+    delete: async (name) => storage.delete(name),
+    match: async (url, { cacheName }) => storage.get(cacheName)?.get(url)?.clone(),
+    async open(name) {
+      const records = new Map();
+      storage.set(name, records);
+      return {
+        async addAll(requests) {
+          for (const request of requests) {
+            assert.equal(request.credentials, "omit");
+            assert.equal(request.redirect, "error");
+            assert.equal(request.integrity, "sha256-test");
+            if (failDownload) throw new Error("network failed");
+            records.set(request.url, new Response(request.url));
+          }
+        },
+        async put(url, response) { records.set(url, response); },
+      };
+    },
+  };
+  const offline = async () => { throw new Error("offline"); };
+  const files = ["./", "lesson.html", "assets/style.css?v=published"].map((url) => [url, "sha256-test"]);
+  const app = worker(offline, { pack: { revision: "first", files, bytes: 123 }, caches });
+  assert.equal((await app.message("status")).state, "empty");
+  assert.equal((await app.message("download")).state, "ready");
+  assert.equal(await (await app.request("/guide/lesson.html?resume=1")).text(), "https://study.example/guide/lesson.html");
+  assert.equal(await (await app.request("/guide/index.html")).text(), "https://study.example/guide/");
+  assert.equal((await app.request("/guide/assets/style.css?v=published", { mode: "cors" })).status, 200);
+  await assert.rejects(app.request("/guide/assets/style.css?v=different", { mode: "cors" }), /offline/);
+
+  const updated = worker(offline, { pack: { revision: "next", files, bytes: 123 }, caches });
+  assert.equal((await updated.message("status")).state, "update");
+  failDownload = true;
+  assert.equal((await updated.message("download")).error, true);
+  assert.equal((await updated.request("/guide/")).status, 200);
+  assert.equal((await updated.message("remove")).state, "empty");
+  assert.equal((await updated.request("/guide/")).status, 503);
+  assert.deepEqual([...storage.keys()], ["not-a-study-cache"]);
 });

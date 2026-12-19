@@ -752,6 +752,11 @@ def render_page(source_name, label, content, position, *, output_name=None,
         </div>
         <p data-text-size-issue role="alert" hidden></p>
       </div>
+      <div class="menu-surface offline-study-controls" data-offline-study hidden>
+        <p role="status" data-offline-status></p>
+        <button type="button" class="ui-button" data-offline-download>Download for offline</button>
+        <button type="button" class="ui-button" data-offline-remove hidden>Remove download</button>
+      </div>
     </section>
     <p class="theme-storage-issue" id="theme-storage-issue" role="alert" hidden></p>
   </header>

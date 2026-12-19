@@ -745,9 +745,19 @@ window.runAI200ExperienceChecks = async function (options) {
             `${name}: the arrow icon is too small or does not fit its tab`);
           assert(Math.abs(tab.left) <= 0.5 && tab.height >= 44 && tab.width >= 24 && inside(tab),
             `${name}: the collapsed arrow is not a touch-sized tab on the left edge below the header`);
-          assert(tab.width === 32 && tab.height === 52
-            && parseFloat(win.getComputedStyle(doc.querySelector("main")).paddingLeft) + doc.querySelector("main").getBoundingClientRect().left > tab.right,
-          `${name}: the compact tab overlaps the reading column`);
+          assert(tab.width === 32 && tab.height === 52 && Math.abs((tab.top + tab.bottom) / 2 - height / 2) <= 0.5,
+            `${name}: the compact tab is not centered vertically`);
+          const checkGutters = () => {
+            const article = doc.querySelector(".study-article").getBoundingClientRect();
+            assert(Math.abs(article.left - 8) <= 0.5 && Math.abs(doc.documentElement.clientWidth - article.right - 8) <= 0.5,
+              `${name}: the reading column does not have equal 8px gutters`);
+          };
+          checkGutters();
+          const initialScroll = win.scrollY;
+          win.scrollTo({ top: initialScroll + 200, behavior: "instant" });
+          assert(Math.abs(toggle.getBoundingClientRect().top - tab.top) <= 0.5,
+            `${name}: the arrow does not stay fixed while reading`);
+          win.scrollTo({ top: initialScroll, behavior: "instant" });
           assert(colorChannels(win.getComputedStyle(toggle).backgroundColor).join()
             === colorChannels(win.getComputedStyle(doc.documentElement).getPropertyValue("--primary-bg").trim()).join(),
           `${name}: the collapsed tab does not use the primary button color`);
@@ -761,6 +771,7 @@ window.runAI200ExperienceChecks = async function (options) {
             `${name}: the arrow shifts vertically as the drawer starts opening`);
           await until(() => win.getComputedStyle(dock).transform === "none" && !icon.getAnimations().length,
             `${name}: the slide or arrow did not finish`);
+          checkGutters();
           assert(panel.checkVisibility() && toggle.getAttribute("aria-expanded") === "true"
             && toggle.getAttribute("aria-label") === "Hide page tools"
             && win.getComputedStyle(icon).transform !== closedDirection,

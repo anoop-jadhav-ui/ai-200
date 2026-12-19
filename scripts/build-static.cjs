@@ -12,29 +12,47 @@ function build(root = path.resolve(__dirname, "..")) {
   }
 
   const hashes = new Map();
+  const offlineFiles = new Map();
+  let offlineBytes = 0;
+  function includeOffline(url, bytes, digest) {
+    if (offlineFiles.has(url)) return;
+    offlineBytes += bytes;
+    offlineFiles.set(url, `sha256-${digest.toString("base64")}`);
+  }
   const workerScript = readFileSync(path.join(root, "study-worker.js"));
   const documents = pages.map((page) => {
     const html = readFileSync(path.join(root, page), "utf8").replace(/<(?:a|img|link|script)\b[^>]*>/gi, (tag) => {
+      const anchor = /^<a\s/i.test(tag);
       // Hosted pages use the directory URL; file-based pages keep filename links.
-      if (/^<a\s/i.test(tag)) tag = tag.replace(/(\s)href="02-study-guide\.html"/, '$1href="./"');
+      if (anchor) tag = tag.replace(/(\s)href="02-study-guide\.html"/, '$1href="./"');
       return tag.replace(/\b(src|href)="(assets\/[^"?#]+)(?:\?v=[a-f0-9]{12})?"/g, (_, attribute, target) => {
         const file = path.resolve(root, decodeURIComponent(target));
         const relative = path.relative(assets, file);
         if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
           throw new Error(`Public asset leaves the assets directory: ${target}`);
         }
-        if (!hashes.has(file)) hashes.set(file, createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12));
-        return `${attribute}="${target}?v=${hashes.get(file)}"`;
+        if (!hashes.has(file)) {
+          const content = readFileSync(file);
+          hashes.set(file, { bytes: content.length, digest: createHash("sha256").update(content).digest() });
+        }
+        const { bytes, digest } = hashes.get(file);
+        const url = `${target}?v=${digest.toString("hex").slice(0, 12)}`;
+        if (!anchor) includeOffline(url, bytes, digest);
+        return `${attribute}="${url}"`;
       });
     });
+    includeOffline(page === "index.html" ? "./" : page, Buffer.byteLength(html), createHash("sha256").update(html).digest());
     return [page, html];
   });
+  const files = [...offlineFiles].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  const revision = createHash("sha256").update(JSON.stringify(files)).digest("hex").slice(0, 16);
   const output = path.join(root, "dist");
   rmSync(output, { recursive: true, force: true });
   mkdirSync(output);
   for (const [page, html] of documents) writeFileSync(path.join(output, page), html, "utf8");
   cpSync(assets, path.join(output, "assets"), { recursive: true });
-  writeFileSync(path.join(output, "study-worker.js"), workerScript);
+  writeFileSync(path.join(output, "study-worker.js"),
+    `self.studyOfflinePack = ${JSON.stringify({ revision, bytes: offlineBytes, files })};\n${workerScript}`);
   console.log(`Built ${pages.length} HTML pages, their assets, and the study worker in dist.`);
 }
 
