@@ -138,7 +138,7 @@
   dialog.innerHTML = `<div class="saved-dialog-heading"><h2 id="sync-account-title" data-sync-title>Account</h2>
     <button type="button" class="icon-button" data-sync-close aria-label="Close account panel" title="Close account panel" autofocus>${closeIcon}</button></div>
     <div class="profile-summary"><span class="profile-avatar profile-avatar-large" data-sync-avatar aria-hidden="true"></span>
-      <div class="profile-identity"><p class="profile-name" data-sync-identity></p><p class="profile-status" data-sync-status role="status"></p></div></div>
+      <div class="profile-identity"><p class="profile-name" data-sync-identity></p><p class="profile-email" data-sync-email hidden></p><p class="profile-status" data-sync-status role="status"></p></div></div>
     <p class="profile-context" data-sync-context hidden></p>
     <div data-sync-intro hidden><p class="profile-copy" data-sync-intro-copy></p><p class="profile-copy" data-sync-intro-privacy></p></div>
     <div class="profile-actions"><a class="ui-button ui-primary" data-sync-login>Sign in with Microsoft</a>
@@ -296,6 +296,9 @@
     paintAvatar(part("avatar"), signedIn ? name : "");
     part("identity").textContent = signedIn ? name : "";
     part("identity").hidden = !signedIn;
+    const email = signedIn && !expired && typeof session?.email === "string" ? session.email : "";
+    part("email").textContent = email;
+    part("email").hidden = !email;
     part("status").textContent = issue || (state === "storage" ? storageFailure || messages.unreachable : state === "device"
       ? "Your progress and changes are available on this device. Sign in with the same account to sync."
       : messages[state]);

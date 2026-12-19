@@ -48,6 +48,18 @@ test("refreshes deployed asset hashes after a script changes without rewriting s
     assert.ok(deployed.includes('<pre>&lt;img src="assets/not-a-real-file.svg"&gt;</pre>'));
     assert.equal(readFileSync(path.join(root, "index.html"), "utf8"), source);
   });
+
+  test("routes hosted homepage links to the directory without rewriting legacy deep links", () => {
+    fixture((root) => {
+      const deepLink = '<a href="02-study-guide.html?resume=1#python">Resume</a>';
+      const legacy = '<a href="02-study-guide.html">Study guide</a>';
+      const source = `${legacy}${deepLink}`;
+      writeFileSync(path.join(root, "guide.html"), source);
+      build(root);
+      assert.equal(readFileSync(path.join(root, "dist", "guide.html"), "utf8"), `<a href="./">Study guide</a>${deepLink}`);
+      assert.equal(readFileSync(path.join(root, "guide.html"), "utf8"), source);
+    });
+  });
 });
 
 test("removes stale generated files without modifying source files", () => {

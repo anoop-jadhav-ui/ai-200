@@ -818,6 +818,7 @@ def main():
             write_page(ROOT / "02-study-guide-full.html", page)
             page = render_page(source_name, label, content, position,
                                body_override=dashboard_body(GUIDE), guide_hub=True)
+            write_page(ROOT / "index.html", page)
             for lesson in GUIDE["lessons"]:
                 rendered = render_page(
                     source_name, lesson["title"], content, position,
@@ -837,15 +838,6 @@ def main():
     for name, original in sources.items():
         if (ROOT / name).read_bytes() != original:
             raise RuntimeError(f"Source changed while rendering: {name}")
-    write_page(ROOT / "index.html", """<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI-200 study guide</title>
-<script>location.replace("02-study-guide.html" + location.search + location.hash);</script>
-<meta http-equiv="refresh" content="0;url=02-study-guide.html">
-<link rel="canonical" href="02-study-guide.html"></head>
-<body><p><a href="02-study-guide.html">Open the AI-200 study guide</a></p></body></html>
-""")
     (ARTIFACTS / "html-conversion-manifest.json").write_text(
         json.dumps(manifest, indent=2), encoding="utf-8"
     )

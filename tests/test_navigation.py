@@ -160,11 +160,11 @@ class NavigationTests(unittest.TestCase):
                 page.feed(variant)
                 self.assertTrue(page.navigation_errors("index.html"))
 
-    def test_root_entry_opens_the_guide_with_a_no_script_fallback(self):
+    def test_root_entry_renders_the_guide_without_a_redirect(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn('location.replace("02-study-guide.html" + location.search + location.hash)', html)
-        self.assertIn('http-equiv="refresh" content="0;url=02-study-guide.html"', html)
-        self.assertIn('href="02-study-guide.html">Open the AI-200 study guide', html)
+        self.assertIn('data-learning-panel aria-label="Study guide progress"', html)
+        self.assertNotIn('http-equiv="refresh"', html)
+        self.assertEqual(html, (ROOT / "02-study-guide.html").read_text(encoding="utf-8"))
 
     def test_contents_include_official_headings_and_hide_collapsed_sections(self):
         toc = renderer.page_contents(

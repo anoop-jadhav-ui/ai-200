@@ -833,7 +833,7 @@ body:has(.study-saved-dialog[open], .study-sync-dialog[open]) { overflow: hidden
 .profile-identity { min-width: 0; }
 .profile-identity p, .profile-copy, .profile-context { margin: 0; overflow-wrap: anywhere; }
 .profile-name { font-weight: 700; }
-.profile-status, .profile-copy { color: var(--muted); font-size: .875rem; }
+.profile-email, .profile-status, .profile-copy { color: var(--muted); font-size: .875rem; }
 .profile-copy, .profile-context { margin-block: var(--space-2); }
 .profile-context { padding: .75rem; border-left: .25rem solid var(--accent); background: var(--accent-soft); font-size: .9375rem; }
 .profile-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }

@@ -357,6 +357,7 @@
     function resultsScreen() {
       const result = grade(bank.questions, attempt.answers);
       const statusNames = { correct: "Correct", incorrect: "Incorrect", unanswered: "Unanswered", incomplete: "Incomplete selection" };
+      const guideHome = location.protocol === "file:" ? "index.html" : "./";
       return `${compactHeading()}${phaseSteps(2)}<h2 tabindex="-1" data-exam-focus>Results and explanations</h2>
         <div class="result-overview"><div class="score-ring" style="--score:${result.percentage}%" role="img" aria-label="${result.percentage} percent correct"><span>${result.percentage}%</span></div>
         <div class="exam-score"><span class="section-pill">ATTEMPT COMPLETE</span><strong>${result.correct} / ${result.total}</strong><span>questions correct &middot; elapsed ${elapsed()}</span></div></div>
@@ -369,7 +370,7 @@
         <p>${result.items.filter((item) => item.status === "incorrect").length} incorrect &middot;
         ${result.items.filter((item) => item.status === "unanswered").length} unanswered &middot;
         ${result.items.filter((item) => item.status === "incomplete").length} incomplete.
-        <a href="02-study-guide.html">Revisit the study guide</a> and follow the lesson, lab, and source links below.</p>
+        <a href="${guideHome}">Revisit the study guide</a> and follow the lesson, lab, and source links below.</p>
         <div class="exam-actions">${button("new", "Start a new attempt")}</div>
         <h2>Every answer, explained</h2>
         <div class="exam-filters" aria-label="Filter answer review">${[["all", "All answers"], ["missed", "Incorrect / unfinished"], ["flagged", "Flagged"]].map(([value, label]) => button("result-filter", label, `data-filter="${value}" aria-pressed="${resultFilter === value}"`)).join("")}</div>

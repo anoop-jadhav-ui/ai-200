@@ -13,8 +13,10 @@ function build(root = path.resolve(__dirname, "..")) {
 
   const hashes = new Map();
   const documents = pages.map((page) => {
-    const html = readFileSync(path.join(root, page), "utf8").replace(/<(?:a|img|link|script)\b[^>]*>/gi, (tag) =>
-      tag.replace(/\b(src|href)="(assets\/[^"?#]+)(?:\?v=[a-f0-9]{12})?"/g, (_, attribute, target) => {
+    const html = readFileSync(path.join(root, page), "utf8").replace(/<(?:a|img|link|script)\b[^>]*>/gi, (tag) => {
+      // Hosted pages use the directory URL; file-based pages keep filename links.
+      if (/^<a\s/i.test(tag)) tag = tag.replace(/(\s)href="02-study-guide\.html"/, '$1href="./"');
+      return tag.replace(/\b(src|href)="(assets\/[^"?#]+)(?:\?v=[a-f0-9]{12})?"/g, (_, attribute, target) => {
         const file = path.resolve(root, decodeURIComponent(target));
         const relative = path.relative(assets, file);
         if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
@@ -22,7 +24,8 @@ function build(root = path.resolve(__dirname, "..")) {
         }
         if (!hashes.has(file)) hashes.set(file, createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12));
         return `${attribute}="${target}?v=${hashes.get(file)}"`;
-      }));
+      });
+    });
     return [page, html];
   });
   const output = path.join(root, "dist");

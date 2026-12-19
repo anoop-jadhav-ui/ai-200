@@ -33,8 +33,12 @@ function easyAuth(request, env) {
   const guid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
   if (typeof tenant !== "string" || typeof object !== "string" || !guid.test(tenant) || !guid.test(object)) return null;
   const name = claim("name", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name");
+  const email = ["email", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress",
+    "preferred_username", "upn", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn"]
+    .map((type) => claim(type))
+    .find((value) => typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(value));
   return { account: hash(`${tenant.toLowerCase()}:${object.toLowerCase()}`),
-    displayName: typeof name === "string" ? name.slice(0, 100) : "Microsoft account" };
+    displayName: typeof name === "string" ? name.slice(0, 100) : "Microsoft account", email: email ?? null };
 }
 
 async function catalog(publicDir) {
@@ -199,7 +203,8 @@ function createApp({ publicDir, store, validate, origin, authenticate, authEnabl
         response.setHeader("Vary", "Cookie");
         const user = authenticate(request);
         if (url.pathname === "/api/session" && request.method === "GET") {
-          return send(200, { enabled: authEnabled, account: user?.account || null, displayName: user?.displayName || null });
+          return send(200, { enabled: authEnabled, account: user?.account || null,
+            displayName: user?.displayName || null, email: user?.email ?? null });
         }
         if (!user) return send(401, { error: "SIGN_IN_REQUIRED" });
         const validationOnly = url.pathname === "/api/records/validate";

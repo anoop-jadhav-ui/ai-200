@@ -39,7 +39,7 @@ async function fixture(t) {
   const server = createApp({ publicDir: path.join(root, "assets"), store, validate: await catalog(root),
     origin: "https://study.example", log: (event) => logs.push(event),
     authenticate: (request) => ["a", "b"].includes(request.headers.cookie)
-      ? { account: request.headers.cookie, displayName: "Synthetic account" } : null });
+      ? { account: request.headers.cookie, displayName: "Synthetic account", email: `${request.headers.cookie}@example.test` } : null });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
@@ -105,7 +105,10 @@ test("private API denies anonymous, forged platform headers, cross-origin writes
   assert.equal(entries.size, 0);
   const session = await request("/api/session");
   assert.equal(session.headers.get("cache-control"), "no-store");
-  assert.equal((await session.json()).account, null);
+  assert.deepEqual(await session.json(), { enabled: true, account: null, displayName: null, email: null });
+  const signedIn = await request("/api/session", { headers: { Cookie: "a" } });
+  assert.equal(signedIn.headers.get("cache-control"), "no-store");
+  assert.equal((await signedIn.json()).email, "a@example.test");
 });
 
 test("accounts are partitioned and stale or missing versions cannot overwrite data", async (t) => {
@@ -318,6 +321,15 @@ test("Easy Auth identity is accepted only inside the explicitly configured App S
   const identity = easyAuth(request, env);
   assert.match(identity.account, /^[a-f0-9]{64}$/);
   assert.equal(identity.displayName, "Synthetic account");
+  assert.equal(identity.email, null);
+  const readEmail = (...claims) => easyAuth({ headers: { "x-ms-client-principal": Buffer.from(
+    JSON.stringify({ ...principal, claims: [...principal.claims, ...claims] }),
+  ).toString("base64") } }, env).email;
+  const username = { typ: "preferred_username", val: "login@example.test" };
+  assert.equal(readEmail(username, { typ: "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress",
+    val: "mail@example.test" }), "mail@example.test");
+  assert.equal(readEmail(username), "login@example.test");
+  assert.equal(readEmail({ ...username, val: "synthetic-user" }), null);
   principal.claims[0].val = "33333333-3333-3333-3333-333333333333";
   request.headers["x-ms-client-principal"] = Buffer.from(JSON.stringify(principal)).toString("base64");
   assert.notEqual(easyAuth(request, env).account, identity.account);

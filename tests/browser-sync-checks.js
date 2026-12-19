@@ -45,7 +45,8 @@ window.runAI200SyncChecks = async function () {
       requests.push({ account, method, path, headers });
       if (path === "/api/session") {
         if (down.has(account)) return response({ error: "DOWN" }, 503);
-        return response({ enabled: true, account, displayName: account ? (names.get(account) ?? `Synthetic ${account}`) : null });
+        return response({ enabled: true, account, displayName: account ? (names.get(account) ?? `Synthetic ${account}`) : null,
+          email: account === "synthetic-a" || account === "synthetic-expired" ? `${account}@example.test` : null });
       }
       if (!account || expired.has(account)) return response({ error: "SIGN_IN_REQUIRED" }, 401);
       if (!headers["X-AI200-Account"]) return response({ error: "ACCOUNT_REQUIRED" }, 428);
@@ -209,6 +210,10 @@ window.runAI200SyncChecks = async function () {
     assert(a.document.querySelector("dialog").open && a.document.querySelector("[data-sync-identity]").textContent === "Synthetic synthetic-a"
       && a.document.querySelector("[data-sync-status]").textContent === "All changes saved."
       && !a.document.querySelector("[data-sync-retry]"), "The signed-in panel is missing identity, status or still offers manual sync.");
+    const email = a.document.querySelector("[data-sync-identity]").nextElementSibling;
+    assert(email.matches("[data-sync-email]") && email.checkVisibility() && email.textContent === "synthetic-a@example.test",
+      "The signed-in email is not visible below the display name.");
+    assert(anonymous.document.querySelector("[data-sync-email]").hidden, "A signed-out account shows an email row.");
     a.document.querySelector("[data-sync-close]").click();
     await a.storage.setItem(key, raw(["first"]));
     assert(a.state() === "saving", "A local change did not show that it is waiting to save.");
@@ -341,6 +346,8 @@ window.runAI200SyncChecks = async function () {
     expired.add("synthetic-expired");
     const lapsed = await mount("synthetic-expired", "expired");
     assert(lapsed.state() === "expired" && !lapsed.document.querySelector("[data-sync-login]").hidden, "An expired sign-in did not offer sign-in again.");
+    assert(lapsed.document.querySelector("[data-sync-email]").hidden
+      && !lapsed.document.querySelector("[data-sync-email]").textContent, "An expired sign-in still shows its email.");
     await lapsed.storage.setItem(key, raw(["offline-after-expiry"]));
     const expiredRequests = requestsFor("synthetic-expired").length;
     const expiredWrites = writes;

@@ -1569,6 +1569,8 @@ window.runAI200ExperienceChecks = async function (options) {
       click("confirm");
       click("submit");
       assert(root.dataset.examView === "results", "Submission failed");
+      const guideLink = [...root.querySelectorAll("a")].find((link) => link.textContent === "Revisit the study guide");
+      assert(guideLink?.href === new URL("./", base).href, "Exam results must link to the Study Guide homepage");
       const score = `${expected} / ${headings.length}`;
       assert(root.querySelector(".exam-score strong").textContent === score, "Incorrect browser score");
       assert(root.querySelectorAll(".exam-reasoning").length === headings.length, "Not every question has reasoning");
@@ -2087,14 +2089,10 @@ window.runAI200ExperienceChecks = async function (options) {
   }
   await checkAnnotations();
   const entry = new DOMParser().parseFromString(await load("index.html"), "text/html");
-  assert(entry.querySelector('meta[http-equiv="refresh"]').content === "0;url=02-study-guide.html"
-    && entry.querySelector("a").getAttribute("href") === "02-study-guide.html",
-  "Default entry must open the study guide with a no-script fallback");
-  let destination;
-  new Function("location", entry.querySelector("script").textContent)({
-    search: "?source=bookmark", hash: "#azure", replace(value) { destination = value; },
-  });
-  assert(destination === "02-study-guide.html?source=bookmark#azure", "Entry loses query or section navigation");
+  assert(!entry.querySelector('meta[http-equiv="refresh"]')
+    && entry.querySelector(".study-article [data-learning-panel]")
+    && entry.body.isEqualNode(new DOMParser().parseFromString(hub, "text/html").body),
+  "The default entry must render the Study Guide directly and preserve the legacy page");
   {
     const fixtures = '<div class="table-wrap" role="region" tabindex="0" id="complex-table-fixture">'
       + '<table><thead><tr><th colspan="2">Combined header</th><th>Result</th><th>Status</th></tr></thead>'
