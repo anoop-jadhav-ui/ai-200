@@ -23,7 +23,6 @@
   }
 
   function render() {
-    root.classList.toggle("text-size-adjusted", size !== 100);
     root.classList.toggle("text-size-enlarged", size > 100);
     if (size === 100) root.style.removeProperty("--text-size-scale");
     else root.style.setProperty("--text-size-scale", String(size / 100));

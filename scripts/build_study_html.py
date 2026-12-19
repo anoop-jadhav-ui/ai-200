@@ -708,16 +708,16 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="02-study-guide.html" aria-label="Study guide"{guide_current} title="AI-200 study guide">{action_icon("brand")}</a>
-      <nav class="site-nav" id="study-navigation" aria-label="Study sections">
-        <ul>{"".join(nav_items)}</ul>
-      </nav>
       <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
         <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>
       </button>
-      <button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true">{action_icon("person")}</span><span class="profile-label" data-sync-label></span></button>
-      <button class="site-menu-toggle" type="button" aria-label="More options" title="Exams, study topics, saved items and reading settings" aria-controls="study-navigation exam-navigation reading-settings topic-menu text-size-settings" aria-expanded="false" hidden>{action_icon("menu")}<span class="header-secondary-label">More</span></button>
+      <button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true">{action_icon("person")}</span></button>
+      <button class="site-menu-toggle" type="button" aria-label="More options" title="Labs, exams, study topics, saved items and reading settings" aria-controls="study-navigation exam-navigation reading-settings topic-menu text-size-settings" aria-expanded="false" hidden>{action_icon("menu")}</button>
     </div>
+    <nav class="site-nav menu-navigation" id="study-navigation" aria-label="Study sections">
+      <ul>{"".join(nav_items)}</ul>
+    </nav>
     <nav class="menu-navigation" id="exam-navigation" aria-label="Exams">
       <a class="menu-exams" href="12-exam-center.html" aria-label="Exam Center"{center_current}>{action_icon("exams")}<span>Exam Center</span></a>
     </nav>

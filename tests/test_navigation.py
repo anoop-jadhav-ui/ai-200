@@ -151,7 +151,7 @@ class NavigationTests(unittest.TestCase):
     def test_validator_rejects_primary_and_footer_clutter(self):
         html = self.render("03-lab-workbook.md")
         variants = [
-            html.replace('<nav class="site-nav"', '<a href="08-worked-implementation-examples.html">Examples</a><nav class="site-nav"'),
+            html.replace('<nav class="site-nav menu-navigation"', '<a href="08-worked-implementation-examples.html">Examples</a><nav class="site-nav menu-navigation"'),
             html.replace('<footer class="site-footer">', '<footer class="site-footer"><a href="10-review-findings.html">Content coverage</a>'),
         ]
         for variant in variants:

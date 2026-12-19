@@ -74,19 +74,6 @@ mark.personal-highlight {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.personal-dialog {
-  width: min(42rem, calc(100% - 1rem));
-  max-width: calc(100% - 1rem);
-  max-height: calc(100dvh - 2rem);
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.personal-dialog::backdrop { background: var(--scrim); }
 .personal-dialog header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; }
 .study-article .personal-dialog h2 { margin: 0; padding: 0; border: 0; font-size: 1.125rem; line-height: 1.4; }
 .personal-dialog .annotation-actions { justify-content: space-between; }
@@ -96,7 +83,6 @@ mark.personal-highlight {
 .personal-dialog p { line-height: 1.65; }
 .personal-dialog [data-personal-dialog-status]:empty { display: none; }
 .personal-dialog [data-missing-passage] { color: var(--muted); font-size: .875rem; }
-body:has(.personal-dialog[open]) { overflow: hidden; }
 @media screen and (max-width: 699px) {
   .annotation-actions > .ui-button { padding: .5rem .625rem; }
 }

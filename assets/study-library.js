@@ -116,40 +116,33 @@
   const settings = document.getElementById("reading-settings");
   const topics = document.getElementById("topic-menu");
   const textSizeSettings = document.getElementById("text-size-settings");
-  const wideHeader = matchMedia("(min-width: 1280px)");
-  const phoneMenu = matchMedia("(max-width: 699px)");
   const pageBehind = document.querySelector(".layout");
-  // On phones the open menu fills the screen, so the page behind it must not take focus or scroll.
-  function syncMenuLock() {
-    if (pageBehind) pageBehind.inert = Boolean(header.dataset.menuOpen) && phoneMenu.matches;
+  const headerInner = header.querySelector(".header-inner");
+  const menuPanels = [navigation, examNavigation, settings, topics, textSizeSettings];
+  function setMenuOpen(open) {
+    if (open) header.dataset.menuOpen = "true";
+    else delete header.dataset.menuOpen;
+    menu.setAttribute("aria-expanded", String(open));
+    for (const panel of menuPanels) panel.hidden = !open;
+    pageBehind.inert = open;
   }
   function closeMenu() {
-    delete header.dataset.menuOpen;
-    menu.setAttribute("aria-expanded", "false");
-    settings.hidden = true;
-    examNavigation.hidden = true;
-    topics.hidden = true;
-    textSizeSettings.hidden = true;
-    syncMenuLock();
+    setMenuOpen(false);
   }
+  closeMenu();
   menu.hidden = false;
   menu.addEventListener("click", () => {
     const open = menu.getAttribute("aria-expanded") !== "true";
-    menu.setAttribute("aria-expanded", String(open));
     if (open) {
       document.documentElement.style.setProperty("--header-closed-height", `${header.offsetHeight}px`);
-      header.dataset.menuOpen = "true";
-      settings.hidden = false;
-      examNavigation.hidden = false;
-      topics.hidden = false;
-      textSizeSettings.hidden = false;
-      syncMenuLock();
+      setMenuOpen(true);
+      header.scrollTop = 0;
       // Keep the learner's place open: the lesson being read, or on other pages the last lesson visited.
       const here = topics.querySelector("[aria-current], [data-resume]");
       for (const group of topics.querySelectorAll(".topic-details")) group.open = Boolean(here && group.contains(here));
       if (here) {
         // Scroll only the menu: scrollIntoView would also move the page behind it.
-        const bar = header.querySelector(".header-inner").offsetHeight;
+        const bar = headerInner.offsetHeight;
         const hereTop = here.getBoundingClientRect().top - header.getBoundingClientRect().top + header.scrollTop;
         header.scrollTop = Math.max(0, hereTop - bar - (header.clientHeight - bar - here.offsetHeight) / 2);
       }
@@ -166,77 +159,17 @@
       menu.focus({ preventScroll: true });
     }
   });
-  wideHeader.addEventListener("change", closeMenu);
-  phoneMenu.addEventListener("change", syncMenuLock);
-  document.documentElement.classList.add("navigation-ready");
-  const headerInner = header.querySelector(".header-inner");
-  const headerControls = [...headerInner.children];
-  const profileButton = headerInner.querySelector("[data-sync-account]");
-  const compactHeader = matchMedia("(min-width: 700px)");
-  // Labs is a top-bar link only in the wide layout. Otherwise it is the first row of the scrolling menu, so only the bar stays pinned.
-  function placeNavigation(inBar) {
-    if (inBar === (navigation.parentElement === headerInner)) return;
-    if (inBar) headerInner.insertBefore(navigation, headerInner.querySelector(".theme-toggle"));
-    else examNavigation.before(navigation);
-  }
   function setHeaderHeight() {
-    const navigationFocused = navigation.contains(document.activeElement);
-    const focusedLink = navigationFocused ? document.activeElement : null;
-    delete header.dataset.headerStacked;
-    const hasProfileLabel = Boolean(profileButton?.checkVisibility() && profileButton.querySelector("[data-sync-label]")?.textContent);
-    const attempts = (wideHeader.matches ? [["wide", true], ["wide", false], ["compact", true], ["compact", false], ["minimal", false]]
-      : compactHeader.matches ? [["compact", true], ["compact", false], ["minimal", false]] : [["minimal", false]])
-      .filter(([, label]) => !label || hasProfileLabel);
-    for (const [layout, label] of attempts) {
-      header.dataset.headerLayout = layout;
-      placeNavigation(layout === "wide");
-      header.dataset.profileLabel = label ? "shown" : "hidden";
-      const style = getComputedStyle(headerInner);
-      const available = headerInner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const controls = headerControls.filter((control) => control.checkVisibility()
-        && (control !== navigation || layout === "wide"));
-      const required = controls.reduce((width, control) => width + control.getBoundingClientRect().width, 0)
-        + Math.max(0, controls.length - 1) * parseFloat(style.columnGap);
-      if (required <= available) break;
-      if (layout === "minimal") header.dataset.headerStacked = "";
-    }
-    if (header.hasAttribute("data-header-stacked")) {
-      const stackedStyle = getComputedStyle(headerInner);
-      const tracks = stackedStyle.gridTemplateColumns.split(" ").map(parseFloat).filter(Number.isFinite);
-      const stackedWidth = tracks.reduce((width, track) => width + track, 0)
-        + Math.max(0, tracks.length - 1) * parseFloat(stackedStyle.columnGap);
-      const stackedAvailable = headerInner.clientWidth - parseFloat(stackedStyle.paddingLeft) - parseFloat(stackedStyle.paddingRight);
-      if (stackedWidth > stackedAvailable + .5 || headerInner.scrollWidth > headerInner.clientWidth) {
-        header.dataset.headerStacked = "wrap";
-      }
-    }
-    if (focusedLink && document.activeElement !== focusedLink && focusedLink.checkVisibility()) focusedLink.focus({ preventScroll: true });
-    if (navigationFocused && header.dataset.headerLayout !== "wide" && !header.dataset.menuOpen) menu.focus({ preventScroll: true });
     header.style.setProperty("--header-row-height", `${headerInner.offsetHeight}px`);
-    document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
+    if (!header.hasAttribute("data-menu-open")) {
+      document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
+    }
   }
-  let headerUpdatePending = false;
-  const scheduleHeaderUpdate = () => {
-    if (headerUpdatePending) return;
-    headerUpdatePending = true;
-    requestAnimationFrame(() => {
-      headerUpdatePending = false;
-      setHeaderHeight();
-    });
-  };
-  const headerObserver = new ResizeObserver(scheduleHeaderUpdate);
+  const headerObserver = new ResizeObserver(setHeaderHeight);
   headerObserver.observe(header);
   headerObserver.observe(headerInner);
-  if (profileButton) headerObserver.observe(profileButton);
-  document.addEventListener("ai200:profile-change", scheduleHeaderUpdate);
-  examNavigation.hidden = true;
   setHeaderHeight();
   const contents = document.querySelector(".page-contents");
-  const wideContents = matchMedia("(min-width: 1100px)");
-  if (document.body.classList.contains("page-reading")) {
-    contents.open = wideContents.matches;
-    wideContents.addEventListener("change", () => { contents.open = wideContents.matches; });
-  }
   const contentsEntries = [...contents.querySelectorAll("[data-contents-target]")]
     .map((item) => ({ item, target: document.getElementById(item.dataset.contentsTarget),
       link: item.querySelector("a") }))

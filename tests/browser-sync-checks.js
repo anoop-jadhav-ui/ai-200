@@ -82,7 +82,7 @@ window.runAI200SyncChecks = async function () {
       return response(expose(saved));
     },
   };
-  const header = `<header class="site-header"><div class="header-inner"><button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true"></span><span class="profile-label" data-sync-label></span></button></div></header>`;
+  const header = `<header class="site-header"><div class="header-inner"><button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true"></span></button></div></header>`;
   async function mount(account, device, { denied = false, html = null, session = null, offlineAccount = null } = {}) {
     const frame = document.createElement("iframe");
     frame.style.cssText = "position:fixed;left:-10000px;top:0;width:320px;height:850px";
@@ -148,8 +148,8 @@ window.runAI200SyncChecks = async function () {
     const anonymous = await mount(null, "anonymous");
     assert(anonymous.state() === "signed-out", "A visitor without a session was not treated as signed out.");
     const profile = anonymous.document.querySelector("[data-sync-account]");
-    assert(!profile.hidden && profile.getAttribute("aria-label") === "Sign in to sync progress"
-      && profile.querySelector("[data-sync-label]").textContent === "Sign in", "The signed-out profile button is not labelled for sign-in.");
+    assert(!profile.hidden && profile.getAttribute("aria-label") === "Sign in to sync progress",
+      "The signed-out profile button is not labelled for sign-in.");
     assert(requestsFor(null).every((item) => item.path === "/api/session"), "A signed-out visitor made non-session requests.");
     const invitation = anonymous.document.querySelector(".sync-invitation");
     assert(invitation && invitation.textContent.includes("never receive your password"), "The sign-in invitation is missing or misleading.");
@@ -182,8 +182,18 @@ window.runAI200SyncChecks = async function () {
     invitation.querySelector("[data-sync-invite-open]").click();
     assert(anonymous.document.querySelector("dialog").open, "The banner's sign-in action does not open Account.");
     anonymous.document.querySelector("[data-sync-close]").click();
+    anonymous.frame.style.width = "320px";
     profile.click();
     const sheet = anonymous.document.querySelector("dialog");
+    const box = sheet.getBoundingClientRect();
+    const probe = anonymous.document.createElement("div");
+    probe.style.cssText = "position:fixed;inset:0;visibility:hidden";
+    anonymous.document.body.append(probe);
+    const { width, height } = probe.getBoundingClientRect();
+    probe.remove();
+    assert(box.left > 0 && box.right < width && box.top > 0 && box.bottom < height
+      && Math.abs(box.left + box.right - width) <= 2 && Math.abs(box.top + box.bottom - height) <= 2,
+    `${width}x${height}: Sign-in is not centered (${box.left}, ${box.top}, ${box.right}, ${box.bottom}).`);
     assert(sheet.open && sheet.textContent.includes("Changes are saved in this browser only."), "Signed-out saving was not explained.");
     await anonymous.storage.setItem(readingKey, reading([bookmark], {}));
     assert(anonymous.storage.getItem(readingKey) === reading([bookmark], {}), "Signed-out changes were not saved locally.");
@@ -204,7 +214,7 @@ window.runAI200SyncChecks = async function () {
     assert(a.state() === "synced", "A signed-in cold start did not finish loading.");
     assert(requestsFor("synthetic-a").map((item) => item.path).join() === "/api/session,/api/records", "A cold start made more than one session and one record request.");
     const button = a.document.querySelector("[data-sync-account]");
-    assert(button.querySelector("[data-sync-avatar]").textContent === "SS" && button.querySelector("[data-sync-label]").textContent === "Synthetic"
+    assert(button.querySelector("[data-sync-avatar]").textContent === "SS"
       && button.getAttribute("aria-label") === "Account for Synthetic synthetic-a, all changes saved", "The signed-in avatar, name or status is wrong.");
     button.click();
     assert(a.document.querySelector("dialog").open && a.document.querySelector("[data-sync-identity]").textContent === "Synthetic synthetic-a"

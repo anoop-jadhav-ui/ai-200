@@ -131,7 +131,6 @@
 
   const button = document.querySelector("[data-sync-account]");
   const buttonAvatar = button?.querySelector("[data-sync-avatar]");
-  const buttonLabel = button?.querySelector("[data-sync-label]");
   const dialog = document.createElement("dialog");
   dialog.className = "study-sync-dialog";
   dialog.setAttribute("aria-labelledby", "sync-account-title");
@@ -197,7 +196,6 @@
   let importPreview = [];
   let returnFocus;
   let conflictSignature = "";
-  let buttonSignature = "";
 
   const pending = () => Object.entries(cache.data).filter(([, record]) => record.pending);
   const conflicts = () => Object.entries(cache.data).filter(([, record]) => record.conflict);
@@ -235,7 +233,6 @@
     const name = session?.displayName || "Microsoft account";
     const signedIn = phase === "signed-in";
     const available = !(phase === "local" && !loopback);
-    const text = signedIn ? name.trim().split(/\s+/u)[0] || "Account" : phase === "device" ? "Offline" : phase === "signed-out" ? "Sign in" : phase === "local" ? "Local" : "";
     const ariaName = signedIn ? `Account for ${name}${shortStatus[state] ? `, ${shortStatus[state]}` : ""}`
       : phase === "signed-out" ? "Sign in to sync progress"
         : phase === "device" ? "Account, progress saved on this device" : phase === "local" ? "Account, local preview, progress is saved in this browser only"
@@ -245,12 +242,6 @@
     button.toggleAttribute("data-attention", attentionStates.has(state));
     button.setAttribute("aria-label", ariaName);
     paintAvatar(buttonAvatar, signedIn ? name : "");
-    if (buttonLabel && buttonLabel.textContent !== text) buttonLabel.textContent = text;
-    const signature = `${available}|${text}|${signedIn ? initials(name) : ""}`;
-    if (signature !== buttonSignature) {
-      buttonSignature = signature;
-      document.dispatchEvent(new Event("ai200:profile-change"));
-    }
   }
 
   function renderConflicts() {

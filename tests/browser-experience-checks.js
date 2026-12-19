@@ -69,12 +69,10 @@ window.runAI200ExperienceChecks = async function (options) {
     const tokens = doc.defaultView.getComputedStyle(doc.documentElement);
     const token = (name) => colorChannels(tokens.getPropertyValue(`--${name}`).trim()).join();
     assert(labs.checkVisibility() && labs.querySelector(".nav-icon").checkVisibility()
-      && style.textDecorationLine === "underline"
-      && colorChannels(style.color).join() === token("accent")
+      && style.textDecorationLine === "none"
+      && colorChannels(style.color).join() === token(labs.hasAttribute("aria-current") ? "accent" : "text")
       && labs.getBoundingClientRect().height >= 44 && labs.getBoundingClientRect().width >= 44,
-    "Desktop Labs loses its underlined navigation typography, icon, or touch target");
-    assert(colorChannels(style.backgroundColor).join() === token(labs.hasAttribute("aria-current") ? "accent-soft" : "surface"),
-      "Labs does not use the navigation's selected or default background");
+    "The Labs menu row loses its icon, typography, or touch target");
   }
 
   async function load(file) {
@@ -136,6 +134,40 @@ window.runAI200ExperienceChecks = async function (options) {
     return frame;
   }
 
+  async function checkReadingLayout() {
+    const lesson = await load("guide-12-containerized-azure-app-service-c3.html");
+    for (const width of [320, 768, 1100, 1600, 1920]) {
+      const frame = await mount(lesson, { width });
+      try {
+        const doc = frame.contentDocument;
+        const win = frame.contentWindow;
+        const main = doc.querySelector("main");
+        const contents = doc.querySelector(".page-contents");
+        assert(!contents.open && contents.getBoundingClientRect().bottom <= main.getBoundingClientRect().top,
+          `${width}px: Contents must start collapsed above the reading column`);
+        contents.querySelector("summary").click();
+        assert(contents.open && contents.getBoundingClientRect().bottom <= main.getBoundingClientRect().top
+          && win.getComputedStyle(main).borderLeftWidth === "0px"
+          && doc.documentElement.scrollWidth <= width, `${width}px: Open Contents moves beside the article or causes overflow`);
+        frame.style.width = width < 1100 ? "1280px" : "390px";
+        await tick();
+        assert(contents.open, `${width}px: Resizing resets the user's Contents selection`);
+      } finally { frame.remove(); }
+    }
+  }
+
+  function assertCenteredDialog(dialog) {
+    const probe = dialog.ownerDocument.createElement("div");
+    probe.style.cssText = "position:fixed;inset:0;visibility:hidden";
+    dialog.ownerDocument.body.append(probe);
+    const { width, height } = probe.getBoundingClientRect();
+    probe.remove();
+    const rect = dialog.getBoundingClientRect();
+    assert(rect.left > 0 && rect.right < width && rect.top > 0 && rect.bottom < height
+      && Math.abs(rect.left + rect.right - width) <= 2 && Math.abs(rect.top + rect.bottom - height) <= 2,
+    `${width}x${height}: ${dialog.className} is not centered with viewport clearance (${rect.left}, ${rect.top}, ${rect.right}, ${rect.bottom})`);
+  }
+
   if (pullRefreshOnly) {
     assert(navigator.maxTouchPoints && matchMedia("(pointer: coarse)").matches, "Use mobile touch emulation for this check");
     for (const page of ["02-study-guide.html", "03-lab-workbook.html", "12-exam-center.html"]) {
@@ -191,6 +223,7 @@ window.runAI200ExperienceChecks = async function (options) {
     return { pullRefresh: "Guide, Labs, and Exam Center; touch feedback, reload, and gesture exclusions" };
   }
   if (headersOnly) {
+    await checkReadingLayout();
     await checkTextSize();
     return { headerScaling: "desktop and mobile across the available text sizes, aligned settings, and a stable More icon with a distinct open state" };
   }
@@ -845,7 +878,7 @@ window.runAI200ExperienceChecks = async function (options) {
             assert(rows.size <= 2 && [...rows.values()].every((count) => count >= 2),
               `${width}px/${size}%: header wraps an isolated control onto another row`);
             if (open) {
-              const bounds = inner.getBoundingClientRect();
+              const bounds = textSettings.getBoundingClientRect();
               const panelBox = textSettings.querySelector(".text-size-controls").getBoundingClientRect();
               const labelIcon = textSettings.querySelector(".text-size-controls > span svg").getBoundingClientRect();
               const savedIcon = settings.querySelector(".study-library-toggle svg").getBoundingClientRect();
@@ -1004,7 +1037,7 @@ window.runAI200ExperienceChecks = async function (options) {
           && bounds.every((other) => box === other || box.right <= other.left + 1
             || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1)),
         "Enlarged text collapses or overlaps header controls");
-        if (doc.querySelector(".site-nav a").checkVisibility()) checkLabsAppearance(doc);
+        assert(!doc.querySelector(".site-nav a").checkVisibility(), "Labs is visible with More closed");
         const menu = doc.querySelector(".site-menu-toggle");
         const savedButton = doc.querySelector(".study-library-toggle");
         assert(menu.checkVisibility(), "Text settings are inaccessible at this viewport");
@@ -1016,7 +1049,7 @@ window.runAI200ExperienceChecks = async function (options) {
           "Text settings overflow or cannot open on desktop/mobile");
         assert(savedButton.checkVisibility() && savedButton.getBoundingClientRect().height >= 44,
           "Saved is not accessible under More");
-        if (doc.querySelector(".site-header").dataset.headerLayout !== "wide") {
+        {
           const labs = doc.querySelector(".site-nav a").getBoundingClientRect();
           const saved = savedButton.getBoundingClientRect();
           assert(Math.abs(labs.left - saved.left) <= 1 && Math.abs(labs.right - saved.right) <= 1,
@@ -1031,6 +1064,7 @@ window.runAI200ExperienceChecks = async function (options) {
         savedButton.click();
         const dialog = doc.querySelector(".study-saved-dialog");
         assert(dialog.open && !savedButton.checkVisibility(), "Opening Saved does not close More");
+        assertCenteredDialog(dialog);
         const closed = new Promise((resolve) => dialog.addEventListener("close", resolve, { once: true }));
         dialog.querySelector('[data-reading-action="close"]').click();
         await closed;
@@ -1050,6 +1084,7 @@ window.runAI200ExperienceChecks = async function (options) {
       } finally { invalid.remove(); }
     }
   }
+  await checkReadingLayout();
   await checkTextSize();
 
   async function checkTopicMenu() {
@@ -1075,22 +1110,23 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(menu.getAttribute("aria-controls").split(" ").includes("topic-menu")
           && menu.getAttribute("aria-expanded") === "false" && topics.hidden && !topics.checkVisibility(),
         `${label}: the topic list is exposed while the menu is closed`);
-        const phone = width < 700, pageBehind = doc.querySelector(".layout");
+        const pageBehind = doc.querySelector(".layout");
         win.scrollTo({ top: 300, behavior: "instant" });
         await settle(win);
         const scrollBefore = win.scrollY, layoutTopBefore = pageBehind.getBoundingClientRect().top;
         assert(scrollBefore > 0, `${label}: the page could not be scrolled to test the background lock`);
+        const progress = doc.querySelector(".page-scroll-progress");
+        assert(progress?.checkVisibility(), `${label}: reading progress is missing before opening More`);
         menu.click();
         await settle(win);
         const menuTopWhenOpen = menu.getBoundingClientRect().top;
         assert(topics.checkVisibility() && header.dataset.menuOpen === "true", `${label}: the menu does not show the topics`);
+        assert(!progress.checkVisibility(), `${label}: reading progress overlaps the open More menu`);
         const rootLocked = win.getComputedStyle(doc.documentElement).overflowY === "hidden";
         const openBox = header.getBoundingClientRect();
-        assert(phone
-          ? Math.abs(openBox.height - win.innerHeight) <= 1 && openBox.top === 0 && rootLocked && pageBehind.inert
-            && win.scrollY === scrollBefore && Math.abs(pageBehind.getBoundingClientRect().top - layoutTopBefore) <= 1
-          : !rootLocked && !pageBehind.inert,
-        `${label}: on phones the open menu must fill the screen, lock and disable the page behind it without shifting it, and other sizes must stay unlocked`);
+        assert(Math.abs(openBox.height - win.innerHeight) <= 1 && openBox.top === 0 && rootLocked && pageBehind.inert
+          && win.scrollY === scrollBefore && Math.abs(pageBehind.getBoundingClientRect().top - layoutTopBefore) <= 1,
+        `${label}: More must fill the screen and lock the page behind it without shifting it`);
         const links = [...topics.querySelectorAll("a")];
         assert(JSON.stringify(links.map((link) => link.getAttribute("href"))) === JSON.stringify(lessons.map((lesson) => lesson.path))
           && topics.querySelectorAll(".topic-group").length === 5,
@@ -1114,18 +1150,18 @@ window.runAI200ExperienceChecks = async function (options) {
           && settings.compareDocumentPosition(topics) & win.Node.DOCUMENT_POSITION_FOLLOWING
           && settingsBox.bottom <= topicsBox.top + 1
           && topics.compareDocumentPosition(textSettings) & win.Node.DOCUMENT_POSITION_FOLLOWING
-          && (header.dataset.headerLayout === "wide" ? inner.contains(doc.querySelector(".site-nav"))
-            : doc.querySelector(".site-nav").parentElement === header && !inner.contains(doc.querySelector(".site-nav"))
-              && doc.querySelector(".site-nav").compareDocumentPosition(settings) & win.Node.DOCUMENT_POSITION_FOLLOWING),
-        `${label}: Labs and Saved must precede study topics, Text size must be last, and Labs is in the bar only in the wide layout`);
+          && doc.querySelector(".site-nav").parentElement === header
+          && doc.querySelector(".site-nav").nextElementSibling.id === "exam-navigation"
+          && doc.querySelector(".site-nav").compareDocumentPosition(settings) & win.Node.DOCUMENT_POSITION_FOLLOWING,
+        `${label}: Labs, Exam Center, and Saved must precede study topics, with Text size last`);
         const labs = doc.querySelector(".site-nav a"), saved = settings.querySelector(".study-library-toggle");
         const rowStyle = (element) => win.getComputedStyle(element);
         const rowEdges = (element) => [Math.round(element.getBoundingClientRect().left), Math.round(element.getBoundingClientRect().right)].join();
         assert(rowEdges(textSettings.querySelector("[data-text-size-controls]")) === rowEdges(textSettings)
-          && (header.dataset.headerLayout === "wide" || (rowEdges(doc.querySelector(".site-nav")) === rowEdges(settings)
+          && rowEdges(doc.querySelector(".site-nav")) === rowEdges(settings)
             && rowStyle(labs).color === rowStyle(saved).color && rowStyle(labs).textDecorationLine === "none"
             && rowStyle(labs).fontSize === rowStyle(saved).fontSize && rowStyle(labs).fontWeight === rowStyle(saved).fontWeight
-            && Math.abs(labs.querySelector("svg").getBoundingClientRect().left - saved.querySelector("svg").getBoundingClientRect().left) <= 1)),
+            && Math.abs(labs.querySelector("svg").getBoundingClientRect().left - saved.querySelector("svg").getBoundingClientRect().left) <= 1,
         `${label}: Labs, Saved and Text size should look alike, and their dividers should span the same full width`);
         const headerBox = header.getBoundingClientRect(), rowBottom = inner.getBoundingClientRect().bottom;
         const visibleLinks = links.filter((link) => currentGroup.contains(link));
@@ -1148,7 +1184,7 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(!closedGroup.open && [...closedGroup.querySelectorAll("a")].every((link) => !link.checkVisibility()),
           `${label}: a chapter heading does not collapse its lessons`);
         for (const group of groups) group.open = true;
-        if (header.dataset.headerLayout !== "wide") {
+        {
           const tops = () => [labs, saved, inner].map((element) => element.getBoundingClientRect().top);
           header.scrollTop = 0;
           const [labsTop, savedTop, barTop] = tops();
@@ -1168,13 +1204,13 @@ window.runAI200ExperienceChecks = async function (options) {
         assert(Math.abs(menuTopAfterScroll - menuTopWhenOpen) <= 1,
           `${label}: the menu button leaves the header when the topic list scrolls (${menuTopWhenOpen} -> ${menuTopAfterScroll})`);
         await settle(win);
-        // Only the phone menu is fixed; the tablet/desktop dropdown still lets focus scroll the page behind it, so just phones assert the position.
-        assert(!phone || win.scrollY === scrollBefore, `${label}: moving focus inside the open menu scrolled the page behind it`);
+        assert(win.scrollY === scrollBefore, `${label}: moving focus inside the open menu scrolled the page behind it`);
         doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         assert(!topics.checkVisibility() && menu.getAttribute("aria-expanded") === "false" && doc.activeElement === menu,
           `${label}: Escape does not close the topics and restore focus to the menu`);
+        assert(progress.checkVisibility(), `${label}: reading progress does not return when More closes`);
         await settle(win);
-        assert(!pageBehind.inert && win.getComputedStyle(doc.documentElement).overflowY !== "hidden" && (!phone || win.scrollY === scrollBefore),
+        assert(!pageBehind.inert && win.getComputedStyle(doc.documentElement).overflowY !== "hidden" && win.scrollY === scrollBefore,
           `${label}: closing the menu does not release the page behind it where it was`);
         menu.click();
         assert(groups.filter((group) => group.open).length === 1 && currentGroup.open,
@@ -1204,7 +1240,7 @@ window.runAI200ExperienceChecks = async function (options) {
       const trackChapters = [...doc.querySelectorAll(".guide-track .guide-group h3")].map((heading) => heading.textContent.trim());
       assert(trackChapters.length === 6 && trackChapters.every((title) => /^[1-5]\. /.test(title)),
         `Every chapter heading on the guide overview must carry its chapter number: ${trackChapters.join(" | ")}`);
-      const cards = [...doc.querySelectorAll(".lesson-card")];
+      const cards = [...doc.querySelectorAll(".lesson-list .lesson-card")];
       assert(cards.length === 36 && cards.every((card) => {
         const [, position, total] = card.querySelector(".lesson-number").textContent.match(/^Lesson (\d+) of (\d+)$/) ?? [];
         const own = card.querySelector("strong").textContent.match(/^(?:\d\.(\d+)|P(\d+))\./);
@@ -1771,6 +1807,7 @@ window.runAI200ExperienceChecks = async function (options) {
       "Empty Highlights should show a short instruction without a separate help section");
       for (const width of [320, 390, 594, 768, 1280]) {
         frame.style.width = `${width}px`;
+        assertCenteredDialog(modal);
         assert(modal.scrollWidth <= modal.clientWidth + 1
           && doc.documentElement.scrollWidth <= width,
         `Empty highlight dialog overflows at ${width}px`);
@@ -2343,22 +2380,7 @@ window.runAI200ExperienceChecks = async function (options) {
         });
         assert(doc.querySelector(".site-header").offsetHeight <= 54, "Closed site header wastes vertical space");
         assert(!doc.querySelector(".study-library-toggle").checkVisibility(), "Saved is visible with More closed");
-        if (width >= 1280) {
-          checkLabsAppearance(doc);
-          const nav = doc.querySelector(".site-nav");
-          assert(nav.scrollWidth <= nav.clientWidth, "Desktop top navigation requires sideways scrolling");
-          const barLinks = primary.filter((link) => link !== examsLink);
-          const ordered = barLinks.map((link) => link.getBoundingClientRect());
-          assert(ordered.every((bounds, index) => !index || bounds.left >= ordered[index - 1].right),
-            "Desktop primary destinations do not follow the approved visual order");
-          for (const link of barLinks) {
-            const bounds = link.getBoundingClientRect();
-            assert(link.checkVisibility() && bounds.height >= 44 && bounds.width >= 44 && link.tabIndex === 0,
-              `${file}: desktop primary link ${link.getAttribute("href")} at ${width}px is hidden or not keyboard/touch accessible (${bounds.width} × ${bounds.height}px, tabindex ${link.tabIndex})`);
-            link.focus();
-            assert(doc.activeElement === link, `${file}: desktop primary link cannot receive keyboard focus`);
-          }
-        } else {
+        {
           const menu = doc.querySelector(".site-menu-toggle");
           const nav = doc.querySelector(".site-nav");
           assert(menu.checkVisibility() && !nav.checkVisibility(), "Mobile navigation is not collapsed initially");
@@ -2368,6 +2390,7 @@ window.runAI200ExperienceChecks = async function (options) {
             "Icon-only menu is missing its accessible name or hamburger");
           menuIcon.dispatchEvent(new frame.contentWindow.MouseEvent("click", { bubbles: true }));
           assert(menu.getAttribute("aria-expanded") === "true" && nav.checkVisibility(), "Mobile menu did not expand");
+          checkLabsAppearance(doc);
           assert(menuIcon.checkVisibility() && menu.querySelectorAll("svg").length === 1,
             "Expanded menu does not retain its hamburger icon");
           for (const link of nav.querySelectorAll("a")) {
@@ -2383,7 +2406,7 @@ window.runAI200ExperienceChecks = async function (options) {
         }
         if (file === "12-exam-center.html") assert(doc.querySelectorAll(".exam-card").length === 4, "Exam Center omits a set");
         if (file === "02-study-guide.html") {
-          assert(root.querySelectorAll(".lesson-card").length === 36 && root.querySelectorAll("[data-learning-group]").length === 6,
+          assert(root.querySelectorAll(".lesson-list .lesson-card").length === 36 && root.querySelectorAll("[data-learning-group]").length === 6,
             "Guide dashboard omits a lesson or chapter");
           assert([...root.querySelectorAll(".guide-group > h3")].filter((heading) => /^\d+\./.test(heading.textContent))
             .every((heading, index) => heading.textContent.startsWith(`${index + 1}. `)),
