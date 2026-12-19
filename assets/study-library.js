@@ -108,7 +108,7 @@
   const upIcon = actionIcon('<path d="m6 10 6-6 6 6M12 4v16"/>');
   const downIcon = actionIcon('<path d="m6 14 6 6 6-6M12 4v16"/>');
   const historyIcon = actionIcon('<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>');
-  const dockIcon = actionIcon('<path d="m9 4 8 8-8 8"/>');
+  const dockIcon = actionIcon('<path d="m8 5 10 7-10 7z"/>');
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
   const navigation = document.querySelector(".site-nav");

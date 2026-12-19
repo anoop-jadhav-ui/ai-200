@@ -695,11 +695,11 @@ window.runAI200ExperienceChecks = async function (options) {
           `${name}: the collapsed drawer must show only its arrow button`);
           const tab = toggle.getBoundingClientRect();
           const arrowIcon = toggle.querySelector("svg").getBoundingClientRect();
-          assert(arrowIcon.width >= 20 && arrowIcon.height >= 20 && arrowIcon.left >= tab.left && arrowIcon.right <= tab.right,
+          assert(arrowIcon.width >= 26 && arrowIcon.height >= 26 && arrowIcon.left >= tab.left && arrowIcon.right <= tab.right,
             `${name}: the arrow icon is too small or does not fit its tab`);
           assert(Math.abs(tab.left) <= 0.5 && tab.height >= 44 && tab.width >= 24 && inside(tab),
             `${name}: the collapsed arrow is not a touch-sized tab on the left edge below the header`);
-          assert(tab.width === 24 && tab.height === 44
+          assert(tab.width === 32 && tab.height === 52
             && parseFloat(win.getComputedStyle(doc.querySelector("main")).paddingLeft) + doc.querySelector("main").getBoundingClientRect().left > tab.right,
           `${name}: the compact tab overlaps the reading column`);
           assert(colorChannels(win.getComputedStyle(toggle).backgroundColor).join()

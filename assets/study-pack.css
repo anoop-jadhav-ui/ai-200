@@ -1085,13 +1085,13 @@ mark.study-highlight {
     position: fixed; z-index: 10; inset: var(--dock-top) auto auto 0; display: block;
   }
   .reading-dock[data-open] { --dock-top: max(calc(var(--site-header-height) + .5rem), 30dvh); }
-  main:has(.reading-dock) { padding-left: max(var(--main-inline-padding), 22px); }
+  main:has(.reading-dock) { padding-left: max(var(--main-inline-padding), 32px); }
   .reading-tools .reading-dock-toggle {
-    display: inline-flex; width: 24px; min-width: 0; min-height: 44px; padding: 0;
+    display: inline-flex; width: 32px; min-width: 0; min-height: 52px; padding: 0;
     border-color: var(--primary-bg); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0;
     background: var(--primary-bg); color: var(--primary-text); box-shadow: none;
   }
-  .reading-dock-toggle .action-icon { width: 20px; height: 20px; stroke-width: 2.5; }
+  .reading-dock-toggle .action-icon { width: 26px; height: 26px; }
   .reading-dock[data-open] .reading-dock-toggle {
     position: absolute; inset: 0 0 auto auto; z-index: 1; width: var(--control-size); min-height: var(--control-size);
     border: 0; border-radius: 0 var(--radius) 0 0; background: transparent; color: var(--accent);
