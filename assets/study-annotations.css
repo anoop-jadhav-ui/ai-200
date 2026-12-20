@@ -75,11 +75,10 @@ mark.personal-highlight {
   overflow-wrap: anywhere;
 }
 .personal-dialog .annotation-actions { justify-content: space-between; }
-.personal-dialog ul { list-style: none; padding: 0; }
-.personal-dialog li { padding: 1rem 0; border-top: 1px solid var(--border); }
+.personal-dialog [data-personal-undo] { justify-self: start; }
+.personal-dialog li { padding: .75rem 0; border-top: 1px solid var(--border); }
 .personal-dialog blockquote { margin: 0 0 .75rem; padding-left: .75rem; border-left: 3px solid var(--accent); overflow-wrap: anywhere; }
 .personal-dialog p { line-height: 1.65; }
-.personal-dialog [data-personal-dialog-status]:empty { display: none; }
 .personal-dialog [data-missing-passage] { color: var(--muted); font-size: .875rem; }
 @media screen and (max-width: 699px) {
   .annotation-actions > .ui-button { padding: .5rem .625rem; }

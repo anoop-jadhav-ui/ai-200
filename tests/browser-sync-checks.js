@@ -372,6 +372,10 @@ window.runAI200SyncChecks = async function () {
     const intro = sheetBox.querySelector(".study-dialog-intro");
     assert(heading && intro && Math.abs(intro.getBoundingClientRect().top - heading.getBoundingClientRect().bottom - 14) <= 0.5,
       "Account does not have a .5rem title-to-summary gap at 28px root text size.");
+    const body = sheetBox.querySelector(".study-dialog-body");
+    const bodyFont = parseFloat(accountPanel.window.getComputedStyle(sheetBox).fontSize);
+    assert(body && Math.abs(body.getBoundingClientRect().top - heading.parentElement.getBoundingClientRect().bottom - bodyFont) <= 0.5,
+      "Account does not have the shared 1em gap above its content.");
     assert(sheetBox.open && sheetBox.querySelector("[data-sync-logout]").checkVisibility()
       && !sheetBox.querySelector("[data-sync-device], [data-sync-offline], [data-sync-data-controls], [data-sync-export], [data-sync-clear], [data-sync-cache], [data-sync-import], input[type=file]"),
     "The signed-in Account panel must keep sign-out without offline settings or data-management actions.");

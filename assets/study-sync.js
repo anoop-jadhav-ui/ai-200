@@ -139,6 +139,7 @@
     <button type="button" class="icon-button" data-sync-close aria-label="Close account panel" title="Close account panel" autofocus>${closeIcon}</button>
     <div class="study-dialog-intro profile-summary"><span class="profile-avatar profile-avatar-large" data-sync-avatar aria-hidden="true"></span>
       <div class="profile-identity"><p class="profile-name" data-sync-identity></p><p class="profile-email" data-sync-email hidden></p><p class="profile-status" data-sync-status role="status"></p></div></div></div>
+    <div class="study-dialog-body">
     <p class="profile-context" data-sync-context hidden></p>
     <p class="profile-copy" data-sync-intro hidden></p>
     <div class="profile-actions"><a class="ui-button ui-primary" data-sync-login>Sign in with Microsoft</a>
@@ -148,7 +149,7 @@
       <h3 id="sync-privacy-title">Data and privacy</h3>
       <p class="profile-copy" data-sync-privacy-copy></p>
       <p class="profile-copy" data-sync-cache-privacy hidden></p>
-    </section>`;
+    </section></div>`;
   document.body.append(dialog);
   const part = (name) => dialog.querySelector(`[data-sync-${name}]`);
   part("cache-privacy").textContent = copy.cachePrivacy;

@@ -330,6 +330,7 @@
     <p class="study-dialog-intro saved-privacy">${window.AI200Sync?.cloud
       ? "Bookmarks sync when you sign in. Browser-only bookmarks stay separate unless you import them."
       : "Bookmarks are saved in this browser and do not sync across devices."}</p></div>
+    <div class="study-dialog-body">
     <p class="visually-hidden" data-saved-status role="status"></p>
     <p class="saved-issue" role="alert" hidden></p>
     <div class="saved-recovery" hidden>
@@ -341,7 +342,8 @@
         <button type="button" data-reading-action="cancel-reset">Cancel</button>
       </div>
     </div>
-    <div data-reading-bookmarks></div>`;
+    <div class="study-dialog-list" data-reading-bookmarks></div>
+    </div>`;
   document.body.append(dialog);
   libraryButton.hidden = false;
   libraryButton.addEventListener("click", () => {

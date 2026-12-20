@@ -185,6 +185,10 @@ window.runAI200ExperienceChecks = async function (options) {
     assert(heading && intro && (!intro.checkVisibility()
       || Math.abs(intro.getBoundingClientRect().top - heading.getBoundingClientRect().bottom - rootSize / 2) <= 0.5),
     `${width}px: ${dialog.className} does not have a .5rem title-to-description gap`);
+    const body = dialog.querySelector(".study-dialog-body");
+    const bodyFont = parseFloat(dialog.ownerDocument.defaultView.getComputedStyle(dialog).fontSize);
+    assert(body && Math.abs(body.getBoundingClientRect().top - heading.parentElement.getBoundingClientRect().bottom - bodyFont) <= 0.5,
+      `${width}px: ${dialog.className} does not have the shared 1em gap above its content`);
   }
 
   if (pullRefreshOnly) {
@@ -1991,10 +1995,13 @@ window.runAI200ExperienceChecks = async function (options) {
       dialog.querySelector("[data-remove-personal]").click();
       await tick();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 1, "Removing a personal mark was not saved");
-      assert(dialog.querySelector("[data-personal-undo]").textContent.trim() === "Undo"
-        && dialog.querySelector("[data-personal-undo]").getAttribute("aria-label") === "Undo highlight removal",
-      "Compact Undo action loses its meaning");
-      dialog.querySelector("[data-personal-undo]").click();
+      const undo = dialog.querySelector("[data-personal-undo]");
+      const bodyBounds = dialog.querySelector(".study-dialog-body").getBoundingClientRect();
+      const undoBounds = undo.getBoundingClientRect();
+      assert(undo.textContent.trim() === "Undo" && undo.getAttribute("aria-label") === "Undo highlight removal"
+        && Math.abs(undoBounds.left - bodyBounds.left) <= 0.5 && undoBounds.width < bodyBounds.width,
+      "Undo loses its label or compact alignment");
+      undo.click();
       await tick();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 2, "Undo did not restore the personal mark");
       dialog.querySelector("[data-go-personal]").click();

@@ -80,8 +80,10 @@
         </button>
         <p class="study-dialog-intro saved-privacy">Your personal highlights, grouped by lesson and section.</p>
       </div>
-      <p data-collection-status role="status"></p>
-      <div data-highlight-lessons></div>`;
+      <div class="study-dialog-body">
+        <p data-collection-status role="status"></p>
+        <div data-highlight-lessons></div>
+      </div>`;
     document.body.append(collection);
     const close = collection.querySelector("button");
     const results = collection.querySelector("[data-highlight-lessons]");
@@ -115,7 +117,7 @@
           const heading = document.createElement("h4");
           heading.textContent = name;
           const quotes = document.createElement("ul");
-          quotes.className = "highlight-collection-quotes";
+          quotes.className = "study-dialog-list";
           for (const item of records) {
             const row = document.createElement("li");
             const link = document.createElement("a");

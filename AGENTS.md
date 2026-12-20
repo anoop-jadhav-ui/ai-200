@@ -89,6 +89,7 @@ change is delivered or a decision changes.
   existing saved annotations, including the original ACR lesson key.
 - Use the shared study dialog heading and intro styles to keep `.5rem`
   between a modal's title and description, independent of the Close button.
+  Use the shared dialog body for consistent spacing before and between sections.
 - Below 700px the reading actions (current section, Bookmark, Highlights, then Top
   and Bottom side by side) live
   in a right-edge drawer that shows only an arrow tab until opened. Keep it
