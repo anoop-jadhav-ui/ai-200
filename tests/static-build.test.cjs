@@ -14,6 +14,7 @@ function fixture(run) {
     writeFileSync(path.join(root, "guide.html"), '<img src="assets/diagrams/flow.svg">');
     writeFileSync(path.join(root, "assets", "diagrams", "flow.svg"), "<svg/>");
     writeFileSync(path.join(root, "assets", "study-pack.css"), "body { margin: 0; }");
+    writeFileSync(path.join(root, "assets", "study-icon-180.png"), "Touch icon fixture");
     writeFileSync(path.join(root, "study-worker.js"), "// Study worker fixture");
     run(root);
   } finally {
@@ -30,7 +31,9 @@ test("publishes only HTML pages and public assets, preserving relative paths", (
     mkdirSync(path.join(root, "tests"));
     build(root);
     const output = path.join(root, "dist");
-    assert.deepEqual(readdirSync(output).sort(), ["assets", "guide.html", "index.html", "study-worker.js"]);
+    assert.deepEqual(readdirSync(output).sort(), ["apple-touch-icon.png", "assets", "guide.html", "index.html", "study-worker.js"]);
+    assert.deepEqual(readFileSync(path.join(output, "apple-touch-icon.png")),
+      readFileSync(path.join(output, "assets", "study-icon-180.png")));
     const [packLine, worker] = readFileSync(path.join(output, "study-worker.js"), "utf8").split("\n");
     const pack = JSON.parse(packLine.slice("self.studyOfflinePack = ".length, -1));
     assert.equal(worker, "// Study worker fixture");

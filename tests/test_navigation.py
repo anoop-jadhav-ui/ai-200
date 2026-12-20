@@ -53,6 +53,9 @@ class NavigationTests(unittest.TestCase):
                 self.assertEqual(page.top_navigation, 1)
                 self.assertIn('aria-controls="quick-access topic-menu text-size-settings" aria-expanded="false"', html)
                 self.assertRegex(html, r'<link rel="icon" type="image/svg\+xml" href="assets/favicon\.svg\?v=[a-f0-9]{12}">')
+                png = r'assets/study-icon-180\.png\?v=[a-f0-9]{12}'
+                self.assertRegex(html, rf'<link rel="icon" type="image/png" sizes="180x180" href="{png}">')
+                self.assertRegex(html, rf'<link rel="apple-touch-icon" sizes="180x180" href="{png}">')
                 self.assertIn('aria-label="More options"', html)
                 self.assertIn('id="topic-menu"', html)
                 self.assertLess(html.index('id="reading-settings"'), html.index('id="topic-menu"'))

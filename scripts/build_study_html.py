@@ -696,6 +696,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="AI-200 study plan, implementation guide, labs, practice questions and integrated service scenarios.">
   <title>{document_title}</title>
+  <link rel="icon" type="image/png" sizes="180x180" href="{asset_url("assets/study-icon-180.png")}">
   <link rel="icon" type="image/svg+xml" href="{asset_url("assets/favicon.svg")}">
   <link rel="manifest" href="{asset_url("assets/study.webmanifest")}">
   <link rel="apple-touch-icon" sizes="180x180" href="{asset_url("assets/study-icon-180.png")}">

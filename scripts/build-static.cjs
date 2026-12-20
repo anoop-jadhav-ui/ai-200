@@ -20,6 +20,7 @@ function build(root = path.resolve(__dirname, "..")) {
     offlineFiles.set(url, `sha256-${digest.toString("base64")}`);
   }
   const workerScript = readFileSync(path.join(root, "study-worker.js"));
+  const touchIcon = readFileSync(path.join(assets, "study-icon-180.png"));
   const documents = pages.map((page) => {
     const html = readFileSync(path.join(root, page), "utf8").replace(/<(?:a|img|link|script)\b[^>]*>/gi, (tag) => {
       const anchor = /^<a\s/i.test(tag);
@@ -51,6 +52,7 @@ function build(root = path.resolve(__dirname, "..")) {
   mkdirSync(output);
   for (const [page, html] of documents) writeFileSync(path.join(output, page), html, "utf8");
   cpSync(assets, path.join(output, "assets"), { recursive: true });
+  writeFileSync(path.join(output, "apple-touch-icon.png"), touchIcon);
   writeFileSync(path.join(output, "study-worker.js"),
     `self.studyOfflinePack = ${JSON.stringify({ revision, bytes: offlineBytes, files })};\n${workerScript}`);
   console.log(`Built ${pages.length} HTML pages, their assets, and the study worker in dist.`);

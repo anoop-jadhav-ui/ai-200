@@ -5,7 +5,7 @@
   flex-shrink: 0;
   min-width: 1.5em;
   padding: 0 .4em;
-  border-radius: 999px;
+  border-radius: var(--pill-radius);
   background: var(--primary-bg);
   color: var(--primary-text);
   font-size: .875em;
@@ -19,7 +19,7 @@
   font-size: 1rem;
 }
 .study-aid-source { font-size: .875rem; line-height: 1.6; color: var(--muted); }
-.annotation-issue { margin: 1rem 0; padding: .75rem; border: 1px solid var(--danger); background: var(--danger-soft); scroll-margin-top: calc(var(--site-header-height) + 5rem); }
+.annotation-issue { margin: 1rem 0; padding: .75rem; border: 1px solid var(--danger); border-radius: var(--radius); background: var(--danger-soft); scroll-margin-top: calc(var(--site-header-height) + 5rem); }
 .annotation-feedback:empty { display: none; }
 .study-aid-heading { margin: .25rem 0 .75rem; font-size: 1.125rem; font-weight: 750; line-height: 1.5; }
 .study-aid[data-guide-callout="warning"] { border-left-width: 5px; }

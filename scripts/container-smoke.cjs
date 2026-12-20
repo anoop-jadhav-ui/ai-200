@@ -26,7 +26,7 @@ async function smoke(image) {
       if ((await fetch(base + route)).status !== expected) throw new Error(`Unexpected status for ${route}.`);
     }
     for (const [route, mime] of [["/study-worker.js", "text/javascript"], ["/assets/study.webmanifest", "application/manifest+json"],
-      ["/assets/study-icon-180.png", "image/png"]]) {
+      ["/assets/study-icon-180.png", "image/png"], ["/apple-touch-icon.png", "image/png"]]) {
       const response = await fetch(base + route);
       if (!response.ok || !response.headers.get("content-type")?.startsWith(mime)) {
         throw new Error(`Unexpected install asset response for ${route}.`);

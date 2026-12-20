@@ -191,6 +191,66 @@ window.runAI200ExperienceChecks = async function (options) {
       `${width}px: ${dialog.className} does not have the shared 1em gap above its content`);
   }
 
+  if (options?.cornersOnly) {
+    const lesson = await load("guide-12-containerized-azure-app-service-c3.html");
+    const labs = await load("03-lab-workbook.html");
+    const exams = await load("12-exam-center.html");
+    for (const [width, theme, scale] of [[320, "dark", "150"], [768, "light", "100"], [1280, "dark", "100"]]) {
+      const seeds = [[themeKey, theme], [textSizeKey, scale]];
+      const frame = await mount(lesson, { width, seeds });
+      try {
+        const doc = frame.contentDocument;
+        const css = (selector) => doc.defaultView.getComputedStyle(doc.querySelector(selector));
+        const corner = (selector) => css(selector).borderTopLeftRadius;
+        const surface = corner(".page-contents");
+        const control = corner(".theme-toggle");
+        const badge = corner(".topic-status-badge");
+        assert(parseFloat(surface) > parseFloat(control) && parseFloat(control) > 0
+          && parseFloat(badge) > parseFloat(surface), "Surfaces, controls, and pills lose their distinct shapes");
+        for (const selector of [".menu-surface", ".topic-details", ".study-article details", ".personal-dialog", ".study-sync-dialog", ".study-saved-dialog"]) {
+          assert(corner(selector) === surface, `${selector} does not match the Contents surface`);
+        }
+        for (const selector of [".site-menu-toggle", ".site-nav a", ".topic-list a", ".page-contents a", ".text-size-stepper", ".personal-dialog .icon-button"]) {
+          assert(corner(selector) === control, `${selector} does not match the theme control`);
+        }
+        assert(corner(".personal-highlight-count") === badge, "Highlight count does not match the topic badge");
+        for (const selector of [".page-contents", ".topic-details", ".source-details", ".lesson-annotations"]) {
+          const details = doc.querySelector(selector);
+          const summary = `${selector} > summary`;
+          details.open = false;
+          assert(Math.abs(parseFloat(corner(summary)) + 1 - parseFloat(surface)) <= 0.5
+            && css(summary).borderBottomLeftRadius === corner(summary), `${selector} has mismatched closed corners`);
+          details.open = true;
+          assert(css(summary).borderBottomLeftRadius === "0px" && css(summary).borderBottomRightRadius === "0px",
+            `${selector} rounds the disclosure seam when open`);
+        }
+        for (const [suffix, properties] of [
+          ["", ["borderRadius", "borderWidth", "paddingInlineStart", "paddingInlineEnd"]],
+          [" > summary", ["borderRadius", "padding", "minHeight", "backgroundColor", "fontSize", "fontWeight"]],
+        ]) {
+          const source = css(`.source-details${suffix}`);
+          const extra = css(`.lesson-annotations${suffix}`);
+          for (const property of properties) {
+            assert(source[property] === extra[property], `Lesson disclosures differ in ${suffix ? "header" : "panel"} ${property}`);
+          }
+        }
+        if (width < 700) {
+          assert(corner(".reading-dock-toggle") === control && css(".reading-dock-toggle").borderTopRightRadius === "0px",
+            "Reading drawer tab does not match controls or has a rounded seam");
+        }
+        for (const [page, selector] of [[labs, ".lab-grid .lesson-card a"], [exams, ".exam-card"]]) {
+          const other = await mount(page, { width, seeds });
+          try {
+            const card = other.contentDocument.querySelector(selector);
+            assert(other.contentWindow.getComputedStyle(card).borderTopLeftRadius === surface,
+              `${selector} does not match the reading surfaces`);
+          } finally { other.remove(); }
+        }
+      } finally { frame.remove(); }
+    }
+    return { corners: "shared surfaces, controls, pills, and square seams across study pages" };
+  }
+
   if (pullRefreshOnly) {
     assert(navigator.maxTouchPoints && matchMedia("(pointer: coarse)").matches, "Use mobile touch emulation for this check");
     for (const page of ["02-study-guide.html", "03-lab-workbook.html", "12-exam-center.html"]) {

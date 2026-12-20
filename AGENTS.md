@@ -90,6 +90,9 @@ change is delivered or a decision changes.
 - Use the shared study dialog heading and intro styles to keep `.5rem`
   between a modal's title and description, independent of the Close button.
   Use the shared dialog body for consistent spacing before and between sections.
+- Use the shared corner tokens in `assets/study-pack.css`: `--radius` for
+  surfaces, `--control-radius` for controls, and `--pill-radius` for badges.
+  Keep joined or screen-edge corners square where they meet.
 - Below 700px the reading actions (current section, Bookmark, Highlights, then Top
   and Bottom side by side) live
   in a right-edge drawer that shows only an arrow tab until opened. Keep it

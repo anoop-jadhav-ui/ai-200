@@ -18,6 +18,8 @@ Read a lesson, try its lab, explain a controlled failure, then use practice resu
 
 On iPhone or iPad, open the hosted site in Safari and use **Share > Add to Home Screen**. Launch it using the AI-200 cloud icon. The installed app shows a loading indicator during slower page loads.
 
+Safari **Add Bookmark** or **Add to Favorites** saves a browser shortcut rather than installing the Home Screen app. The hosted build provides a PNG favicon and a standard Apple touch icon for Safari. If an existing Favorite shows old artwork, try opening the updated page and saving it again; don't clear website data.
+
 While online, open **More > Settings > Download for offline** inside the browser or Home Screen app you plan to use. Keep it open until it says the Guide, Labs, and Exam Center are ready offline. You can then close and reopen the app without a connection, read the study pages, and take practice exams. Azure lab commands, linked reference pages and files, sign-in, and sync still need a connection. If a study page isn't downloaded, the app shows a retry screen. Use **Update download** when a new version is available, or **Remove download** to free space without removing your saved progress. The browser or device may reclaim the download; reconnect to download it again.
 
 If an existing Home Screen shortcut opens to a white screen, first try the same site in Safari with a working connection. Keep the existing shortcut and site data while troubleshooting: removing them can lose browser-only progress. The updated icon may not immediately replace artwork on an existing shortcut.
