@@ -84,9 +84,11 @@ change is delivered or a decision changes.
   responsive layouts, theme support, and enlarged-text behavior.
 - Finished lessons show a green checked `Complete` chip; unfinished lessons have
   no badge. Keep completion-storage errors explicit.
-- Highlights stay visible. The Highlights action opens the per-lesson dialog
-  and retains its counter; help belongs in that dialog. Preserve existing saved
-  annotations, including the original ACR lesson key.
+- Highlights stay visible. The reading action opens the per-lesson dialog and
+  retains its counter; More opens the cross-lesson collection. Preserve
+  existing saved annotations, including the original ACR lesson key.
+- Use the shared study dialog heading and intro styles to keep `.5rem`
+  between a modal's title and description, independent of the Close button.
 - Below 700px the reading actions (current section, Bookmark, Highlights, then Top
   and Bottom side by side) live
   in a right-edge drawer that shows only an arrow tab until opened. Keep it
@@ -98,7 +100,8 @@ change is delivered or a decision changes.
 - The cloud brand link opens the Guide landing page; do not add a redundant
   Guide header button. Keep theme, profile, and More aligned to the right.
   Exam Center belongs in More, not the header bar.
-  More groups Labs, Exam Center, and Bookmarks under Quick access, then numbered
+  More groups Labs, Exam Center, Bookmarks, and Highlights as separate rows
+  under Quick access, then numbered
   chapter disclosures under Study topics, and Text size under Settings. Keep
   one icon-only header and menu structure at every width. The current lesson
   opens its chapter and shows a Current badge; on other pages, the most recent

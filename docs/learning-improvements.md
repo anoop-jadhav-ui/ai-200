@@ -187,6 +187,10 @@ learning practice, not authentic exam-format simulation.
 
 ### 7. More precise and searchable saved knowledge
 
+**Delivered:** More > Highlights collects saved quotes by lesson and teaching
+section and jumps to the highlighted text. Unified search and finer bookmark
+headings remain proposals.
+
 **Current opportunity:** Bookmark discovery recognizes native headings, while
 official teaching also uses `div[role="heading"]`. Saved items and highlights
 support return visits but not a unified search/retrieval workflow.

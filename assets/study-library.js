@@ -326,10 +326,10 @@
   dialog.className = "study-saved-dialog";
   dialog.setAttribute("aria-labelledby", "study-saved-title");
   dialog.innerHTML = `
-    <div class="saved-dialog-heading"><h2 id="study-saved-title">Bookmarks</h2><button type="button" class="icon-button" data-reading-action="close" aria-label="Close bookmarks" title="Close bookmarks" autofocus>${closeIcon}</button></div>
-    <p class="saved-privacy">${window.AI200Sync?.cloud
+    <div class="study-dialog-heading"><h2 id="study-saved-title">Bookmarks</h2><button type="button" class="icon-button" data-reading-action="close" aria-label="Close bookmarks" title="Close bookmarks" autofocus>${closeIcon}</button>
+    <p class="study-dialog-intro saved-privacy">${window.AI200Sync?.cloud
       ? "Bookmarks sync when you sign in. Browser-only bookmarks stay separate unless you import them."
-      : "Bookmarks are saved in this browser and do not sync across devices."}</p>
+      : "Bookmarks are saved in this browser and do not sync across devices."}</p></div>
     <p class="visually-hidden" data-saved-status role="status"></p>
     <p class="saved-issue" role="alert" hidden></p>
     <div class="saved-recovery" hidden>
@@ -706,7 +706,7 @@
     const navigationType = performance.getEntriesByType("navigation")[0]?.type;
     const back = navigationType === "back_forward";
     const explicitResume = requested && hash === position?.section;
-    const automaticResume = !labIndex && (!hash || navigationType === "reload");
+    const automaticResume = !labIndex && !hash.startsWith("personal-highlight-") && (!hash || navigationType === "reload");
     if (!interacted && !back && position && (explicitResume || automaticResume)) {
       const saved = positionRecords.find((entry) => entry.section === position.section);
       for (let node = saved?.element.parentElement; node; node = node.parentElement) {

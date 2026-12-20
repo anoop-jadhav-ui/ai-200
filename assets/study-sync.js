@@ -135,10 +135,10 @@
   const dialog = document.createElement("dialog");
   dialog.className = "study-sync-dialog";
   dialog.setAttribute("aria-labelledby", "sync-account-title");
-  dialog.innerHTML = `<div class="saved-dialog-heading"><h2 id="sync-account-title" data-sync-title>Account</h2>
-    <button type="button" class="icon-button" data-sync-close aria-label="Close account panel" title="Close account panel" autofocus>${closeIcon}</button></div>
-    <div class="profile-summary"><span class="profile-avatar profile-avatar-large" data-sync-avatar aria-hidden="true"></span>
-      <div class="profile-identity"><p class="profile-name" data-sync-identity></p><p class="profile-email" data-sync-email hidden></p><p class="profile-status" data-sync-status role="status"></p></div></div>
+  dialog.innerHTML = `<div class="study-dialog-heading"><h2 id="sync-account-title" data-sync-title>Account</h2>
+    <button type="button" class="icon-button" data-sync-close aria-label="Close account panel" title="Close account panel" autofocus>${closeIcon}</button>
+    <div class="study-dialog-intro profile-summary"><span class="profile-avatar profile-avatar-large" data-sync-avatar aria-hidden="true"></span>
+      <div class="profile-identity"><p class="profile-name" data-sync-identity></p><p class="profile-email" data-sync-email hidden></p><p class="profile-status" data-sync-status role="status"></p></div></div></div>
     <p class="profile-context" data-sync-context hidden></p>
     <p class="profile-copy" data-sync-intro hidden></p>
     <div class="profile-actions"><a class="ui-button ui-primary" data-sync-login>Sign in with Microsoft</a>

@@ -348,9 +348,13 @@ def compose_sources(plan, root, code_renderer, html_transform):
             raise ValueError(f"Missing original lesson heading: {lesson['path']}")
         if not any(source.get("highlights") for source in mapping["sources"]):
             raise ValueError(f"Lesson needs a selected primary prose highlight: {lesson['path']}")
+        lesson["highlightSections"] = {}
         primary = []
         for index, source in enumerate(mapping["sources"], 1):
             prefix = f"official-{lesson['id']}-{index}-"
+            lesson["highlightSections"][f"{prefix}unit"] = source["title"]
+            if lesson["id"] == PILOT_ID:
+                lesson["highlightSections"][f"acr-study-aid-{index}"] = f"Study note: {source['title']}"
             teaching = imported_html(root, source, prefix, preserve_callouts=lesson["id"] == PILOT_ID)
             try:
                 teaching = highlight_prose(teaching, source.get("highlights", []))

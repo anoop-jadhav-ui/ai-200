@@ -24,7 +24,7 @@ If an existing Home Screen shortcut opens to a white screen, first try the same 
 
 ### Navigation and progress
 
-The cloud logo links to the Guide landing page and also appears in the browser tab. Theme, profile, and More align to the right at every screen size. More opens the same full-screen menu on phones, tablets, and desktops: Quick access groups Labs, Exam Center, and Bookmarks; Study topics shows numbered chapters; Settings contains the text-size stepper. The current lesson is marked "Current" and its chapter starts expanded. Elsewhere the most recent lesson is marked "Last visited" and its chapter opens instead. The page behind More stays in place while the menu is open.
+The cloud logo links to the Guide landing page and also appears in the browser tab. Theme, profile, and More align to the right at every screen size. More opens the same full-screen menu on phones, tablets, and desktops: Quick access groups Labs, Exam Center, Bookmarks, and Highlights; Study topics shows numbered chapters; Settings contains the text-size stepper. The current lesson is marked "Current" and its chapter starts expanded. Elsewhere the most recent lesson is marked "Last visited" and its chapter opens instead. The page behind More stays in place while the menu is open.
 
 **On this page** starts collapsed above the reading column at every width. Open it to jump to a section. Subsections are indented, and the **Current** badge follows your reading position.
 
@@ -33,6 +33,8 @@ On reading pages, a toolbar shows your current section with Bookmark, Highlights
 The default root size is browser-relative **14px below 700px** and **16px on larger screens**, assuming a 16px browser default. **More > Settings > Text size** scales it from 87.5% to 150% in 12.5% steps. Enlarged text lets the wide-screen reading toolbar scroll away (the phone drawer tab stays put), and printed diagrams fit the page.
 
 On wide screens, the reading column has more room without an enclosing card. Account, Bookmarks, and Highlights open as centered dialogs on phones and larger screens, scrolling inside the dialog when needed.
+
+**More > Highlights** lists your saved quotes from all lessons, grouped by lesson and teaching section. Select a quote to jump to the highlighted text. The reading toolbar's **Highlights** still opens the current lesson's review and removal controls.
 
 The app uses **Slate**, a gray-and-blue theme inspired by [GitHub Primer](https://primer.style/product/primitives/color/). It follows the device's light or dark mode unless you use the theme button to override it.
 

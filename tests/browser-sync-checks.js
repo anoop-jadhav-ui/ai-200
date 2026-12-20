@@ -368,6 +368,10 @@ window.runAI200SyncChecks = async function () {
     accountPanel.document.documentElement.style.fontSize = "28px";
     accountPanel.window.AI200Sync.open();
     const sheetBox = accountPanel.document.querySelector("dialog");
+    const heading = sheetBox.querySelector(".study-dialog-heading h2");
+    const intro = sheetBox.querySelector(".study-dialog-intro");
+    assert(heading && intro && Math.abs(intro.getBoundingClientRect().top - heading.getBoundingClientRect().bottom - 14) <= 0.5,
+      "Account does not have a .5rem title-to-summary gap at 28px root text size.");
     assert(sheetBox.open && sheetBox.querySelector("[data-sync-logout]").checkVisibility()
       && !sheetBox.querySelector("[data-sync-device], [data-sync-offline], [data-sync-data-controls], [data-sync-export], [data-sync-clear], [data-sync-cache], [data-sync-import], input[type=file]"),
     "The signed-in Account panel must keep sign-out without offline settings or data-management actions.");

@@ -74,8 +74,6 @@ mark.personal-highlight {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.personal-dialog header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; }
-.study-article .personal-dialog h2 { margin: 0; padding: 0; border: 0; font-size: 1.125rem; line-height: 1.4; }
 .personal-dialog .annotation-actions { justify-content: space-between; }
 .personal-dialog ul { list-style: none; padding: 0; }
 .personal-dialog li { padding: 1rem 0; border-top: 1px solid var(--border); }

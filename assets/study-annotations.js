@@ -62,9 +62,106 @@
     module.exports = { storageKey, emptyState, decodeState, addHighlight, matchesPassage, AnnotationDataError };
   }
   if (typeof document === "undefined") return;
+  const linkPrefix = "personal-highlight-";
+  const storage = await (window.AI200Sync?.ready || Promise.resolve(localStorage));
+  const menu = document.querySelector(".site-menu-toggle");
+  const collectionButton = document.querySelector("[data-all-highlights]");
+  let jumpToLinkedHighlight;
+  if (collectionButton) {
+    const config = JSON.parse(document.getElementById("study-library-data").textContent);
+    const collection = document.createElement("dialog");
+    collection.id = "all-highlights-dialog";
+    collection.className = "study-saved-dialog";
+    collection.setAttribute("aria-labelledby", "all-highlights-title");
+    collection.innerHTML = `
+      <div class="study-dialog-heading"><h2 id="all-highlights-title">Highlights</h2>
+        <button type="button" class="icon-button" aria-label="Close highlights" title="Close highlights" autofocus>
+          <svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+        <p class="study-dialog-intro saved-privacy">Your personal highlights, grouped by lesson and section.</p>
+      </div>
+      <p data-collection-status role="status"></p>
+      <div data-highlight-lessons></div>`;
+    document.body.append(collection);
+    const close = collection.querySelector("button");
+    const results = collection.querySelector("[data-highlight-lessons]");
+    const summary = collection.querySelector("[data-collection-status]");
+    let followingLink = false;
+    function renderCollection() {
+      results.replaceChildren();
+      let failed = 0;
+      for (const page of config.pages.filter((entry) => entry.lessonId)) {
+        let items;
+        try { items = decodeState(storage.getItem(storageKey(page.lessonId))).highlights; }
+        catch (error) {
+          console.warn(`Could not read highlights for ${page.lessonId}`, error);
+          failed += 1;
+          continue;
+        }
+        if (!items.length) continue;
+        const lesson = document.createElement("section");
+        const title = document.createElement("h3");
+        title.textContent = `${page.label} (${items.length})`;
+        lesson.append(title);
+        const groups = new Map();
+        for (const item of items) {
+          const owner = item.block.slice(0, item.block.lastIndexOf(":"));
+          const section = page.highlightSections?.[owner]
+            ?? (owner === "extra-explanations" ? "Extra explanation, diagrams, and practice" : "Other saved passages");
+          if (!groups.has(section)) groups.set(section, []);
+          groups.get(section).push(item);
+        }
+        for (const [name, records] of groups) {
+          const heading = document.createElement("h4");
+          heading.textContent = name;
+          const quotes = document.createElement("ul");
+          quotes.className = "highlight-collection-quotes";
+          for (const item of records) {
+            const row = document.createElement("li");
+            const link = document.createElement("a");
+            link.className = "saved-section-link";
+            link.href = `${page.path}#${linkPrefix}${item.id}`;
+            link.textContent = item.quote;
+            link.addEventListener("click", (event) => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              followingLink = true;
+              collection.close();
+              if (page.path !== config.current) return;
+              event.preventDefault();
+              if (location.hash === link.hash) jumpToLinkedHighlight?.();
+              else location.hash = link.hash;
+            });
+            row.append(link);
+            quotes.append(row);
+          }
+          lesson.append(heading, quotes);
+        }
+        results.append(lesson);
+      }
+      summary.textContent = failed
+        ? `Highlights from ${failed} ${failed === 1 ? "lesson are" : "lessons are"} unavailable. Saved data was not changed.`
+        : results.childElementCount ? "" : "No saved highlights yet. Select text in a lesson to save one.";
+    }
+    collectionButton.addEventListener("click", () => {
+      if (menu.getAttribute("aria-expanded") === "true") menu.click();
+      menu.focus({ preventScroll: true });
+      followingLink = false;
+      renderCollection();
+      collection.showModal();
+    });
+    close.addEventListener("click", () => collection.close());
+    collection.addEventListener("close", () => {
+      if (!followingLink) menu.focus({ preventScroll: true });
+    });
+    collection.addEventListener("click", (event) => {
+      if (event.target !== collection) return;
+      const box = collection.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) collection.close();
+    });
+    collectionButton.hidden = false;
+  }
   const tools = document.querySelector("[data-annotation-tools]");
   if (!tools) return;
-  const storage = await (window.AI200Sync?.ready || Promise.resolve(localStorage));
   const KEY = storageKey(tools.dataset.annotationLesson);
   const article = tools.closest("article");
   const dialog = article.querySelector("[data-personal-dialog]");
@@ -188,20 +285,19 @@
 
   function goToPassage(item) {
     const block = blocks.get(item.block);
-    if (!block || !matchesPassage(item, model(block).text)) {
-      if (refresh()) announce("This passage changed and could not be matched safely. Your saved quote is preserved.");
-      return;
-    }
+    if (!block || !matchesPassage(item, model(block).text)) return false;
     block.element.tabIndex = -1;
     returnFocus = block.element;
-    dialog.close();
+    if (dialog.open) dialog.close();
     for (let node = block.element.parentElement; node; node = node.parentElement) {
       if (node.tagName === "DETAILS") node.open = true;
     }
     for (const target of article.querySelectorAll(".personal-block-target")) target.classList.remove("personal-block-target");
     block.element.classList.add("personal-block-target");
     block.element.focus({ preventScroll: true });
-    block.element.scrollIntoView({ block: "start", behavior: "instant" });
+    const mark = block.element.querySelector(`mark[data-personal-id="${item.id}"]`);
+    (mark || block.element).scrollIntoView({ block: "center", behavior: "instant" });
+    return true;
   }
 
   function renderList() {
@@ -228,7 +324,9 @@
       const block = blocks.get(item.block);
       const found = block && matchesPassage(item, model(block).text);
       go.disabled = !found;
-      go.addEventListener("click", () => goToPassage(item));
+      go.addEventListener("click", () => {
+        if (!goToPassage(item) && refresh()) announce("This passage changed and could not be matched safely. Your saved quote is preserved.");
+      });
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "icon-button";
@@ -506,4 +604,19 @@
   window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
   highlightButton.hidden = false;
   refresh();
+  jumpToLinkedHighlight = () => {
+    const hash = location.hash.slice(1);
+    if (!hash.startsWith(linkPrefix)) return;
+    const id = hash.slice(linkPrefix.length);
+    if (!/^[a-zA-Z0-9-]+$/.test(id)) return;
+    refresh();
+    const item = state.highlights.find((entry) => entry.id === id);
+    if (!issue && item && goToPassage(item)) return;
+    if (!dialog.open) openReview(menu, id);
+    if (!issue) announce(item ? "This passage no longer matches. Your saved quote is still available below the Highlights heading."
+      : "This highlight is no longer saved here.");
+  };
+  window.addEventListener("hashchange", jumpToLinkedHighlight);
+  if (document.readyState === "complete") jumpToLinkedHighlight();
+  else window.addEventListener("load", jumpToLinkedHighlight, { once: true });
 }());

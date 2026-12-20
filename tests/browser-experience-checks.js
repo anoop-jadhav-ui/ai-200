@@ -179,6 +179,12 @@ window.runAI200ExperienceChecks = async function (options) {
     assert(rect.left > 0 && rect.right < width && rect.top > 0 && rect.bottom < height
       && Math.abs(rect.left + rect.right - width) <= 2 && Math.abs(rect.top + rect.bottom - height) <= 2,
     `${width}x${height}: ${dialog.className} is not centered with viewport clearance (${rect.left}, ${rect.top}, ${rect.right}, ${rect.bottom})`);
+    const heading = dialog.querySelector(".study-dialog-heading h2");
+    const intro = dialog.querySelector(".study-dialog-intro");
+    const rootSize = parseFloat(dialog.ownerDocument.defaultView.getComputedStyle(dialog.ownerDocument.documentElement).fontSize);
+    assert(heading && intro && (!intro.checkVisibility()
+      || Math.abs(intro.getBoundingClientRect().top - heading.getBoundingClientRect().bottom - rootSize / 2) <= 0.5),
+    `${width}px: ${dialog.className} does not have a .5rem title-to-description gap`);
   }
 
   if (pullRefreshOnly) {
@@ -2014,6 +2020,22 @@ window.runAI200ExperienceChecks = async function (options) {
       await tick();
       assert(JSON.parse(win.__store.get(key)).highlights.length === 3, "Highlight storage did not recover");
       snapshot = win.__store.get(key);
+      const more = doc.querySelector(".site-menu-toggle");
+      more.click();
+      const entry = doc.querySelector("#quick-access .quick-access-rows > :last-child > [data-all-highlights]");
+      assert(entry?.checkVisibility() && entry.parentElement.previousElementSibling.id === "reading-settings",
+        "Highlights is not a separate row after Bookmarks in Quick access");
+      entry.click();
+      const collection = doc.querySelector("#all-highlights-dialog");
+      const link = collection.querySelector("a");
+      const id = link.hash.slice("#personal-highlight-".length);
+      assert(collection.open && !doc.querySelector("[data-personal-dialog]").open
+        && more.getAttribute("aria-expanded") === "false" && collection.querySelectorAll("a").length === 3,
+      "The collection did not open separately with the current lesson's saved quotes");
+      link.click();
+      await tick();
+      assert(!collection.open && doc.activeElement.querySelector(`mark[data-personal-id="${id}"]`),
+        "The collection did not jump to the exact saved highlight on this page");
       win.__store.set(key, JSON.stringify({ schema: 1, highlights: [] }));
       win.dispatchEvent(new win.StorageEvent("storage", { key }));
       assert(!doc.querySelector("mark.personal-highlight") && doc.querySelector("[data-personal-count]").hidden,
@@ -2029,6 +2051,53 @@ window.runAI200ExperienceChecks = async function (options) {
         "Heading selections must not show a save bar");
       assert(win.__errors.length === 0, `Annotation errors: ${win.__errors.join("; ")}`);
     } finally { frame.remove(); }
+    const destination = "guide-11-azure-container-registry-and-acr-tasks-c1-c2.html";
+    const home = await mount(await load("02-study-guide.html"), { width: 320 });
+    let target;
+    try {
+      const doc = home.contentDocument;
+      const win = home.contentWindow;
+      const more = doc.querySelector(".site-menu-toggle");
+      const openCollection = () => { more.click(); doc.querySelector("[data-all-highlights]").click(); };
+      const collection = doc.querySelector("#all-highlights-dialog");
+      openCollection();
+      assert(collection.open && !collection.querySelector("[data-highlight-lessons] section")
+        && collection.querySelector("[data-collection-status]").textContent.includes("No saved highlights"),
+      "An empty collection lists lessons or sections without highlights");
+      collection.querySelector("button").click();
+      await tick();
+      win.__store.set(key, snapshot);
+      const config = JSON.parse(doc.querySelector("#study-library-data").textContent);
+      const second = config.pages.find((page) => page.lessonId && page.path !== destination);
+      const secondKey = `ai200.annotations.v1:${second.lessonId}`;
+      const quote = "<b>Saved as plain text</b>";
+      const [owner, sectionTitle] = Object.entries(second.highlightSections)[0];
+      win.__store.set(secondKey, JSON.stringify({ schema: 1, highlights: [
+        { id: "other-lesson", block: `${owner}:0`, context: quote, quote, start: 0, end: quote.length },
+      ] }));
+      const brokenKey = `ai200.annotations.v1:${config.pages.find((page) => page.lessonId && ![destination, second.path].includes(page.path)).lessonId}`;
+      win.__store.set(brokenKey, "not JSON");
+      doc.documentElement.style.setProperty("--text-size-scale", 1.5);
+      openCollection();
+      const groups = collection.querySelectorAll("[data-highlight-lessons] section");
+      assertCenteredDialog(collection);
+      assert(groups.length === 2 && [...groups].some((group) => group.querySelector("h3").textContent.includes(second.label)
+        && group.querySelectorAll("h4").length === 1 && group.querySelector("h4").textContent === sectionTitle
+        && group.querySelector("a").textContent === quote)
+        && !collection.querySelector("a b") && collection.scrollWidth <= collection.clientWidth + 1
+        && collection.querySelector("[data-collection-status]").textContent.includes("1 lesson")
+        && win.__store.get(brokenKey) === "not JSON", "Cross-lesson groups, responsive layout, or damaged-record isolation failed");
+      target = new URL(collection.querySelector(`a[href^="${destination}#"]`).href);
+      collection.querySelector("button").click();
+      await tick();
+      assert(doc.activeElement === more, "Closing all highlights did not return focus to More");
+    } finally { home.remove(); }
+    const linked = await mount(html, { hash: target.hash, seed: [key, snapshot], navigationType: "reload" });
+    try {
+      const doc = linked.contentDocument;
+      const id = target.hash.slice("#personal-highlight-".length);
+      assert(doc.activeElement.querySelector(`mark[data-personal-id="${id}"]`), "A cross-page highlight link did not open the matching text");
+    } finally { linked.remove(); }
     const restored = await mount(html, { width: 320, seeds: [[key, snapshot], [learningKey, highlightsOff]] });
     try {
       const doc = restored.contentDocument;

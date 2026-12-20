@@ -87,6 +87,7 @@ ICONS = {
     "guide": '<path d="M12 5v15M3 4h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"></path>',
     "menu": '<path d="M4 6h16M4 12h16M4 18h16"></path>',
     "saved": '<path d="M6 3h12v18l-6-4-6 4z"></path>',
+    "highlights": '<path d="m9 11 8-8 4 4-8 8m-4-4 4 4-3 3H6v-4zM3 21h9"></path>',
     "settings": '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"></path>',
     "person": '<circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>',
     "exams": '<path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 16h5"></path>',
@@ -550,7 +551,8 @@ def render_page(source_name, label, content, position, *, output_name=None,
             {"path": OUTPUTS[name], "label": page_label, "kind": page_kind_for(name)}
             for name, page_label in SECTIONS
         ] + [
-            {"path": entry["path"], "label": entry["title"], "kind": "reading"}
+            {"path": entry["path"], "label": entry["title"], "kind": "reading",
+             "lessonId": entry["id"], "highlightSections": entry.get("highlightSections", {})}
             for entry in (GUIDE["lessons"] if GUIDE else [])
         ] + [{"path": "02-study-guide-full.html", "label": "Full guide (reference)", "kind": "reading"}] + (
             [{"path": LAB_FULL, "label": "Full lab workbook", "kind": "reading"}]
@@ -682,8 +684,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
     annotation_assets = ""
     if lesson or output_name == "02-study-guide-full.html":
         annotation_assets = f'\n  <link rel="stylesheet" href="{asset_url("assets/study-annotations.css")}">'
-    if lesson:
-        annotation_assets += f'\n  <script src="{asset_url("assets/study-annotations.js")}" defer></script>'
+    annotation_assets += f'\n  <script src="{asset_url("assets/study-annotations.js")}" defer></script>'
     lab_assets = ""
     if source_name == LAB_SOURCE:
         lab_assets = f'\n  <link rel="stylesheet" href="{asset_url("assets/study-labs.css")}">'
@@ -735,6 +736,9 @@ def render_page(source_name, label, content, position, *, output_name=None,
         <section id="reading-settings" aria-label="Bookmarks" hidden>
           <button class="study-library-toggle" type="button" title="Bookmarks" aria-haspopup="dialog" aria-controls="study-saved-dialog" hidden>{action_icon("saved")}<span>Bookmarks</span><span class="saved-count" hidden></span></button>
         </section>
+        <div>
+          <button class="highlight-library-toggle" type="button" data-all-highlights aria-haspopup="dialog" aria-controls="all-highlights-dialog" hidden>{action_icon("highlights")}<span>Highlights</span></button>
+        </div>
       </div>
     </section>
     {topic_menu(GUIDE["lessons"] if GUIDE else [], lesson["id"] if lesson else None)}

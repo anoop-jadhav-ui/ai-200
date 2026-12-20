@@ -22,9 +22,10 @@ def annotation_tools(lesson_id):
   <button type="button" class="ui-button" data-save-personal aria-label="Save highlight" title="Save highlight" aria-keyshortcuts="Alt+Shift+H"><svg class="action-icon highlight-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 8-8 4 4-8 8-4-4ZM9 11l-5 5v4h4l5-5"/><path class="highlight-icon-mark" d="M3 22h12"/></svg></button>
 </div>
 <dialog class="personal-dialog" id="personal-highlights" data-personal-dialog aria-labelledby="personal-dialog-title">
-  <header><h2 id="personal-dialog-title" tabindex="-1">My highlights</h2>
-    <button type="button" class="icon-button" data-close-personal aria-label="Close highlights" title="Close highlights" autofocus><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
-  <p data-personal-empty>No saved highlights yet. Select text, then tap the highlighter icon.</p>
+  <header class="study-dialog-heading"><h2 id="personal-dialog-title" tabindex="-1">My highlights</h2>
+    <button type="button" class="icon-button" data-close-personal aria-label="Close highlights" title="Close highlights" autofocus><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <p class="study-dialog-intro" data-personal-empty>No saved highlights yet. Select text, then tap the highlighter icon.</p>
+  </header>
   <ul data-personal-list></ul>
   <p data-personal-dialog-status role="status" aria-live="polite"></p>
   <button type="button" class="ui-button" data-personal-undo aria-label="Undo highlight removal" title="Undo highlight removal" hidden><svg class="action-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h11a6 6 0 0 1 0 12M3 10l6-6m-6 6 6 6"/></svg>Undo</button>
