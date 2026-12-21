@@ -42,15 +42,20 @@ function easyAuth(request, env) {
     displayName: typeof name === "string" ? name.slice(0, 100) : "Microsoft account", email: email ?? null };
 }
 
-async function catalog(publicDir) {
-  const library = require("../assets/study-library.js");
-  const learning = require("../assets/guide-learning.js");
-  const annotations = require("../assets/study-annotations.js");
+async function studyMetadata(publicDir) {
   const data = (html, id) => JSON.parse(html.match(new RegExp(`<script type="application/json" id="${id}">([^<]+)</script>`))?.[1] || "null");
   const guideHtml = await readFile(path.join(publicDir, "02-study-guide.html"), "utf8");
   const pages = data(guideHtml, "study-library-data");
   const guide = data(guideHtml, "guide-learning-data");
   if (!pages?.pages || !guide?.lessons) throw new Error("Missing packaged study metadata.");
+  return { pages, guide };
+}
+
+async function catalog(publicDir, metadata) {
+  const library = require("../assets/study-library.js");
+  const learning = require("../assets/guide-learning.js");
+  const annotations = require("../assets/study-annotations.js");
+  const { pages, guide } = metadata || await studyMetadata(publicDir);
   const lessonKeys = new Set(guide.lessons.map((lesson) => annotations.storageKey(lesson.id)));
   return (key, raw) => {
     if (typeof key !== "string" || !(key === library.KEY || key === learning.KEY || lessonKeys.has(key))) return false;
@@ -184,8 +189,23 @@ const sameAccount = (supplied, actual) => {
   return left.length === right.length && timingSafeEqual(left, right);
 };
 
-function createApp({ publicDir, store, validate, origin, authenticate, authEnabled = true, log = console.error }) {
+function createApp({ publicDir, store, validate, origin, authenticate, authEnabled = true, mcp, log = console.error }) {
   const attempts = new Map();
+  function rateLimit(account, response, send) {
+    const now = Date.now();
+    const rate = attempts.get(account);
+    if (!rate || now - rate.start >= 60000) {
+      for (const [key, value] of attempts) if (now - value.start >= 60000) attempts.delete(key);
+      if (attempts.size >= 10000) { send(503, { error: "RETRY_LATER" }); return false; }
+      attempts.set(account, { start: now, count: 1 });
+    } else if (++rate.count > 240) {
+      response.setHeader("Retry-After", "60");
+      send(429, { error: "RETRY_LATER" });
+      return false;
+    }
+    return true;
+  }
+  const handleMcp = mcp && require("./study-mcp.cjs").studyMcp({ origin, ...mcp, rateLimit, log });
   const staticCache = createStaticCache();
   const exposed = (record) => ({ key: record.key, raw: record.raw, etag: record._etag,
     operationId: record.operationId, updatedAt: record.updatedAt });
@@ -200,8 +220,12 @@ function createApp({ publicDir, store, validate, origin, authenticate, authEnabl
     try {
       const url = new URL(request.url, origin);
       if (url.pathname === "/healthz" && request.method === "GET") return send(200, { status: "ok" });
+      if (handleMcp && await handleMcp(url, request, response, send)) return;
       if (url.pathname.startsWith("/api/")) {
         response.setHeader("Vary", "Cookie");
+        if (mcp && (request.headers.authorization !== undefined || request.headers["x-zumo-auth"] !== undefined)) {
+          return send(401, { error: "BROWSER_SESSION_REQUIRED" });
+        }
         const user = authenticate(request);
         if (url.pathname === "/api/session" && request.method === "GET") {
           return send(200, { enabled: authEnabled, account: user?.account || null,
@@ -213,21 +237,12 @@ function createApp({ publicDir, store, validate, origin, authenticate, authEnabl
         const account = request.headers["x-ai200-account"];
         if (!account) return send(428, { error: "ACCOUNT_REQUIRED" });
         if (!sameAccount(account, user.account)) return send(409, { error: "ACCOUNT_CHANGED" });
-        const now = Date.now();
-        const rate = attempts.get(user.account);
-        if (!rate || now - rate.start >= 60000) {
-          for (const [key, value] of attempts) if (now - value.start >= 60000) attempts.delete(key);
-          if (attempts.size >= 10000) return send(503, { error: "RETRY_LATER" });
-          attempts.set(user.account, { start: now, count: 1 });
-        } else if (++rate.count > 240) {
-          response.setHeader("Retry-After", "60");
-          return send(429, { error: "RETRY_LATER" });
-        }
+        if (!rateLimit(user.account, response, send)) return;
         if (request.method === "GET" && !validationOnly) {
           const token = url.searchParams.get("continuation") || undefined;
           if (token && token.length > 16000) return send(400, { error: "INVALID_CONTINUATION" });
           const cursor = url.searchParams.get("since");
-          const seconds = Math.floor(now / 1000);
+          const seconds = Math.floor(Date.now() / 1000);
           if (cursor !== null && (!/^\d{1,12}$/.test(cursor) || Number(cursor) > seconds + 60)) {
             return send(400, { error: "INVALID_CURSOR" });
           }
@@ -331,9 +346,27 @@ async function start(env = process.env) {
   const origin = env.PUBLIC_ORIGIN;
   if (!origin || new URL(origin).origin !== origin) throw new Error("PUBLIC_ORIGIN must be an exact origin.");
   const authEnabled = env.AUTH_MODE === "appservice" && Boolean(env.ENTRA_CLIENT_ID) && Boolean(env.WEBSITE_SITE_NAME);
-  const validate = await catalog(publicDir);
+  const metadata = await studyMetadata(publicDir);
+  const validate = await catalog(publicDir, metadata);
   const store = cosmosStore(env);
-  const server = createApp({ publicDir, origin, validate, store, authEnabled,
+  let mcp;
+  if (env.STUDY_MCP_ENABLED === "true") {
+    if (!authEnabled) throw new Error("Study MCP requires App Service authentication.");
+    const { entraAccess, studyTools } = require("./study-mcp.cjs");
+    const access = await entraAccess({ tenant: env.STUDY_MCP_TENANT_ID, audience: env.STUDY_MCP_API_CLIENT_ID,
+      client: env.STUDY_MCP_ALLOWED_CLIENT_ID, browserAudience: env.ENTRA_CLIENT_ID, origin });
+    const references = new Map();
+    for (const lesson of metadata.guide.lessons) {
+      const html = await readFile(path.join(publicDir, lesson.path), "utf8");
+      for (const [, url] of html.matchAll(/class="source-attribution"><strong>Microsoft Learn<\/strong> · <a href="(https:\/\/learn\.microsoft\.com\/[^"]+)"/g)) {
+        if (!references.has(url)) references.set(url, { title: `Microsoft Learn: ${lesson.title}`, url });
+      }
+    }
+    references.set("https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200",
+      { title: "Microsoft Learn: AI-200 exam study guide and measured skills", url: "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-200" });
+    mcp = { access, tools: studyTools({ ...metadata, origin, store, references: [...references.values()] }) };
+  }
+  const server = createApp({ publicDir, origin, validate, store, authEnabled, mcp,
     authenticate: (request) => easyAuth(request, env) });
   const port = Number(env.PORT || 8080);
   server.listen(port, "0.0.0.0", () => console.log(JSON.stringify({ event: "listening", port })));

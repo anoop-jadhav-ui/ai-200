@@ -58,6 +58,13 @@ Lessons, the full guide, and Labs remember your place as you scroll. Lessons and
 
 Exam-attempt compatibility follows the questions, shared scenarios, answer keys, objectives, and explanations, not navigation or remediation links. The unchanged question banks retain their previously published version IDs, so existing active attempts and submitted results remain available.
 
+### Study coach over MCP
+
+The optional Azure runtime can give a compatible agent read-only access to your
+synced AI-200 progress. See [Study coach setup](docs/study-coach-mcp.md) for
+the two available tools, Microsoft Entra setup, and an example coaching prompt.
+The endpoint is off by default. It does not read exam attempts, bookmarks, or highlights.
+
 Guide-selected highlights always stay visible. In every lesson, select prose within one paragraph, list item, or table cell and choose the highlighter icon beside the selection; on touch screens, hold and drag to select. Highlights opens the lesson's saved-highlight dialog, also available by tapping a personal mark. The dialog shows a short instruction only when there are no saved highlights. The Highlights counter shows saved personal highlights for that lesson. Existing ACR highlights are retained. Personal highlights never appear in shared URLs.
 
 Code panels retain language labels, line numbers, and Copy controls. Bash and PowerShell tabs are alternatives: choose the shell appropriate to your computer. Microsoft Learn source/license details and lab implementations use native collapsed disclosures, usable without JavaScript.
