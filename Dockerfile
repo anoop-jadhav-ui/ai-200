@@ -6,7 +6,8 @@ COPY scripts/build-static.cjs ./scripts/build-static.cjs
 COPY *.html ./
 COPY study-worker.js ./
 COPY assets ./assets
-RUN npm run build
+ARG APP_BUILD_SHA
+RUN APP_BUILD_SHA="$APP_BUILD_SHA" npm run build
 
 FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production PORT=8080

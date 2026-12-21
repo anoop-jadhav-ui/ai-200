@@ -46,9 +46,12 @@
     const status = controls.querySelector("[data-offline-status]");
     const download = controls.querySelector("[data-offline-download]");
     const remove = controls.querySelector("[data-offline-remove]");
+    const progress = controls.querySelector("[data-offline-progress]");
+    const meter = progress?.querySelector("progress");
+    const percent = progress?.querySelector("[data-offline-percent]");
     let busy = false;
 
-    function askWorker(action) {
+    function askWorker(action, onProgress) {
       const activeWorker = navigator.serviceWorker.controller;
       if (!activeWorker) return Promise.reject(new Error("Study worker is not active."));
       return new Promise((resolve, reject) => {
@@ -57,12 +60,16 @@
         const timeout = setTimeout(() => { finish(); reject(new Error("Study worker did not respond.")); },
           action === "status" ? 3000 : 125000);
         channel.port1.onmessage = ({ data }) => {
+          if (data.progress) {
+            onProgress?.(data.progress);
+            return;
+          }
           finish();
           if (data.error) reject(new Error("Could not change the offline download."));
           else resolve(data);
         };
         try {
-          activeWorker.postMessage({ offlineStudy: action }, [channel.port2]);
+          activeWorker.postMessage({ offlineStudy: action, reportProgress: Boolean(onProgress) }, [channel.port2]);
         } catch (error) {
           finish();
           reject(error);
@@ -95,13 +102,25 @@
       busy = download.disabled = remove.disabled = true;
       status.textContent = action === "download" ? "Downloading study content\u2026 Keep this app open."
         : "Removing the offline download\u2026";
+      const showProgress = action === "download" && meter && percent;
+      if (showProgress) {
+        meter.removeAttribute("value");
+        percent.textContent = "";
+        progress.hidden = false;
+      }
       try {
-        render(await askWorker(action));
+        render(await askWorker(action, showProgress ? ({ completed, total }) => {
+          if (!Number.isInteger(completed) || !Number.isInteger(total) || completed < 0 || completed > total || total < 1) return;
+          meter.value = Math.floor(100 * completed / total);
+          percent.textContent = `${meter.value}%`;
+          if (completed === total) status.textContent = "Files downloaded. Finishing offline setup\u2026";
+        } : undefined));
       } catch {
         status.textContent = action === "download"
           ? "Download didn\u2019t finish. Check your connection and available storage, then try again."
           : "Could not remove the offline download. Try again.";
       } finally {
+        if (showProgress) progress.hidden = true;
         busy = download.disabled = remove.disabled = false;
         if (button.hidden && document.activeElement === document.body) (download.hidden ? remove : download).focus();
       }

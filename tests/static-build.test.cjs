@@ -103,4 +103,28 @@ test("keeps the previous build when a referenced public asset is missing", () =>
     assert.throws(() => build(root), /ENOENT/);
     assert.equal(readFileSync(path.join(root, "dist", "guide.html"), "utf8"), previous);
   });
+
+  test("stamps the app build in packaged pages and hashes the stamped page for offline use", () => {
+    fixture((root) => {
+      const source = "<span data-app-build>Local source</span>";
+      const index = path.join(root, "index.html");
+      const deployed = () => readFileSync(path.join(root, "dist", "index.html"), "utf8");
+      writeFileSync(index, source);
+      build(root, "0e1a1f117593dd5a174dea48fc5e51a44e79ad51");
+      assert.equal(deployed(), "<span data-app-build>Build 0e1a1f1</span>");
+      const [packLine] = readFileSync(path.join(root, "dist", "study-worker.js"), "utf8").split("\n");
+      const pack = JSON.parse(packLine.slice("self.studyOfflinePack = ".length, -1));
+      assert.equal(new Map(pack.files).get("./"), `sha256-${createHash("sha256").update(deployed()).digest("base64")}`);
+      assert.equal(readFileSync(index, "utf8"), source);
+
+      build(root, "");
+      const localBuild = deployed();
+      assert.match(localBuild, /Build [a-f0-9]{7}/);
+      build(root, "");
+      assert.equal(deployed(), localBuild);
+      writeFileSync(index, `<p>New content</p>${source}`);
+      build(root, "");
+      assert.notEqual(deployed().match(/Build [a-f0-9]{7}/)[0], localBuild.match(/Build [a-f0-9]{7}/)[0]);
+    });
+  });
 });

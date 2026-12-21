@@ -89,6 +89,7 @@ ICONS = {
     "saved": '<path d="M6 3h12v18l-6-4-6 4z"></path>',
     "highlights": '<path d="m9 11 8-8 4 4-8 8m-4-4 4 4-3 3H6v-4zM3 21h9"></path>',
     "settings": '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"></path>',
+    "download": '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"></path>',
     "person": '<circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>',
     "exams": '<path d="M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 16h5"></path>',
     "home": '<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"></path>',
@@ -745,22 +746,35 @@ def render_page(source_name, label, content, position, *, output_name=None,
     {topic_menu(GUIDE["lessons"] if GUIDE else [], lesson["id"] if lesson else None)}
     <section class="menu-section" id="text-size-settings" aria-labelledby="menu-settings-title" hidden>
       <h2 class="menu-section-title" id="menu-settings-title">Settings</h2>
-      <div class="menu-surface text-size-controls" data-text-size-controls>
-        <span id="text-size-label">{action_icon("settings")}Text size</span>
-        <div class="text-size-actions" role="group" aria-labelledby="text-size-label">
-          <div class="text-size-stepper">
-            <button type="button" class="ui-button" data-text-smaller aria-label="Decrease text size">A&minus;</button>
-            <output data-text-size-value aria-label="Current text size" aria-live="polite" aria-atomic="true">100%</output>
-            <button type="button" class="ui-button" data-text-larger aria-label="Increase text size">A+</button>
+      <div class="menu-surface settings-rows">
+        <div class="settings-row text-size-controls" data-text-size-controls>
+          <span class="settings-label" id="text-size-label">{action_icon("settings")}Text size</span>
+          <div class="text-size-actions" role="group" aria-labelledby="text-size-label">
+            <div class="text-size-stepper">
+              <button type="button" class="ui-button" data-text-smaller aria-label="Decrease text size">A&minus;</button>
+              <output data-text-size-value aria-label="Current text size" aria-live="polite" aria-atomic="true">100%</output>
+              <button type="button" class="ui-button" data-text-larger aria-label="Increase text size">A+</button>
+            </div>
+            <button type="button" class="ui-button" data-text-reset aria-label="Reset text size to default">Reset</button>
           </div>
-          <button type="button" class="ui-button" data-text-reset aria-label="Reset text size to default">Reset</button>
+          <p data-text-size-issue role="alert" hidden></p>
         </div>
-        <p data-text-size-issue role="alert" hidden></p>
-      </div>
-      <div class="menu-surface offline-study-controls" data-offline-study hidden>
-        <p role="status" data-offline-status></p>
-        <button type="button" class="ui-button" data-offline-download>Download for offline</button>
-        <button type="button" class="ui-button" data-offline-remove hidden>Remove download</button>
+        <div class="settings-row offline-study-controls" data-offline-study hidden>
+          <span class="settings-label">{action_icon("download")}Offline study</span>
+          <div class="settings-actions">
+            <button type="button" class="ui-button" data-offline-download>Download for offline</button>
+            <button type="button" class="ui-button" data-offline-remove hidden>Remove download</button>
+          </div>
+          <p role="status" data-offline-status></p>
+          <div class="offline-study-progress" data-offline-progress hidden>
+            <progress aria-label="Offline study download progress" max="100"></progress>
+            <span aria-hidden="true" data-offline-percent></span>
+          </div>
+        </div>
+        <div class="settings-row build-info">
+          <span class="settings-label">App version</span>
+          <span data-app-build>Local source</span>
+        </div>
       </div>
     </section>
     <p class="theme-storage-issue" id="theme-storage-issue" role="alert" hidden></p>

@@ -29,7 +29,10 @@ self.addEventListener("message", (event) => {
       reply.postMessage({ error: true });
       return;
     }
-    packChange = (action === "download" ? downloadPack() : removePacks()).finally(() => { packChange = undefined; });
+    const progress = event.data.reportProgress === true
+      ? (completed, total) => reply.postMessage({ progress: { completed, total } })
+      : () => {};
+    packChange = (action === "download" ? downloadPack(progress) : removePacks()).finally(() => { packChange = undefined; });
   }
   event.waitUntil((action !== "status" ? packChange : Promise.resolve()).then(async () => {
     const saved = await downloadedPack();
@@ -62,7 +65,7 @@ async function removePacks(keep) {
   await Promise.all(names.filter((name) => name !== keep).map((name) => caches.delete(name)));
 }
 
-async function downloadPack() {
+async function downloadPack(progress) {
   if (await downloadedPack() === currentPack) return;
   await caches.delete(currentPack);
   const cache = await caches.open(currentPack);
@@ -71,10 +74,12 @@ async function downloadPack() {
   try {
     // Keep each batch small and publish the pack only once all files are verified.
     for (let offset = 0; offset < pack.files.length; offset += 8) {
-      await cache.addAll(pack.files.slice(offset, offset + 8).map(([url, integrity]) =>
+      const batch = pack.files.slice(offset, offset + 8);
+      await cache.addAll(batch.map(([url, integrity]) =>
         new Request(new URL(url, scope), {
           mode: "same-origin", credentials: "omit", cache: "no-store", redirect: "error", integrity, signal: controller.signal,
         })));
+      progress(offset + batch.length, pack.files.length);
     }
     await cache.put(completeKey, new Response("complete"));
   } catch (error) {

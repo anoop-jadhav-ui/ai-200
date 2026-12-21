@@ -20,9 +20,11 @@ function worker(fetch, { pack, caches } = {}) {
       listeners.get("fetch")({ request, respondWith: (response) => { result = response; } });
       return result;
     },
-    message(action) {
+    message(action, onProgress) {
       return new Promise((resolve) => listeners.get("message")({
-        data: { offlineStudy: action }, ports: [{ postMessage: resolve }], waitUntil() {},
+        data: { offlineStudy: action, reportProgress: Boolean(onProgress) },
+        ports: [{ postMessage: (message) => message.progress && onProgress ? onProgress(message.progress) : resolve(message) }],
+        waitUntil() {},
       }));
     },
   };
@@ -53,21 +55,22 @@ test("the worker does not claim auth, sync, or out-of-scope requests", () => {
 
 test("a completed pack serves offline deep links and their exact assets; removing it leaves unrelated caches alone", async () => {
   const storage = new Map([["not-a-study-cache", new Map()]]);
-  let failDownload = false;
+  let failBatch = Infinity;
   const caches = {
     keys: async () => [...storage.keys()],
     delete: async (name) => storage.delete(name),
     match: async (url, { cacheName }) => storage.get(cacheName)?.get(url)?.clone(),
     async open(name) {
       const records = new Map();
+      let batch = 0;
       storage.set(name, records);
       return {
         async addAll(requests) {
+          if (++batch === failBatch) throw new Error("network failed");
           for (const request of requests) {
             assert.equal(request.credentials, "omit");
             assert.equal(request.redirect, "error");
             assert.equal(request.integrity, "sha256-test");
-            if (failDownload) throw new Error("network failed");
             records.set(request.url, new Response(request.url));
           }
         },
@@ -76,10 +79,13 @@ test("a completed pack serves offline deep links and their exact assets; removin
     },
   };
   const offline = async () => { throw new Error("offline"); };
-  const files = ["./", "lesson.html", "assets/style.css?v=published"].map((url) => [url, "sha256-test"]);
+  const files = ["./", "lesson.html", "assets/style.css?v=published",
+    ...Array.from({ length: 8 }, (_, index) => `lesson-${index}.html`)].map((url) => [url, "sha256-test"]);
   const app = worker(offline, { pack: { revision: "first", files, bytes: 123 }, caches });
   assert.equal((await app.message("status")).state, "empty");
-  assert.equal((await app.message("download")).state, "ready");
+  const progress = [];
+  assert.equal((await app.message("download", ({ completed, total }) => progress.push([completed, total]))).state, "ready");
+  assert.deepEqual(progress, [[8, 11], [11, 11]]);
   assert.equal(await (await app.request("/guide/lesson.html?resume=1")).text(), "https://study.example/guide/lesson.html");
   assert.equal(await (await app.request("/guide/index.html")).text(), "https://study.example/guide/");
   assert.equal((await app.request("/guide/assets/style.css?v=published", { mode: "cors" })).status, 200);
@@ -87,8 +93,10 @@ test("a completed pack serves offline deep links and their exact assets; removin
 
   const updated = worker(offline, { pack: { revision: "next", files, bytes: 123 }, caches });
   assert.equal((await updated.message("status")).state, "update");
-  failDownload = true;
-  assert.equal((await updated.message("download")).error, true);
+  failBatch = 2;
+  progress.length = 0;
+  assert.equal((await updated.message("download", ({ completed }) => progress.push(completed))).error, true);
+  assert.deepEqual(progress, [8]);
   assert.equal((await updated.request("/guide/")).status, 200);
   assert.equal((await updated.message("remove")).state, "empty");
   assert.equal((await updated.request("/guide/")).status, 503);
