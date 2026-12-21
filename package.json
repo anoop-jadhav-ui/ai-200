@@ -1,5 +1,6 @@
 {
   "name": "ai200-learning-materials",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "start": "node server/app.cjs",

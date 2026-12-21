@@ -42,6 +42,7 @@ class NavigationTests(unittest.TestCase):
             )
 
     def test_primary_destinations_and_footer_discovery_on_every_section(self):
+        version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
         for source, _ in renderer.SECTIONS:
             with self.subTest(source=source):
                 html = self.render(source)
@@ -65,6 +66,7 @@ class NavigationTests(unittest.TestCase):
                 self.assertLess(html.index('id="topic-menu"'), html.index('id="text-size-settings"'))
                 self.assertLess(html.index('class="profile-button"'), html.index('class="site-menu-toggle"'))
                 self.assertIn('data-text-size-controls', html)
+                self.assertRegex(html, rf'</section>\s*<p class="menu-section menu-version">App version <span data-app-version>{re.escape(version)}</span></p>')
                 self.assertIn('class="brand" href="02-study-guide.html" aria-label="Study guide"', html)
                 self.assertNotIn('class="header-guide"', html)
                 self.assertIn('assets/text-size.js', html)

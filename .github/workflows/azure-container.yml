@@ -57,7 +57,7 @@ jobs:
           exit "$stale"
       - run: python -B -W error::ResourceWarning -m unittest discover -s tests -p 'test_*.py'
       - run: az bicep build --file infra/main.bicep --stdout > /dev/null
-      - run: docker build --pull --build-arg "APP_BUILD_SHA=${GITHUB_SHA}" --tag "ai200:${GITHUB_SHA}" .
+      - run: docker build --pull --tag "ai200:${GITHUB_SHA}" .
       - run: node scripts/container-smoke.cjs "ai200:${GITHUB_SHA}"
       - name: Scan image for secrets without printing findings
         uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78

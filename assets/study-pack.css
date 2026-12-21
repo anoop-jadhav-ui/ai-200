@@ -318,7 +318,8 @@ html:has(.site-header[data-menu-open="true"]) { overflow: hidden; scrollbar-gutt
 .offline-study-progress { display: flex; align-items: center; gap: .5rem; }
 .offline-study-progress progress { flex: 1; min-width: 0; accent-color: var(--accent); }
 .offline-study-progress span { font-variant-numeric: tabular-nums; }
-.build-info { color: var(--muted); font-size: .875rem; }
+.menu-version { display: none; margin-block: 0; color: var(--muted); font-size: .875rem; }
+.site-header[data-menu-open="true"] .menu-version { display: block; }
 .text-size-stepper { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--soft); }
 .text-size-actions .ui-button { min-width: var(--control-size); padding: .25rem .4rem; border-color: transparent; background: transparent; }
 .text-size-stepper > .ui-button { border-radius: calc(var(--control-radius) - 1px); }

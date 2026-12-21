@@ -2,16 +2,13 @@ const { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSy
 const { createHash } = require("node:crypto");
 const path = require("node:path");
 
-function build(root = path.resolve(__dirname, ".."), commit = process.env.APP_BUILD_SHA || process.env.VERCEL_GIT_COMMIT_SHA) {
+function build(root = path.resolve(__dirname, "..")) {
   const pages = readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
     .map((entry) => entry.name).sort();
   const assets = path.join(root, "assets");
   if (!pages.includes("index.html") || !existsSync(assets) || !statSync(assets).isDirectory()) {
     throw new Error("Static build requires index.html and an assets directory.");
-  }
-  if (commit && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commit)) {
-    throw new Error("App build commit must be a full Git SHA.");
   }
 
   const hashes = new Map();
@@ -45,16 +42,9 @@ function build(root = path.resolve(__dirname, ".."), commit = process.env.APP_BU
         return `${attribute}="${url}"`;
       });
     });
+    includeOffline(page === "index.html" ? "./" : page, Buffer.byteLength(html), createHash("sha256").update(html).digest());
     return [page, html];
   });
-  const buildId = commit ? commit.slice(0, 7).toLowerCase() : createHash("sha256")
-    .update(workerScript).update(JSON.stringify([...offlineFiles])).update(JSON.stringify(documents)).digest("hex").slice(0, 7);
-  for (const document of documents) {
-    const [page, source] = document;
-    const html = source.replace("<span data-app-build>Local source</span>", `<span data-app-build>Build ${buildId}</span>`);
-    document[1] = html;
-    includeOffline(page === "index.html" ? "./" : page, Buffer.byteLength(html), createHash("sha256").update(html).digest());
-  }
   const files = [...offlineFiles].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   const revision = createHash("sha256").update(JSON.stringify(files)).digest("hex").slice(0, 16);
   const output = path.join(root, "dist");

@@ -20,6 +20,7 @@ from guide_lessons import H2_TO_H4, chapter_position, dashboard_body, lesson_bod
 from source_lessons import SourceHTML, compose_sources
 
 ROOT = Path(__file__).resolve().parents[1]
+APP_VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 ARTIFACTS = ROOT / ".build"
 LESSON_NOTES = "assets/lesson-notes.md"
 LAB_SOURCE = "03-lab-workbook.md"
@@ -771,12 +772,9 @@ def render_page(source_name, label, content, position, *, output_name=None,
             <span aria-hidden="true" data-offline-percent></span>
           </div>
         </div>
-        <div class="settings-row build-info">
-          <span class="settings-label">App version</span>
-          <span data-app-build>Local source</span>
-        </div>
       </div>
     </section>
+    <p class="menu-section menu-version">App version <span data-app-version>{escape(APP_VERSION)}</span></p>
     <p class="theme-storage-issue" id="theme-storage-issue" role="alert" hidden></p>
   </header>
   <div class="layout">

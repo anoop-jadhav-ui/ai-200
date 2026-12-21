@@ -186,6 +186,21 @@ runs so agents do not overwrite output or invalidate each other's checks.
 
 ## Repository automation and delivery
 
+For every change, assess whether it affects the shipped app. Every release
+that changes the shipped app must bump its semantic version: **patch** for
+compatible fixes and small polish, **minor** for compatible features or
+substantial new study content, and **major** for breaking changes. If changes
+ship together, bump once at the highest applicable level. Repository-only
+guidance, tests, and tooling do not need a bump unless they change the shipped
+app.
+
+Update `package.json` and `package-lock.json` together (for example,
+`npm version patch --no-git-tag-version`), then run `npm run render` and include
+the updated HTML. Keep offline cache revisions, saved-data schemas, and exam
+bank versions independent of the app version. See the
+[versioning plan](docs/versioning-plan.md) for release tracking and the proposed
+tag-based deployment workflow.
+
 `.github/github-app.yml` supplies a short instruction pointer and manual checks.
 It has no automatic local setup/archive hooks, dependency installs, regeneration,
 cloud provisioning, or publishing. The separate Azure container workflow runs
