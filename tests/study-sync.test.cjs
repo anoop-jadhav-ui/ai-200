@@ -123,6 +123,51 @@ test("remote records never replace pending work or newer local versions and conf
   assert.throws(() => mergeRemote(state(), remote({ key: "other" })), /Unknown cloud record/);
 });
 
+test("completion rebases only changed lessons, including an intentional undo", () => {
+  const key = "ai200.learning.v1";
+  const raw = (completed) => JSON.stringify({ schema: 1, completed, lastLesson: null, highlights: true });
+  const state = { data: { [key]: { raw: raw(["desktop"]), etag: "old",
+    pending: { id: "queued", baseEtag: "old", baseRaw: raw(["undo", "remote-undo"]), dueAt: 42 } } } };
+  const remote = { key, raw: raw(["undo", "phone"]), etag: "new" };
+  mergeRemote(state, remote, () => "rebased");
+  assert.deepEqual(JSON.parse(state.data[key].raw).completed, ["phone", "desktop"]);
+  assert.deepEqual(state.data[key].pending, { id: "rebased", baseEtag: "new", baseRaw: remote.raw, dueAt: 42 });
+  mergeRemote(state, { ...remote, raw: raw(["phone", "desktop"]), etag: "next" });
+  assert.equal(state.data[key].pending, undefined, "the same changes should not be uploaded again");
+});
+
+test("an acknowledged superseded completion is the base for a queued undo", () => {
+  const key = "ai200.learning.v1";
+  const raw = (completed) => JSON.stringify({ schema: 1, completed, lastLesson: null, highlights: true });
+  const sent = { id: "sent", raw: raw(["lesson"]) };
+  const state = { data: { [key]: { raw: raw([]), etag: null,
+    pending: { id: "undo", baseEtag: null, baseRaw: null, sent } } } };
+  mergeRemote(state, { key, raw: sent.raw, etag: "saved", operationId: sent.id }, () => "rebased");
+  assert.deepEqual(JSON.parse(state.data[key].raw).completed, []);
+  assert.equal(state.data[key].pending.baseEtag, "saved");
+});
+
+test("reading chooses the latest timestamp, preserves other pages and won't guess competing bookmark edits", () => {
+  const key = "ai200.reading.v1";
+  const position = (updatedAt, fraction) => ({ updatedAt, fraction });
+  const raw = (positions, lastPage, bookmarks = []) => JSON.stringify({ schema: 1, bookmarks, positions, lastPage });
+  const baseRaw = raw({ lesson: position(1, 0.5) }, "lesson");
+  const localRaw = raw({ lesson: position(2, 0.9), local: position(2, 0.4) }, "lesson");
+  const remoteRaw = raw({ lesson: position(3, 0.1), phone: position(4, 0.4) }, "phone");
+  const pending = { id: "queued", baseEtag: "old", dueAt: 500 };
+  for (const base of [baseRaw, undefined]) {
+    const state = { data: { [key]: { raw: localRaw, etag: "old", pending: { ...pending, baseRaw: base } } } };
+    mergeRemote(state, { key, raw: remoteRaw, etag: "new" }, () => "rebased");
+    assert.deepEqual(JSON.parse(state.data[key].raw), JSON.parse(
+      raw({ lesson: position(3, 0.1), phone: position(4, 0.4), local: position(2, 0.4) }, "phone")));
+    assert.equal(state.data[key].pending.dueAt, 500);
+  }
+  const state = { data: { [key]: { raw: raw({}, null, ["local"]), etag: "old", pending: { ...pending, baseRaw } } } };
+  const conflictingRaw = raw({}, null, ["remote"]);
+  mergeRemote(state, { key, raw: conflictingRaw, etag: "new" });
+  assert.equal(state.data[key].conflict.raw, conflictingRaw);
+});
+
 test("avatar initials are text from the display name and fall back when none exist", () => {
   assert.equal(initials("Anoop Jadhav"), "AJ");
   assert.equal(initials("  mary   jane  watson "), "MW");

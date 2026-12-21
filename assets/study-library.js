@@ -691,10 +691,10 @@
   handoff.setAttribute("aria-labelledby", "study-handoff-title");
   handoff.setAttribute("aria-describedby", "study-handoff-description");
   handoff.innerHTML = `<div class="study-dialog-heading">
-    <h2 id="study-handoff-title"></h2><p id="study-handoff-description" class="study-dialog-intro"></p>
+    <h2 id="study-handoff-title">New reading progress</h2><p id="study-handoff-description" class="study-dialog-intro"></p>
   </div>
   <div class="study-dialog-body"><div class="study-handoff-actions">
-    <button type="button" class="ui-button" autofocus>Not now</button><a class="ui-button ui-primary"></a>
+    <button type="button" class="ui-button" autofocus>Not now</button><a class="ui-button ui-primary">Resume here</a>
   </div></div>`;
   pageBehind.append(handoff);
   const handoffLink = handoff.querySelector("a");
@@ -724,13 +724,10 @@
     dismissHandoff();
     if (position && showPosition(position, true)) event.preventDefault();
   });
-  function offerHandoff(changes) {
+  function offerHandoff(change) {
     if (issue) return;
-    const change = changes.get(KEY);
-    const learning = changes.get("ai200.learning.v1");
-    const completions = (raw) => new Set(JSON.parse(raw)?.completed ?? []);
-    const previous = change && decodeState(change.before, config.pages, config.retiredPages);
-    const incoming = change && decodeState(change.after, config.pages, config.retiredPages);
+    const previous = decodeState(change.before, config.pages, config.retiredPages);
+    const incoming = decodeState(change.after, config.pages, config.retiredPages);
     const page = incoming?.lastPage;
     const position = incoming?.positions[page];
     const destination = position && readingPage({ page, ...position }, config.guideSections);
@@ -738,18 +735,10 @@
     const canContinue = position && !position.atTop && pageLabels.has(destination)
       && (!old || (position.updatedAt > old.updatedAt
         && (position.section !== old.section || old.atTop || Math.abs(position.fraction - old.fraction) >= 0.005)));
-    const beforeCompletion = learning && completions(learning.before);
-    const afterCompletion = learning && completions(learning.after);
-    const completionChanged = learning && (beforeCompletion.size !== afterCompletion.size
-      || [...afterCompletion].some((id) => !beforeCompletion.has(id)));
-    if (!canContinue && (!completionChanged || handoff.open || handoffPending)) return;
-    handoffPosition = canContinue && destination === config.current && reading ? position : null;
-    handoffLink.href = canContinue ? readingHref({ page: destination, ...position }, true, config.guideSections) : "02-study-guide.html";
-    handoffLink.textContent = canContinue ? "Resume here" : "View study guide";
-    handoff.querySelector("h2").textContent = canContinue ? "New reading progress" : "Lesson completion synced";
-    handoff.querySelector(".study-dialog-intro").textContent = canContinue
-      ? `Pick up where you left off in ${pageLabels.get(destination)}.`
-      : "Your study guide reflects the latest lesson completion.";
+    if (!canContinue) return;
+    handoffPosition = destination === config.current && reading ? position : null;
+    handoffLink.href = readingHref({ page: destination, ...position }, true, config.guideSections);
+    handoff.querySelector(".study-dialog-intro").textContent = `Pick up where you left off in ${pageLabels.get(destination)}.`;
     if (!handoff.open) {
       handoffPending = true;
       showHandoffWhenReady();

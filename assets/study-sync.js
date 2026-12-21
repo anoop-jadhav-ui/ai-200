@@ -2,7 +2,8 @@
   "use strict";
 
   const READING_KEY = "ai200.reading.v1";
-  const knownKey = (key) => typeof key === "string" && (key === READING_KEY || key === "ai200.learning.v1"
+  const LEARNING_KEY = "ai200.learning.v1";
+  const knownKey = (key) => typeof key === "string" && (key === READING_KEY || key === LEARNING_KEY
     || /^ai200\.annotations\.v1:[a-zA-Z0-9._:-]+$/.test(key));
   // Every network decision is derived from these values so the request budget stays reviewable.
   const timing = Object.freeze({
@@ -43,20 +44,75 @@
     return Math.round(base * (0.75 + random() * 0.5));
   }
 
-  function mergeRemote(state, remote) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const newOperationId = () => crypto.randomUUID();
+
+  function mergeProgress(key, baseRaw, localRaw, remoteRaw) {
+    if ((key !== READING_KEY && key !== LEARNING_KEY) || localRaw === null || remoteRaw === null) return;
+    let base, local, remote;
+    try {
+      [base, local, remote] = [baseRaw ?? null, localRaw, remoteRaw].map((raw) => JSON.parse(raw));
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      return;
+    }
+    if (local?.schema !== 1 || remote?.schema !== 1 || (baseRaw != null && base?.schema !== 1)) return;
+    if (key === LEARNING_KEY) {
+      if (baseRaw === undefined) return;
+      base ??= { completed: [], lastLesson: null, highlights: true };
+      if (![base, local, remote].every((value) => Array.isArray(value.completed))) return;
+      const completed = new Set(remote.completed);
+      for (const lesson of base.completed) if (!local.completed.includes(lesson)) completed.delete(lesson);
+      for (const lesson of local.completed) if (!base.completed.includes(lesson)) completed.add(lesson);
+      return JSON.stringify({ ...remote, completed: [...completed],
+        lastLesson: local.lastLesson !== base.lastLesson ? local.lastLesson : remote.lastLesson,
+        highlights: local.highlights !== base.highlights ? local.highlights : remote.highlights });
+    }
+    // Older queued edits did not retain a base. Reconcile their positions only if bookmarks agree.
+    if (baseRaw === undefined && !same(local.bookmarks, remote.bookmarks)) return;
+    base ??= { bookmarks: baseRaw === undefined ? remote.bookmarks : [], positions: {} };
+    if (![base, local, remote].every((value) => Array.isArray(value.bookmarks)
+      && value.positions && typeof value.positions === "object" && !Array.isArray(value.positions))) return;
+    const localBookmarks = !same(local.bookmarks, base.bookmarks);
+    if (localBookmarks && !same(remote.bookmarks, base.bookmarks) && !same(local.bookmarks, remote.bookmarks)) return;
+    const positions = new Map(Object.entries(remote.positions));
+    for (const page of new Set([...Object.keys(base.positions), ...Object.keys(local.positions)])) {
+      const before = Object.hasOwn(base.positions, page) ? base.positions[page] : undefined;
+      const mine = Object.hasOwn(local.positions, page) ? local.positions[page] : undefined;
+      const other = positions.get(page);
+      if (same(mine, before)) continue;
+      if (!mine) positions.delete(page);
+      else if (same(other, before) || (other && mine.updatedAt > other.updatedAt)) positions.set(page, mine);
+    }
+    const lastPage = [remote.lastPage, local.lastPage, ...positions.keys()]
+      .filter((page) => positions.has(page))
+      .reduce((latest, page) => latest === null || positions.get(page).updatedAt > positions.get(latest).updatedAt
+        ? page : latest, null);
+    return JSON.stringify({ ...remote, bookmarks: localBookmarks ? local.bookmarks : remote.bookmarks,
+      positions: Object.fromEntries(positions), lastPage });
+  }
+
+  function mergeRemote(state, remote, newId = newOperationId) {
     if (!knownKey(remote?.key)) throw new Error("Unknown cloud record.");
     const local = state.data[remote.key];
     const incoming = { raw: remote.raw, etag: remote.etag };
     if (Number.isFinite(remote.updatedAt)) incoming.updatedAt = remote.updatedAt;
+    // A slower, older response must not replace a newer version another tab already stored.
+    if (Number.isFinite(local?.updatedAt) && Number.isFinite(remote.updatedAt) && remote.updatedAt < local.updatedAt) return;
     if (!local?.pending) {
       if (local && local.etag === remote.etag) return;
-      // A slower, older response must not replace a newer version another tab already stored.
-      if (Number.isFinite(local?.updatedAt) && Number.isFinite(remote.updatedAt) && remote.updatedAt < local.updatedAt) return;
       state.data[remote.key] = incoming;
     } else if (local.pending.id === remote.operationId && local.raw === remote.raw) {
       state.data[remote.key] = incoming;
     } else if (local.pending.baseEtag !== remote.etag) {
-      local.conflict = incoming;
+      const sent = local.pending.sent;
+      const baseRaw = sent && sent.id === remote.operationId && sent.raw === remote.raw ? sent.raw
+        : local.pending.baseRaw === undefined && local.pending.baseEtag === null ? null : local.pending.baseRaw;
+      const raw = mergeProgress(remote.key, baseRaw, local.raw, remote.raw);
+      if (raw === undefined) local.conflict = incoming;
+      else if (same(JSON.parse(raw), JSON.parse(remote.raw))) state.data[remote.key] = incoming;
+      else state.data[remote.key] = { ...incoming, raw,
+        pending: { id: newId(), baseEtag: remote.etag, baseRaw: remote.raw, dueAt: dueAt(local) } };
     }
   }
 
@@ -240,7 +296,8 @@
     for (const [key] of conflicts()) {
       const section = document.createElement("section");
       const description = document.createElement("p");
-      description.textContent = `Another device changed ${key}. Both versions are preserved. Choosing this device's version can restore content deleted elsewhere.`;
+      const item = key === READING_KEY ? "your bookmarks or reading history" : key === LEARNING_KEY ? "your lesson progress" : "your highlights";
+      description.textContent = `Another device changed ${item}. Both versions are preserved. Choosing this device's version can restore content deleted elsewhere.`;
       section.append(description);
       for (const [label, local] of [["Keep this device's version", true], ["Use the other device's version", false]]) {
         const choice = document.createElement("button");
@@ -253,7 +310,7 @@
             if (!entry?.conflict) return;
             const remote = entry.conflict;
             state.data[key] = local
-              ? { raw: entry.raw, etag: remote.etag, pending: { id: crypto.randomUUID(), baseEtag: remote.etag } }
+              ? { ...remote, raw: entry.raw, pending: { id: newOperationId(), baseEtag: remote.etag, baseRaw: remote.raw } }
               : { raw: remote.raw, etag: remote.etag };
           });
           noteChange(false);
@@ -350,7 +407,11 @@
     if (!object(value) || value.schema !== 1 || value.account !== session.account || !object(value.data) || !meta(value.meta)
       || !Object.entries(value.data).every(([key, entry]) => knownKey(key) && record(entry)
         && (!entry.pending || (object(entry.pending) && /^[0-9a-f-]{36}$/i.test(entry.pending.id)
-          && version(entry.pending.baseEtag))) && (!entry.conflict || record(entry.conflict)))) {
+          && version(entry.pending.baseEtag)
+          && (entry.pending.baseRaw === undefined || entry.pending.baseRaw === null || typeof entry.pending.baseRaw === "string")
+          && (!entry.pending.sent || (object(entry.pending.sent) && /^[0-9a-f-]{36}$/i.test(entry.pending.sent.id)
+            && (entry.pending.sent.raw === null || typeof entry.pending.sent.raw === "string")))))
+        && (!entry.conflict || record(entry.conflict)))) {
       throw new DOMException("Account cache is incompatible and has been preserved.", "DataError");
     }
   }
@@ -425,6 +486,14 @@
       : "This browser blocked the storage that keeps your account data on this device, so study data can't be saved. Reload to try again.";
   }
 
+  function notifyReading(account, before, after) {
+    if (before && after && before.raw === after.raw) return;
+    if (!after || after.conflict || phase !== "signed-in" || session.account !== account || paused) return;
+    window.dispatchEvent(new CustomEvent("ai200:remote-progress", { detail: {
+      before: before?.raw ?? null, after: after.raw,
+    } }));
+  }
+
   async function pull() {
     const delta = fullyLoaded && Number.isSafeInteger(cursor);
     const account = session.account;
@@ -442,23 +511,19 @@
         if (!Array.isArray(body.records) || !Number.isSafeInteger(body.cursor)) throw new RequestError("Unexpected sync response.");
         if (startCursor === null) startCursor = body.cursor;
         const last = !body.continuation;
-        const progress = new Map();
+        let reading;
         pulledAt = Date.now();
         await update((state) => {
           for (const remote of body.records) {
             const before = state.data[remote.key];
             mergeRemote(state, remote);
             const after = state.data[remote.key];
-            if (delta && !before?.pending && before !== after && before?.raw !== after?.raw
-              && (remote.key === READING_KEY || remote.key === "ai200.learning.v1")) {
-              progress.set(remote.key, { before: progress.has(remote.key) ? progress.get(remote.key).before : before?.raw ?? null, after: after.raw });
-            }
+            if (delta && remote.key === READING_KEY && before !== after) reading = [reading ? reading[0] : before, after];
           }
           if (last) state.meta = { complete: true, cursor: startCursor, pulledAt };
         });
-        if (progress.size && phase === "signed-in" && session.account === account && !paused) {
-          window.dispatchEvent(new CustomEvent("ai200:remote-progress", { detail: progress }));
-        }
+        flushAt = nextDue(cache.data);
+        if (reading) notifyReading(account, ...reading);
         continuation = body.continuation || null;
       } while (continuation);
     } catch (error) {
@@ -476,33 +541,48 @@
   }
 
   async function flush({ keepalive = false, all = false } = {}) {
+    const rebased = new Set();
     for (;;) {
       const entry = flushable(cache.data, Date.now(), all);
       if (!entry || paused) break;
       const [key, local] = entry;
       const sentId = local.pending.id;
+      const account = session.account;
       const body = JSON.stringify({ key, raw: local.raw, operationId: sentId });
       // Stamped before sending so a position change made during this request is throttled from this upload.
       if (key === READING_KEY) lastPositionFlushAt = Date.now();
-      sending = { key, id: sentId };
+      sending = { key, id: sentId, raw: local.raw };
       try {
         const result = await request("/api/records", { method: "PUT", keepalive: keepalive && body.length < 60000, body,
           headers: { "Content-Type": "application/json", "X-AI200-CSRF": "1", "If-Match": local.pending.baseEtag || "new" } });
+        let reading;
         await update((state) => {
           const current = state.data[key];
           if (!current?.pending) return;
           const saved = result.status === 409 ? result.data?.record : result.data;
           const settled = saved && { raw: saved.raw, etag: saved.etag, ...(Number.isFinite(saved.updatedAt) ? { updatedAt: saved.updatedAt } : {}) };
           if (result.status === 409) {
-            if (saved?.operationId === sentId && saved.raw === current.raw && current.pending.id === sentId) state.data[key] = settled;
-            else current.conflict = settled || { raw: null, etag: null };
+            if (saved) {
+              mergeRemote(state, { ...saved, key });
+              if (key === READING_KEY && current !== state.data[key] && saved.operationId !== sentId) reading = [current, state.data[key]];
+            } else current.conflict = { raw: null, etag: null };
           } else if (current.pending.id === sentId) {
             state.data[key] = settled;
-          } else {
+          } else if (current.pending.baseEtag === local.pending.baseEtag) {
             current.etag = settled.etag;
+            current.updatedAt = settled.updatedAt;
             current.pending.baseEtag = settled.etag;
+            current.pending.baseRaw = settled.raw;
+            delete current.pending.sent;
           }
         });
+        flushAt = nextDue(cache.data);
+        if (reading) notifyReading(account, ...reading);
+        if (result.status === 409 && cache.data[key]?.pending && !cache.data[key].conflict) {
+          if (rebased.has(key)) throw new RequestError("Study progress changed again while syncing. Retrying.");
+          rebased.add(key);
+          if (keepalive) break;
+        }
       } finally { sending = null; }
     }
     flushAt = nextDue(cache.data);
@@ -605,8 +685,11 @@
         // the change being uploaded right now no longer counts, because the new raw replaces it.
         const unsent = current?.pending && !(sending?.key === key && sending.id === current.pending.id);
         const earlier = unsent ? dueAt(current) : Infinity;
+        const sent = current?.pending && sending?.key === key && sending.id === current.pending.id
+          ? { id: sending.id, raw: sending.raw } : current?.pending?.sent;
         state.data[key] = { ...current, raw, etag: current?.etag || null,
-          pending: { id: crypto.randomUUID(), baseEtag: current?.pending?.baseEtag ?? current?.etag ?? null, dueAt: Math.min(earlier, due) } };
+          pending: { id: newOperationId(), baseEtag: current?.pending?.baseEtag ?? current?.etag ?? null,
+            baseRaw: current?.pending ? current.pending.baseRaw : expected, dueAt: Math.min(earlier, due), ...(sent ? { sent } : {}) } };
       });
       noteChange(lazy, due);
     },
@@ -743,6 +826,12 @@
     try {
       db ??= await openDatabase();
       await load();
+      if (cache.data[READING_KEY]?.conflict) {
+        await update((state) => {
+          const conflict = state.data[READING_KEY]?.conflict;
+          if (conflict) mergeRemote(state, { ...conflict, key: READING_KEY });
+        });
+      }
       storageFailure = "";
       watchAccountCache();
       adoptMeta();

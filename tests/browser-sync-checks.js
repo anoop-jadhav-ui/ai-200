@@ -313,18 +313,31 @@ window.runAI200SyncChecks = async function () {
     assert(a.document.querySelector("[data-sync-status]").textContent.includes("saved on this device"), "Failed uploads did not say changes are kept on this device.");
     const restored = await mount("synthetic-a", "one");
     assert(restored.storage.getItem(key) === raw(["device-one"]), "Offline changes did not survive reloading the account cache.");
-    await b.storage.setItem(key, raw(["device-two"]));
+    await b.storage.setItem(key, raw(["first", "device-two"]));
     await wait(() => b.state() === "retrying");
     blockWrites = false;
     restored.window.dispatchEvent(new restored.window.Event("online"));
     await wait(() => records.get("synthetic-a")?.get(key)?.raw === raw(["device-one"]));
     b.window.dispatchEvent(new b.window.Event("online"));
-    await wait(() => b.document.querySelector("[data-sync-conflicts] button"));
-    assert(b.state() === "conflict" && b.document.querySelector("[data-sync-account]").hasAttribute("data-attention"), "A conflict did not mark the profile button.");
-    assert(b.storage.getItem(key) === raw(["device-two"]), "A conflict discarded unsynced local data.");
-    assert(records.get("synthetic-a").get(key).raw === raw(["device-one"]), "A stale device overwrote the cloud.");
-    [...b.document.querySelectorAll("[data-sync-conflicts] button")].find((item) => item.textContent === "Use the other device's version").click();
-    await wait(() => b.storage.getItem(key) === raw(["device-one"]));
+    await wait(() => records.get("synthetic-a").get(key).raw === raw(["device-one", "device-two"]) && b.state() === "synced");
+    assert(!b.document.querySelector("[data-sync-conflicts] button"), "Concurrent completion required a device choice.");
+
+    const readingPhone = await mount("synthetic-reading-race", "phone");
+    const readingDesktop = await mount("synthetic-reading-race", "desktop");
+    const phoneSpot = reading([], { "a.html": { ...position(0.2), updatedAt: 7 } });
+    await readingPhone.storage.setItem(readingKey, phoneSpot);
+    await wait(() => readingPhone.state() === "synced");
+    await readingDesktop.storage.setItem(readingKey, reading([], { "a.html": position(0.8) }));
+    await wait(() => readingDesktop.state() === "synced");
+    assert(JSON.parse(readingDesktop.storage.getItem(readingKey)).positions["a.html"].fraction === 0.2
+      && !readingDesktop.document.querySelector("[data-sync-conflicts] button"), "A stale position upload did not accept the newer spot.");
+    await readingPhone.storage.setItem(readingKey, reading([bookmark], {}));
+    await wait(() => readingPhone.state() === "synced");
+    await readingDesktop.storage.setItem(readingKey, reading([{ ...bookmark, section: "other" }], {}));
+    await wait(() => readingDesktop.state() === "conflict");
+    assert(!readingDesktop.document.querySelector("[data-sync-conflicts]").textContent.includes(readingKey)
+      && readingDesktop.document.querySelector("[data-sync-account]").hasAttribute("data-attention"),
+    "A real bookmark conflict did not show an intelligible account warning.");
     const other = await mount("synthetic-b", "one");
     assert(other.storage.getItem(key) === null, "Another account received the previous account's cache.");
 
@@ -498,23 +511,14 @@ window.runAI200SyncChecks = async function () {
     ui.document.querySelector("[data-complete-lesson]").click();
     await wait(() => putCount() > completeCount);
     secondUi.window.dispatchEvent(new secondUi.window.Event("online"));
-    await wait(() => prompt(secondUi).open);
-    assert(prompt(secondUi).textContent.includes("Lesson completion synced"),
-      "A completion change did not surface on the other device.");
-    const secondPosition = secondUi.window.scrollY;
-    prompt(secondUi).dispatchEvent(new secondUi.window.Event("cancel", { cancelable: true }));
-    assert(!prompt(secondUi).open && secondUi.window.scrollY === secondPosition, "Escape did not dismiss the update in place.");
-    const repeatCount = pulls();
-    secondUi.window.dispatchEvent(new secondUi.window.Event("online"));
-    await wait(() => pulls() > repeatCount);
-    await pause(100);
-    assert(!prompt(secondUi).open, "A repeat pull reopened dismissed progress.");
+    await wait(() => secondUi.document.querySelector("[data-complete-lesson]").getAttribute("aria-pressed") === "false");
+    assert(!prompt(secondUi).open, "Synced completion interrupted reading with a dialog.");
     for (const { contentWindow } of frames) {
       if (!contentWindow.__legacy) continue;
       const expected = contentWindow === freshGuide.window ? undefined : legacy;
       assert(contentWindow.__legacy.get(key) === expected, "Browser-only originals were changed.");
     }
-    return { passed: true, checks: "signed-out invitation and sign-in panel, profile avatar/name/status and safe names, cold start of one session plus one record request, warm start without requests, coalesced uploads and once-a-minute reading positions, account header on every record request, lost-response recovery without duplicates, durable offline queue and automatic recovery, stale-write conflict, account separation, transient session outage recovery, expired sign-in, account-change reload, real lesson highlight/bookmark/completion/reading-resume sync across two browsers, dismissible reading and completion handoff without automatic jumps, simplified account panel with enlarged text, denied/corrupt storage, legacy preservation" };
+    return { passed: true, checks: "account UI and isolation, request budget and position throttling, durable offline queue, lost responses, automatic completion and reading merges, explicit bookmark conflicts, expired sign-in and reconnect, real lesson sync across two browsers, centered reading-only handoff, quiet completion updates, denied/corrupt storage, legacy preservation" };
   } finally {
     for (const frame of frames) frame.remove();
     for (const connection of connections) connection.close();
