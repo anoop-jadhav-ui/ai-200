@@ -79,7 +79,7 @@ window.runAI200SyncChecks = async function () {
     },
   };
   const header = `<header class="site-header"><div class="header-inner"><button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true"></span></button></div></header>`;
-  async function mount(account, device, { denied = false, html = null, session = null, offlineAccount = null } = {}) {
+  async function mount(account, device, { denied = false, html = null, session = null, offlineAccount = null, fresh = false } = {}) {
     const frame = document.createElement("iframe");
     frame.style.cssText = "position:fixed;left:-10000px;top:0;width:320px;height:850px";
     frames.push(frame);
@@ -88,7 +88,7 @@ window.runAI200SyncChecks = async function () {
     const seeded = session ? `[["ai200.sync.session.v1", ${JSON.stringify(session)}]]` : "[]";
     const setup = `<base href="${document.baseURI}">
       <link rel="stylesheet" href="assets/study-pack.css"><script>
-      window.__legacy = new Map([["ai200.learning.v1", ${JSON.stringify(legacy)}]]);
+      window.__legacy = new Map(${JSON.stringify(fresh ? [] : [["ai200.learning.v1", legacy]])});
       if (${JSON.stringify(offlineAccount)}) window.__legacy.set("ai200.sync.offline-account.v1", ${JSON.stringify(offlineAccount)});
       window.__session = new Map(${seeded});
       Object.defineProperty(window, "localStorage", { value: {
@@ -407,6 +407,22 @@ window.runAI200SyncChecks = async function () {
 
     const lesson = await (await fetch("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html",
       { cache: "no-store" })).text();
+    const guide = await (await fetch("02-study-guide.html", { cache: "no-store" })).text();
+    const freshGuide = await mount(null, "fresh-guide", { html: guide, fresh: true });
+    const progress = freshGuide.document.querySelector("[data-overall-progress]");
+    await wait(() => progress.textContent.startsWith("0 of "));
+    assert(freshGuide.document.querySelector(".learning-issue").hidden
+      && freshGuide.document.querySelector("[data-continue-learning]").checkVisibility()
+      && freshGuide.document.querySelector(".sync-invitation").checkVisibility(),
+    "A new signed-out reader should see zero local progress, a start link, and the sign-in invitation.");
+    const summary = freshGuide.document.querySelector(".guide-context > summary");
+    const marker = () => freshGuide.window.getComputedStyle(summary, "::before");
+    const collapsedMarker = marker().transform;
+    assert(collapsedMarker !== "none" && marker().width !== "0px", "The Guide disclosure is missing its custom marker.");
+    summary.focus();
+    summary.click();
+    assert(summary.parentElement.open && marker().transform !== collapsedMarker
+      && freshGuide.document.activeElement === summary, "The Guide disclosure did not keep focus or indicate that it opened.");
     const ui = await mount("synthetic-ui", "ui-one", { html: lesson });
     const lessonButton = ui.document.querySelector("[data-sync-account]");
     assert(lessonButton && !lessonButton.hidden && lessonButton.getAttribute("aria-label").startsWith("Account for Synthetic")
@@ -434,11 +450,71 @@ window.runAI200SyncChecks = async function () {
     assert(secondUi.document.querySelector("[data-personal-count]").textContent === "1"
       && secondUi.document.querySelector(".bookmark-current").getAttribute("aria-pressed") === "true",
     "Real lesson controls did not restore account highlights and bookmarks in a second browser.");
+    const prompt = (device) => device.document.querySelector(".study-handoff");
+    assert(!prompt(ui).open && !prompt(secondUi).open, "Initial sync or an acknowledged save offered a handoff.");
+    const putCount = () => requestsFor("synthetic-ui").filter((request) => request.method === "PUT").length;
+    const pulls = () => requestsFor("synthetic-ui").filter((request) => request.method === "GET" && request.path === "/api/records").length;
+    const beforePosition = ui.window.scrollY;
+    const beforeWrites = putCount();
+    secondUi.window.dispatchEvent(new secondUi.window.Event("wheel"));
+    secondUi.window.scrollTo({ top: 2400, behavior: "instant" });
+    await wait(() => putCount() > beforeWrites);
+    await wait(() => secondUi.state() === "synced");
+    ui.window.AI200Sync.open();
+    const beforePulls = pulls();
+    ui.window.dispatchEvent(new ui.window.Event("online"));
+    await wait(() => pulls() > beforePulls);
+    await pause(100);
+    assert(!prompt(ui).open, "The sync handoff opened over Account.");
+    ui.document.querySelector("[data-sync-close]").click();
+    await wait(() => prompt(ui).open);
+    assert(ui.window.scrollY === beforePosition && !prompt(secondUi).open,
+      `Incoming progress moved the reader (${beforePosition} to ${ui.window.scrollY}) or prompted the sending device (${prompt(secondUi).open}).`);
+    const resume = prompt(ui).querySelector("a");
+    const notNow = prompt(ui).querySelector("button");
+    assert(prompt(ui).matches(":modal") && ui.document.activeElement === notNow,
+      "The handoff should be modal and start focus on Not now.");
+    for (const [width, scale, theme] of [[320, "1", "light"], [1100, "1", "dark"], [320, "1.5", "dark"], [320, "1", "light"]]) {
+      ui.frame.style.width = `${width}px`;
+      ui.document.documentElement.style.setProperty("--text-size-scale", scale);
+      ui.document.documentElement.dataset.theme = theme;
+      const bounds = prompt(ui).getBoundingClientRect();
+      const contentWidth = ui.document.body.getBoundingClientRect().width;
+      assert(Math.abs(bounds.left + bounds.width / 2 - contentWidth / 2) < 2
+        && Math.abs(bounds.top + bounds.height / 2 - ui.window.innerHeight / 2) < 2,
+      "The handoff is not centered in the viewport.");
+      assert(notNow.getBoundingClientRect().right <= resume.getBoundingClientRect().left
+        && resume.classList.contains("ui-primary"), "Not now must precede the primary action visually.");
+    }
+    resume.click();
+    assert(Math.abs(ui.window.scrollY - secondUi.window.scrollY) < 4 && !prompt(ui).open,
+      "Resume here did not jump to the synced reading position.");
+    const pullCount = pulls();
+    ui.window.dispatchEvent(new ui.window.Event("online"));
+    await wait(() => pulls() > pullCount);
+    await pause(100);
+    assert(!prompt(ui).open, "A repeat pull reopened handled progress.");
+    const completeCount = putCount();
+    ui.document.querySelector("[data-complete-lesson]").click();
+    await wait(() => putCount() > completeCount);
+    secondUi.window.dispatchEvent(new secondUi.window.Event("online"));
+    await wait(() => prompt(secondUi).open);
+    assert(prompt(secondUi).textContent.includes("Lesson completion synced"),
+      "A completion change did not surface on the other device.");
+    const secondPosition = secondUi.window.scrollY;
+    prompt(secondUi).dispatchEvent(new secondUi.window.Event("cancel", { cancelable: true }));
+    assert(!prompt(secondUi).open && secondUi.window.scrollY === secondPosition, "Escape did not dismiss the update in place.");
+    const repeatCount = pulls();
+    secondUi.window.dispatchEvent(new secondUi.window.Event("online"));
+    await wait(() => pulls() > repeatCount);
+    await pause(100);
+    assert(!prompt(secondUi).open, "A repeat pull reopened dismissed progress.");
     for (const { contentWindow } of frames) {
       if (!contentWindow.__legacy) continue;
-      assert(contentWindow.__legacy.get(key) === legacy, "Browser-only originals were changed.");
+      const expected = contentWindow === freshGuide.window ? undefined : legacy;
+      assert(contentWindow.__legacy.get(key) === expected, "Browser-only originals were changed.");
     }
-    return { passed: true, checks: "signed-out invitation and sign-in panel, profile avatar/name/status and safe names, cold start of one session plus one record request, warm start without requests, coalesced uploads and once-a-minute reading positions, account header on every record request, lost-response recovery without duplicates, durable offline queue and automatic recovery, stale-write conflict, account separation, transient session outage recovery, expired sign-in, account-change reload, real lesson highlight/bookmark/completion/reading-resume sync across two browsers, simplified account panel with enlarged text, denied/corrupt storage, legacy preservation" };
+    return { passed: true, checks: "signed-out invitation and sign-in panel, profile avatar/name/status and safe names, cold start of one session plus one record request, warm start without requests, coalesced uploads and once-a-minute reading positions, account header on every record request, lost-response recovery without duplicates, durable offline queue and automatic recovery, stale-write conflict, account separation, transient session outage recovery, expired sign-in, account-change reload, real lesson highlight/bookmark/completion/reading-resume sync across two browsers, dismissible reading and completion handoff without automatic jumps, simplified account panel with enlarged text, denied/corrupt storage, legacy preservation" };
   } finally {
     for (const frame of frames) frame.remove();
     for (const connection of connections) connection.close();

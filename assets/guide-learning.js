@@ -153,7 +153,7 @@
         : `${done ? "Complete" : "Not complete"} - Chapter ${count}/${group.length} complete`;
       complete.querySelector("[data-learning-label]").textContent = done ? "Mark incomplete" : "Mark complete";
       complete.setAttribute("aria-pressed", String(done));
-      complete.disabled = Boolean(issue) && !(sessionIssue && window.AI200Sync?.state === "signed-out");
+      complete.disabled = Boolean(issue);
     }
   }
 
@@ -187,13 +187,12 @@
 
   function refresh() {
     try {
-      const raw = storage.getItem(KEY);
-      sessionIssue = raw === null && window.AI200Sync?.state === "signed-out";
-      state = decodeState(raw, config.lessons);
-      issue = sessionIssue ? "No browser-only progress yet. Mark lessons complete to save locally, or sign in with the same Microsoft account to see synced progress." : "";
+      state = decodeState(storage.getItem(KEY), config.lessons);
+      sessionIssue = false;
+      issue = "";
       corrupt = false;
       render();
-      return !sessionIssue;
+      return true;
     } catch (error) {
       if (window.AI200Sync?.state === "unreachable") {
         sessionIssue = true;

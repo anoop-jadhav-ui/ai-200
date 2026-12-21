@@ -427,6 +427,7 @@
 
   async function pull() {
     const delta = fullyLoaded && Number.isSafeInteger(cursor);
+    const account = session.account;
     let continuation = null;
     let startCursor = null;
     let pulledAt = 0;
@@ -441,11 +442,23 @@
         if (!Array.isArray(body.records) || !Number.isSafeInteger(body.cursor)) throw new RequestError("Unexpected sync response.");
         if (startCursor === null) startCursor = body.cursor;
         const last = !body.continuation;
+        const progress = new Map();
         pulledAt = Date.now();
         await update((state) => {
-          for (const remote of body.records) mergeRemote(state, remote);
+          for (const remote of body.records) {
+            const before = state.data[remote.key];
+            mergeRemote(state, remote);
+            const after = state.data[remote.key];
+            if (delta && !before?.pending && before !== after && before?.raw !== after?.raw
+              && (remote.key === READING_KEY || remote.key === "ai200.learning.v1")) {
+              progress.set(remote.key, { before: progress.has(remote.key) ? progress.get(remote.key).before : before?.raw ?? null, after: after.raw });
+            }
+          }
           if (last) state.meta = { complete: true, cursor: startCursor, pulledAt };
         });
+        if (progress.size && phase === "signed-in" && session.account === account && !paused) {
+          window.dispatchEvent(new CustomEvent("ai200:remote-progress", { detail: progress }));
+        }
         continuation = body.continuation || null;
       } while (continuation);
     } catch (error) {

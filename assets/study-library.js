@@ -645,6 +645,7 @@
   });
 
   const visibleRecords = (entries = positionRecords) => entries.filter((entry) => entry.element.checkVisibility());
+  let capturedY;
   const scrollOffset = () => header.offsetHeight
     + (tools && getComputedStyle(tools).position === "sticky" ? tools.offsetHeight : 0) + 24;
   function labReadingRecord(record) {
@@ -656,7 +657,7 @@
     return visible[visible.indexOf(record) + 1];
   }
   function capture() {
-    if (!reading || restoring || dialog.open || header.dataset.menuOpen || issue) return;
+    if (!reading || restoring || dialog.open || handoff.open || header.dataset.menuOpen || issue) return;
     const visible = visibleRecords();
     if (!visible.length) return;
     const boundary = scrollOffset();
@@ -671,6 +672,8 @@
     }
     if (window.AI200Sync?.cloud && !interacted) return;
     if (historyRemoved) return;
+    if (capturedY === scrollY) return;
+    capturedY = scrollY;
     const top = current.element.getBoundingClientRect().top;
     const bottom = nextPositionRecord(current)?.element.getBoundingClientRect().top ?? article.getBoundingClientRect().bottom;
     const fraction = Math.max(0, Math.min(1, (boundary - top) / Math.max(1, bottom - top)));
@@ -683,13 +686,134 @@
   }
 
   refresh();
+  const handoff = document.createElement("dialog");
+  handoff.className = "study-handoff";
+  handoff.setAttribute("aria-labelledby", "study-handoff-title");
+  handoff.setAttribute("aria-describedby", "study-handoff-description");
+  handoff.innerHTML = `<div class="study-dialog-heading">
+    <h2 id="study-handoff-title"></h2><p id="study-handoff-description" class="study-dialog-intro"></p>
+  </div>
+  <div class="study-dialog-body"><div class="study-handoff-actions">
+    <button type="button" class="ui-button" autofocus>Not now</button><a class="ui-button ui-primary"></a>
+  </div></div>`;
+  pageBehind.append(handoff);
+  const handoffLink = handoff.querySelector("a");
+  let handoffPosition;
+  let handoffPending = false;
+  const handoffObserver = new MutationObserver(showHandoffWhenReady);
+  function showHandoffWhenReady() {
+    if (!handoffPending || document.querySelector("dialog[open], .site-header[data-menu-open], .study-notice:not([hidden])")) return;
+    handoffPending = false;
+    handoffObserver.disconnect();
+    handoff.showModal();
+  }
+  const dismissHandoff = () => {
+    handoffPending = false;
+    handoffObserver.disconnect();
+    handoffPosition = null;
+    if (handoff.open) handoff.close();
+  };
+  handoff.querySelector("button").addEventListener("click", dismissHandoff);
+  handoff.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    dismissHandoff();
+  });
+  handoffLink.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const position = handoffPosition;
+    dismissHandoff();
+    if (position && showPosition(position, true)) event.preventDefault();
+  });
+  function offerHandoff(changes) {
+    if (issue) return;
+    const change = changes.get(KEY);
+    const learning = changes.get("ai200.learning.v1");
+    const completions = (raw) => new Set(JSON.parse(raw)?.completed ?? []);
+    const previous = change && decodeState(change.before, config.pages, config.retiredPages);
+    const incoming = change && decodeState(change.after, config.pages, config.retiredPages);
+    const page = incoming?.lastPage;
+    const position = incoming?.positions[page];
+    const destination = position && readingPage({ page, ...position }, config.guideSections);
+    const old = position && previous && positionFor(previous, { page, ...position }, config.guideSections);
+    const canContinue = position && !position.atTop && pageLabels.has(destination)
+      && (!old || (position.updatedAt > old.updatedAt
+        && (position.section !== old.section || old.atTop || Math.abs(position.fraction - old.fraction) >= 0.005)));
+    const beforeCompletion = learning && completions(learning.before);
+    const afterCompletion = learning && completions(learning.after);
+    const completionChanged = learning && (beforeCompletion.size !== afterCompletion.size
+      || [...afterCompletion].some((id) => !beforeCompletion.has(id)));
+    if (!canContinue && (!completionChanged || handoff.open || handoffPending)) return;
+    handoffPosition = canContinue && destination === config.current && reading ? position : null;
+    handoffLink.href = canContinue ? readingHref({ page: destination, ...position }, true, config.guideSections) : "02-study-guide.html";
+    handoffLink.textContent = canContinue ? "Resume here" : "View study guide";
+    handoff.querySelector("h2").textContent = canContinue ? "New reading progress" : "Lesson completion synced";
+    handoff.querySelector(".study-dialog-intro").textContent = canContinue
+      ? `Pick up where you left off in ${pageLabels.get(destination)}.`
+      : "Your study guide reflects the latest lesson completion.";
+    if (!handoff.open) {
+      handoffPending = true;
+      showHandoffWhenReady();
+      if (handoffPending) handoffObserver.observe(document.body, {
+        subtree: true, attributes: true, attributeFilter: ["open", "data-menu-open", "hidden"],
+      });
+    }
+  }
+  window.addEventListener("ai200:remote-progress", (event) => {
+    try { offerHandoff(event.detail); }
+    catch (error) { console.warn("Could not show the synced progress update.", error); }
+  });
   window.addEventListener("storage", (event) => {
+    if (event.key === null && !window.AI200Sync?.signedIn) dismissHandoff();
     if (event.key === KEY || event.key === null) refresh();
   });
-  window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    refresh();
+    if (reading) requestAnimationFrame(() => requestAnimationFrame(restoreHistoryPosition));
+  });
   if (!reading) return;
   for (const type of ["pointerdown", "wheel", "touchstart", "keydown"]) {
     window.addEventListener(type, () => { interacted = true; }, { passive: true, once: true });
+  }
+  function showPosition(position, focus = false, historyY) {
+    const record = positionRecords.find((entry) => entry.section === position.section);
+    for (let node = record?.element.parentElement; node; node = node.parentElement) {
+      if (node.tagName === "DETAILS") node.open = true;
+    }
+    if (!record?.element.checkVisibility()) return false;
+    const next = nextPositionRecord(record);
+    const move = () => {
+      const top = record.element.getBoundingClientRect().top + scrollY;
+      const bottom = (next?.element ?? article).getBoundingClientRect()[next ? "top" : "bottom"] + scrollY;
+      window.scrollTo({ top: historyY ?? (position.atTop ? 0 : Math.max(0, top + position.fraction * (bottom - top) - scrollOffset())), behavior: "instant" });
+    };
+    move();
+    // The current-section label can reflow the non-sticky toolbar at enlarged text.
+    updateReadingIndicators();
+    move();
+    if (focus && !position.atTop) {
+      record.element.tabIndex = -1;
+      record.element.focus({ preventScroll: true });
+    }
+    return true;
+  }
+  function rememberHistoryPosition() {
+    if (!seen || restoring || header.dataset.menuOpen || dialog.open) return;
+    const previous = history.state?.ai200Reading;
+    if (previous?.page === config.current && previous.hash === location.hash && previous.y === scrollY) return;
+    const section = visibleRecords().findLast((record) => record.element.getBoundingClientRect().top <= scrollOffset())?.section;
+    try {
+      history.replaceState({ ...history.state, ai200Reading: { page: config.current, hash: location.hash, section, y: scrollY } }, "");
+    } catch (error) {
+      console.warn("Could not remember this history entry's reading position.", error);
+    }
+  }
+  function restoreHistoryPosition() {
+    const entry = history.state?.ai200Reading;
+    if (scrollY !== 0 || entry?.page !== config.current || entry.hash !== location.hash
+      || !Number.isFinite(entry.y) || entry.y <= 0) return;
+    if (!showPosition(entry, false, entry.y)) window.scrollTo({ top: entry.y, behavior: "instant" });
+    capturedY = scrollY;
   }
   function restore() {
     const legacy = state.positions["02-study-guide.html"];
@@ -709,50 +833,38 @@
     const back = navigationType === "back_forward";
     const explicitResume = requested && hash === position?.section;
     const automaticResume = !labIndex && !hash.startsWith("personal-highlight-") && (!hash || navigationType === "reload");
-    if (!interacted && !back && position && (explicitResume || automaticResume)) {
-      const saved = positionRecords.find((entry) => entry.section === position.section);
-      for (let node = saved?.element.parentElement; node; node = node.parentElement) {
-        if (node.tagName === "DETAILS") node.open = true;
-      }
-      const visible = visibleRecords();
-      const index = visible.findIndex((entry) => entry.section === position.section);
-      if (index >= 0) {
-        const record = visible[index];
-        const next = nextPositionRecord(record);
-        const scrollToPosition = () => {
-          const top = record.element.getBoundingClientRect().top + scrollY;
-          const bottom = (next?.element ?? article).getBoundingClientRect()[next ? "top" : "bottom"] + scrollY;
-          window.scrollTo({ top: position.atTop ? 0 : Math.max(0, top + position.fraction * (bottom - top) - scrollOffset()), behavior: "instant" });
-        };
-        scrollToPosition();
-        // The current-section label can reflow the non-sticky toolbar at enlarged text.
-        updateReadingIndicators();
-        scrollToPosition();
-        if (!position.atTop) {
-          record.element.tabIndex = -1;
-          record.element.focus({ preventScroll: true });
-        }
-      } else {
+    if (back) {
+      if (!interacted) restoreHistoryPosition();
+      capturedY = scrollY;
+    } else if (!interacted && position && (explicitResume || automaticResume)) {
+      if (!showPosition(position, true)) {
         announce("The previously saved section is no longer available. You can choose a section from On this page.", true);
       }
-    } else if (!interacted && !back && hash && !(labIndex && navigationType === "reload")) {
+    } else if (!interacted && hash && !(labIndex && navigationType === "reload")) {
       const target = positionRecords.find((entry) => entry.section === hash);
       if (target) target.element.scrollIntoView({ behavior: "instant", block: "start" });
     }
     if (individualLab) labArrival = { y: scrollY, hash: location.hash };
     restoring = false;
-    if (document.visibilityState === "visible") capture();
+    if (!back && document.visibilityState === "visible") capture();
   }
   const scheduleRestore = () => requestAnimationFrame(() => requestAnimationFrame(restore));
   if (document.readyState === "complete") scheduleRestore();
   else window.addEventListener("load", scheduleRestore, { once: true });
   window.addEventListener("scroll", () => {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(capture, 250);
+    saveTimer = setTimeout(() => { rememberHistoryPosition(); capture(); }, 250);
   }, { passive: true });
-  window.addEventListener("pagehide", () => { if (seen) capture(); });
+  document.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a[href]")) rememberHistoryPosition();
+  }, { capture: true });
+  window.addEventListener("pagehide", () => { rememberHistoryPosition(); if (seen) capture(); });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") seen = true;
-    if (seen) capture();
+    if (document.visibilityState === "visible") {
+      seen = true;
+    } else if (seen) {
+      rememberHistoryPosition();
+      capture();
+    }
   });
 }());

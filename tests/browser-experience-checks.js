@@ -85,7 +85,7 @@ window.runAI200ExperienceChecks = async function (options) {
     return html;
   }
 
-  async function mount(html, { width = 1100, height = 850, seed = null, seeds = [], storage = "ok", clipboard = "ok", noScripts = false, hash = "", systemDark = null, navigationType = null } = {}) {
+  async function mount(html, { width = 1100, height = 850, seed = null, seeds = [], storage = "ok", clipboard = "ok", noScripts = false, hash = "", systemDark = null, navigationType = null, historyEntry = null } = {}) {
     const frame = document.createElement("iframe");
     frame.dataset.experienceTest = "true";
     frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;height:${height}px;border:0;`;
@@ -102,6 +102,7 @@ window.runAI200ExperienceChecks = async function (options) {
       performance.getEntriesByType = type => type === "navigation"
         ? [{ type: ${JSON.stringify(navigationType)} }] : nativeEntries(type);
       `}
+      ${historyEntry === null ? "" : `history.replaceState({ ai200Reading: ${JSON.stringify(historyEntry)} }, "");`}
       ${systemDark === null ? "" : `
       const nativeMatchMedia = window.matchMedia.bind(window);
       const themeMedia = new EventTarget();
@@ -334,7 +335,7 @@ window.runAI200ExperienceChecks = async function (options) {
     await checkReadingResume();
     assert(originals.every(([key, value]) => localStorage.getItem(key) === value), "Real saved data was modified");
     assert(!document.querySelector("iframe[data-experience-test]"), "Test iframe left behind");
-    return { readingResume: "official headings, fractional positions, stale-hash refresh, deliberate section links, enlarged text, legacy positions, and visible storage failures" };
+    return { readingResume: "official headings, fractional positions, Back history checkpoints, stale-hash refresh, deliberate section links, enlarged text, legacy positions, and visible storage failures" };
   }
   if (labsOnly) {
     await checkLabImplementations();
@@ -2813,6 +2814,16 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(doc.querySelector(".study-notice").hidden && win.__errors.length === 0,
             "Reading resume displayed an intrusive notice or caused a browser error");
         } finally { restored.remove(); }
+      }
+      for (const y of [0, 850]) {
+        const returned = await mount(html, { width, seeds, seed: [readingKey, snapshot], navigationType: "back_forward",
+          historyEntry: { page, hash: "", section: anchorId, y } });
+        try {
+          await settle();
+          assert(Math.abs(returned.contentWindow.scrollY - y) < 2, "Back ignored the history entry's position.");
+          assert(returned.contentWindow.__store.get(readingKey) === snapshot,
+            "Restoring a history entry unnecessarily overwrote saved reading progress.");
+        } finally { returned.remove(); }
       }
       const legacyHeading = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id]")]
         .find((heading) => !heading.closest("dialog, [data-annotation-tools]"));
