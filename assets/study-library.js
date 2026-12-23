@@ -319,6 +319,7 @@
   let interacted = false;
   let seen = document.visibilityState === "visible";
   let saveTimer;
+  let positionWrite;
   let historyRemoved = false;
 
   const dialog = document.createElement("dialog");
@@ -680,9 +681,14 @@
     const previousPosition = state.positions[config.current];
     if (window.AI200Sync?.cloud && previousPosition?.section === current.section
       && previousPosition.atTop === (scrollY < 8) && Math.abs(previousPosition.fraction - fraction) < 0.005) return;
-    persist((previous) => withPosition(previous, config.current, {
+    const position = {
       section: current.section, label: current.label, fraction, atTop: scrollY < 8, updatedAt: Date.now(),
-    }, config.guideSections));
+    };
+    const save = () => persist((previous) => withPosition(previous, config.current, position, config.guideSections));
+    const writing = positionWrite ? positionWrite.then(save) : save();
+    positionWrite = writing;
+    void writing.finally(() => { if (positionWrite === writing) positionWrite = undefined; });
+    return writing;
   }
 
   refresh();
@@ -847,13 +853,16 @@
   document.addEventListener("click", (event) => {
     if (event.target instanceof Element && event.target.closest("a[href]")) rememberHistoryPosition();
   }, { capture: true });
-  window.addEventListener("pagehide", () => { rememberHistoryPosition(); if (seen) capture(); });
+  const captureBeforeLeaving = () => {
+    clearTimeout(saveTimer);
+    rememberHistoryPosition();
+    if (seen) return capture() ?? positionWrite;
+  };
+  if (window.AI200Sync?.onLeaveCapture) window.AI200Sync.onLeaveCapture(captureBeforeLeaving);
+  else window.addEventListener("pagehide", captureBeforeLeaving);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       seen = true;
-    } else if (seen) {
-      rememberHistoryPosition();
-      capture();
-    }
+    } else if (!window.AI200Sync?.onLeaveCapture && seen) captureBeforeLeaving();
   });
 }());

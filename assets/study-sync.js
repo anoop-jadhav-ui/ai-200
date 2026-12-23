@@ -8,6 +8,7 @@
   // Every network decision is derived from these values so the request budget stays reviewable.
   const timing = Object.freeze({
     pullInterval: 120000, activeWindow: 900000, revisitAfter: 30000, saveDelay: 2000,
+    foregroundDelay: 2000, foregroundMinGap: 5000,
     positionInterval: 60000, sessionTtl: 600000, backoffStart: 30000, backoffMax: 300000,
   });
 
@@ -119,7 +120,8 @@
   function nextWork(state, now) {
     const windowEnd = state.lastInputAt + timing.activeWindow;
     const periodic = state.lastPullAt + timing.pullInterval;
-    const pullAt = !state.fullyLoaded || state.forcePull ? 0 : now < windowEnd && periodic < windowEnd ? periodic : Infinity;
+    const pullAt = !state.fullyLoaded || state.forcePull ? 0 : Math.min(state.foregroundPullAt ?? Infinity,
+      now < windowEnd && periodic < windowEnd ? periodic : Infinity);
     const flushAt = state.flushAt === null ? Infinity : state.flushAt;
     const earliest = Math.min(pullAt, flushAt);
     if (!Number.isFinite(earliest)) return { at: null, pull: false, flush: false };
@@ -226,6 +228,10 @@
   let failures = 0;
   let retryAt = 0;
   let forcePull = false;
+  let foregroundPullAt = null;
+  let captureOnLeave;
+  let capturingLeave = false;
+  let leaveFlushRequested = false;
   let fullyLoaded = false;
   let cursor = null;
   let lastPullAt = 0;
@@ -241,7 +247,7 @@
 
   const pending = () => Object.entries(cache.data).filter(([, record]) => record.pending);
   const conflicts = () => Object.entries(cache.data).filter(([, record]) => record.conflict);
-  const workState = () => ({ fullyLoaded, flushAt, forcePull, lastPullAt, lastInputAt, retryAt });
+  const workState = () => ({ fullyLoaded, flushAt, forcePull, foregroundPullAt, lastPullAt, lastInputAt, retryAt });
 
   function syncState() {
     if (phase === "device" && !cacheReady) return "storage";
@@ -495,6 +501,8 @@
   }
 
   async function pull() {
+    const foreground = foregroundPullAt;
+    foregroundPullAt = null;
     const delta = fullyLoaded && Number.isSafeInteger(cursor);
     const account = session.account;
     let continuation = null;
@@ -527,6 +535,7 @@
         continuation = body.continuation || null;
       } while (continuation);
     } catch (error) {
+      foregroundPullAt ??= foreground;
       if (error instanceof RequestError && error.code === "INVALID_CURSOR") {
         fullyLoaded = false;
         cursor = null;
@@ -544,7 +553,7 @@
     const rebased = new Set();
     for (;;) {
       const entry = flushable(cache.data, Date.now(), all);
-      if (!entry || paused) break;
+      if (!entry || paused || (!keepalive && (capturingLeave || leaveFlushRequested))) break;
       const [key, local] = entry;
       const sentId = local.pending.id;
       const account = session.account;
@@ -617,6 +626,7 @@
       busy = false;
       render();
       reschedule();
+      if (leaveFlushRequested) flushOnLeave();
     }
   }
   const background = (options) => { void cycle(options).catch(() => {}); };
@@ -624,7 +634,7 @@
   function reschedule() {
     clearTimeout(timer);
     timer = undefined;
-    if (paused || document.hidden || !navigator.onLine) return;
+    if (paused || busy || document.hidden || !navigator.onLine) return;
     const now = Date.now();
     let at = null;
     if (phase === "unreachable" || (phase === "device" && sessionCheckFailed)) at = Math.max(retryAt, now);
@@ -647,7 +657,7 @@
     if (paused) return;
     flushAt = flushAt === null ? due : Math.min(flushAt, due);
     render();
-    if (document.hidden) flushOnLeave();
+    if (document.hidden && !capturingLeave) flushOnLeave();
     else reschedule();
   }
   function revisit() {
@@ -663,8 +673,27 @@
     if (idle) revisit();
   }
   function flushOnLeave() {
-    if (phase !== "signed-in" || !cacheReady || !fullyLoaded || paused || expired || busy || !navigator.onLine) return;
+    leaveFlushRequested = false;
+    if (phase !== "signed-in" || !cacheReady || !fullyLoaded || paused || expired || !navigator.onLine) return;
+    if (busy || capturingLeave) {
+      leaveFlushRequested = true;
+      return;
+    }
     if (pending().some(([, record]) => !record.conflict)) background({ flush: true, keepalive: true });
+  }
+
+  async function leave(pageHide = false) {
+    if (capturingLeave) return;
+    capturingLeave = true;
+    try {
+      await captureOnLeave?.();
+    } catch (error) {
+      console.warn("Could not capture the final study position.", error);
+    } finally {
+      capturingLeave = false;
+    }
+    if (document.hidden || pageHide) flushOnLeave();
+    else reschedule();
   }
 
   const accountStorage = {
@@ -903,17 +932,23 @@
     if (document.hidden) {
       clearTimeout(timer);
       timer = undefined;
-      flushOnLeave();
+      void leave();
     } else {
       lastInputAt = Date.now();
-      revisit();
+      leaveFlushRequested = false;
+      if (phase === "signed-in") {
+        // Give the other device's background upload a chance to arrive before fetching.
+        foregroundPullAt = Math.max(lastInputAt + timing.foregroundDelay, lastPullAt + timing.foregroundMinGap);
+      }
+      reschedule();
     }
   });
-  window.addEventListener("pagehide", flushOnLeave);
+  window.addEventListener("pagehide", () => void leave(true));
   for (const type of ["pointerdown", "keydown", "touchstart", "wheel", "scroll"]) {
     window.addEventListener(type, markActive, { passive: true });
   }
   window.AI200Sync = { ready: initialize(), get accountBacked() { return phase === "signed-in" || phase === "device"; },
     get signedIn() { return phase === "signed-in"; },
-    get cloud() { return supported; }, get state() { return syncState(); }, open };
+    get cloud() { return supported; }, get state() { return syncState(); }, open,
+    onLeaveCapture(capture) { captureOnLeave = capture; } };
 }());

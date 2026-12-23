@@ -41,7 +41,7 @@ window.runAI200SyncChecks = async function () {
       const method = options.method || "GET";
       const path = url.split("?")[0];
       const headers = options.headers || {};
-      requests.push({ account, method, path, headers });
+      requests.push({ account, method, path, headers, keepalive: options.keepalive });
       if (path === "/api/session") {
         if (account === "synthetic-local") return response({}, 404);
         if (down.has(account)) return response({ error: "DOWN" }, 503);
@@ -256,6 +256,23 @@ window.runAI200SyncChecks = async function () {
     await pause(3500);
     assert(writes === beforeInflight + 1 && inflight.state() === "saving",
       `A reading position changed during an upload was sent early (${writes - beforeInflight - 1} extra writes, state ${inflight.state()}).`);
+    holdPut = new Promise((resolve) => { release = resolve; });
+    await inflight.storage.setItem(readingKey, reading([bookmark], { "a.html": position(0.6) }));
+    await wait(() => writes === beforeInflight + 2);
+    Object.defineProperty(inflight.document, "hidden", { value: true });
+    let captureFinished = false;
+    inflight.window.AI200Sync.onLeaveCapture(async () => {
+      await inflight.storage.setItem(readingKey, reading([bookmark], { "a.html": position(0.7) }));
+      captureFinished = true;
+    });
+    inflight.document.dispatchEvent(new inflight.window.Event("visibilitychange"));
+    await wait(() => captureFinished);
+    assert(writes === beforeInflight + 2, "Background upload raced the in-flight upload.");
+    release();
+    await wait(() => writes === beforeInflight + 3);
+    const lastWrite = requestsFor("synthetic-inflight").filter(({ method }) => method === "PUT").at(-1);
+    assert(lastWrite.keepalive && records.get("synthetic-inflight").get(readingKey).raw === reading([bookmark], { "a.html": position(0.7) }),
+      "Background sync did not send the final captured position with keepalive after the in-flight upload.");
     const sessionCache = batch.window.sessionStorage.getItem("ai200.sync.session.v1");
     assert(sessionCache && !sessionCache.includes("accessToken"), "The signed-in session was not cached for page navigation.");
     const requestsBefore = requests.length;
@@ -471,11 +488,19 @@ window.runAI200SyncChecks = async function () {
     const beforeWrites = putCount();
     secondUi.window.dispatchEvent(new secondUi.window.Event("wheel"));
     secondUi.window.scrollTo({ top: 2400, behavior: "instant" });
+    Object.defineProperties(secondUi.document, {
+      hidden: { value: true, configurable: true }, visibilityState: { value: "hidden", configurable: true },
+    });
+    secondUi.document.dispatchEvent(new secondUi.window.Event("visibilitychange"));
     await wait(() => putCount() > beforeWrites);
     await wait(() => secondUi.state() === "synced");
+    assert(requestsFor("synthetic-ui").filter(({ method }) => method === "PUT").at(-1).keepalive,
+      "Leaving a lesson before the scroll debounce did not capture and upload the final position.");
+    delete secondUi.document.hidden;
+    delete secondUi.document.visibilityState;
     ui.window.AI200Sync.open();
     const beforePulls = pulls();
-    ui.window.dispatchEvent(new ui.window.Event("online"));
+    ui.document.dispatchEvent(new ui.window.Event("visibilitychange"));
     await wait(() => pulls() > beforePulls);
     await pause(100);
     assert(!prompt(ui).open, "The sync handoff opened over Account.");

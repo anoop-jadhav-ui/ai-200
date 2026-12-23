@@ -80,6 +80,14 @@ test("a cold cache pulls immediately and backoff delays pulls and uploads equall
     { at: null, pull: false, flush: false });
 });
 
+test("a foreground pull can run before the periodic check without releasing a throttled upload", () => {
+  const state = { fullyLoaded: true, lastPullAt: 1000, lastInputAt: 11000, foregroundPullAt: 13000,
+    flushAt: 61000, retryAt: 0 };
+  assert.deepEqual(nextWork(state, 11000), { at: 13000, pull: true, flush: false });
+  assert.deepEqual(nextWork({ ...state, foregroundPullAt: null, lastPullAt: 13000 }, 13000),
+    { at: 61000, pull: false, flush: true });
+});
+
 test("retry delays back off, are capped, stay jittered and honor Retry-After", () => {
   const middle = () => 0.5;
   assert.equal(backoffDelay(1, NaN, middle), timing.backoffStart);
