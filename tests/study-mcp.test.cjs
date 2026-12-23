@@ -112,3 +112,44 @@ test("study MCP requires scoped, account-bound authorization and exposes only co
   assert.equal(failed.isError, true);
   assert.doesNotMatch(JSON.stringify([failed, logs]), /private storage failure/);
 });
+
+test("organizational MCP accepts separate work tenants without mixing their progress identities", async () => {
+  const { SignJWT, exportJWK, generateKeyPair } = await import("jose");
+  const { privateKey, publicKey } = await generateKeyPair("RS256", { extractable: true });
+  const host = "https://login.microsoftonline.com";
+  const tenantA = "00000000-0000-0000-0000-000000000001";
+  const tenantB = "00000000-0000-0000-0000-000000000002";
+  const audience = "00000000-0000-0000-0000-000000000003";
+  const client = "00000000-0000-0000-0000-000000000004";
+  const browserAudience = "00000000-0000-0000-0000-000000000005";
+  const learner = "00000000-0000-0000-0000-000000000006";
+  const jwk = await exportJWK(publicKey);
+  const access = await entraAccess({ tenant: "organizations", audience, client, browserAudience, origin: "https://study.example",
+    fetchKeys: async (url) => {
+      assert.equal(String(url), `${host}/organizations/discovery/v2.0/keys`);
+      return Response.json({ keys: [
+        { ...jwk, kid: "shared", issuer: `${host}/{tenantid}/v2.0` },
+        { ...jwk, kid: "tenant-a", issuer: `${host}/${tenantA}/v2.0` },
+        { ...jwk, kid: "unscoped" },
+      ] });
+    } });
+  const token = ({ tenant, issuer = `${host}/${tenant}/v2.0`, kid = "shared", aud = audience,
+    azp = client, scp = "StudyProgress.Read" }) =>
+    new SignJWT({ tid: tenant, oid: learner, scp, azp, ver: "2.0" }).setProtectedHeader({ alg: "RS256", kid })
+      .setIssuer(issuer).setAudience(aud).setNotBefore(0).setExpirationTime("5m").sign(privateKey);
+  assert.equal(access.issuer, `${host}/organizations/v2.0`);
+  for (const tenant of [tenantA, tenantB]) {
+    assert.deepEqual(await access.verify(await token({ tenant })), { account: accountKey(tenant, learner) });
+  }
+  assert.deepEqual(await access.verify(await token({ tenant: tenantA, kid: "tenant-a" })), { account: accountKey(tenantA, learner) });
+  for (const options of [
+    { tenant: tenantB, kid: "tenant-a" },
+    { tenant: tenantA, kid: "unscoped" },
+    { tenant: tenantA, issuer: `${host}/${tenantB}/v2.0` },
+    { tenant: tenantA, aud: browserAudience },
+    { tenant: "9188040d-6c67-4c5b-b112-36a304b66dad" },
+  ]) assert.equal(await access.verify(await token(options)), null);
+  for (const options of [{ azp: browserAudience }, { scp: "Other.Read" }]) {
+    assert.deepEqual(await access.verify(await token({ tenant: tenantA, ...options })), { forbidden: true });
+  }
+});

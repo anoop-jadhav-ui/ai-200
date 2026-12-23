@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ai200-study-coach": {
+      "type": "http",
+      "url": "https://app-ai200-dev-e151.azurewebsites.net/mcp",
+      "tools": ["get_study_progress", "find_study_material"]
+    }
+  }
+}

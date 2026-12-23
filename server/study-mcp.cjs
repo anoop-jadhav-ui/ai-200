@@ -8,34 +8,58 @@ const learning = require("../assets/guide-learning.js");
 const guid = (value) => typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 const accountKey = (tenant, object) => createHash("sha256").update(`${tenant.toLowerCase()}:${object.toLowerCase()}`).digest("hex");
 const scopeName = "StudyProgress.Read";
+const entraOrigin = "https://login.microsoftonline.com";
+const personalTenant = "9188040d-6c67-4c5b-b112-36a304b66dad";
 const metadataPath = "/.well-known/oauth-protected-resource/mcp";
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const invalidToken = new Set(["ERR_JWT_EXPIRED", "ERR_JWT_CLAIM_VALIDATION_FAILED", "ERR_JWT_INVALID",
   "ERR_JWS_INVALID", "ERR_JWS_SIGNATURE_VERIFICATION_FAILED", "ERR_JOSE_ALG_NOT_ALLOWED",
   "ERR_JWKS_NO_MATCHING_KEY", "ERR_JOSE_NOT_SUPPORTED"]);
 
-async function entraAccess({ tenant, audience, client, browserAudience, origin, resolveKey }) {
-  if (![tenant, audience, client, browserAudience].every(guid) || audience.toLowerCase() === browserAudience.toLowerCase()
+async function entraAccess({ tenant, audience, client, browserAudience, origin, resolveKey, fetchKeys }) {
+  const multiTenant = tenant === "organizations";
+  if ((!multiTenant && !guid(tenant)) || ![audience, client, browserAudience].every(guid)
+    || audience.toLowerCase() === browserAudience.toLowerCase()
     || !origin.startsWith("https://")) throw new Error("MCP requires HTTPS and separate, valid Entra app registrations.");
-  const issuer = `https://login.microsoftonline.com/${tenant.toLowerCase()}/v2.0`;
-  const scope = `api://${audience.toLowerCase()}/${scopeName}`;
-  const { createRemoteJWKSet, jwtVerify } = await import("jose");
-  const keys = resolveKey || createRemoteJWKSet(new URL("../discovery/v2.0/keys", `${issuer}/`), { timeoutDuration: 4000 });
+  const authority = tenant.toLowerCase();
+  const issuer = `${entraOrigin}/${authority}/v2.0`;
+  const apiAudience = audience.toLowerCase();
+  const scope = `api://${apiAudience}/${scopeName}`;
+  const { createRemoteJWKSet, customFetch, decodeJwt, errors, jwtVerify } = await import("jose");
+  const keys = createRemoteJWKSet(new URL(`${entraOrigin}/${authority}/discovery/v2.0/keys`),
+    { timeoutDuration: 4000, [customFetch]: fetchKeys });
   return {
     scope, issuer,
     async verify(token) {
       let claims;
+      let expectedTenant = authority;
       try {
-        ({ payload: claims } = await jwtVerify(token, keys, {
-          issuer, audience: audience.toLowerCase(), algorithms: ["RS256"],
+        if (multiTenant) {
+          const { tid } = decodeJwt(token);
+          if (!guid(tid) || tid.toLowerCase() === personalTenant) return null;
+          expectedTenant = tid.toLowerCase();
+        }
+        const expectedIssuer = `${entraOrigin}/${expectedTenant}/v2.0`;
+        const selectKey = multiTenant ? async (header, jws) => {
+          if (typeof header.kid !== "string" || !header.kid) throw new errors.JWKSNoMatchingKey();
+          const key = await keys(header, jws);
+          const entries = keys.jwks()?.keys.filter(({ kid }) => kid === header.kid);
+          const keyIssuer = entries?.length === 1 && entries[0].issuer;
+          if (keyIssuer !== expectedIssuer && keyIssuer !== `${entraOrigin}/{tenantid}/v2.0`) {
+            throw new errors.JWKSNoMatchingKey();
+          }
+          return key;
+        } : resolveKey || keys;
+        ({ payload: claims } = await jwtVerify(token, selectKey, {
+          issuer: expectedIssuer, audience: apiAudience, algorithms: ["RS256"],
           requiredClaims: ["exp", "nbf", "tid", "oid", "azp", "ver"],
         }));
       } catch (error) {
         if (invalidToken.has(error.code)) return null;
         throw error;
       }
-      if (claims.ver !== "2.0" || claims.aud !== audience.toLowerCase()
-        || claims.tid !== tenant.toLowerCase() || !guid(claims.oid)) return null;
+      if (claims.ver !== "2.0" || claims.aud !== apiAudience
+        || claims.tid !== expectedTenant || !guid(claims.oid)) return null;
       if (claims.azp !== client.toLowerCase() || typeof claims.scp !== "string" || !claims.scp.split(" ").includes(scopeName)) {
         return { forbidden: true };
       }

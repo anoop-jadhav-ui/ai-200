@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI-200 Study Coach: How MCP authorization works</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #f3f6fb; --card: #fff; --text: #17233a;
+      --muted: #47566d; --line: #c9d4e4; --blue: #164f9b; --tint: #e8f1ff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #111827; --card: #1a2638; --text: #edf3ff; --muted: #b8c6da;
+        --line: #43536a; --blue: #a8ccff; --tint: #203653; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.55 system-ui, sans-serif; }
+    main { max-width: 72rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+    header, section { margin-bottom: 2rem; }
+    h1, h2, h3 { line-height: 1.2; margin: 0 0 .55em; }
+    h1 { font-size: clamp(2rem, 5vw, 3.4rem); max-width: 22ch; }
+    h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); }
+    h3 { font-size: 1.08rem; }
+    p { margin: 0 0 .8rem; }
+    .eyebrow { font-size: .82rem; font-weight: 750; letter-spacing: .1em; color: var(--blue); }
+    .lead { max-width: 65ch; color: var(--muted); font-size: 1.15rem; }
+    .card, .callout { background: var(--card); border: 1px solid var(--line);
+      border-radius: 1rem; padding: 1rem; min-width: 0; }
+    .callout { background: var(--tint); border-inline-start: .3rem solid var(--blue); }
+    .card > :last-child, .callout > :last-child { margin-bottom: 0; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+    .steps { list-style: none; margin: 0 0 1rem; padding: 0; display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .steps li { position: relative; }
+    .steps li:not(:last-child)::after { content: ""; position: absolute; right: -.75rem; top: 1.65rem;
+      width: .45rem; height: .45rem; border: solid var(--blue); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+    .step { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+      margin-bottom: .75rem; color: var(--blue); background: var(--tint); font-weight: 750; }
+    a { color: var(--blue); }
+    code { overflow-wrap: anywhere; }
+    pre { overflow-x: auto; background: var(--bg); border: 1px solid var(--line);
+      border-radius: .65rem; padding: .85rem; font-size: .83rem; }
+    pre code { overflow-wrap: normal; }
+    dl { margin: 0; }
+    dt { font-weight: 700; margin-top: .6rem; }
+    dd { margin-left: 0; color: var(--muted); }
+    footer { color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; }
+    @media (max-width: 52rem) {
+      .steps { grid-template-columns: 1fr; }
+      .steps li:not(:last-child)::after { top: auto; bottom: -.7rem; left: 1.5rem; transform: rotate(135deg); }
+    }
+    @media (max-width: 38rem) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">AI-200 STUDY COACH · ARCHITECTURE GUIDE</p>
+    <h1>How Copilot gets permission to read your progress</h1>
+    <p class="lead">The repository tells Copilot <strong>where to connect</strong>. Microsoft Entra issues proof of <strong>who you are and what the client may do</strong>. The study server checks that proof before reading your synced progress.</p>
+  </header>
+
+  <section aria-labelledby="flow">
+    <h2 id="flow">Follow the first connection</h2>
+    <ol class="steps" role="list">
+      <li class="card"><span class="step" aria-hidden="true">1</span><h3>Copilot reads the config</h3>
+        <p>In a trusted checkout, the host loads the repository entry and contacts <code>/mcp</code> over Streamable HTTP. The agent doesn't manage credentials.</p></li>
+      <li class="card"><span class="step" aria-hidden="true">2</span><h3>The server advertises auth</h3>
+        <p>Without a bearer token, <code>/mcp</code> responds <code>401</code>. Its <code>WWW-Authenticate</code> header points to resource metadata that identifies the Entra issuer and permission.</p></li>
+      <li class="card"><span class="step" aria-hidden="true">3</span><h3>Entra authorizes the client</h3>
+        <p>A compatible, pre-registered client opens Microsoft sign-in. It exchanges the returned code using PKCE and obtains a delegated access token for <code>StudyProgress.Read</code>.</p></li>
+      <li class="card"><span class="step" aria-hidden="true">4</span><h3>The server verifies the token</h3>
+        <p>The client sends the token in the <code>Authorization</code> header. Once authorized, it can list and call the MCP tools; the progress tool reads your account's synced data.</p></li>
+    </ol>
+    <aside class="callout"><strong>Two separate sign-ins:</strong> The study website uses an App Service Authentication browser session to sync progress. Copilot's MCP client uses a separate Entra access token to read it. Use the same account and tenant for both; neither sign-in substitutes for the other.</aside>
+  </section>
+
+  <section aria-labelledby="config">
+    <h2 id="config">What each configuration controls</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>Repository: <code>.github/mcp.json</code></h3>
+        <pre><code>{
+  "mcpServers": {
+    "ai200-study-coach": {
+      "type": "http",
+      "url": "https://app-ai200-dev-e151.azurewebsites.net/mcp",
+      "tools": ["get_study_progress", "find_study_material"]
+    }
+  }
+}</code></pre>
+        <p><code>type</code> selects the transport, <code>url</code> locates the server, and <code>tools</code> limits what Copilot exposes from it. None grants access or stores a secret.</p>
+      </article>
+      <article class="card">
+        <h3>Azure App Service: server-side settings</h3>
+        <dl>
+          <dt><code>STUDY_MCP_ENABLED</code></dt><dd>Turns on the optional endpoint when set to <code>true</code>.</dd>
+          <dt><code>STUDY_MCP_TENANT_ID</code></dt><dd>Use a tenant ID for a single directory, or <code>organizations</code> for a multi-tenant MCP registration that accepts work and school accounts.</dd>
+          <dt><code>STUDY_MCP_API_CLIENT_ID</code></dt><dd>Identifies the separate MCP API registration. It is the expected token audience (<code>aud</code>).</dd>
+          <dt><code>STUDY_MCP_ALLOWED_CLIENT_ID</code></dt><dd>Identifies the OAuth client allowed to call the API (<code>azp</code>). This is not the API's own ID.</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="identity">
+    <h2 id="identity">How the server knows whose progress to return</h2>
+    <div class="grid">
+      <article class="card"><h3>Check the token before calling any tool</h3>
+        <p>The server verifies the Entra signature, expiration and not-before times, issuer, tenant, and API audience. It also checks the allowed client and the delegated <code>StudyProgress.Read</code> scope (<code>scp</code>). An app-only token won't pass.</p></article>
+      <article class="card"><h3>Use the signed-in identity, not an input</h3>
+        <p>The server derives the same account key as browser sync from the tenant ID (<code>tid</code>) and user object ID (<code>oid</code>). The progress tool takes no account argument. The server uses its own managed identity to read that account's records in Cosmos DB; Copilot never connects directly to the database.</p></article>
+    </div>
+    <p><strong>What comes back:</strong> synced lesson completion and last reading location, not unsynced browser data, bookmarks, highlights, or exam attempts. Completion reflects coverage, not mastery. The other tool searches published study materials.</p>
+  </section>
+
+  <section aria-labelledby="diagnose">
+    <h2 id="diagnose">If the tool doesn’t appear</h2>
+    <dl class="card">
+      <dt>First request returns <code>401 SIGN_IN_REQUIRED</code></dt>
+      <dd>Expected before authorization. If it persists, check whether the client obtained a valid token for this API and sent it to <code>/mcp</code>.</dd>
+      <dt><code>403 INSUFFICIENT_SCOPE</code></dt>
+      <dd>In this app, this can mean the token is missing the delegated scope <em>or</em> its OAuth client isn't the one the deployment allows.</dd>
+      <dt>Entra asks for an administrator to approve the connection</dt>
+      <dd>Your organization controls whether you can authorize another app to act on your behalf. It does not need its own Study Coach registration.</dd>
+      <dt>Desktop sign-in succeeds, but Copilot still has no tool</dt>
+      <dd>Check that the project loaded the MCP entry and that the client supports a pre-registered Entra OAuth client and its registered redirect URI. Entra doesn't support dynamic client registration. The project documents a VS Code setup; the repository entry alone does not verify desktop OAuth compatibility.</dd>
+      <dt>The tool runs, but progress is missing</dt>
+      <dd>Check that the study site synced under the same Entra account and tenant. Browser-only progress isn't sent to MCP.</dd>
+    </dl>
+  </section>
+
+  <footer>
+    <a href="study-coach-mcp.md">Study Coach setup guide</a> ·
+    <a href="../.github/mcp.json">Repository configuration</a> ·
+    <a href="../server/study-mcp.cjs">Server implementation</a>
+  </footer>
+</main>
+</body>
+</html>
