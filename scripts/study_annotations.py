@@ -19,7 +19,7 @@ def annotation_tools(lesson_id):
       </div>
     </div>
 <div class="selection-actions" data-personal-selection hidden role="region" aria-label="Highlight selected text">
-  <button type="button" class="ui-button" data-save-personal aria-label="Save highlight" title="Save highlight" aria-keyshortcuts="Alt+Shift+H"><svg class="action-icon highlight-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 8-8 4 4-8 8-4-4ZM9 11l-5 5v4h4l5-5"/><path class="highlight-icon-mark" d="M3 22h12"/></svg></button>
+  <button type="button" class="ui-button ui-primary" data-save-personal aria-label="Save highlight" title="Save highlight" aria-keyshortcuts="Alt+Shift+H"><svg class="action-icon highlight-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 8-8 4 4-8 8-4-4ZM9 11l-5 5v4h4l5-5"/><path class="highlight-icon-mark" d="M3 22h12"/></svg></button>
 </div>
 <dialog class="personal-dialog" id="personal-highlights" data-personal-dialog aria-labelledby="personal-dialog-title">
   <header class="study-dialog-heading"><h2 id="personal-dialog-title" tabindex="-1">My highlights</h2>

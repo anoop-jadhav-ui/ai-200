@@ -13,7 +13,7 @@ ARTIFACTS = ROOT / ".build"
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input",
              "link", "meta", "param", "source", "track", "wbr"}
 PRIMARY_LINKS = [
-    ("02-study-guide.html", "Study guide"),
+    ("02-study-guide.html", "Home"),
     ("03-lab-workbook.html", "Labs"),
     ("12-exam-center.html", "Exam Center"),
 ]
@@ -371,8 +371,9 @@ def main():
         errors.extend(f"{output_name}: {error}" for error in page.navigation_errors(output_name))
         if page.stack or page.current_pages != 1 or page.article_count != 1:
             errors.append(f"{output_name}: invalid lesson/page structure")
-        if page.top_navigation != 1 or page.contents_sidebars != 1:
-            errors.append(f"{output_name}: missing navigation")
+        expected_contents = 0 if output_name == "02-study-guide.html" else 1
+        if page.top_navigation != 1 or page.contents_sidebars != expected_contents:
+            errors.append(f"{output_name}: unexpected navigation or Contents disclosure count")
         if page.copy_buttons != len(page.code_blocks) - page.shell_groups:
             errors.append(f"{output_name}: missing lesson copy controls")
         summary["shell_tab_groups"] += page.shell_groups

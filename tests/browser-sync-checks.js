@@ -1,5 +1,6 @@
-window.runAI200SyncChecks = async function () {
+window.runAI200SyncChecks = async function (options) {
   "use strict";
+  const { invitationOnly = false } = options || {};
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const wait = async (condition, timeout = 9000) => {
@@ -160,8 +161,8 @@ window.runAI200SyncChecks = async function () {
           const mainStyle = anonymous.window.getComputedStyle(anonymous.document.querySelector("main"));
           const box = invitation.getBoundingClientRect();
           assert(style.backgroundColor !== mainStyle.backgroundColor
-            && style.borderLeftColor === style.color && parseFloat(style.borderLeftWidth) >= 3,
-          `${width}px/${scale}/${theme}: the sign-in banner does not stand out from the page.`);
+            && style.borderLeftWidth === style.borderTopWidth && style.borderRightWidth === style.borderTopWidth,
+          `${width}px/${scale}/${theme}: the sign-in banner loses its background or has a heavy edge.`);
           assert(box.width > 0 && box.right <= width && anonymous.document.documentElement.scrollWidth <= width
             && box.height <= (width >= 1440 ? 140 : 420),
           `${width}px/${scale}/${theme}: the sign-in banner is oversized or overflows.`);
@@ -173,6 +174,7 @@ window.runAI200SyncChecks = async function () {
         }
       }
     }
+    if (invitationOnly) return { passed: true, checks: "sign-in invitation layout, border, and touch targets" };
     invitation.querySelector("[data-sync-invite-open]").click();
     assert(anonymous.document.querySelector("dialog").open, "The banner's sign-in action does not open Account.");
     anonymous.document.querySelector("[data-sync-close]").click();

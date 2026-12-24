@@ -75,8 +75,6 @@ class GuideLessonsTests(unittest.TestCase):
         parsed = SourceHTML()
         published = (ROOT / "02-study-guide.html").read_text(encoding="utf-8")
         parsed.feed(published)
-        self.assertIn('href="#python"><span class="contents-entry-label">Python</span>', published)
-        self.assertIn('href="#azure"><span class="contents-entry-label">Azure</span>', published)
         tracks = [node for node in parsed.root.walk() if "data-learning-track" in node.attrs]
         self.assertEqual([node.attrs["data-learning-track"] for node in tracks], ["python", "azure"])
         members = []
@@ -84,6 +82,8 @@ class GuideLessonsTests(unittest.TestCase):
             self.assertEqual(track.tag, "details")
             self.assertNotIn("open", track.attrs)
             self.assertEqual(track.children[0].tag, "summary")
+            heading = track.children[0].children[0]
+            self.assertEqual((heading.tag, heading.attrs.get("id")), ("h2", track.attrs["data-learning-track"]))
             self.assertEqual(next(node for node in track.walk() if node.tag == "progress").attrs["max"], str(count))
             members.append([node.attrs["data-lesson-badge"] for node in track.walk()
                             if "data-lesson-badge" in node.attrs])

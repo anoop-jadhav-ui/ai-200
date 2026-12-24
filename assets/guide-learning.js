@@ -87,11 +87,11 @@
     (document.querySelector("[data-lesson-controls]") || document.querySelector(".study-article")).prepend(storage);
     panels.push(storage);
   }
-  const storage = await (window.AI200Sync?.ready || Promise.resolve(localStorage));
   let state = emptyState();
   let issue = "";
   let sessionIssue = false;
   let corrupt = false;
+  let saving = false;
   const complete = document.querySelector("[data-complete-lesson]");
   const highlight = document.querySelector("[data-highlight-review]");
   function decorateControl(control, path) {
@@ -105,7 +105,32 @@
   decorateControl(complete, "M4 12l5 5L20 6");
   decorateControl(highlight, "m9 11 8-8 4 4-8 8m-4-4 4 4-3 3H6v-4zM3 21h9");
   for (const panel of panels) decorateControl(panel.querySelector("[data-continue-learning]"), "M4 12h16m-6-6 6 6-6 6");
-  if (complete) complete.hidden = false;
+  const completionFeedback = complete && document.createElement("p");
+  if (complete) {
+    completionFeedback.setAttribute("role", "status");
+    complete.after(completionFeedback);
+    complete.disabled = true;
+    complete.hidden = false;
+    completionFeedback.textContent = "Loading saved completion...";
+    document.querySelector("[data-learning-status]").textContent = completionFeedback.textContent;
+  }
+  let storage;
+  try {
+    storage = await (window.AI200Sync?.ready || Promise.resolve(localStorage));
+  } catch (error) {
+    console.error("Learning storage could not start", error);
+    issue = "Saved progress could not be loaded. Reload to try again.";
+    sessionIssue = true;
+    render();
+    return;
+  }
+
+  function renderCompletionFeedback() {
+    if (!complete) return;
+    complete.disabled = saving || Boolean(issue);
+    completionFeedback.textContent = saving ? "Saving progress..." : issue;
+    completionFeedback.hidden = !completionFeedback.textContent;
+  }
 
   function render() {
     for (const panel of panels) {
@@ -153,7 +178,7 @@
         : `${done ? "Complete" : "Not complete"} - Chapter ${count}/${group.length} complete`;
       complete.querySelector("[data-learning-label]").textContent = done ? "Mark incomplete" : "Mark complete";
       complete.setAttribute("aria-pressed", String(done));
-      complete.disabled = Boolean(issue);
+      renderCompletionFeedback();
     }
   }
 
@@ -171,6 +196,9 @@
   }
 
   async function persist(change, reset = false) {
+    if (saving) return false;
+    saving = true;
+    renderCompletionFeedback();
     try {
       const previous = reset ? emptyState() : decodeState(storage.getItem(KEY), config.lessons);
       const next = change(previous);
@@ -183,6 +211,10 @@
       render();
       return true;
     } catch (error) { failure(error); return false; }
+    finally {
+      saving = false;
+      renderCompletionFeedback();
+    }
   }
 
   function refresh() {

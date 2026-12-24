@@ -191,19 +191,24 @@
   selectionBar.append(recoveryLink);
   function positionSelectionBar(range) {
     const rects = Array.from(range.getClientRects()).filter((rect) => rect.width || rect.height);
-    const anchor = rects[0] || range.getBoundingClientRect();
+    const first = rects[0] || range.getBoundingClientRect();
+    const last = rects.at(-1) || first;
     selectionBar.hidden = false;
     const bar = selectionBar.getBoundingClientRect();
     const margin = 8;
-    const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - bar.width - margin));
-    const above = anchor.top - bar.height - margin;
-    const below = anchor.bottom + margin;
-    const top = above >= margin ? above
-      : below >= margin && below + bar.height <= window.innerHeight - margin ? below
-        : Math.max(margin, Math.min(above, window.innerHeight - bar.height - margin));
+    const viewport = window.visualViewport;
+    const topEdge = (viewport?.offsetTop ?? 0) + margin;
+    const leftEdge = (viewport?.offsetLeft ?? 0) + margin;
+    const maxTop = Math.max(topEdge, topEdge + (viewport?.height ?? window.innerHeight) - bar.height - 2 * margin);
+    const maxLeft = Math.max(leftEdge, leftEdge + (viewport?.width ?? window.innerWidth) - bar.width - 2 * margin);
+    const above = first.top - bar.height - margin;
+    const below = last.bottom + margin;
+    const placeAbove = below > maxTop && above >= topEdge;
+    const top = Math.max(topEdge, Math.min(placeAbove ? above : below, maxTop));
+    const left = Math.max(leftEdge, Math.min(placeAbove ? first.left : last.right - bar.width, maxLeft));
     selectionBar.style.left = `${left}px`;
     selectionBar.style.top = `${top}px`;
-    selectionBar.dataset.placement = top + bar.height <= anchor.top ? "above" : "below";
+    selectionBar.dataset.placement = placeAbove ? "above" : "below";
   }
   const blockSelector = "p, li, td, dt, dd";
   const excluded = "pre, .code-block, button, .admonition-title, .page-metadata, .annotations-label";

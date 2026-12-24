@@ -107,7 +107,7 @@
   const removeIcon = actionIcon('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>');
   const upIcon = actionIcon('<path d="m6 10 6-6 6 6M12 4v16"/>');
   const downIcon = actionIcon('<path d="m6 14 6 6 6-6M12 4v16"/>');
-  const dockIcon = actionIcon('<path d="m8 5 10 7-10 7z"/>');
+  const dockIcon = actionIcon('<path d="m16 5-10 7 10 7z"/>');
   const header = document.querySelector(".site-header");
   const menu = document.querySelector(".site-menu-toggle");
   const quickAccess = document.getElementById("quick-access");
@@ -168,8 +168,7 @@
   headerObserver.observe(header);
   headerObserver.observe(headerInner);
   setHeaderHeight();
-  const contents = document.querySelector(".page-contents");
-  const contentsEntries = [...contents.querySelectorAll("[data-contents-target]")]
+  const contentsEntries = [...document.querySelectorAll(".page-contents [data-contents-target]")]
     .map((item) => ({ item, target: document.getElementById(item.dataset.contentsTarget),
       link: item.querySelector("a") }))
     .filter(({ target }) => target);
@@ -386,14 +385,13 @@
     actions.append(edges);
     const currentLabel = document.createElement("span");
     currentLabel.className = "reading-current";
-    // Below 700px CSS turns this wrapper into a left-edge drawer; wider screens lay out its children in the toolbar.
+    // Below 700px this is a right-edge drawer; wider screens lay out its children in the toolbar.
     const dock = document.createElement("div");
     dock.className = "reading-dock";
     const dockToggle = document.createElement("button");
     dockToggle.type = "button";
     dockToggle.className = "reading-dock-toggle";
     dockToggle.setAttribute("aria-controls", "reading-dock-panel");
-    dockToggle.innerHTML = dockIcon;
     const dockPanel = document.createElement("div");
     dockPanel.className = "reading-dock-panel";
     dockPanel.id = "reading-dock-panel";
@@ -405,6 +403,7 @@
       dock.toggleAttribute("data-open", open);
       dockToggle.setAttribute("aria-expanded", String(open));
       dockToggle.setAttribute("aria-label", label);
+      dockToggle.innerHTML = open ? closeIcon : dockIcon;
       dockToggle.title = label;
       if (returnFocus && dockToggle.checkVisibility()) dockToggle.focus({ preventScroll: true });
     };

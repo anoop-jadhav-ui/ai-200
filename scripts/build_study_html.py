@@ -569,7 +569,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
         'Explanations unlock after submission.</p>'
         if is_exam else toc
     )
-    contents = f"""<details class="page-contents">
+    contents = "" if guide_hub else f"""<details class="page-contents">
       <summary title="Expand or collapse page contents">
         <svg class="contents-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M13 8h4M13 12h4M13 16h4"></path></svg>
         <span class="contents-label">On this page</span>
@@ -719,7 +719,7 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="02-study-guide.html" aria-label="Study guide"{guide_current} title="AI-200 study guide">{action_icon("brand")}</a>
+      <a class="brand" href="02-study-guide.html" aria-label="Home"{guide_current} title="Home">{action_icon("brand")}<span class="header-home-icon">{action_icon("home")}</span></a>
       <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
         <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10z"/></svg>

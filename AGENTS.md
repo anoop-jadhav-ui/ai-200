@@ -95,14 +95,15 @@ change is delivered or a decision changes.
   Keep joined or screen-edge corners square where they meet.
 - Below 700px the reading actions (current section, Bookmark, Highlights, then Top
   and Bottom side by side) live
-  in a right-edge drawer that shows only an arrow tab until opened. Keep it
+  in a right-edge drawer whose arrow tab becomes a close icon beside the heading
+  without moving the tap target. Keep it
   keyboard-operable, position it clear of the initial Contents row on typical
   phone viewports, and keep completion-storage
   errors outside it so they stay visible while it is collapsed. With no sticky
   toolbar on phones, heading `scroll-margin-top` must stay within the 24px
   reading boundary, or a Contents jump marks the previous section current.
-- The cloud brand link opens the Guide landing page; do not add a redundant
-  Guide header button. Keep theme, profile, and More aligned to the right.
+- The cloud and Home icons share one link to the Guide landing page. Keep
+  the cloud on the left and Home, theme, profile, and More on the right.
   Exam Center belongs in More, not the header bar.
   More groups Labs, Exam Center, Bookmarks, and Highlights as separate rows
   under Quick access, then numbered
@@ -116,8 +117,9 @@ change is delivered or a decision changes.
   the closed header so the page does not shift. Keep the
   topic `<details>` excluded from the answer-disclosure rules in
   `scripts/validate_study_html.py`.
-- Contents starts collapsed above the reading column at every width. Do not
-  move it to a sidebar or reset its open state on resize.
+- Where present, Contents starts collapsed above the reading column at every
+  width. Omit it on the Guide landing page; do not move it to a sidebar or
+  reset its open state on resize.
 - Chapters are numbered 1-5 as in the study-guide headings (1 is the Developer
   foundation, 2-5 the exam areas); the menu and the guide overview must show
   every chapter with that number. "Lesson N of M" counts within the chapter so

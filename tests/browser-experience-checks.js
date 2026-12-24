@@ -1,6 +1,6 @@
 window.runAI200ExperienceChecks = async function (options) {
   "use strict";
-  const { headersOnly = false, topicMenuOnly = false, annotationsOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false, readingDockOnly = false, labsOnly = false, pullRefreshOnly = false } = options || {};
+  const { headersOnly = false, topicMenuOnly = false, annotationsOnly = false, annotationPlacementOnly = false, completionOnly = false, readingIndicatorsOnly = false, readingResumeOnly = false, themeOnly = false, readingDockOnly = false, labsOnly = false, pullRefreshOnly = false } = options || {};
   const base = new URL("..", document.currentScript?.src || new URL("tests/browser-experience-checks.js", document.baseURI)).href;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const colorChannels = (color) => {
@@ -311,9 +311,10 @@ window.runAI200ExperienceChecks = async function (options) {
     await checkTextSize();
     return { headerScaling: "desktop and mobile across the available text sizes, aligned settings, and a stable More icon with a distinct open state" };
   }
-  if (annotationsOnly) {
-    await checkAnnotations();
-    return { personalHighlights: "all lessons, dialog access, legacy saves, touch selection, and isolated recovery" };
+  if (annotationsOnly || annotationPlacementOnly) {
+    await checkAnnotations(annotationPlacementOnly);
+    return { personalHighlights: annotationPlacementOnly ? "at the bottom right of the selection with viewport-edge fallback"
+      : "all lessons, dialog access, legacy saves, touch selection, and isolated recovery" };
   }
   if (topicMenuOnly) {
     await checkTopicMenu();
@@ -321,7 +322,7 @@ window.runAI200ExperienceChecks = async function (options) {
   }
   if (completionOnly) {
     await checkCompletionBadges();
-    return { completionBadges: "green checked chips, light/dark/system themes, phone/tablet/desktop, enlarged text, and reversible completion" };
+    return { completion: "responsive completion badges, reversible progress, and serialized progress saves" };
   }
   if (readingIndicatorsOnly) {
     await checkReadingIndicators();
@@ -350,7 +351,9 @@ window.runAI200ExperienceChecks = async function (options) {
 
   async function checkCompletionBadges() {
     const html = await load("02-study-guide.html");
-    const config = JSON.parse(new DOMParser().parseFromString(html, "text/html").querySelector("#guide-learning-data").textContent);
+    const landing = new DOMParser().parseFromString(html, "text/html");
+    assert(!landing.querySelector(".page-contents"), "The guide landing page should not have a Contents disclosure");
+    const config = JSON.parse(landing.querySelector("#guide-learning-data").textContent);
     const first = config.lessons[0];
     const state = { schema: 1, completed: [first.id], lastLesson: first.id, highlights: true };
     for (const systemDark of [false, true]) {
@@ -361,6 +364,7 @@ window.runAI200ExperienceChecks = async function (options) {
         revealAncestors(badge);
         const dashboard = doc.querySelector("[data-learning-panel]");
         const guideProgress = dashboard.querySelector("progress");
+        assert(win.__errors.length === 0, win.__errors.join("; "));
         assert(dashboard.querySelector("h2").textContent.trim() === "Study guide progress"
           && config.lessons.length === 36
           && doc.querySelectorAll("[data-learning-track]").length === 2
@@ -398,6 +402,36 @@ window.runAI200ExperienceChecks = async function (options) {
           "Completing the lesson again fails to restore its achievement badge");
       } finally { frame.remove(); }
     }
+    const lesson = (await load(first.path)).replace(/<script src="assets\/study-sync\.js[^"]*" defer><\/script>/, `<script>
+      window.AI200Sync = { ready: Promise.resolve({
+        getItem: key => localStorage.getItem(key),
+        setItem: (key, value) => key !== ${JSON.stringify(learningKey)} ? localStorage.setItem(key, value)
+          : new Promise(resolve => { window.__finishProgressSave = () => {
+            localStorage.setItem(key, value);
+            resolve();
+          }; })
+      }) };
+    </script>`);
+    const pending = await mount(lesson, { width: 390 });
+    try {
+      const doc = pending.contentDocument, win = pending.contentWindow;
+      const control = doc.querySelector("[data-complete-lesson]");
+      assert(!control.hidden && control.disabled && control.nextElementSibling.textContent.includes("Saving"),
+        "Completion must explain and wait for the pending startup progress write");
+      win.__finishProgressSave();
+      await tick();
+      assert(!control.disabled, "Completion stayed disabled after progress initialized");
+      control.click();
+      const save = win.__finishProgressSave;
+      control.click();
+      assert(control.disabled && win.__finishProgressSave === save,
+        "A second tap started a competing completion write");
+      save();
+      await tick();
+      assert(!control.disabled && control.getAttribute("aria-pressed") === "true"
+        && JSON.parse(win.__store.get(learningKey)).completed.includes(first.id),
+      "Completion did not confirm the finished write");
+    } finally { pending.remove(); }
   }
 
   async function checkLegacyExamAttempts() {
@@ -837,21 +871,22 @@ window.runAI200ExperienceChecks = async function (options) {
           assert(colorChannels(win.getComputedStyle(toggle).backgroundColor).join()
             === colorChannels(win.getComputedStyle(doc.documentElement).getPropertyValue("--primary-bg").trim()).join(),
           `${name}: the collapsed tab does not use the primary button color`);
-          const icon = toggle.querySelector("svg");
-          const closedDirection = win.getComputedStyle(icon).transform;
+          const sameTapTarget = () => {
+            const box = toggle.getBoundingClientRect();
+            return ["left", "right", "top", "bottom"].every((edge) => Math.abs(box[edge] - tab[edge]) <= 0.5)
+              && toggle.contains(doc.elementFromPoint(tab.left + tab.width / 2, tab.top + tab.height / 2));
+          };
           toggle.click();
           const start = panel.getBoundingClientRect().right;
           assert(win.matchMedia("(prefers-reduced-motion: reduce)").matches ? Math.abs(start - tab.right) <= 0.5 : start > tab.right + 1,
             `${name}: the drawer should slide from the right unless reduced motion is enabled`);
-          assert(Math.abs(toggle.getBoundingClientRect().top - tab.top) <= 0.5,
-            `${name}: the arrow shifts vertically as the drawer starts opening`);
-          await until(() => win.getComputedStyle(dock).transform === "none" && !toggle.getAnimations().length && !icon.getAnimations().length,
-            `${name}: the slide or arrow did not finish`);
+          assert(sameTapTarget(), `${name}: the toggle moves or is covered as the drawer starts opening`);
+          await until(() => !panel.getAnimations().length, `${name}: the drawer slide did not finish`);
           checkGutters();
           assert(panel.checkVisibility() && toggle.getAttribute("aria-expanded") === "true"
             && toggle.getAttribute("aria-label") === "Hide page tools"
-            && win.getComputedStyle(icon).transform !== closedDirection,
-          `${name}: the arrow does not open the drawer`);
+            && toggle.querySelector('svg path[d="m6 6 12 12M18 6 6 18"]'),
+          `${name}: the open drawer does not show the close icon`);
           const buttons = shown();
           assert(buttons.map((button) => button.textContent.trim()).every((text, index) => text.startsWith(actions[index]))
             && buttons.length === actions.length, `${name}: the drawer does not list ${actions.join(", ")}`);
@@ -859,12 +894,10 @@ window.runAI200ExperienceChecks = async function (options) {
             && panel.querySelector(".reading-current").checkVisibility()
             && panel.querySelector(".reading-current").textContent.trim(),
           `${name}: drawer actions are not touch-sized or the current section is missing`);
-          const panelBox = panel.getBoundingClientRect(), arrow = toggle.getBoundingClientRect();
-          assert(inside(panelBox) && inside(arrow) && Math.abs(panelBox.right - tab.right) <= 0.5
-            && Math.abs(arrow.right - panelBox.left) <= 0.5
-            && arrow.left < tab.left && Math.abs(arrow.top - tab.top) <= 0.5
-            && Math.abs(arrow.top - panelBox.top) <= 1.5 && doc.documentElement.scrollWidth <= width,
-          `${name}: the open drawer or its arrow leaves the viewport, or the arrow overlaps the panel`);
+          const panelBox = panel.getBoundingClientRect();
+          assert(inside(panelBox) && sameTapTarget() && Math.abs(panelBox.right - tab.right) <= 0.5
+            && Math.abs(tab.top - panelBox.top) <= 1.5 && doc.documentElement.scrollWidth <= width,
+          `${name}: the drawer shifted from the right edge or the close toggle is no longer in the same spot`);
           const topBox = panel.querySelector("[data-reading-top]").getBoundingClientRect();
           const bottomBox = panel.querySelector("[data-reading-bottom]").getBoundingClientRect();
           const previous = buttons.slice(0, -2).at(-1).getBoundingClientRect();
@@ -872,14 +905,19 @@ window.runAI200ExperienceChecks = async function (options) {
           const label = panel.querySelector(".reading-current").getBoundingClientRect();
           const leftInset = first.left - panelBox.left, rightInset = panelBox.right - first.right;
           assert(leftInset >= 12 && Math.abs(leftInset - rightInset) <= 0.5
+            && label.right <= tab.left && label.top < tab.bottom && first.top >= tab.bottom
             && first.top - label.bottom >= 16 && topBox.top - previous.bottom >= 8 && bottomBox.left - topBox.right >= 8,
           `${name}: drawer title and actions are crowded`);
           assert(Math.abs(topBox.top - bottomBox.top) <= 1 && topBox.right <= bottomBox.left + 1 && topBox.top >= previous.bottom - 1,
             `${name}: Top and Bottom are not side by side at the end of the drawer`);
+          doc.elementFromPoint(tab.left + tab.width / 2, tab.top + tab.height / 2).closest("button").click();
+          assert(!panel.checkVisibility() && sameTapTarget() && toggle.getAttribute("aria-expanded") === "false",
+            `${name}: tapping the same spot does not close the drawer`);
+          toggle.click();
           panel.querySelector(".bookmark-current").focus();
           doc.activeElement.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           assert(!panel.checkVisibility() && doc.activeElement === toggle && toggle.getAttribute("aria-expanded") === "false",
-            `${name}: Escape does not close the drawer and return focus to its arrow`);
+            `${name}: Escape does not close the drawer and return focus to its toggle`);
           toggle.click();
           panel.querySelector(".bookmark-current").click();
           await until(() => panel.querySelector(".bookmark-current").getAttribute("aria-pressed") === "true",
@@ -1135,12 +1173,19 @@ window.runAI200ExperienceChecks = async function (options) {
       try {
         const doc = restored.contentDocument;
         const brand = doc.querySelector(".brand");
-        const mark = brand.querySelector("svg[aria-hidden='true']");
-        assert(mark.checkVisibility() && mark.getBoundingClientRect().width >= 44
-          && mark.querySelector('path[fill="currentColor"]')
-          && brand.matches('a[href="02-study-guide.html"][aria-label="Study guide"]')
+        const cloud = brand.querySelector(":scope > svg[aria-hidden='true']");
+        const home = brand.querySelector(".header-home-icon");
+        const theme = doc.querySelector(".theme-toggle");
+        const cloudBox = cloud.getBoundingClientRect(), homeBox = home.getBoundingClientRect();
+        const themeBox = theme.getBoundingClientRect(), style = restored.contentWindow.getComputedStyle.bind(restored.contentWindow);
+        assert(cloud.checkVisibility() && cloud.querySelector('path[fill="currentColor"]')
+          && home.checkVisibility() && homeBox.width >= 44 && homeBox.height >= 44
+          && cloudBox.right <= homeBox.left && homeBox.right <= themeBox.left
+          && themeBox.left - homeBox.right <= parseFloat(style(brand.parentElement).columnGap) + 1
+          && style(home).borderRadius === style(theme).borderRadius && style(home).backgroundColor === style(theme).backgroundColor
+          && brand.matches('a[href="02-study-guide.html"][aria-label="Home"]')
           && brand.tabIndex === 0 && brand.textContent === "",
-        "The filled cloud must link accessibly to the study guide landing page");
+        "The cloud and styled Home icon must link to the Guide, with Home next to the theme control");
         assert(restored.contentWindow.__textSizeBeforeStyles === "1.5"
           && doc.querySelector("[data-text-size-value]").value === "150%"
           && parseFloat(restored.contentWindow.getComputedStyle(doc.documentElement).fontSize) === (width < 700 ? 21 : 24),
@@ -1881,7 +1926,7 @@ window.runAI200ExperienceChecks = async function (options) {
       await new Promise((resolve) => win.requestAnimationFrame(resolve));
     }
   }
-  async function checkAnnotations() {
+  async function checkAnnotations(placementOnly = false) {
     const key = "ai200.annotations.v1:11-azure-container-registry-and-acr-tasks-c1-c2";
     const html = await load("guide-11-azure-container-registry-and-acr-tasks-c1-c2.html");
     const select = (frame, element) => {
@@ -1944,10 +1989,10 @@ window.runAI200ExperienceChecks = async function (options) {
       let barBounds = selectionBar.getBoundingClientRect();
       assert(selectionBar.querySelectorAll("button").length === 1
         && selectionBar.querySelector("button").textContent.trim() === ""
-        && selectionBar.querySelector('button[aria-label="Save highlight"][title="Save highlight"] svg.highlight-icon[aria-hidden="true"][focusable="false"]')
+        && selectionBar.querySelector('button.ui-primary[aria-label="Save highlight"][title="Save highlight"] svg.highlight-icon[aria-hidden="true"][focusable="false"]')
         && [...selectionBar.children].filter((element) => element.checkVisibility()).length === 1
         && !selectionBar.querySelector("[data-personal-preview], [data-cancel-personal]"),
-      "Valid selections should show one accessible icon-only highlight button");
+      "Valid selections should show one accessible, primary icon-only highlight button");
       const emoji = doc.createTextNode("\u{1F600}");
       paragraph.append(emoji);
       const singleCharacter = doc.createRange();
@@ -1965,15 +2010,22 @@ window.runAI200ExperienceChecks = async function (options) {
         win.dispatchEvent(new win.Event("resize"));
         paragraph.scrollIntoView({ behavior: "instant", block: "center" });
         win.dispatchEvent(new win.Event("scroll"));
-        selectedRect = selectedRange.getClientRects()[0];
+        selectedRect = selectedRange.getBoundingClientRect();
         barBounds = selectionBar.getBoundingClientRect();
+        const lastLine = [...selectedRange.getClientRects()].filter((rect) => rect.width || rect.height).at(-1);
+        const viewportLeft = win.visualViewport?.offsetLeft ?? 0;
+        const viewportWidth = win.visualViewport?.width ?? win.innerWidth;
+        const expectedRight = Math.min(viewportLeft + viewportWidth - 8,
+          Math.max(viewportLeft + 8 + barBounds.width, lastLine.right));
+        assert(Math.abs(barBounds.right - expectedRight) <= 1,
+          `Save highlight must align to the right of the last selected line at ${width}px`);
         assert(barBounds.left >= 0 && barBounds.right <= width && barBounds.top >= 0
           && barBounds.bottom <= 850 && barBounds.height <= 180,
           `Selection popover does not fit beside the selected text at ${width}px: ${barBounds.left},${barBounds.top}-${barBounds.right},${barBounds.bottom}, viewport ${win.innerWidth}x${win.innerHeight}, style ${selectionBar.style.left}/${selectionBar.style.top}`);
         const save = doc.querySelector("[data-save-personal]").getBoundingClientRect();
         assert(save.height >= 44 && save.width >= 44 && barBounds.width <= 64 && save.width < barBounds.width + 1
-          && Math.min(Math.abs(barBounds.bottom - selectedRect.top), Math.abs(selectedRect.bottom - barBounds.top)) <= 12,
-        `Save highlight should stay beside the selection with a touch-friendly, compact action (bar ${barBounds.left},${barBounds.top}-${barBounds.right},${barBounds.bottom}; selection ${selectedRect.left},${selectedRect.top}-${selectedRect.right},${selectedRect.bottom})`);
+          && barBounds.top >= selectedRect.bottom && barBounds.top - selectedRect.bottom <= 12,
+        `Save highlight should stay below the entire selection with a touch-friendly, compact action (bar ${barBounds.left},${barBounds.top}-${barBounds.right},${barBounds.bottom}; selection ${selectedRect.left},${selectedRect.top}-${selectedRect.right},${selectedRect.bottom})`);
         doc.documentElement.style.fontSize = "150%";
         const enlarged = doc.querySelector("[data-personal-selection]");
         assert(enlarged.scrollWidth <= enlarged.clientWidth + 1
@@ -1982,6 +2034,13 @@ window.runAI200ExperienceChecks = async function (options) {
         "Selection actions overflow at maximum supported text size");
         doc.documentElement.style.fontSize = "";
       }
+      win.scrollBy({ top: selectedRange.getBoundingClientRect().bottom - win.innerHeight + 20, behavior: "instant" });
+      doc.dispatchEvent(new win.Event("selectionchange"));
+      selectedRect = selectedRange.getBoundingClientRect();
+      barBounds = selectionBar.getBoundingClientRect();
+      assert(selectionBar.dataset.placement === "above" && barBounds.bottom <= selectedRect.top,
+        "Save highlight must move above the selection when it cannot fit below");
+      if (placementOnly) return;
       doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       assert(selectionBar.hidden && win.getSelection().isCollapsed, "Escape does not dismiss the save bar");
       select(frame, paragraph);

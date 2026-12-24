@@ -67,7 +67,7 @@ class NavigationTests(unittest.TestCase):
                 self.assertLess(html.index('class="profile-button"'), html.index('class="site-menu-toggle"'))
                 self.assertIn('data-text-size-controls', html)
                 self.assertRegex(html, rf'</section>\s*<p class="menu-section menu-version">App version <span data-app-version>{re.escape(version)}</span></p>')
-                self.assertIn('class="brand" href="02-study-guide.html" aria-label="Study guide"', html)
+                self.assertIn('class="brand" href="02-study-guide.html" aria-label="Home"', html)
                 self.assertNotIn('class="header-guide"', html)
                 self.assertIn('assets/text-size.js', html)
                 self.assertNotIn('aria-label="Site information"', html)
@@ -93,7 +93,7 @@ class NavigationTests(unittest.TestCase):
         html = self.render("02-study-guide.md", output_name="02-study-guide-full.html")
         page.feed(html)
         self.assertEqual(page.navigation_errors("02-study-guide-full.html"), [])
-        self.assertIn('class="brand" href="02-study-guide.html" aria-label="Study guide" aria-current="page"', html)
+        self.assertIn('class="brand" href="02-study-guide.html" aria-label="Home" aria-current="page"', html)
 
     def test_lesson_keeps_guide_active_and_saved_lesson_url(self):
         lesson = {
