@@ -76,7 +76,7 @@ class CurriculumExamplesTests(unittest.TestCase):
             self.assertIsNotNone(section, lab)
             for number in implementations:
                 self.assertRegex(section[0], rf"<details>\s*<summary>Implementation W{number}:")
-        html = (ROOT / "03-lab-workbook-full.html").read_text(encoding="utf-8")
+        html = (ROOT / ".build" / "pages" / "03-lab-workbook-full.html").read_text(encoding="utf-8")
         self.assertIn('window.addEventListener("hashchange", () => reveal(location.hash))', html)
 
     def setUp(self):

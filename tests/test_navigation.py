@@ -168,10 +168,10 @@ class NavigationTests(unittest.TestCase):
                 self.assertTrue(page.navigation_errors("index.html"))
 
     def test_root_entry_renders_the_guide_without_a_redirect(self):
-        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        html = (renderer.PAGES / "index.html").read_text(encoding="utf-8")
         self.assertIn('data-learning-panel aria-label="Study guide progress"', html)
         self.assertNotIn('http-equiv="refresh"', html)
-        self.assertEqual(html, (ROOT / "02-study-guide.html").read_text(encoding="utf-8"))
+        self.assertEqual(html, (renderer.PAGES / "02-study-guide.html").read_text(encoding="utf-8"))
 
     def test_contents_include_official_headings_and_hide_collapsed_sections(self):
         toc = renderer.page_contents(

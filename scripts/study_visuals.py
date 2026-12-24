@@ -790,14 +790,20 @@ SPECIAL_VISUALS = {
 def write_diagrams(root: Path):
     target = root / "assets" / "diagrams"
     target.mkdir(parents=True, exist_ok=True)
+
+    def write(name, svg):
+        path = target / f"{name}.svg"
+        if not path.exists() or path.read_text(encoding="utf-8") != svg:
+            path.write_text(svg, encoding="utf-8")
+
     for name, arguments in FLOWS.items():
-        (target / f"{name}.svg").write_text(flow(*arguments), encoding="utf-8")
-    (target / "case-6.svg").write_text(configuration_diagram(), encoding="utf-8")
+        write(name, flow(*arguments))
+    write("case-6", configuration_diagram())
     renderers = {
         "flow": learning_flow, "panels": learning_panels, "branch": learning_branch,
         "timeline": learning_timeline, "sequence": learning_sequence, "lanes": learning_lanes,
     }
     for name, (kind, *arguments) in CONCEPT_VISUALS.items():
-        (target / f"{name}.svg").write_text(renderers[kind](*arguments), encoding="utf-8")
+        write(name, renderers[kind](*arguments))
     for name, render in SPECIAL_VISUALS.items():
-        (target / f"{name}.svg").write_text(render(), encoding="utf-8")
+        write(name, render())

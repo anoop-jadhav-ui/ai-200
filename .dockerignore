@@ -2,12 +2,14 @@
 !Dockerfile
 !package.json
 !package-lock.json
-!*.html
+!/*.md
 !study-worker.js
 !assets/
 !assets/**
 !scripts/
 !scripts/build-static.cjs
+!scripts/*.py
+!scripts/requirements.txt
 !server/
 !server/app.cjs
 **/.env

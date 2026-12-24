@@ -1,12 +1,12 @@
 # AI-200 study app
 
-Static, mobile-first preparation for **AI-200: Developing AI Cloud Solutions on Azure**. Open `index.html` to start with the Study guide. Studying does not require hosting the app or creating Azure resources.
+Static, mobile-first preparation for **AI-200: Developing AI Cloud Solutions on Azure**. Open the [study app](https://app-ai200-dev-e151.azurewebsites.net/) or [build and serve it locally](#editing-and-validation). Studying does not require creating Azure resources.
 
 ## Study destinations
 
-- **[Study guide](index.html):** the landing page at `/` lists Python, Azure, Hands-on Labs, and Exam Center in that order. Existing `02-study-guide.html` links still work. Study guide progress counts only the 36 Python and Azure lessons; Labs and exams are optional practice. The [full guide](02-study-guide-full.html) supports reference and printing.
-- **[Labs](03-lab-workbook.html):** 13 hands-on exercises, each on its own page, grouped by where to start: locally, with Azure services, or at the capstone. Start with local-only L0, use Resume lab to return to a saved reading position, or open the [full workbook](03-lab-workbook-full.html) to print. Required implementation files stay in collapsed W1-W14 sections within their labs. Existing workbook links redirect to the matching section or show a direct link when JavaScript is off.
-- **[Exam Center](12-exam-center.html):** three 40-question papers and six integrated cases with 18 questions, for 138 original questions. Exam results are separate from Study guide progress. Answers and explanations appear after submission.
+- **[Study guide](https://app-ai200-dev-e151.azurewebsites.net/):** the landing page at `/` lists Python, Azure, Hands-on Labs, and Exam Center in that order. Existing `02-study-guide.html` links still work. Study guide progress counts only the 36 Python and Azure lessons; Labs and exams are optional practice. The [full guide](https://app-ai200-dev-e151.azurewebsites.net/02-study-guide-full.html) supports reference and printing.
+- **[Labs](https://app-ai200-dev-e151.azurewebsites.net/03-lab-workbook.html):** 13 hands-on exercises, each on its own page, grouped by where to start: locally, with Azure services, or at the capstone. Start with local-only L0, use Resume lab to return to a saved reading position, or open the [full workbook](https://app-ai200-dev-e151.azurewebsites.net/03-lab-workbook-full.html) to print. Required implementation files stay in collapsed W1-W14 sections within their labs. Existing workbook links redirect to the matching section or show a direct link when JavaScript is off.
+- **[Exam Center](https://app-ai200-dev-e151.azurewebsites.net/12-exam-center.html):** three 40-question papers and six integrated cases with 18 questions, for 138 original questions. Exam results are separate from Study guide progress. Answers and explanations appear after submission.
 
 The standalone Overview, Plan, Examples, Readiness, References, and Review pages have been removed. This README is repository documentation, not an app page. Sources link directly from the teaching and exam explanations; Microsoft Learn content, source revisions, licenses, and required attribution remain intact. The [official reading companion](assets/official-learn/index.html) remains available.
 
@@ -22,7 +22,7 @@ Safari **Add Bookmark** or **Add to Favorites** saves a browser shortcut rather 
 
 While online, open **More > Settings** and choose **Download for offline** in the **Offline study** row. The progress bar shows the percentage of files saved, not bytes transferred. Keep the browser or Home Screen app open until it says the Guide, Labs, and Exam Center are ready offline. You can then close and reopen the app without a connection, read the study pages, and take practice exams. Azure lab commands, linked reference pages and files, sign-in, and sync still need a connection. If a study page isn't downloaded, the app shows a retry screen. Use **Update download** when a new version is available. You can retry a failed update without restarting or removing the previous download; it stays available until the replacement finishes. **Remove download** frees space without removing your saved progress. The browser or device may reclaim the download; reconnect to download it again.
 
-The bottom of the **More** menu shows the semantic release version of the page you're viewing, even offline. For a new release, update `package.json` and `package-lock.json` together (for example, `npm version patch --no-git-tag-version`), then run `npm run render` before committing the release files. See the [versioning plan](docs/versioning-plan.md) for release tracking.
+The bottom of the **More** menu shows the semantic release version of the page you're viewing, even offline. For a new release, update `package.json` and `package-lock.json` together (for example, `npm version patch --no-git-tag-version`), then run `npm run build` to generate pages with the new label. See the [versioning plan](docs/versioning-plan.md) for release tracking.
 
 If an existing Home Screen shortcut opens to a white screen, first try the same site in Safari with a working connection. Keep the existing shortcut and site data while troubleshooting: removing them can lose browser-only progress. The updated icon may not immediately replace artwork on an existing shortcut.
 
@@ -75,37 +75,40 @@ Code panels retain language labels, line numbers, and Copy controls. Bash and Po
 
 ## Editing and validation
 
-Edit Markdown and the shared assets, then regenerate the checked-in root HTML. `README.md` is deliberately excluded from app generation. Do not edit generated HTML or `dist` manually.
+Edit Markdown and shared assets, then run `npm run build`. Generated study pages are not checked in. `README.md` is excluded from app generation. Do not edit generated HTML or `dist` manually.
 
 Edit `assets/lesson-notes.md` for the lessons' **Extra explanation, diagrams, and practice** sections. It does not update the main guide source (`02-study-guide.md`), full-guide export, Labs, or pinned Microsoft Learn teaching. Keep lesson headings and anchors aligned with the main guide. Diagrams prefixed `notes-` are exclusive to these additional sections; existing shared diagrams remain unchanged.
 
 Compare each addition with the official teaching already shown above it. Add a useful worked example, failure diagnosis, decision tradeoff, or deeper explanation in plain language; do not rephrase the same definition or repeat an existing diagram or procedure. Practice should apply the concept to a new situation, not ask the learner to repeat the paragraph they just read. Briefly refer back to earlier steps when needed rather than copying them.
 
-Install the authoring requirements in a Python virtual environment, then use the sequence for your shell:
-
-Use Node.js 24 for the optional Azure server and its tests. Restore its locked
-SDK dependencies with `npm ci --ignore-scripts`. Static packaging itself needs
-only Node.js; it does not contact Azure.
+Use Node.js 24 and Python 3.11 or later. Create and activate a Python virtual
+environment so `npm` can find its `python` command, then install the pinned
+renderer dependencies and build. The static build does not need Azure SDKs
+or cloud access.
 
 ```bash
-python3 -m pip install -r ./scripts/requirements.txt
-python3 ./scripts/build_study_html.py
-python3 ./scripts/validate_study_html.py
-python3 -B -m unittest discover -s ./tests -p "test_*.py"
-npm test
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r scripts/requirements.txt
 npm run build
 ```
 
 ```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r .\scripts\requirements.txt
-npm run render
-npm run check:html
-python -B -m unittest discover -s .\tests -p "test_*.py"
-npm test
 npm run build
 ```
 
-Rendering preserves source Markdown and writes conversion records to the ignored `.build` directory. When saving a source change in Git, include its regenerated HTML. Source manifests under `assets/source-lessons` identify the selected official teaching; do not edit pinned originals or remove their licenses.
+Preview at <http://127.0.0.1:8765/> with `python -m http.server 8765 --bind 127.0.0.1 --directory dist`.
+After building, use `npm run check:html` to validate the fresh render.
+For automated tests, run `python -B -m unittest discover -s tests -p "test_*.py"`
+and `npm ci --ignore-scripts` followed by `npm test`.
+
+Rendering preserves source Markdown and writes pages and conversion records
+to the ignored `.build` directory. Source manifests under `assets/source-lessons`
+identify the selected official teaching; do not edit pinned originals or
+remove their licenses.
 
 The retired Warm palette is backed up in Git history at `64c8e82`.
 
@@ -125,9 +128,9 @@ grant permission to commit, push, deploy, or run cloud labs.
 
 ## Static hosting
 
-`npm run build` recreates `dist` from root HTML and public assets, updating asset-version hashes. It does not publish the site, run Python examples, or provision Azure. Node.js is sufficient to build the already-generated app; Python is only needed for authoring.
+`npm run build` renders Markdown into `.build/pages`, then packages those pages and public assets into ignored `dist/` with asset-version hashes and the offline pack manifest. Serve `dist/`, not the repository root. The build does not publish the site, run Python examples, or provision Azure.
 
-`vercel.json` selects the Other framework preset, `npm run build`, and the `dist` output directory. Existing HTML paths and section fragments remain ordinary static links. Optional `npx vercel` deployment requires your own sign-in and project selection; use `npx vercel --prod` only when intentionally publishing production.
+`vercel.json` selects the Other framework preset, installs the pinned Python dependencies, runs `npm run build`, and publishes `dist`. Existing HTML paths and section fragments remain ordinary static links. Optional `npx vercel` deployment requires your own sign-in and project selection; use `npx vercel --prod` only when intentionally publishing production.
 
 Never put credentials in HTML, JavaScript, or public assets. Visitors can read every published file.
 

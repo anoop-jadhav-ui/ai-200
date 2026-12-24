@@ -203,6 +203,8 @@ class OfficialReadingTests(unittest.TestCase):
         )
 
     def test_local_links_and_fragments_resolve_without_active_portal_content(self):
+        public = ROOT / "dist"
+        reading = public / READING.relative_to(ROOT)
         for filename, page in self.pages.items():
             self.assertFalse(page.scripts, filename)
             self.assertFalse(page.event_handlers, filename)
@@ -211,10 +213,10 @@ class OfficialReadingTests(unittest.TestCase):
                 if parsed.scheme or parsed.netloc:
                     self.assertIn(parsed.scheme, {"https", "http", "mailto"}, link)
                     continue
-                target = (READING / unquote(parsed.path)).resolve() if parsed.path else READING / filename
-                self.assertTrue(target.is_relative_to(ROOT), link)
+                target = (reading / unquote(parsed.path)).resolve() if parsed.path else reading / filename
+                self.assertTrue(target.is_relative_to(public), link)
                 self.assertTrue(target.is_file(), f"{filename}: {link}")
-                if parsed.fragment and target.parent == READING and target.suffix == ".html":
+                if parsed.fragment and target.parent == reading and target.suffix == ".html":
                     self.assertIn(unquote(parsed.fragment), self.pages[target.name].ids, f"{filename}: {link}")
 
     def test_starter_archives_are_intact_and_references_are_not_mislabeled_local(self):

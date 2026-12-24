@@ -1,15 +1,13 @@
 from hashlib import sha256
 from html.parser import HTMLParser
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 import re
 from urllib.parse import unquote, urlsplit
 import xml.etree.ElementTree as ET
 from source_lessons import load_sources
-from build_study_html import RETIRED_PAGES
+from build_study_html import ARTIFACTS, PAGES, RETIRED_PAGES, ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
-ARTIFACTS = ROOT / ".build"
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input",
              "link", "meta", "param", "source", "track", "wbr"}
 PRIMARY_LINKS = [
@@ -226,7 +224,7 @@ class InspectPage(HTMLParser):
                     continue
                 expected_current = "page" if target == output_name else None
                 if target == "02-study-guide.html" and (
-                    output_name.startswith("guide-") or output_name == "02-study-guide-full.html"
+                    output_name.startswith("guide-") or output_name in {"02-study-guide-full.html", "index.html"}
                 ):
                     expected_current = "page"
                 if target == "12-exam-center.html" and self.exam_count is not None:
@@ -247,8 +245,9 @@ def main():
     for source_name, source_hash in manifest["source_hashes"].items():
         if sha256((ROOT / source_name).read_bytes()).hexdigest() != source_hash:
             errors.append(f"{source_name}: original changed")
+    published = set(manifest["outputs"].values()) | set(manifest["extra_outputs"])
     for retired in RETIRED_PAGES:
-        if (ROOT / retired).exists():
+        if retired in published:
             errors.append(f"{retired}: retired supplemental page must not be published")
     summary = {"pages": 0, "preserved_code_blocks": 0, "table_rows": 0,
                "paper_questions": 0, "case_questions": 0, "collapsed_answer_keys": 0,
@@ -258,7 +257,7 @@ def main():
     for source_name, output_name in manifest["outputs"].items():
         source_bytes = (ROOT / source_name).read_bytes()
         source = source_bytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-        rendered_html = (ROOT / output_name).read_text(encoding="utf-8")
+        rendered_html = (PAGES / output_name).read_text(encoding="utf-8")
         # Compare the original Markdown against only the preserved annotation layer.
         # Imported instruction is independently checked below, not mistaken for loss
         # or reordering of the original code, tables, and answer disclosures.
@@ -364,14 +363,14 @@ def main():
     summary["lesson_pages"] = 0
     for output_name in manifest.get("extra_outputs", []):
         page = InspectPage()
-        page.feed((ROOT / output_name).read_text(encoding="utf-8"))
+        page.feed((PAGES / output_name).read_text(encoding="utf-8"))
         page.close()
         pages[output_name] = page
         errors.extend(f"{output_name}: {error}" for error in page.errors)
         errors.extend(f"{output_name}: {error}" for error in page.navigation_errors(output_name))
         if page.stack or page.current_pages != 1 or page.article_count != 1:
             errors.append(f"{output_name}: invalid lesson/page structure")
-        expected_contents = 0 if output_name == "02-study-guide.html" else 1
+        expected_contents = 0 if output_name in {"02-study-guide.html", "index.html"} else 1
         if page.top_navigation != 1 or page.contents_sidebars != expected_contents:
             errors.append(f"{output_name}: unexpected navigation or Contents disclosure count")
         if page.copy_buttons != len(page.code_blocks) - page.shell_groups:
@@ -412,8 +411,10 @@ def main():
                     errors.append(f"{name}: remote asset prevents offline use: {href}")
                 continue
             target_name = unquote(parts.path) or name
-            target = ROOT.joinpath(*PurePosixPath(target_name).parts)
-            if not target.is_file():
+            path = PurePosixPath(target_name)
+            target = ROOT.joinpath(*path.parts)
+            exists = target_name in published if len(path.parts) == 1 and path.suffix == ".html" else target.is_file()
+            if not exists:
                 errors.append(f"{name}: missing local target {href}")
             if target.is_file() and target_name.startswith("assets/diagrams/") and target_name.endswith(".svg"):
                 diagrams.add(target_name)

@@ -6,8 +6,8 @@ instructions: |
 
 scripts:
   - name: Validate study HTML
-    command: npm run check:html
+    command: npm run build && npm run check:html
   - name: Run JavaScript tests
-    command: npm test
+    command: npm run build && npm test
   - name: Build static site locally
     command: npm run build

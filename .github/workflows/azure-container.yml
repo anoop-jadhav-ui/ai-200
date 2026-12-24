@@ -38,23 +38,9 @@ jobs:
           python-version: '3.14'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: python -m pip install -r scripts/requirements.txt
-      - run: npm test && npm run build
-      - name: Render pages from source, validate them and confirm committed pages are current
-        run: |
-          set -euo pipefail
-          scratch="$RUNNER_TEMP/render-check"
-          mkdir -p "$scratch"
-          tar --exclude=.git --exclude=node_modules --exclude=dist --exclude=.build -cf - . | tar -xf - -C "$scratch"
-          (cd "$scratch" && python scripts/build_study_html.py > /dev/null && python scripts/validate_study_html.py > /dev/null)
-          # Pages may be stored with CRLF; asset ?v= hashes ignore line endings, so only CR is stripped.
-          stale=0
-          for page in *.html; do
-            if ! diff --brief --strip-trailing-cr "$page" "$scratch/$page" > /dev/null; then
-              echo "::error file=$page::Committed page differs from a fresh render. Run npm run render and commit the result."
-              stale=1
-            fi
-          done
-          exit "$stale"
+      - name: Build from source and validate the generated pages
+        run: npm run build && npm run check:html
+      - run: npm test
       - run: python -B -W error::ResourceWarning -m unittest discover -s tests -p 'test_*.py'
       - run: az bicep build --file infra/main.bicep --stdout > /dev/null
       - run: docker build --pull --tag "ai200:${GITHUB_SHA}" .

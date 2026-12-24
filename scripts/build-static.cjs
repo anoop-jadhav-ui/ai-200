@@ -1,11 +1,14 @@
-const { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require("node:fs");
+const { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } = require("node:fs");
 const { createHash } = require("node:crypto");
 const path = require("node:path");
 
 function build(root = path.resolve(__dirname, "..")) {
-  const pages = readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
-    .map((entry) => entry.name).sort();
+  const artifacts = path.join(root, ".build");
+  const { outputs, extra_outputs } = JSON.parse(readFileSync(path.join(artifacts, "html-conversion-manifest.json"), "utf8"));
+  const pages = [...new Set([...Object.values(outputs), ...extra_outputs])].sort();
+  if (pages.some((page) => typeof page !== "string" || !/^[^/\\]+\.html$/.test(page))) {
+    throw new Error("Render manifest must contain only top-level HTML filenames.");
+  }
   const assets = path.join(root, "assets");
   if (!pages.includes("index.html") || !existsSync(assets) || !statSync(assets).isDirectory()) {
     throw new Error("Static build requires index.html and an assets directory.");
@@ -22,7 +25,7 @@ function build(root = path.resolve(__dirname, "..")) {
   const workerScript = readFileSync(path.join(root, "study-worker.js"));
   const touchIcon = readFileSync(path.join(assets, "study-icon-180.png"));
   const documents = pages.map((page) => {
-    const html = readFileSync(path.join(root, page), "utf8").replace(/<(?:a|img|link|script)\b[^>]*>/gi, (tag) => {
+    const html = readFileSync(path.join(artifacts, "pages", page), "utf8").replace(/<(?:a|img|link|script)\b[^>]*>/gi, (tag) => {
       const anchor = /^<a\s/i.test(tag);
       // Hosted pages use the directory URL; file-based pages keep filename links.
       if (anchor) tag = tag.replace(/(\s)href="02-study-guide\.html"/, '$1href="./"');

@@ -22,6 +22,7 @@ from source_lessons import SourceHTML, compose_sources
 ROOT = Path(__file__).resolve().parents[1]
 APP_VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 ARTIFACTS = ROOT / ".build"
+PAGES = ARTIFACTS / "pages"
 LESSON_NOTES = "assets/lesson-notes.md"
 LAB_SOURCE = "03-lab-workbook.md"
 LAB_INDEX = "03-lab-workbook.html"
@@ -818,7 +819,7 @@ def validate_study_sources():
 
 def main():
     global GUIDE, SECTION_LABELS, LABS, LAB_SECTIONS
-    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    PAGES.mkdir(parents=True, exist_ok=True)
     write_diagrams(ROOT)
     validate_study_sources()
     sources = {name: (ROOT / name).read_bytes() for name, _ in SECTIONS}
@@ -845,7 +846,7 @@ def main():
         "syntax_highlighter": f"Pygments {pygments.__version__}",
         "source_hashes": {name: sha256(value).hexdigest() for name, value in sources.items()},
         "outputs": manifest_outputs,
-        "extra_outputs": ["02-study-guide.html", LAB_INDEX]
+        "extra_outputs": ["index.html", "02-study-guide.html", LAB_INDEX]
         + [entry["path"] for entry in GUIDE["lessons"] + LABS],
     }
     for position, (source_name, label) in enumerate(SECTIONS):
@@ -853,33 +854,33 @@ def main():
         if source_name == "02-study-guide.md":
             page = render_page(source_name, label, content, position,
                                output_name="02-study-guide-full.html", body_override=full_guide)
-            write_page(ROOT / "02-study-guide-full.html", page)
+            write_page(PAGES / "02-study-guide-full.html", page)
             page = render_page(source_name, label, content, position,
                                body_override=dashboard_body(GUIDE), guide_hub=True)
-            write_page(ROOT / "index.html", page)
+            write_page(PAGES / "index.html", page)
             for lesson in GUIDE["lessons"]:
                 rendered = render_page(
                     source_name, lesson["title"], content, position,
                     output_name=lesson["path"], body_override=lesson_body(lesson), lesson=lesson,
                 )
-                write_page(ROOT / lesson["path"], rendered)
+                write_page(PAGES / lesson["path"], rendered)
         elif source_name == LAB_SOURCE:
-            write_page(ROOT / LAB_FULL, render_page(source_name, "Full lab workbook", content, position,
+            write_page(PAGES / LAB_FULL, render_page(source_name, "Full lab workbook", content, position,
                                                       output_name=LAB_FULL, body_override=full_labs))
             page = render_page(source_name, "Lab index", content, position, body_override=lab_index)
             for lab in LABS:
-                write_page(ROOT / lab["path"], render_page(source_name, "Hands-on Labs", content, position,
+                write_page(PAGES / lab["path"], render_page(source_name, "Hands-on Labs", content, position,
                                                            output_name=lab["path"], body_override=lab["body"], lab=lab))
         else:
             page = render_page(source_name, label, content, position)
-        write_page(ROOT / OUTPUTS[source_name], page)
+        write_page(PAGES / OUTPUTS[source_name], page)
     for name, original in sources.items():
         if (ROOT / name).read_bytes() != original:
             raise RuntimeError(f"Source changed while rendering: {name}")
     (ARTIFACTS / "html-conversion-manifest.json").write_text(
         json.dumps(manifest, indent=2), encoding="utf-8"
     )
-    print(json.dumps({"pages": len(manifest_outputs) + len(manifest["extra_outputs"]), "lessons": len(GUIDE["lessons"]), "entry_point": str(ROOT / "index.html"),
+    print(json.dumps({"pages": len(manifest_outputs) + len(manifest["extra_outputs"]), "lessons": len(GUIDE["lessons"]), "rendered_pages": str(PAGES),
                       "renderer": manifest["renderer"], "markdown_originals": "unchanged"}, indent=2))
 
 

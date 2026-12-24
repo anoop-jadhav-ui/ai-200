@@ -11,7 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from guide_lessons import dashboard_body, split_guide
-from build_study_html import LESSON_NOTES, OUTPUTS, asset_url, exam_version, render_content, supplementary_plan
+from build_study_html import LESSON_NOTES, OUTPUTS, PAGES, asset_url, exam_version, render_content, supplementary_plan
 from source_lessons import DROP, SourceHTML, load_sources, validate_source
 from study_annotations import PILOT_ID, annotation_tools
 
@@ -63,7 +63,7 @@ class CodeAndHighlights(HTMLParser):
 class GuideLessonsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        source = (ROOT / "02-study-guide-full.html").read_text(encoding="utf-8")
+        source = (PAGES / "02-study-guide-full.html").read_text(encoding="utf-8")
         cls.body = re.search(r'<article class="study-article"[^>]*>(.*?)</article>', source, re.S)[1]
         cls.reference_plan = split_guide(cls.body)
         cls.plan = supplementary_plan((ROOT / LESSON_NOTES).read_text(encoding="utf-8"), cls.reference_plan)
@@ -73,7 +73,7 @@ class GuideLessonsTests(unittest.TestCase):
 
     def test_dashboard_separates_python_and_azure_without_losing_lessons(self):
         parsed = SourceHTML()
-        published = (ROOT / "02-study-guide.html").read_text(encoding="utf-8")
+        published = (PAGES / "02-study-guide.html").read_text(encoding="utf-8")
         parsed.feed(published)
         tracks = [node for node in parsed.root.walk() if "data-learning-track" in node.attrs]
         self.assertEqual([node.attrs["data-learning-track"] for node in tracks], ["python", "azure"])
@@ -105,7 +105,7 @@ class GuideLessonsTests(unittest.TestCase):
 
     def test_dashboard_chapters_do_not_repeat_overviews_or_diagrams(self):
         parsed = SourceHTML()
-        parsed.feed((ROOT / "02-study-guide.html").read_text(encoding="utf-8"))
+        parsed.feed((PAGES / "02-study-guide.html").read_text(encoding="utf-8"))
         chapters = [node for node in parsed.root.walk()
                     if "guide-group" in node.attrs.get("class", "").split()]
         self.assertTrue(chapters)
@@ -158,7 +158,7 @@ class GuideLessonsTests(unittest.TestCase):
 
         for lesson in self.plan["lessons"]:
             with self.subTest(lesson=lesson["path"]):
-                page = (ROOT / lesson["path"]).read_text(encoding="utf-8")
+                page = (PAGES / lesson["path"]).read_text(encoding="utf-8")
                 body = re.search(r'<article class="study-article"[^>]*>(.*?)</article>', page, re.S)[1]
                 primary, notes = body.split('<details class="lesson-annotations">', 1)
                 self.assertNotIn("Source-first lesson", primary)
@@ -185,7 +185,7 @@ class GuideLessonsTests(unittest.TestCase):
         answers = []
         for lesson in self.plan["lessons"]:
             parsed = SourceHTML()
-            parsed.feed((ROOT / lesson["path"]).read_text(encoding="utf-8"))
+            parsed.feed((PAGES / lesson["path"]).read_text(encoding="utf-8"))
             notes = next(node for node in parsed.root.walk()
                          if "lesson-annotations" in node.attrs.get("class", "").split())
             for node in notes.walk():
@@ -221,7 +221,7 @@ class GuideLessonsTests(unittest.TestCase):
         lesson = next(lesson for lesson in self.plan["lessons"]
                       if lesson["id"] == "33-azure-functions-i3-i4")
         parsed = SourceHTML()
-        parsed.feed((ROOT / lesson["path"]).read_text(encoding="utf-8"))
+        parsed.feed((PAGES / lesson["path"]).read_text(encoding="utf-8"))
         notes = next(node for node in parsed.root.walk()
                      if "lesson-annotations" in node.attrs.get("class", "").split())
         extensions = {}
@@ -243,7 +243,7 @@ class GuideLessonsTests(unittest.TestCase):
         labels = []
         for lesson in self.plan["lessons"]:
             parsed = SourceHTML()
-            published = (ROOT / lesson["path"]).read_text(encoding="utf-8")
+            published = (PAGES / lesson["path"]).read_text(encoding="utf-8")
             parsed.feed(published.split('<details class="lesson-annotations">', 1)[1])
             for node in parsed.root.walk():
                 if node.tag != "ul":
@@ -268,7 +268,7 @@ class GuideLessonsTests(unittest.TestCase):
         self.assertEqual(len(self.plan["lessons"]), 36)
         for lesson in self.plan["lessons"]:
             with self.subTest(lesson=lesson["id"]):
-                page = (ROOT / lesson["path"]).read_text(encoding="utf-8")
+                page = (PAGES / lesson["path"]).read_text(encoding="utf-8")
                 self.assertIn(f'<h1 id="{lesson["id"]}"', page)
                 self.assertIn('data-complete-lesson', page)
                 self.assertIn('data-highlight-review', page)
@@ -351,7 +351,7 @@ class GuideLessonsTests(unittest.TestCase):
             with self.subTest(paper=name):
                 source = (ROOT / f"{name}.md").read_text(encoding="utf-8")
                 self.assertEqual(exam_version(source), version)
-                self.assertIn(f'data-exam-version="{version}"', (ROOT / f"{name}.html").read_text(encoding="utf-8"))
+                self.assertIn(f'data-exam-version="{version}"', (PAGES / f"{name}.html").read_text(encoding="utf-8"))
                 self.assertNotEqual(exam_version(source.replace("| 1 |", "| 999 |").replace("| 1.1 |", "| 999.1 |")), version)
 
     def test_exam_versions_include_shared_and_case_context(self):
@@ -379,7 +379,7 @@ class GuideLessonsTests(unittest.TestCase):
     def test_every_lesson_has_its_own_personal_highlight_tools_and_dialog(self):
         for lesson in self.plan["lessons"]:
             with self.subTest(lesson=lesson["id"]):
-                page = (ROOT / lesson["path"]).read_text(encoding="utf-8")
+                page = (PAGES / lesson["path"]).read_text(encoding="utf-8")
                 self.assertIn(f'data-annotation-lesson="{lesson["id"]}"', page)
                 self.assertIn('src="assets/study-annotations.js', page)
                 self.assertIn('href="assets/study-annotations.css', page)

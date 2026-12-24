@@ -3,7 +3,7 @@
 ## Project and scope
 
 This repository is a static, mobile-first AI-200 study app. It uses Python to
-render Markdown into checked-in HTML and vanilla JavaScript/CSS for browser
+render Markdown into HTML at build time and vanilla JavaScript/CSS for browser
 features. Node.js packages HTML for static hosting. Optional Azure hosting adds
 `server/app.cjs`, App Service Authentication, and managed-identity Cosmos DB
 access; reading and device saves remain public, while cloud sync requires
@@ -48,11 +48,11 @@ change is delivered or a decision changes.
 | Azure infrastructure and container delivery | `infra/`, `Dockerfile`, `.github/workflows/azure-container.yml` |
 | Project reviews, proposals, decisions, and plans | `docs/` |
 
-- Do not manually edit root HTML, generated SVGs, or `dist/`.
-- `npm run render` regenerates checked-in pages and generated assets. Include
-  the affected generated files with their source changes.
-- `npm run build` only packages existing HTML/assets into ignored `dist/`; it
-  does not render Markdown, deploy the site, or execute Azure lab commands.
+- Do not manually edit generated HTML, generated SVGs, or `dist/`.
+- `npm run render` writes ignored `.build/pages/` and regenerates diagrams.
+  Include affected tracked SVGs with their source changes, not generated pages.
+- `npm run build` renders and packages the current pages into ignored `dist/`.
+  It does not deploy the site or execute Azure lab commands.
 - `README.md`, this file, `docs/`, and `.github/` agent guidance are not study pages.
   Documentation/configuration-only edits do not require rendering the app.
 - Supplementary notes do not automatically update the full reference source,
@@ -160,11 +160,10 @@ if setup is needed. Use Node.js 24 and `npm ci --ignore-scripts` for locked Azur
 runtime dependencies. Static packaging needs no SDKs or cloud access.
 
 ```powershell
-npm run render
+npm run build
 python -B -W error::ResourceWarning -m unittest discover -s tests -p "test_*.py"
 npm test
 npm run check:html
-npm run build
 git -c core.whitespace=cr-at-eol,-blank-at-eol diff --check
 ```
 
@@ -199,7 +198,7 @@ guidance, tests, and tooling do not need a bump unless they change the shipped
 app.
 
 Update `package.json` and `package-lock.json` together (for example,
-`npm version patch --no-git-tag-version`), then run `npm run render` and include
+`npm version patch --no-git-tag-version`), then run `npm run build` to generate
 the updated HTML. Keep offline cache revisions, saved-data schemas, and exam
 bank versions independent of the app version. See the
 [versioning plan](docs/versioning-plan.md) for release tracking and the proposed

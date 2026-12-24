@@ -77,23 +77,19 @@ rendering and HTML validation after source changes.
 
 ## 5. Exercise the browser runner
 
-Reuse a suitable local server or start a loopback-only one from the repo root:
+Reuse a suitable local server serving a fresh build, or build and start a
+loopback-only server from the repo root:
 
 ```powershell
-python -m http.server 8765 --bind 127.0.0.1
+npm run build
+python -m http.server 8765 --bind 127.0.0.1 --directory dist
 ```
 
-Verify readiness, open `http://127.0.0.1:8765/02-study-guide.html`, and load the
-runner using browser evaluation or the page's developer console:
+Verify readiness, open `http://127.0.0.1:8765/02-study-guide.html`, and evaluate
+the contents of `tests/browser-experience-checks.js` in the page. The runner is
+not part of `dist/`. Then run:
 
 ```javascript
-await new Promise((resolve, reject) => {
-  const script = document.createElement("script");
-  script.src = "tests/browser-experience-checks.js";
-  script.onload = resolve;
-  script.onerror = reject;
-  document.head.append(script);
-});
 await window.runAI200ExperienceChecks({ headersOnly: true });
 ```
 

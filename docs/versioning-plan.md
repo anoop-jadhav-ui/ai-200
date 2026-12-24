@@ -9,7 +9,7 @@ its CI checks are still proposed; deployments run as before.
 Show only the semantic release version at the bottom of the **More** menu,
 outside Settings.
 Use `package.json` as the source of truth, keep `package-lock.json` in sync, and
-regenerate the checked-in HTML with `npm run render`. A downloaded page keeps
+generate the HTML with `npm run build`. A downloaded page keeps
 the version it was shipped with; it doesn't claim to be on the latest release.
 
 | Bump | Use it for | Example after `1.0.0` |
@@ -41,8 +41,8 @@ by hand.
 
 1. Start with `1.0.0` as the first explicitly numbered release; don't renumber
    old builds. For later releases, run `npm version patch --no-git-tag-version`
-   (or use `minor` or `major`), render, and commit the version files and
-   regenerated pages with the release changes.
+   (or use `minor` or `major`), build, and commit the version files with the
+   release changes. Generated pages are not checked in.
 2. Validate the release commit, including that the package and lockfile versions
    agree and packaged pages show that version. Publish an immutable `vX.Y.Z`
    Git tag on that commit and a GitHub Release with brief learner-facing notes.

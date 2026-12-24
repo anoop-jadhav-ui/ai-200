@@ -10,6 +10,7 @@ const { once } = require("node:events");
 const { createApp, createStaticCache, containerStore, easyAuth, catalog } = require("../server/app.cjs");
 
 const root = path.resolve(__dirname, "..");
+const publicDir = path.join(root, "dist");
 const readingKey = "ai200.reading.v1";
 const empty = JSON.stringify({ schema: 1, bookmarks: [], positions: {}, lastPage: null });
 const envelope = (key = readingKey, raw = empty) => ({ key, raw, operationId: randomUUID() });
@@ -36,7 +37,7 @@ async function fixture(t) {
       return saved;
     },
   };
-  const server = createApp({ publicDir: path.join(root, "assets"), store, validate: await catalog(root),
+  const server = createApp({ publicDir, store, validate: await catalog(publicDir),
     origin: "https://study.example", log: (event) => logs.push(event),
     authenticate: (request) => ["a", "b"].includes(request.headers.cookie)
       ? { account: request.headers.cookie, displayName: "Synthetic account", email: `${request.headers.cookie}@example.test` } : null });
@@ -300,8 +301,8 @@ test("the Cosmos store lists one 50-item page per request and filters by _ts onl
 
 test("public files are readable without authentication but private paths stay outside the public root", async (t) => {
   const { request } = await fixture(t);
-  assert.equal((await request("/study-library.js")).status, 200);
-  const head = await request("/study-library.js", { method: "HEAD" });
+  assert.equal((await request("/assets/study-library.js")).status, 200);
+  const head = await request("/assets/study-library.js", { method: "HEAD" });
   assert.equal(head.status, 200);
   assert.equal(await head.text(), "");
   for (const route of ["/%2e%2e%2fREADME.md", "/server/app.cjs", "/.git/config"]) {
