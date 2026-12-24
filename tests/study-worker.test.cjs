@@ -8,12 +8,21 @@ const script = readFileSync(path.join(__dirname, "..", "study-worker.js"), "utf8
 
 function worker(fetch, { pack, caches } = {}) {
   const listeners = new Map();
+  const lifecycle = [];
   vm.runInNewContext(script, {
     self: { studyOfflinePack: pack, registration: { scope: "https://study.example/guide/" },
+      skipWaiting: async () => lifecycle.push("skip waiting"),
+      clients: { claim: async () => lifecycle.push("claim clients") },
       addEventListener: (name, listener) => listeners.set(name, listener) },
     URL, Request, Response, AbortController, setTimeout, clearTimeout, fetch, caches,
   });
   return {
+    lifecycle,
+    dispatch(name) {
+      let work;
+      listeners.get(name)({ waitUntil: (promise) => { work = promise; } });
+      return work;
+    },
     request(route, options = {}) {
       const request = { url: new URL(route, "https://study.example").href, mode: "navigate", method: "GET", ...options };
       let result;
@@ -29,6 +38,13 @@ function worker(fetch, { pack, caches } = {}) {
     },
   };
 }
+
+test("a replacement worker activates and claims open clients without waiting for them to close", async () => {
+  const app = worker();
+  await app.dispatch("install");
+  await app.dispatch("activate");
+  assert.deepEqual(app.lifecycle, ["skip waiting", "claim clients"]);
+});
 
 test("failed study navigations show a retry page, but working pages pass through", async () => {
   const original = new Response("Guide");
@@ -56,6 +72,7 @@ test("the worker does not claim auth, sync, or out-of-scope requests", () => {
 test("a completed pack serves offline deep links and their exact assets; removing it leaves unrelated caches alone", async () => {
   const storage = new Map([["not-a-study-cache", new Map()]]);
   let failBatch = Infinity;
+  let release = "";
   const caches = {
     keys: async () => [...storage.keys()],
     delete: async (name) => storage.delete(name),
@@ -71,7 +88,7 @@ test("a completed pack serves offline deep links and their exact assets; removin
             assert.equal(request.credentials, "omit");
             assert.equal(request.redirect, "error");
             assert.equal(request.integrity, "sha256-test");
-            records.set(request.url, new Response(request.url));
+            records.set(request.url, new Response(request.url + release));
           }
         },
         async put(url, response) { records.set(url, response); },
@@ -93,11 +110,17 @@ test("a completed pack serves offline deep links and their exact assets; removin
 
   const updated = worker(offline, { pack: { revision: "next", files, bytes: 123 }, caches });
   assert.equal((await updated.message("status")).state, "update");
+  release = " updated";
   failBatch = 2;
   progress.length = 0;
   assert.equal((await updated.message("download", ({ completed }) => progress.push(completed))).error, true);
   assert.deepEqual(progress, [8]);
-  assert.equal((await updated.request("/guide/")).status, 200);
+  assert.equal(await (await updated.request("/guide/")).text(), "https://study.example/guide/");
+  assert.equal((await updated.message("status")).state, "update");
+  failBatch = Infinity;
+  assert.equal((await updated.message("download")).state, "ready");
+  assert.equal(await (await updated.request("/guide/")).text(), "https://study.example/guide/ updated");
+  assert.deepEqual([...storage.keys()], ["not-a-study-cache", "ai200-offline-v1:/guide/:next"]);
   assert.equal((await updated.message("remove")).state, "empty");
   assert.equal((await updated.request("/guide/")).status, 503);
   assert.deepEqual([...storage.keys()], ["not-a-study-cache"]);

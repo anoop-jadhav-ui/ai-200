@@ -32,7 +32,9 @@
     });
   }
   if (isSecureContext && /^https?:$/.test(location.protocol) && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register(worker).catch((error) => console.warn("Study app launch recovery is unavailable.", error));
+    const registration = navigator.serviceWorker.register(worker);
+    registration.catch((error) => console.warn("Study app launch recovery is unavailable.", error));
+    const setupOfflineControls = () => bindOfflineControls(registration);
     document.addEventListener("DOMContentLoaded", setupOfflineControls, { once: true });
     if (document.readyState === "complete" || performance.getEntriesByType("navigation")[0]?.domContentLoadedEventStart) {
       document.removeEventListener("DOMContentLoaded", setupOfflineControls);
@@ -40,7 +42,7 @@
     }
   }
 
-  function setupOfflineControls() {
+  function bindOfflineControls(registration) {
     const controls = document.querySelector("[data-offline-study]");
     if (!controls) return;
     const status = controls.querySelector("[data-offline-status]");
@@ -49,10 +51,39 @@
     const progress = controls.querySelector("[data-offline-progress]");
     const meter = progress?.querySelector("progress");
     const percent = progress?.querySelector("[data-offline-percent]");
+    const serviceWorkers = navigator.serviceWorker;
+    const menu = document.querySelector(".site-menu-toggle");
     let busy = false;
+    let updateCheck;
 
-    function askWorker(action, onProgress) {
-      const activeWorker = navigator.serviceWorker.controller;
+    function latestWorker() {
+      if (!updateCheck) {
+        updateCheck = registration.then(async (registered) => {
+          await registered.update();
+          const next = registered.installing || registered.waiting || registered.active;
+          if (!next) throw new Error("Study worker is not available.");
+          await new Promise((resolve, reject) => {
+            const finish = (error) => {
+              clearTimeout(timer);
+              next.removeEventListener("statechange", check);
+              if (error) reject(error);
+              else resolve();
+            };
+            const check = () => {
+              if (next.state === "activated") finish();
+              if (next.state === "redundant") finish(new Error("Study worker update could not be activated."));
+            };
+            const timer = setTimeout(() => finish(new Error("Study worker update did not finish.")), 15000);
+            next.addEventListener("statechange", check);
+            check();
+          });
+          return next;
+        }).finally(() => { updateCheck = undefined; });
+      }
+      return updateCheck;
+    }
+
+    function askWorker(activeWorker, action, onProgress) {
       if (!activeWorker) return Promise.reject(new Error("Study worker is not active."));
       return new Promise((resolve, reject) => {
         const channel = new MessageChannel();
@@ -88,12 +119,25 @@
     }
 
     async function refresh() {
-      if (busy) return;
+      const active = serviceWorkers.controller;
+      if (busy || !active) return;
       try {
-        const result = await askWorker("status");
-        if (!busy) render(result);
+        const result = await askWorker(active, "status");
+        if (!busy && active === serviceWorkers.controller) render(result);
       } catch {
-        if (!busy && !controls.hidden) status.textContent = "Could not check the offline download.";
+        if (!busy && active === serviceWorkers.controller && !controls.hidden) {
+          status.textContent = "Could not check the offline download.";
+        }
+      }
+    }
+
+    async function checkForUpdate() {
+      if (busy || navigator.onLine === false) return;
+      try {
+        await latestWorker();
+        await refresh();
+      } catch (error) {
+        console.debug("Could not check for a newer offline download.", error);
       }
     }
 
@@ -109,15 +153,17 @@
         progress.hidden = false;
       }
       try {
-        render(await askWorker(action, showProgress ? ({ completed, total }) => {
+        const active = action === "download" ? await latestWorker() : serviceWorkers.controller;
+        render(await askWorker(active, action, showProgress ? ({ completed, total }) => {
           if (!Number.isInteger(completed) || !Number.isInteger(total) || completed < 0 || completed > total || total < 1) return;
           meter.value = Math.floor(100 * completed / total);
           percent.textContent = `${meter.value}%`;
           if (completed === total) status.textContent = "Files downloaded. Finishing offline setup\u2026";
         } : undefined));
-      } catch {
+      } catch (error) {
+        console.warn("Offline study action failed.", error);
         status.textContent = action === "download"
-          ? "Download didn\u2019t finish. Check your connection and available storage, then try again."
+          ? "Download didn\u2019t finish. Try again after checking your connection and storage. There\u2019s no need to remove your previous download."
           : "Could not remove the offline download. Try again.";
       } finally {
         if (showProgress) progress.hidden = true;
@@ -128,7 +174,10 @@
 
     download.addEventListener("click", () => void change("download", download));
     remove.addEventListener("click", () => void change("remove", remove));
-    navigator.serviceWorker.addEventListener("controllerchange", refresh);
+    serviceWorkers.addEventListener("controllerchange", refresh);
+    menu?.addEventListener("click", () => {
+      if (menu.getAttribute("aria-expanded") === "true") void checkForUpdate();
+    });
     window.addEventListener("pageshow", (event) => { if (event.persisted) void refresh(); });
     void refresh();
   }
