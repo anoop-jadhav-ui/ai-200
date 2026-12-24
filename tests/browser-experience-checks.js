@@ -144,6 +144,8 @@ window.runAI200ExperienceChecks = async function (options) {
         const doc = frame.contentDocument;
         const win = frame.contentWindow;
         const main = doc.querySelector("main");
+        assert(win.getComputedStyle(main).backgroundColor === "rgba(0, 0, 0, 0)",
+          `${width}px: The reading column must use the page background`);
         const contents = doc.querySelector(".page-contents");
         assert(!contents.open && contents.getBoundingClientRect().bottom <= main.getBoundingClientRect().top,
           `${width}px: Contents must start collapsed above the reading column`);
@@ -626,7 +628,7 @@ window.runAI200ExperienceChecks = async function (options) {
       ["ai200.practice.v1:untouched", "existing attempt"],
       [legacyPaletteKey, "warm"],
     ];
-    const backgrounds = { light: "rgb(246, 248, 250)", dark: "rgb(22, 27, 34)" };
+    const backgrounds = { light: "rgb(255, 255, 255)", dark: "rgb(0, 0, 0)" };
     function palette(frame) {
       const style = frame.contentWindow.getComputedStyle(frame.contentDocument.documentElement);
       return JSON.stringify(Array.from(style).filter((name) => name.startsWith("--") && name !== "--site-header-height")
@@ -3328,7 +3330,7 @@ window.runAI200ExperienceChecks = async function (options) {
             const style = (element) => win.getComputedStyle(element);
             for (const [element, background, label] of [
               [doc.body, style(doc.body).backgroundColor, "reading text"],
-              [doc.querySelector(".lesson-context"), style(doc.querySelector("main")).backgroundColor, "secondary text"],
+              [doc.querySelector(".lesson-context"), style(doc.body).backgroundColor, "secondary text"],
               [mark, style(mark).backgroundColor, "highlighter"],
               [complete, style(complete).backgroundColor, "primary button"],
               [doc.querySelector(".menu-exams"), style(doc.querySelector(".site-header")).backgroundColor, "Exams menu action"],

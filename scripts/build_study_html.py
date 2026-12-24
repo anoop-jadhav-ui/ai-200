@@ -702,8 +702,8 @@ def render_page(source_name, label, content, position, *, output_name=None,
   <link rel="icon" type="image/svg+xml" href="{asset_url("assets/favicon.svg")}">
   <link rel="manifest" href="{asset_url("assets/study.webmanifest")}">
   <link rel="apple-touch-icon" sizes="180x180" href="{asset_url("assets/study-icon-180.png")}">
-  <meta name="theme-color" content="#f6f8fa" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#161b22" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   {lab_redirect_script() if LABS and output_name == LAB_INDEX else ""}
   <script src="{asset_url("assets/theme.js")}"></script>
   <script src="{asset_url("assets/text-size.js")}"></script>
