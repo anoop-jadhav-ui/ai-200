@@ -82,8 +82,8 @@ change is delivered or a decision changes.
 
 - Preserve the minimal Guide/Labs/Exam Center navigation, keyboard access,
   responsive layouts, theme support, and enlarged-text behavior. Keep the main
-  content wrapper transparent at every width over the white (light mode) or
-  black (dark mode) page background; cards and controls retain their own surfaces.
+  content wrapper transparent at every width over the soft gray (light mode) or
+  dark slate (dark mode) page background; cards and controls retain their own surfaces.
 - Finished lessons show a green checked `Complete` chip; unfinished lessons have
   no badge. Keep completion-storage errors explicit.
 - Highlights stay visible. The reading action opens the per-lesson dialog and

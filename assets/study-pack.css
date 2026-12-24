@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
   --base-font-size: 100%;
-  --background: #ffffff;
+  --background: #f6f8fa;
   --surface: #fbfcfe;
   --soft: #e8edf3;
   --text: #1f2328;
@@ -1009,7 +1009,7 @@ mark.study-highlight {
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #000000;
+  --background: #161b22;
   --surface: #1c2128;
   --soft: #26303b;
   --text: #dce3eb;
@@ -1043,7 +1043,7 @@ mark.study-highlight {
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --background: #000000;
+    --background: #161b22;
     --surface: #1c2128;
     --soft: #26303b;
     --text: #dce3eb;

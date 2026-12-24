@@ -628,7 +628,7 @@ window.runAI200ExperienceChecks = async function (options) {
       ["ai200.practice.v1:untouched", "existing attempt"],
       [legacyPaletteKey, "warm"],
     ];
-    const backgrounds = { light: "rgb(255, 255, 255)", dark: "rgb(0, 0, 0)" };
+    const backgrounds = { light: "rgb(246, 248, 250)", dark: "rgb(22, 27, 34)" };
     function palette(frame) {
       const style = frame.contentWindow.getComputedStyle(frame.contentDocument.documentElement);
       return JSON.stringify(Array.from(style).filter((name) => name.startsWith("--") && name !== "--site-header-height")
@@ -685,11 +685,11 @@ window.runAI200ExperienceChecks = async function (options) {
         `Saved ${theme} mode was not restored before styles or does not override the opposite system preference`);
         if (theme === "dark") {
           const print = Array.from(doc.styleSheets).flatMap((sheet) => Array.from(sheet.cssRules))
-            .find((rule) => rule.media?.mediaText === "print");
-          print.media.mediaText = "all";
+            .filter((rule) => rule.media?.mediaText === "print");
+          print.forEach((rule) => { rule.media.mediaText = "all"; });
           assert(win.getComputedStyle(doc.documentElement).colorScheme === "light"
             && win.getComputedStyle(doc.body).color === "rgb(0, 0, 0)", "Explicit dark mode overrides print colors");
-          print.media.mediaText = "print";
+          print.forEach((rule) => { rule.media.mediaText = "print"; });
         }
         doc.querySelector(".theme-toggle").click();
         assert(win.__store.get(themeKey) === (theme === "light" ? "dark" : "light"),
