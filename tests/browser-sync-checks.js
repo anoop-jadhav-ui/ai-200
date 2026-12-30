@@ -18,7 +18,6 @@ window.runAI200SyncChecks = async function (options) {
   const records = new Map();
   const requests = [];
   const names = new Map();
-  const sessionAccounts = new Map();
   const down = new Set();
   const expired = new Set();
   const changeOnce = new Set();
@@ -47,10 +46,8 @@ window.runAI200SyncChecks = async function (options) {
       if (path === "/api/session") {
         if (account === "synthetic-local") return response({}, 404);
         if (down.has(account)) return response({ error: "DOWN" }, 503);
-        const sessionAccount = sessionAccounts.has(account) ? sessionAccounts.get(account) : account;
-        return response({ enabled: true, account: sessionAccount,
-          displayName: sessionAccount ? (names.get(sessionAccount) ?? `Synthetic ${sessionAccount}`) : null,
-          email: sessionAccount === "synthetic-a" || sessionAccount === "synthetic-expired" ? `${sessionAccount}@example.test` : null });
+        return response({ enabled: true, account, displayName: account ? (names.get(account) ?? `Synthetic ${account}`) : null,
+          email: account === "synthetic-a" || account === "synthetic-expired" ? `${account}@example.test` : null });
       }
       if (!account || expired.has(account)) return response({ error: "SIGN_IN_REQUIRED" }, 401);
       if (!headers["X-AI200-Account"]) return response({ error: "ACCOUNT_REQUIRED" }, 428);
@@ -83,8 +80,7 @@ window.runAI200SyncChecks = async function (options) {
     },
   };
   const header = `<header class="site-header"><div class="header-inner"><button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true"></span></button></div></header>`;
-  async function mount(account, device, { denied = false, html = null, session = null, offlineAccount = null,
-    authRecoveryOptOut = null, fresh = false } = {}) {
+  async function mount(account, device, { denied = false, html = null, session = null, offlineAccount = null, signInIntent = null, fresh = false } = {}) {
     const frame = document.createElement("iframe");
     frame.style.cssText = "position:fixed;left:-10000px;top:0;width:320px;height:850px";
     frames.push(frame);
@@ -95,15 +91,17 @@ window.runAI200SyncChecks = async function (options) {
       <link rel="stylesheet" href="assets/study-pack.css"><script>
       Object.defineProperty(document, "hidden", { configurable: true, value: false });
       window.__legacy = new Map(${JSON.stringify(fresh ? [] : [["ai200.learning.v1", legacy]])});
-      if (${JSON.stringify(offlineAccount)} !== null) window.__legacy.set("ai200.sync.offline-account.v1", ${JSON.stringify(offlineAccount)});
-      if (${JSON.stringify(authRecoveryOptOut)} !== null) window.__legacy.set("ai200.sync.auth-recovery-optout.v1", ${JSON.stringify(authRecoveryOptOut)});
+      if (${JSON.stringify(offlineAccount)}) window.__legacy.set("ai200.sync.offline-account.v1", ${JSON.stringify(offlineAccount)});
       window.__session = new Map(${seeded});
+      if (${JSON.stringify(signInIntent)} !== null) window.__session.set("ai200.sync.sign-in-intent.v1", ${JSON.stringify(signInIntent)});
       window.__authRedirects = [];
-      const nativeAnchorClick = HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click = function() {
-        if (this.href.includes("/.auth/login/aad?")) { window.__authRedirects.push(this.href); return; }
-        nativeAnchorClick.call(this);
-      };
+      document.addEventListener("click", (event) => {
+        const anchor = event.target.closest("a[href]");
+        if (anchor?.href.includes("/.auth/login/aad?")) {
+          window.__authRedirects.push(anchor.href);
+          event.preventDefault();
+        }
+      }, true);
       Object.defineProperty(window, "localStorage", { value: {
         get length(){return window.__legacy.size}, key(i){return [...window.__legacy.keys()][i]},
         getItem(k){return window.__legacy.get(k)??null}, setItem(k,v){window.__legacy.set(k,v)},
@@ -133,8 +131,7 @@ window.runAI200SyncChecks = async function (options) {
     const storage = await frame.contentWindow.AI200Sync.ready;
     await pause(0);
     return { frame, window: frame.contentWindow, document: frame.contentDocument, storage, loads: () => loads,
-      state: () => frame.contentWindow.AI200Sync.state,
-      authRedirects: () => [...frame.contentWindow.__authRedirects] };
+      state: () => frame.contentWindow.AI200Sync.state };
   }
   const raw = (completed) => JSON.stringify({ schema: 1, completed, lastLesson: null, highlights: true });
   const key = "ai200.learning.v1";
@@ -152,7 +149,6 @@ window.runAI200SyncChecks = async function (options) {
       && !local.document.querySelector("[data-sync-export-browser]")
       && !local.document.querySelector("[data-sync-data-controls]"),
     "The local panel should show a privacy note without account actions or browser exports.");
-    local.frame.remove();
 
     const anonymous = await mount(null, "anonymous");
     assert(anonymous.state() === "signed-out", "A visitor without a session was not treated as signed out.");
@@ -164,25 +160,6 @@ window.runAI200SyncChecks = async function (options) {
     assert(invitation && invitation.textContent.includes("never receive your password"), "The sign-in invitation is missing or misleading.");
     assert(invitation === anonymous.document.querySelector(".layout").firstElementChild
       && !invitation.closest("main"), "The sign-in banner must precede Contents and all Guide content.");
-    sessionAccounts.set("synthetic-delayed", null);
-    const delayedSession = await mount("synthetic-delayed", "delayed");
-    sessionAccounts.set("synthetic-delayed", "synthetic-delayed");
-    await wait(() => delayedSession.state() === "synced", 4000);
-    assert(delayedSession.authRedirects().length === 0 && !delayedSession.document.querySelector(".sync-invitation"),
-      "A delayed valid session did not replace the stale signed-out invitation.");
-    delayedSession.frame.remove();
-    sessionAccounts.set("synthetic-foreground", null);
-    const foregroundSession = await mount("synthetic-foreground", "foreground");
-    await wait(() => requestsFor("synthetic-foreground").filter((item) => item.path === "/api/session").length >= 2, 4000);
-    sessionAccounts.set("synthetic-foreground", "synthetic-foreground");
-    const foregroundNow = foregroundSession.window.Date.now.bind(foregroundSession.window.Date);
-    foregroundSession.window.Date.now = () => foregroundNow() + 31000;
-    foregroundSession.window.dispatchEvent(new foregroundSession.window.Event("pageshow"));
-    await wait(() => foregroundSession.state() === "synced", 4000);
-    assert(foregroundSession.authRedirects().length === 0
-      && !foregroundSession.document.querySelector(".sync-invitation"),
-    "Returning to the foreground did not refresh a signed-out session.");
-    foregroundSession.frame.remove();
     for (const width of [320, 390, 1440]) {
       anonymous.frame.style.width = `${width}px`;
       for (const scale of [1, 1.5]) {
@@ -328,31 +305,31 @@ window.runAI200SyncChecks = async function (options) {
     assert(batch.window.__legacy.get(offlineKey) === "synthetic-batch", "Verified sign-in did not enable offline progress.");
     const optedOut = await mount("synthetic-batch", "batch", { offlineAccount: "!" });
     assert(optedOut.window.__legacy.get(offlineKey) === "!", "Verified sign-in silently restored revoked offline access.");
+    const signedOut = await mount(null, "batch", { offlineAccount: "!" });
+    signedOut.window.AI200Sync.open();
+    const signIn = signedOut.document.querySelector("[data-sync-login]");
+    signIn.addEventListener("click", (event) => event.preventDefault());
+    signIn.click();
+    assert(signedOut.window.__legacy.get(offlineKey) === "!"
+      && signedOut.window.sessionStorage.getItem("ai200.sync.session.v1") === null,
+    "Choosing Sign in restored offline access before authentication.");
+    const signInIntent = signedOut.window.sessionStorage.getItem("ai200.sync.sign-in-intent.v1");
+    const returned = await mount("synthetic-batch", "batch", { offlineAccount: "!", signInIntent });
+    assert(returned.window.__legacy.get(offlineKey) === "synthetic-batch"
+      && returned.window.sessionStorage.getItem("ai200.sync.sign-in-intent.v1") === null,
+    "A verified explicit sign-in did not restore offline access.");
+    const cancelled = await mount(null, "batch", { offlineAccount: "!", signInIntent });
+    assert(cancelled.window.__legacy.get(offlineKey) === "!"
+      && cancelled.window.sessionStorage.getItem("ai200.sync.sign-in-intent.v1") === null,
+    "A cancelled sign-in restored offline access.");
     const deviceOnly = await mount(null, "batch", { offlineAccount: batch.window.__legacy.get(offlineKey) });
     assert(deviceOnly.state() === "device" && deviceOnly.storage.getItem(key) === raw(["x3"]),
       "A signed-out cold launch did not load trusted-device progress.");
-    assert(deviceOnly.authRedirects().length === 1
-      && deviceOnly.authRedirects()[0].includes("/.auth/login/aad?post_login_redirect_uri="),
-    "A trusted account did not get one silent Microsoft sign-in recovery attempt.");
-    const recoveryAttempt = deviceOnly.window.sessionStorage.getItem("ai200.sync.session.v1");
-    const boundedRetry = await mount(null, "batch", { session: recoveryAttempt,
-      offlineAccount: batch.window.__legacy.get(offlineKey) });
-    assert(boundedRetry.state() === "device" && boundedRetry.authRedirects().length === 0,
-      "A failed silent sign-in recovery looped on the next page load.");
-    const explicitSignOut = await mount(null, "batch", { offlineAccount: "!",
-      authRecoveryOptOut: "1" });
-    assert(explicitSignOut.state() === "signed-out" && explicitSignOut.authRedirects().length === 0,
-      "An explicit sign-out did not suppress automatic authentication recovery.");
-    explicitSignOut.window.AI200Sync.open();
-    explicitSignOut.document.querySelector("[data-sync-login]").click();
-    assert(explicitSignOut.window.__legacy.get("ai200.sync.auth-recovery-optout.v1") === undefined
-      && explicitSignOut.authRedirects().length === 1,
-    "Choosing Sign in did not re-enable authentication recovery.");
-    const returnedFromRecovery = await mount("synthetic-batch", "batch", {
-      session: recoveryAttempt, offlineAccount: batch.window.__legacy.get(offlineKey),
-    });
-    assert(returnedFromRecovery.state() === "synced" && returnedFromRecovery.authRedirects().length === 0,
-      "The app did not recognize the session after the recovery redirect returned.");
+    deviceOnly.window.dispatchEvent(new deviceOnly.window.Event("pageshow"));
+    deviceOnly.document.dispatchEvent(new deviceOnly.window.Event("visibilitychange"));
+    await pause(2300);
+    assert(deviceOnly.window.__authRedirects.length === 0 && deviceOnly.loads() === 1,
+      "Opening or returning to the app redirected to sign-in.");
     const secondDeviceTab = await mount(null, "batch", { offlineAccount: "synthetic-batch" });
     const beforeDeviceEdit = writes;
     await deviceOnly.storage.setItem(key, raw(["saved-without-session"]));

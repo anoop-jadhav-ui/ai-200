@@ -189,6 +189,16 @@ const sameAccount = (supplied, actual) => {
   return left.length === right.length && timingSafeEqual(left, right);
 };
 
+// Matches cookieExpiration in infra/modules/application.bicep, which still decides when a sign-in ends.
+const LOGIN_MAX_AGE = 30 * 24 * 60 * 60;
+
+// Easy Auth issues browser-session cookies, which an iOS Home Screen app drops when it closes.
+function persistentLoginCookies(header = "") {
+  return header.split(";").map((cookie) => cookie.trim())
+    .filter((cookie) => /^AppServiceAuthSession\d*=[^\s,]+$/.test(cookie))
+    .map((cookie) => `${cookie}; Path=/; Max-Age=${LOGIN_MAX_AGE}; Secure; HttpOnly; SameSite=Lax`);
+}
+
 function createApp({ publicDir, store, validate, origin, authenticate, authEnabled = true, mcp, log = console.error }) {
   const attempts = new Map();
   function rateLimit(account, response, send) {
@@ -228,6 +238,8 @@ function createApp({ publicDir, store, validate, origin, authenticate, authEnabl
         }
         const user = authenticate(request);
         if (url.pathname === "/api/session" && request.method === "GET") {
+          const cookies = user ? persistentLoginCookies(request.headers.cookie) : [];
+          if (cookies.length) response.setHeader("Set-Cookie", cookies);
           return send(200, { enabled: authEnabled, account: user?.account || null,
             displayName: user?.displayName || null, email: user?.email ?? null });
         }
