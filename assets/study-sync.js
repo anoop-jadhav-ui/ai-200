@@ -9,8 +9,7 @@
   const timing = Object.freeze({
     pullInterval: 120000, activeWindow: 900000, revisitAfter: 30000, saveDelay: 2000,
     foregroundDelay: 2000, foregroundMinGap: 5000,
-    positionInterval: 60000, sessionTtl: 600000, sessionRecoveryDelay: 2000,
-    sessionRecoveryInterval: 30000, backoffStart: 30000, backoffMax: 300000,
+    positionInterval: 60000, sessionTtl: 600000, backoffStart: 30000, backoffMax: 300000,
   });
 
   function positionOnly(previousRaw, raw) {
@@ -186,7 +185,7 @@
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
   const sessionCacheKey = "ai200.sync.session.v1";
   const offlineAccountKey = "ai200.sync.offline-account.v1";
-  const authRecoveryOptOutKey = "ai200.sync.auth-recovery-optout.v1";
+  const signInIntentKey = "ai200.sync.sign-in-intent.v1";
   const inviteKey = "ai200.sync-invite.v1";
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -215,8 +214,11 @@
   part("cache-privacy").textContent = copy.cachePrivacy;
   const login = part("login");
   login.addEventListener("click", () => {
-    try { localStorage.removeItem(authRecoveryOptOutKey); }
-    catch { status("We couldn’t remember this sign-in choice. Sign-in will continue."); }
+    forgetSession();
+    try {
+      if (localStorage.getItem(offlineAccountKey) === "!") sessionStorage.setItem(signInIntentKey, "1");
+    }
+    catch { status("This browser couldn’t remember offline access to your account progress."); }
   });
 
   let phase = "checking";
@@ -246,9 +248,6 @@
   let sending = null;
   let flushAt = null;
   let timer;
-  let sessionRecoveryTimer;
-  let lastSessionRecoveryAt = 0;
-  let anonymousRetryScheduled = false;
   let issue = "";
   let contextMessage = "";
   let returnFocus;
@@ -761,56 +760,8 @@
   function forgetOfflineAccount() {
     if (offlineAccount()) localStorage.setItem(offlineAccountKey, "!");
   }
-  function authRecoveryOptedOut() {
-    try { return localStorage.getItem(authRecoveryOptOutKey) === "1"; }
-    catch { return true; }
-  }
-  function recentRecoveryAttempt() {
-    try {
-      const stored = JSON.parse(sessionStorage.getItem(sessionCacheKey));
-      const now = Date.now();
-      return stored?.schema === 1 && Number.isFinite(stored.recoveryAttemptAt)
-        && stored.recoveryAttemptAt <= now + 60000 && now - stored.recoveryAttemptAt < timing.sessionTtl;
-    } catch { return false; }
-  }
-  function resumeSignIn() {
-    if (!navigator.onLine || phase !== "device" || !session?.account
-      || offlineAccount() !== session.account || authRecoveryOptedOut() || recentRecoveryAttempt()) return false;
-    try { sessionStorage.setItem(sessionCacheKey, JSON.stringify({ schema: 1, recoveryAttemptAt: Date.now() })); }
-    catch { return false; }
-    clearTimeout(sessionRecoveryTimer);
-    sessionRecoveryTimer = undefined;
-    const destination = `${location.pathname}${location.search}${location.hash}`;
-    const link = document.createElement("a");
-    link.href = `/.auth/login/aad?post_login_redirect_uri=${encodeURIComponent(destination)}`;
-    link.hidden = true;
-    link.setAttribute("aria-hidden", "true");
-    document.body.append(link);
-    link.click();
-    link.remove();
-    return true;
-  }
-  function scheduleSessionRecovery({ initial = false } = {}) {
-    if (sessionRecoveryTimer || !navigator.onLine || authRecoveryOptedOut()) return;
-    if (initial) {
-      if (anonymousRetryScheduled || recentRecoveryAttempt()) return;
-      anonymousRetryScheduled = true;
-    } else {
-      const now = Date.now();
-      if (now - lastSessionRecoveryAt < timing.sessionRecoveryInterval) return;
-      lastSessionRecoveryAt = now;
-    }
-    sessionRecoveryTimer = setTimeout(() => {
-      sessionRecoveryTimer = undefined;
-      if (!document.hidden && navigator.onLine && !authRecoveryOptedOut()
-        && (phase === "signed-out" || phase === "device" || (phase === "signed-in" && expired))) {
-        void connect({ fresh: true });
-      }
-    }, timing.sessionRecoveryDelay);
-  }
-  async function readSession({ fresh = false } = {}) {
-    if (fresh) forgetSession();
-    const stored = fresh ? null : readSessionCache();
+  async function readSession() {
+    const stored = readSessionCache();
     if (stored) return stored;
     if (!navigator.onLine) throw new Error("Session unavailable offline.");
     const response = await fetch("/api/session", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(6000) });
@@ -863,10 +814,10 @@
     return false;
   }
 
-  async function connect({ first = false, fresh = false } = {}) {
+  async function connect({ first = false } = {}) {
     let info;
     const cachedSession = readSessionCache();
-    try { info = await readSession({ fresh }); }
+    try { info = await readSession(); }
     catch {
       sessionCheckFailed = true;
       failures += 1;
@@ -885,9 +836,13 @@
     }
     if (info?.enabled && info.account && !cachedSession) {
       try {
-        if (localStorage.getItem(offlineAccountKey) === null) localStorage.setItem(offlineAccountKey, info.account);
+        const previous = localStorage.getItem(offlineAccountKey);
+        if (previous === null || (previous === "!" && sessionStorage.getItem(signInIntentKey) === "1")) {
+          localStorage.setItem(offlineAccountKey, info.account);
+        }
       } catch { issue = "This browser couldn’t remember offline access to your account progress."; }
     }
+    try { sessionStorage.removeItem(signInIntentKey); } catch { /* sign-in intent is optional */ }
     if ((phase === "device" || phase === "signed-in")
       && (info === null || (info.account && info.account !== session.account))) {
       // Switch account/storage contexts only in a fresh document.
@@ -907,8 +862,6 @@
       }
       render();
       showInvitation();
-      if (phase === "device") resumeSignIn();
-      else if (!fresh) scheduleSessionRecovery({ initial: true });
       return;
     }
     session = info;
@@ -977,9 +930,7 @@
   part("logout").addEventListener("click", () => { void run(async () => {
     if (pending().length && !confirm("Changes are waiting to sync. Sign out anyway? They remain on this device for this account only.")) return;
     forgetOfflineAccount();
-    localStorage.setItem(authRecoveryOptOutKey, "1");
-    clearTimeout(sessionRecoveryTimer);
-    sessionRecoveryTimer = undefined;
+    sessionStorage.removeItem(signInIntentKey);
     paused = true;
     forgetSession();
     location.assign("/.auth/logout?post_logout_redirect_uri=/");
@@ -1010,10 +961,8 @@
         foregroundPullAt = Math.max(lastInputAt + timing.foregroundDelay, lastPullAt + timing.foregroundMinGap);
       }
       reschedule();
-      scheduleSessionRecovery();
     }
   });
-  window.addEventListener("pageshow", () => scheduleSessionRecovery());
   window.addEventListener("pagehide", () => void leave(true));
   for (const type of ["pointerdown", "keydown", "touchstart", "wheel", "scroll"]) {
     window.addEventListener(type, markActive, { passive: true });
