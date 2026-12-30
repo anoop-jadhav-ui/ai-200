@@ -144,7 +144,11 @@ change is delivered or a decision changes.
   may send a throttled reading position early. A `404` from `/api/session` means
   local mode. Sync-owned browser keys are sessionStorage `ai200.sync.session.v1`
   (10-minute session cache) and localStorage `ai200.sync-invite.v1` (invitation
-  dismissal); keep both out of clearing and reset flows.
+  dismissal); keep both out of clearing and reset flows. Explicit sign-in uses
+  sessionStorage `ai200.sync.sign-in-intent.v1` to restore revoked offline access
+  only after a verified session. `/api/session` re-issues
+  the Easy Auth login cookie as persistent so reopening the app stays signed in;
+  never restore that by automatically redirecting to Microsoft.
 - Inspect compatibility/versioning before changing question data, lesson IDs,
   storage schemas, or selection anchors. Report storage failures rather than
   substituting success-shaped defaults.

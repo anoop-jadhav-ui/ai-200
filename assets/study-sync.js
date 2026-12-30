@@ -185,6 +185,7 @@
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
   const sessionCacheKey = "ai200.sync.session.v1";
   const offlineAccountKey = "ai200.sync.offline-account.v1";
+  const signInIntentKey = "ai200.sync.sign-in-intent.v1";
   const inviteKey = "ai200.sync-invite.v1";
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -212,6 +213,13 @@
   const part = (name) => dialog.querySelector(`[data-sync-${name}]`);
   part("cache-privacy").textContent = copy.cachePrivacy;
   const login = part("login");
+  login.addEventListener("click", () => {
+    forgetSession();
+    try {
+      if (localStorage.getItem(offlineAccountKey) === "!") sessionStorage.setItem(signInIntentKey, "1");
+    }
+    catch { status("This browser couldn’t remember offline access to your account progress."); }
+  });
 
   let phase = "checking";
   let sessionCheckFailed = false;
@@ -828,10 +836,15 @@
     }
     if (info?.enabled && info.account && !cachedSession) {
       try {
-        if (localStorage.getItem(offlineAccountKey) === null) localStorage.setItem(offlineAccountKey, info.account);
+        const previous = localStorage.getItem(offlineAccountKey);
+        if (previous === null || (previous === "!" && sessionStorage.getItem(signInIntentKey) === "1")) {
+          localStorage.setItem(offlineAccountKey, info.account);
+        }
       } catch { issue = "This browser couldn’t remember offline access to your account progress."; }
     }
-    if (phase === "device" && (info === null || (info.account && info.account !== session.account))) {
+    try { sessionStorage.removeItem(signInIntentKey); } catch { /* sign-in intent is optional */ }
+    if ((phase === "device" || phase === "signed-in")
+      && (info === null || (info.account && info.account !== session.account))) {
       // Switch account/storage contexts only in a fresh document.
       location.reload();
       return;
@@ -872,6 +885,7 @@
     phase = "signed-in";
     forcePull = !fullyLoaded || Date.now() - lastPullAt >= timing.revisitAfter;
     render();
+    showInvitation();
     if (cacheReady && !fullyLoaded) {
       // A first visit has nothing cached, so wait briefly for the initial pull before saved state is read.
       await Promise.race([cycle({ pull: true, flush: true }).catch(() => {}), sleep(4000)]);
@@ -882,8 +896,13 @@
   }
 
   function showInvitation() {
+    const existing = document.querySelector(".sync-invitation");
+    if (phase !== "signed-out" || !session?.enabled) {
+      existing?.remove();
+      return;
+    }
     const host = document.querySelector("[data-learning-panel]")?.closest(".layout");
-    if (phase !== "signed-out" || !session?.enabled || !host || document.querySelector(".sync-invitation")) return;
+    if (!host || existing) return;
     try { if (JSON.parse(localStorage.getItem(inviteKey))?.dismissed === true) return; } catch { /* show the invitation */ }
     const invitation = document.createElement("aside");
     invitation.className = "sync-invitation";
@@ -911,6 +930,7 @@
   part("logout").addEventListener("click", () => { void run(async () => {
     if (pending().length && !confirm("Changes are waiting to sync. Sign out anyway? They remain on this device for this account only.")) return;
     forgetOfflineAccount();
+    sessionStorage.removeItem(signInIntentKey);
     paused = true;
     forgetSession();
     location.assign("/.auth/logout?post_logout_redirect_uri=/");

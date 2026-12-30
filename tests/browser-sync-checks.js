@@ -80,7 +80,7 @@ window.runAI200SyncChecks = async function (options) {
     },
   };
   const header = `<header class="site-header"><div class="header-inner"><button class="profile-button" type="button" aria-label="Account" aria-haspopup="dialog" data-sync-account hidden><span class="profile-avatar" data-sync-avatar aria-hidden="true"></span></button></div></header>`;
-  async function mount(account, device, { denied = false, html = null, session = null, offlineAccount = null, fresh = false } = {}) {
+  async function mount(account, device, { denied = false, html = null, session = null, offlineAccount = null, signInIntent = null, fresh = false } = {}) {
     const frame = document.createElement("iframe");
     frame.style.cssText = "position:fixed;left:-10000px;top:0;width:320px;height:850px";
     frames.push(frame);
@@ -89,9 +89,19 @@ window.runAI200SyncChecks = async function (options) {
     const seeded = session ? `[["ai200.sync.session.v1", ${JSON.stringify(session)}]]` : "[]";
     const setup = `<base href="${document.baseURI}">
       <link rel="stylesheet" href="assets/study-pack.css"><script>
+      Object.defineProperty(document, "hidden", { configurable: true, value: false });
       window.__legacy = new Map(${JSON.stringify(fresh ? [] : [["ai200.learning.v1", legacy]])});
       if (${JSON.stringify(offlineAccount)}) window.__legacy.set("ai200.sync.offline-account.v1", ${JSON.stringify(offlineAccount)});
       window.__session = new Map(${seeded});
+      if (${JSON.stringify(signInIntent)} !== null) window.__session.set("ai200.sync.sign-in-intent.v1", ${JSON.stringify(signInIntent)});
+      window.__authRedirects = [];
+      document.addEventListener("click", (event) => {
+        const anchor = event.target.closest("a[href]");
+        if (anchor?.href.includes("/.auth/login/aad?")) {
+          window.__authRedirects.push(anchor.href);
+          event.preventDefault();
+        }
+      }, true);
       Object.defineProperty(window, "localStorage", { value: {
         get length(){return window.__legacy.size}, key(i){return [...window.__legacy.keys()][i]},
         getItem(k){return window.__legacy.get(k)??null}, setItem(k,v){window.__legacy.set(k,v)},
@@ -295,9 +305,31 @@ window.runAI200SyncChecks = async function (options) {
     assert(batch.window.__legacy.get(offlineKey) === "synthetic-batch", "Verified sign-in did not enable offline progress.");
     const optedOut = await mount("synthetic-batch", "batch", { offlineAccount: "!" });
     assert(optedOut.window.__legacy.get(offlineKey) === "!", "Verified sign-in silently restored revoked offline access.");
+    const signedOut = await mount(null, "batch", { offlineAccount: "!" });
+    signedOut.window.AI200Sync.open();
+    const signIn = signedOut.document.querySelector("[data-sync-login]");
+    signIn.addEventListener("click", (event) => event.preventDefault());
+    signIn.click();
+    assert(signedOut.window.__legacy.get(offlineKey) === "!"
+      && signedOut.window.sessionStorage.getItem("ai200.sync.session.v1") === null,
+    "Choosing Sign in restored offline access before authentication.");
+    const signInIntent = signedOut.window.sessionStorage.getItem("ai200.sync.sign-in-intent.v1");
+    const returned = await mount("synthetic-batch", "batch", { offlineAccount: "!", signInIntent });
+    assert(returned.window.__legacy.get(offlineKey) === "synthetic-batch"
+      && returned.window.sessionStorage.getItem("ai200.sync.sign-in-intent.v1") === null,
+    "A verified explicit sign-in did not restore offline access.");
+    const cancelled = await mount(null, "batch", { offlineAccount: "!", signInIntent });
+    assert(cancelled.window.__legacy.get(offlineKey) === "!"
+      && cancelled.window.sessionStorage.getItem("ai200.sync.sign-in-intent.v1") === null,
+    "A cancelled sign-in restored offline access.");
     const deviceOnly = await mount(null, "batch", { offlineAccount: batch.window.__legacy.get(offlineKey) });
     assert(deviceOnly.state() === "device" && deviceOnly.storage.getItem(key) === raw(["x3"]),
       "A signed-out cold launch did not load trusted-device progress.");
+    deviceOnly.window.dispatchEvent(new deviceOnly.window.Event("pageshow"));
+    deviceOnly.document.dispatchEvent(new deviceOnly.window.Event("visibilitychange"));
+    await pause(2300);
+    assert(deviceOnly.window.__authRedirects.length === 0 && deviceOnly.loads() === 1,
+      "Opening or returning to the app redirected to sign-in.");
     const secondDeviceTab = await mount(null, "batch", { offlineAccount: "synthetic-batch" });
     const beforeDeviceEdit = writes;
     await deviceOnly.storage.setItem(key, raw(["saved-without-session"]));

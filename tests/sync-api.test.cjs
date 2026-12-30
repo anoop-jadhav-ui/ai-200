@@ -58,6 +58,21 @@ async function fixture(t) {
   return { entries, logs, store, calls, request, read, put, validate };
 }
 
+test("a verified session check keeps the Easy Auth login cookie across app restarts", async (t) => {
+  const server = createApp({ publicDir, store: {}, validate: () => true, origin: "https://study.example",
+    authenticate: (request) => request.headers["x-signed-in"] ? { account: "a", displayName: "Synthetic account" } : null });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
+  const session = async (headers) => (await fetch(`http://127.0.0.1:${server.address().port}/api/session`, { headers }))
+    .headers.getSetCookie();
+  const Cookie = "ARRAffinity=x; AppServiceAuthSession=abc+/=; AppServiceAuthSession1=def; other=1";
+  const attributes = "Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax";
+  assert.deepEqual(await session({ Cookie, "X-Signed-In": "1" }),
+    [`AppServiceAuthSession=abc+/=; ${attributes}`, `AppServiceAuthSession1=def; ${attributes}`]);
+  assert.deepEqual(await session({ Cookie }), [], "An unverified cookie was persisted.");
+});
+
 async function staticFixture(t) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "ai200-static-api-"));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
