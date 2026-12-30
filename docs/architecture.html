@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI-200 study app architecture</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fa; --surface: #fff; --text: #1f2328; --muted: #505d6b;
+      --line: #c5d0dc; --blue: #075ab4; --blue-soft: #e6f0fc;
+      --green: #176438; --green-soft: #e7f5eb; --amber: #79470e; --amber-soft: #fff2d6;
+      --purple: #6740a2; --purple-soft: #f0ebfb; --rail: #8a9db2;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111b29; --surface: #1b293a; --text: #eef4fa; --muted: #c0ccda;
+        --line: #495e75; --blue: #a9d0ff; --blue-soft: #203d5d;
+        --green: #a3e4b7; --green-soft: #203e32; --amber: #ffda98; --amber-soft: #4a3820;
+        --purple: #d3baff; --purple-soft: #392f53; --rail: #829ab4;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    a { color: var(--blue); text-underline-offset: .2em; }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    main { max-width: 90rem; margin: auto; padding: 0 clamp(1rem, 3.5vw, 3.5rem) 4rem; }
+    .masthead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--line); padding: 1.15rem 0; font-size: .88rem; font-weight: 700; }
+    .brand { display: flex; align-items: center; gap: .6rem; }
+    .brand-mark { width: 2rem; height: 2rem; color: var(--blue); }
+    .masthead a { font-weight: 600; }
+    .intro { max-width: 75rem; padding: clamp(1.75rem, 3vw, 2.75rem) 0 1.75rem; }
+    h1 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.08; letter-spacing: -.035em; margin: 0 0 .75rem; max-width: 24ch; text-wrap: balance; }
+    .intro p { color: var(--muted); font-size: clamp(1.05rem, 1.5vw, 1.2rem); max-width: 68ch; margin: 0; }
+    .key { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; margin-top: 1.5rem; color: var(--muted); font-size: .86rem; }
+    .key span { display: inline-flex; gap: .4rem; align-items: center; }
+    .dot { width: .65rem; height: .65rem; border-radius: 50%; background: var(--blue); }
+    .dot.green { background: var(--green); } .dot.amber { background: var(--amber); } .dot.purple { background: var(--purple); }
+    .diagram { border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; overflow: hidden; }
+    .diagram-head { padding: 1.4rem clamp(1rem, 2.5vw, 2rem); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1rem; border-bottom: 1px solid var(--line); }
+    .diagram-head h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+    .diagram-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .lane { padding: 1.5rem clamp(1rem, 2.5vw, 2rem); }
+    .lane + .lane { border-top: 1px solid var(--line); }
+    .lane-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; margin-bottom: 1rem; }
+    .lane-title h3 { margin: 0; font-size: 1rem; }
+    .lane-title p { margin: 0; color: var(--muted); font-size: .85rem; }
+    .flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; align-items: start; }
+    .flow.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .node { min-width: 0; position: relative; border: 1px solid var(--line); border-radius: .7rem; background: var(--surface); }
+    .flow > .node:not(:last-child)::after { content: "→"; position: absolute; top: 1.4rem; right: -1.35rem; color: var(--rail); font-size: 1.2rem; font-weight: 700; }
+    .flow.parallel > .node:not(:last-child)::after, .flow > .node.no-arrow::after { content: none; }
+    summary { cursor: pointer; list-style: none; padding: 1rem; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: start; gap: .75rem; }
+    summary::-webkit-details-marker { display: none; }
+    summary:hover { background: var(--blue-soft); border-radius: .65rem; }
+    .icon-box { width: 2.6rem; height: 2.6rem; display: grid; place-items: center; color: var(--blue); background: var(--blue-soft); border-radius: .55rem; }
+    .icon-box.green { color: var(--green); background: var(--green-soft); }
+    .icon-box.amber { color: var(--amber); background: var(--amber-soft); }
+    .icon-box.purple { color: var(--purple); background: var(--purple-soft); }
+    .icon { width: 1.45rem; height: 1.45rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .node-name { display: block; font-size: .96rem; font-weight: 750; line-height: 1.3; }
+    .node-sub { display: block; color: var(--muted); font-size: .8rem; line-height: 1.4; margin-top: .25rem; }
+    .toggle { color: var(--blue); font-size: 1.25rem; line-height: 1; }
+    details[open] .toggle { transform: rotate(45deg); }
+    .detail { padding: 0 1rem 1rem; color: var(--muted); font-size: .88rem; }
+    .detail p { margin: 0 0 .65rem; }
+    .detail p:last-child { margin-bottom: 0; }
+    .detail strong { color: var(--text); }
+    code { overflow-wrap: anywhere; font-size: .92em; }
+    .connector { color: var(--muted); font-size: .86rem; padding: .8rem 1rem; margin-top: 1rem; border-radius: .5rem; background: var(--blue-soft); }
+    .connector strong { color: var(--text); }
+    .connector p { margin: 0; }
+    .connector p + p { margin-top: .4rem; }
+    .map-shell { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; border-top: 1px solid var(--line); }
+    .map-main { min-width: 0; }
+    .map-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding: .8rem 1rem; border-bottom: 1px solid var(--line); }
+    .map-toolbar button, .map-toolbar select { min-height: 2.75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); color: var(--text); font: inherit; }
+    .map-toolbar button { min-width: 2.75rem; padding: .4rem .8rem; cursor: pointer; font-weight: 700; }
+    .map-toolbar button:hover { background: var(--blue-soft); }
+    .map-toolbar select { max-width: 100%; padding: .4rem .6rem; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .map-toolbar :focus-visible, .map-node:focus-visible, .map-viewport:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+    .map-zoom { min-width: 3.5rem; text-align: center; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+    .map-hint { margin-left: auto; color: var(--muted); font-size: .8rem; }
+    .map-viewport { position: relative; height: clamp(32rem, 67vh, 52rem); overflow: hidden; touch-action: none; cursor: grab; background: var(--bg); }
+    .map-viewport.dragging { cursor: grabbing; }
+    .map-world { position: absolute; width: 1740px; height: 1100px; transform-origin: 0 0; }
+    .map-links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .map-links path { fill: none; stroke: var(--rail); stroke-width: 2.5; }
+    .map-links path.support { stroke-dasharray: 7 6; }
+    .map-links text { fill: var(--muted); font: 600 13px system-ui, sans-serif; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+    .map-node { position: absolute; width: 220px; min-height: 88px; display: flex; align-items: center; gap: .75rem; padding: .8rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--surface); color: var(--text); text-align: left; font: inherit; cursor: pointer; box-shadow: 0 3px 8px rgb(26 37 52 / 8%); }
+    .map-node:hover, .map-node[aria-pressed="true"] { border-color: var(--blue); box-shadow: 0 3px 12px rgb(26 37 52 / 15%); }
+    .map-node[aria-pressed="true"] { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .map-node .icon-box { flex: 0 0 2.6rem; }
+    .map-node .node-name { font-size: .92rem; }
+    .map-node .node-sub { font-size: .76rem; }
+    .map-detail { border-left: 1px solid var(--line); padding: 1.4rem; overflow-wrap: anywhere; }
+    .map-detail h3 { margin: 0 0 .45rem; line-height: 1.25; font-size: 1.2rem; }
+    .map-detail .detail { padding: .7rem 0 0; font-size: .9rem; }
+    .map-detail .detail p { margin-bottom: .85rem; }
+    .map-detail .detail p:last-child { margin-bottom: 0; }
+    .map-detail .detail-label { color: var(--blue); font-size: .8rem; font-weight: 700; margin: 0 0 .6rem; }
+    .map-detail .empty { color: var(--muted); font-size: .9rem; }
+    .interactive .lane { display: none; }
+    @media (max-width: 65rem) {
+      .map-shell { grid-template-columns: 1fr; }
+      .map-detail { border-left: 0; border-top: 1px solid var(--line); }
+      .map-viewport { height: min(60vh, 36rem); min-height: 24rem; }
+      .map-hint { flex-basis: 100%; margin-left: 0; }
+    }
+    @media (max-width: 70rem) { .flow.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flow.four > .node:nth-child(2)::after { content: none; } }
+    @media (max-width: 44rem) {
+      .flow, .flow.four { grid-template-columns: 1fr; }
+      .flow > .node:not(:last-child)::after, .flow.four > .node:nth-child(2)::after { content: "↓"; top: auto; right: auto; bottom: -1.55rem; left: 1.25rem; }
+      .flow.parallel > .node:not(:last-child)::after, .flow > .node.no-arrow::after { content: none; }
+      .masthead { align-items: flex-start; }
+    }
+    @media print { .node { break-inside: avoid; } .flow > .node::after { display: none; } }
+  </style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9Z"/></symbol>
+  <symbol id="files" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8"/></symbol>
+  <symbol id="build" viewBox="0 0 24 24"><path d="m4 8 8-4 8 4-8 4-8-4Zm0 4 8 4 8-4M4 16l8 4 8-4"/></symbol>
+  <symbol id="browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol>
+  <symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v14c0 1.7 3.1 3 7 3s7-1.3 7-3V5M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6l8-3ZM9 12l2 2 4-4"/></symbol>
+  <symbol id="identity" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0M18 5l2 2-2 2"/></symbol>
+  <symbol id="agent" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6M2 12h2M20 12h2"/></symbol>
+  <symbol id="pipeline" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M5 8v3c0 4 7 2 7 5M19 8v3c0 4-7 2-7 5"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h17M8 16v-4M12 16V7M16 16v-6M20 16V5"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="10" r="4"/><path d="m11 13 8 8 2-2-2-2 1-1-2-2-1 1-3-3"/></symbol>
+</svg>
+<main>
+  <div class="masthead">
+    <div class="brand"><svg class="icon brand-mark" aria-hidden="true"><use href="#cloud"/></svg><span>AI-200 study app</span></div>
+    <a href="../README.md">Repository guide ↗</a>
+  </div>
+  <header class="intro">
+    <h1>How the study app fits together.</h1>
+    <p>Explore how the study app is built, delivered, and used. Select any component to see what it does and where its boundaries are.</p>
+    <div class="key" aria-label="Diagram legend">
+      <span><i class="dot" aria-hidden="true"></i> Core study experience</span>
+      <span><i class="dot green" aria-hidden="true"></i> Browser storage</span>
+      <span><i class="dot amber" aria-hidden="true"></i> Optional Azure services</span>
+      <span><i class="dot purple" aria-hidden="true"></i> Optional agent access</span>
+    </div>
+  </header>
+
+  <section class="diagram" aria-labelledby="map-title">
+    <div class="diagram-head"><h2 id="map-title">System map</h2><p>Arrows show flows; dashed lines show supporting relationships. Amber and purple components are optional.</p></div>
+    <div class="lane">
+      <div class="lane-title"><h3>Build and read</h3><p>Works without an Azure account</p></div>
+      <div class="flow">
+        <details class="node"><summary><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#files"/></svg></span><span><span class="node-name">Study sources</span><span class="node-sub">Markdown, notes &amp; pinned teaching</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>The guide, labs, practice questions, supplementary notes, and selected Microsoft Learn content are authored and maintained in the repository.</p><p><strong>Source:</strong> <a href="../README.md#editing-and-validation">Editing and validation</a>.</p></div></details>
+        <details class="node"><summary><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#build"/></svg></span><span><span class="node-name">Render &amp; package</span><span class="node-sub">Python renderer → static build</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p><code>npm run build</code> renders Markdown into HTML, then packages the pages, browser assets, and offline manifest into <code>dist/</code>.</p><p>The build creates files locally; it does not deploy the site or provision Azure resources.</p></div></details>
+        <details class="node"><summary><span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#browser"/></svg></span><span><span class="node-name">Learner's browser</span><span class="node-sub">Guide, labs &amp; Exam Center</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>Static HTML, CSS, and vanilla JavaScript provide the reading and practice experience. Public pages can be served by a static host or the optional Azure server.</p><p>Reading and device saves do not require sign-in.</p></div></details>
+      </div>
+      <div class="connector"><p><strong>Browser → device storage:</strong> local saves stay on the device; a separately downloaded offline pack provides study pages without a connection.</p></div>
+    </div>
+    <div class="lane">
+      <div class="lane-title"><h3>On the learner's device</h3><p>Three distinct kinds of browser data</p></div>
+      <div class="flow parallel">
+        <details class="node"><summary><span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="#database"/></svg></span><span><span class="node-name">Local study saves</span><span class="node-sub">Progress, positions &amp; annotations</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>Signed-out progress, reading positions, bookmarks, and highlights are kept on the device. Signing in does not silently upload or remove these originals.</p><p>Account progress has a separate account-scoped IndexedDB cache; offline account edits wait for a verified session for the same account before upload.</p></div></details>
+        <details class="node"><summary><span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="#browser"/></svg></span><span><span class="node-name">Offline study pack</span><span class="node-sub">Service worker &amp; cached content</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>The learner explicitly downloads the Guide, Labs, and Exam Center for offline use. The service worker serves cached study files when needed.</p><p>Offline content is separate from progress. External references, sign-in, sync, and Azure lab commands still need a connection.</p></div></details>
+        <details class="node"><summary><span class="icon-box green"><svg class="icon" aria-hidden="true"><use href="#files"/></svg></span><span><span class="node-name">Exam &amp; preferences</span><span class="node-sub">Always browser-local</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>Exam attempts, theme, and text size remain in the browser, even when the learner signs in. Practice results are separate from lesson completion and are not a measure of mastery.</p></div></details>
+      </div>
+      <div class="connector"><p><strong>These are parallel browser stores, not a transfer pipeline.</strong> Selecting a box explains its role.</p></div>
+    </div>
+    <div class="lane">
+      <div class="lane-title"><h3>Optional Azure runtime</h3><p>Public reading + authenticated sync</p></div>
+      <div class="flow four">
+        <details class="node"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#browser"/></svg></span><span><span class="node-name">Browser sync</span><span class="node-sub">Same-origin requests</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>The browser sync adapter sends and receives account records when a verified session and connection are available. Reading positions are throttled, and conflicting bookmark or highlight changes require a deliberate choice.</p></div></details>
+        <details class="node"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg></span><span><span class="node-name">App Service Auth</span><span class="node-sub">Microsoft sign-in</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>App Service Authentication handles the browser sign-in session. Anonymous visitors can still read; the server protects account sync endpoints.</p><p>The browser session is separate from the study coach's delegated Entra token.</p></div></details>
+        <details class="node"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#server"/></svg></span><span><span class="node-name">App Service + Node</span><span class="node-sub">Static files &amp; sync API</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>A Linux App Service runs the non-root Node container. It serves the packaged pages and same-origin <code>/api/session</code> and <code>/api/records</code> endpoints.</p><p>Authenticated requests are associated with the signed-in account; anonymous requests cannot read account records.</p></div></details>
+        <details class="node"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#database"/></svg></span><span><span class="node-name">Azure Cosmos DB</span><span class="node-sub">Account-scoped sync records</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>The server stores synced reading positions, completion, bookmarks, and highlights in the <code>study</code> database's <code>records</code> container, partitioned by owner.</p><p>The server uses its managed identity, not a database key. Exam attempts and preferences are not synced.</p></div></details>
+      </div>
+      <div class="connector"><p><strong>Two-way sync:</strong> browser ↔ App Service / Node ↔ Cosmos DB. App Service Authentication establishes the browser identity; the Node server authorizes record access. The browser never connects directly to Cosmos DB.</p></div>
+    </div>
+    <div class="lane">
+      <div class="lane-title"><h3>Optional study coach</h3><p>Off by default · read-only · separate authorization</p></div>
+      <div class="flow">
+        <details class="node"><summary><span class="icon-box purple"><svg class="icon" aria-hidden="true"><use href="#agent"/></svg></span><span><span class="node-name">Compatible agent</span><span class="node-sub">MCP client</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>A learner can authorize a compatible agent to ask for synced progress or find published study material. The agent's handling of returned data is governed by its own policy.</p><p>Device-only saves and unsynced edits are not visible to the agent.</p></div></details>
+        <details class="node"><summary><span class="icon-box purple"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg></span><span><span class="node-name">Microsoft Entra</span><span class="node-sub">Delegated MCP authorization</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>The MCP client separately obtains a delegated access token for <code>StudyProgress.Read</code>. This authorization is not the website's browser sign-in.</p><p>Use the same work or school account and tenant as the synced progress.</p></div></details>
+        <details class="node"><summary><span class="icon-box purple"><svg class="icon" aria-hidden="true"><use href="#server"/></svg></span><span><span class="node-name">MCP endpoint</span><span class="node-sub"><code>/mcp</code> on the Node server</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>The server validates the delegated token and exposes <code>get_study_progress</code> and <code>find_study_material</code>. Progress reads use the verified identity and the server's Cosmos access.</p><p>It cannot edit progress or return bookmarks, highlights, or exam attempts. <a href="study-coach-mcp.md">Study coach setup</a> · <a href="study-coach-auth.html">Authorization diagram</a></p></div></details>
+      </div>
+      <div class="connector"><p><strong>Agent → Entra → MCP:</strong> Entra authorizes the client; the agent then calls the Node endpoint with its token. The endpoint reads the learner's synced progress from Cosmos DB when needed.</p></div>
+    </div>
+    <div class="lane">
+      <div class="lane-title"><h3>Delivery and supporting services</h3><p>Azure infrastructure is provisioned separately</p></div>
+      <div class="flow four">
+        <details class="node"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#pipeline"/></svg></span><span><span class="node-name">GitHub Actions</span><span class="node-sub">Validate, publish, deploy</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>Pull requests run credential-free validation. A push to <code>main</code> validates, publishes the tested image, and deploys it through the protected environment using OIDC. Manual operations can validate, publish, or release.</p></div></details>
+        <details class="node"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#build"/></svg></span><span><span class="node-name">Container Registry</span><span class="node-sub">Stores the tested image</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>Azure Container Registry holds the container image. Deployment pins the image by digest; App Service uses its managed identity to pull it.</p></div></details>
+        <details class="node no-arrow"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#server"/></svg></span><span><span class="node-name">App Service</span><span class="node-sub">Runs the image</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>The App Service plan supplies the Linux hosting capacity. The app runs the image from the registry and exposes a <code>/healthz</code> endpoint for health checks.</p></div></details>
+        <details class="node"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#identity"/></svg></span><span><span class="node-name">Managed identity</span><span class="node-sub">Azure access without stored keys</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>A user-assigned managed identity is granted access to pull from the registry and read and write the Cosmos container. It also supports the configured App Service authentication federation.</p></div></details>
+      </div>
+      <div class="connector"><p><strong>Release:</strong> GitHub Actions → Container Registry → App Service. The managed identity is attached to App Service; it is not a subsequent deployment step.</p></div>
+    </div>
+    <div class="lane">
+      <div class="lane-title"><h3>Provisioned alongside the app</h3><p>Supporting resources, not part of every request</p></div>
+      <div class="flow">
+        <details class="node"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg></span><span><span class="node-name">Application Insights</span><span class="node-sub">Monitoring configuration</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>Infrastructure provisions an Application Insights resource and supplies its connection string to the app. Actual collected telemetry depends on the runtime's instrumentation and configuration.</p></div></details>
+        <details class="node no-arrow"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#database"/></svg></span><span><span class="node-name">Log Analytics</span><span class="node-sub">Monitoring workspace</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>The workspace backs the Application Insights resource. Its configured retention and daily quota are defined in the monitoring infrastructure module.</p></div></details>
+        <details class="node"><summary><span class="icon-box amber"><svg class="icon" aria-hidden="true"><use href="#key"/></svg></span><span><span class="node-name">Azure Key Vault</span><span class="node-sub">Optional secret maintenance</span></span><span class="toggle" aria-hidden="true">+</span></summary><div class="detail"><p>The foundation provisions a vault and can grant a separately approved operator secret-maintenance access. The deployment is described as secretless; the diagram does not assume the runtime reads secrets from the vault.</p></div></details>
+      </div>
+      <div class="connector"><p><strong>Monitoring:</strong> Application Insights is workspace-backed by Log Analytics. Key Vault is a separate foundation resource, not a step in that flow.</p></div>
+    </div>
+  </section>
+
+</main>
+<script>
+(() => {
+  const diagram = document.querySelector('.diagram');
+  const originals = [...diagram.querySelectorAll('.lane details')];
+  const nodes = [
+    { source: 0, x: 50, y: 80 },
+    { source: 1, x: 320, y: 80 },
+    { source: 2, x: 840, y: 80 },
+    { source: 3, x: 1170, y: 30 },
+    { source: 4, x: 1170, y: 155 },
+    { source: 5, x: 1170, y: 280 },
+    { source: 6, x: 840, y: 350 },
+    { source: 7, x: 575, y: 350 },
+    { source: 8, x: 840, y: 570, extra: 15 },
+    { source: 9, x: 1170, y: 570 },
+    { source: 10, x: 50, y: 875 },
+    { source: 11, x: 320, y: 875 },
+    { source: 12, x: 575, y: 875 },
+    { source: 13, x: 50, y: 440 },
+    { source: 14, x: 320, y: 440 },
+    { source: 16, x: 575, y: 570 },
+    { source: 17, x: 1170, y: 850 },
+    { source: 18, x: 1450, y: 850 },
+    { source: 19, x: 1450, y: 570 }
+  ];
+  const connections = [
+    ['M270 124 H320', 'sources', 278, 112],
+    ['M540 124 H840', 'public files', 650, 112],
+    ['M1060 124 H1120 V74 H1170', '', 0, 0],
+    ['M1060 124 H1120 V199 H1170', '', 0, 0],
+    ['M1060 124 H1120 V324 H1170', '', 0, 0],
+    ['M950 168 V350', 'signed-in sync', 962, 260],
+    ['M950 438 V570', 'API requests', 962, 505],
+    ['M685 438 V510 H810 V614 H840', 'browser identity', 692, 500],
+    ['M1060 614 H1170', 'account records', 1080, 601, 'both'],
+    ['M270 484 H320', 'tested image', 273, 472],
+    ['M430 528 V740 H810 V614 H840', 'deploy by digest', 450, 728],
+    ['M795 614 H840', '', 0, 0, 'support'],
+    ['M270 919 H320', 'authorization', 271, 907],
+    ['M540 919 H575', '', 0, 0],
+    ['M795 919 H815 V700 H950 V658', 'MCP request', 824, 690],
+    ['M950 658 V780 H1280 V850', 'configured for', 1000, 768, 'support'],
+    ['M1390 894 H1450', 'workspace', 1392, 882]
+  ];
+
+  const shell = document.createElement('div');
+  shell.className = 'map-shell';
+  shell.innerHTML = `
+    <div class="map-main">
+      <div class="map-toolbar" aria-label="Map controls">
+        <button type="button" data-action="out" aria-label="Zoom out">−</button>
+        <output class="map-zoom" aria-live="polite" aria-label="Zoom level"></output>
+        <button type="button" data-action="in" aria-label="Zoom in">+</button>
+        <button type="button" data-action="fit">Fit map</button>
+        <label class="visually-hidden" for="map-select">Find a component</label>
+        <select id="map-select"><option value="">Find a component…</option></select>
+        <span class="map-hint">Drag the background to pan · scroll or pinch to zoom</span>
+      </div>
+      <div class="map-viewport" tabindex="0" role="region" aria-label="Architecture map. Drag the background to pan, or use arrow keys. Use plus and minus to zoom.">
+        <div class="map-world">
+          <svg class="map-links" viewBox="0 0 1740 1100" aria-hidden="true">
+            <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--rail);stroke:none"/></marker></defs>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <aside class="map-detail" aria-live="polite" aria-atomic="true">
+      <p class="detail-label">COMPONENT DETAILS</p>
+      <h3>Explore the system</h3>
+      <p class="empty">Select a component on the map, or use “Find a component”, to see what it does.</p>
+    </aside>`;
+  const viewport = shell.querySelector('.map-viewport');
+  const world = shell.querySelector('.map-world');
+  const svg = shell.querySelector('.map-links');
+  const detail = shell.querySelector('.map-detail');
+  const select = shell.querySelector('select');
+  const zoomOutput = shell.querySelector('.map-zoom');
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  connections.forEach(([d, label, x, y, kind]) => {
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('marker-end', 'url(#map-arrow)');
+    if (kind === 'both') path.setAttribute('marker-start', 'url(#map-arrow)');
+    if (kind === 'support') path.classList.add('support');
+    svg.append(path);
+    if (label) {
+      const text = document.createElementNS(svgNS, 'text');
+      text.setAttribute('x', x);
+      text.setAttribute('y', y);
+      text.textContent = label;
+      svg.append(text);
+    }
+  });
+
+  let scale = .85, offsetX = 0, offsetY = 0, userNavigated = false;
+  const minScale = .1, maxScale = 2;
+  function render() {
+    world.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+    zoomOutput.value = `${Math.round(scale * 100)}%`;
+  }
+  function fit() {
+    scale = Math.min(maxScale, Math.max(minScale, Math.min((viewport.clientWidth - 32) / 1740, (viewport.clientHeight - 32) / 1100)));
+    offsetX = (viewport.clientWidth - 1740 * scale) / 2;
+    offsetY = (viewport.clientHeight - 1100 * scale) / 2;
+    render();
+  }
+  function zoomAt(next, x, y) {
+    const previous = scale;
+    scale = Math.min(maxScale, Math.max(minScale, next));
+    offsetX = x - (x - offsetX) * scale / previous;
+    offsetY = y - (y - offsetY) * scale / previous;
+    render();
+  }
+  function centerNode(node) {
+    scale = Math.max(scale, .85);
+    offsetX = viewport.clientWidth / 2 - (node.x + 110) * scale;
+    offsetY = viewport.clientHeight / 2 - (node.y + 44) * scale;
+    render();
+  }
+  function showNode(node, center = false) {
+    const original = originals[node.source];
+    const name = original.querySelector('.node-name').textContent;
+    detail.replaceChildren();
+    const label = document.createElement('p');
+    label.className = 'detail-label';
+    label.textContent = 'COMPONENT DETAILS';
+    const heading = document.createElement('h3');
+    heading.textContent = name;
+    detail.append(label, heading, original.querySelector('.detail').cloneNode(true));
+    if (node.extra !== undefined) detail.append(originals[node.extra].querySelector('.detail').cloneNode(true));
+    nodes.forEach(item => item.button.setAttribute('aria-pressed', String(item === node)));
+    select.value = String(node.source);
+    if (center) centerNode(node);
+    if (window.matchMedia('(max-width: 65rem)').matches) detail.scrollIntoView({ block: 'nearest' });
+  }
+  nodes.forEach(node => {
+    const original = originals[node.source];
+    const summary = original.querySelector('summary');
+    const name = summary.querySelector('.node-name').textContent;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'map-node';
+    button.style.left = `${node.x}px`;
+    button.style.top = `${node.y}px`;
+    button.setAttribute('aria-pressed', 'false');
+    button.append(summary.querySelector('.icon-box').cloneNode(true), summary.children[1].cloneNode(true));
+    button.addEventListener('click', () => showNode(node));
+    button.addEventListener('focus', () => {
+      const box = button.getBoundingClientRect();
+      const area = viewport.getBoundingClientRect();
+      if (box.left < area.left || box.right > area.right || box.top < area.top || box.bottom > area.bottom) centerNode(node);
+    });
+    node.button = button;
+    world.append(button);
+    const option = document.createElement('option');
+    option.value = String(node.source);
+    option.textContent = name;
+    select.append(option);
+  });
+  select.addEventListener('change', () => {
+    userNavigated = true;
+    const node = nodes.find(item => String(item.source) === select.value);
+    if (node) showNode(node, true);
+  });
+  shell.querySelector('[data-action="in"]').addEventListener('click', () => { userNavigated = true; zoomAt(scale * 1.25, viewport.clientWidth / 2, viewport.clientHeight / 2); });
+  shell.querySelector('[data-action="out"]').addEventListener('click', () => { userNavigated = true; zoomAt(scale / 1.25, viewport.clientWidth / 2, viewport.clientHeight / 2); });
+  shell.querySelector('[data-action="fit"]').addEventListener('click', () => { userNavigated = true; fit(); });
+  viewport.addEventListener('wheel', event => {
+    event.preventDefault();
+    userNavigated = true;
+    const rect = viewport.getBoundingClientRect();
+    zoomAt(scale * Math.exp(-event.deltaY * .0015), event.clientX - rect.left, event.clientY - rect.top);
+  }, { passive: false });
+  viewport.addEventListener('keydown', event => {
+    if (event.target !== viewport) return;
+    const movements = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] };
+    if (movements[event.key]) {
+      event.preventDefault();
+      userNavigated = true;
+      offsetX += movements[event.key][0];
+      offsetY += movements[event.key][1];
+      render();
+    } else if (['+', '=', '-'].includes(event.key)) {
+      event.preventDefault();
+      userNavigated = true;
+      zoomAt(scale * (event.key === '-' ? .8 : 1.25), viewport.clientWidth / 2, viewport.clientHeight / 2);
+    }
+  });
+  const pointers = new Map();
+  let gesture;
+  function startGesture() {
+    const points = [...pointers.values()];
+    if (points.length === 1) gesture = { x: points[0].x, y: points[0].y, offsetX, offsetY };
+    if (points.length === 2) {
+      const rect = viewport.getBoundingClientRect();
+      const centerX = (points[0].x + points[1].x) / 2 - rect.left;
+      const centerY = (points[0].y + points[1].y) / 2 - rect.top;
+      gesture = { distance: Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y), scale, centerX, centerY, offsetX, offsetY };
+    }
+  }
+  viewport.addEventListener('pointerdown', event => {
+    if (event.target.closest('button') || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    userNavigated = true;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    viewport.setPointerCapture(event.pointerId);
+    viewport.classList.add('dragging');
+    startGesture();
+  });
+  viewport.addEventListener('pointermove', event => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const points = [...pointers.values()];
+    if (points.length === 1) {
+      offsetX = gesture.offsetX + points[0].x - gesture.x;
+      offsetY = gesture.offsetY + points[0].y - gesture.y;
+    } else if (points.length === 2 && gesture.distance) {
+      const rect = viewport.getBoundingClientRect();
+      const centerX = (points[0].x + points[1].x) / 2 - rect.left;
+      const centerY = (points[0].y + points[1].y) / 2 - rect.top;
+      scale = Math.min(maxScale, Math.max(minScale, gesture.scale * Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) / gesture.distance));
+      offsetX = centerX - (gesture.centerX - gesture.offsetX) * scale / gesture.scale;
+      offsetY = centerY - (gesture.centerY - gesture.offsetY) * scale / gesture.scale;
+    }
+    render();
+  });
+  function endPointer(event) {
+    pointers.delete(event.pointerId);
+    if (!pointers.size) viewport.classList.remove('dragging');
+    else startGesture();
+  }
+  viewport.addEventListener('pointerup', endPointer);
+  viewport.addEventListener('pointercancel', endPointer);
+  viewport.addEventListener('lostpointercapture', endPointer);
+  diagram.querySelector('.diagram-head').after(shell);
+  diagram.classList.add('interactive');
+  centerNode(nodes[2]);
+  new ResizeObserver(() => {
+    if (!userNavigated) centerNode(nodes[2]);
+  }).observe(viewport);
+})();
+</script>
+</body>
+</html>

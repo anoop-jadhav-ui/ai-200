@@ -120,6 +120,9 @@ for [content and labs](.github/skills/ai200-content-authoring/SKILL.md),
 [assessments](.github/skills/ai200-assessment-authoring/SKILL.md), and
 [UI and browser validation](.github/skills/ai200-ui-validation/SKILL.md).
 
+Explore the [interactive architecture diagram](docs/architecture.html) for the
+build, browser storage, optional Azure services, and study coach.
+
 [GitHub Copilot app configuration](.github/github-app.yml) adds the instruction
 pointer and manual HTML validation, JavaScript test, and local build commands.
 Review and accept the configuration in the app before it takes effect. There are
